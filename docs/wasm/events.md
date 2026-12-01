@@ -192,16 +192,11 @@ The attribute never changes when your scripts run relative to Unity or other CVR
 
 Unity processes execution order **per scene**. When scenes load additively, each scene runs its full phase before the next:
 
-```text
-World scene (active):
-    FixedUpdate -> Update -> LateUpdate
-Remote Avatars/Props/Portals scene (additive):
-    FixedUpdate -> Update -> LateUpdate
-Local Avatar + CVRFrameDriver:
-    FixedUpdate  -> fires PostFixedUpdate for all (subscription order)
-    Update       -> fires PostUpdate for all
-    LateUpdate   -> fires PostLateUpdate for all
-```
+| Order | Scene | What runs |
+| --- | --- | --- |
+| 1 | World scene (active) | `FixedUpdate`, then `Update`, then `LateUpdate` |
+| 2 | Remote avatars, props and portals scene (additive) | `FixedUpdate`, then `Update`, then `LateUpdate` |
+| 3 | Local avatar and `CVRFrameDriver` | `FixedUpdate` fires `PostFixedUpdate` for every subscriber (in subscription order), `Update` fires `PostUpdate`, `LateUpdate` fires `PostLateUpdate` |
 
 This order matters when you sample a player's final pose: `PostLateUpdate` is the only place where local Avatar IK + Network IK have both been applied. It also matters when you write to shared state that one of the other scenes will read next frame; use the Post-phase variants for that.
 

@@ -27,11 +27,15 @@ All messages use `SendType.Reliable`. Moves and resets from non-owners go only t
 
 ## The authority loop
 
-```text
-non-owner clicks cell ->  MSG_MOVE sent to owner
-owner receives MSG_MOVE ->  validate (correct turn? cell empty? winner not yet decided?)
-  -> apply  ->  MSG_STATE broadcast to all
-owner clicks cell     ->  apply directly + broadcast MSG_STATE
+```mermaid
+sequenceDiagram
+  participant P as Player who is not the owner
+  participant O as Instance owner
+  participant A as All players
+  P->>O: clicks a cell, MSG_MOVE
+  Note over O: Validate: correct turn, empty cell, no winner yet
+  O->>A: apply, then broadcast MSG_STATE
+  Note over O: The owner's own click is applied directly, then MSG_STATE goes out
 ```
 
 Players never write to their local board from a click. They either mutate through the owner, or via an incoming `MSG_STATE` from the owner. This keeps the game consistent even if a non-owner's view is behind by a frame.

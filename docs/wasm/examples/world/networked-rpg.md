@@ -15,15 +15,16 @@ Add two TMP labels, `partyLabel` (lists every member's stats) and `statusLabel` 
 
 ## Authority model
 
-```text
-local action from non-owner       ->  send MSG_ATTACK/REST to owner
-owner receives request             ->  DoAttackLocally(sender) / DoRestLocally(sender)
-                                       BroadcastState()
-owner acts locally                 ->  DoAttackLocally(me) + BroadcastState()
-
-non-owner receives MSG_STATE       ->  verify sender == Networking.GetInstanceOwner()
-                                       replace party[] with payload
-                                       refresh UI
+```mermaid
+sequenceDiagram
+  participant P as Player who is not the owner
+  participant O as Instance owner
+  participant E as Everyone else
+  P->>O: MSG_ATTACK or MSG_REST
+  Note over O: DoAttackLocally(sender) or DoRestLocally(sender)
+  O->>E: BroadcastState()
+  Note over O: The owner's own actions run DoAttackLocally(me), then BroadcastState()
+  Note over E: Check sender == Networking.GetInstanceOwner(),<br/>replace party[] with the payload, refresh the UI
 ```
 
 ## Message protocol

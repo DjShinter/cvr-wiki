@@ -24,18 +24,12 @@ TL;DR: Your C# script calls Unity types and a small set of CVR types (`CVR.Playe
 
 ## How a call reaches the game
 
-```text
-Your C# script --compiles against--> CCK WASM module shims (Unity + CVR types)
-        |
-        v
-WASM import, e.g. module "UnityEngine", name "Transform_set_position_1"
-        |
-        v
-Host delegate in the world or prop Linker
-        |
-        +-- WasmAccessManager.CheckAccess(owner, scope, targetScope)
-        +-- real Unity / CVR call
+```mermaid
+flowchart LR
+  script["Your C# call"] --> imp["WASM import"] --> host["Linker delegate<br/>and access check"] --> call["Unity or CVR"]
 ```
+
+Your script compiles against the shims in the CCK WASM module, which turn each Unity or CVR member into a WASM import such as module `UnityEngine`, name `Transform_set_position_1`. The game answers the import with a host delegate in the world or prop linker, which runs `WasmAccessManager.CheckAccess` (owner, scope and target scope) and then makes the real Unity or CVR call.
 
 The guest-side shims ship in the CCK WASM module that the CCK downloads at build time. The host side is generated per type as `WasmScripting.Bindings.<Namespace>.<Type>Links` classes (for example `WasmScripting.Bindings.UnityEngine.TransformLinks`) in `Assembly-CSharp.dll`, in both the CCK and the game. A few hand-written Unity bindings live in `WasmScripting.Bindings.Manual`, and the CVR APIs in binder classes such as `WasmScripting.PlayerBindings`.
 

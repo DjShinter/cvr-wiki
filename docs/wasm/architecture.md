@@ -9,26 +9,22 @@ TL;DR: CVR creates one shared Wasmtime `Engine` and two `Linker`s per session: a
 
 ## Layered picture
 
-```text
-+---------------------------------------------------------------+
-| Guest (WASM module compiled from your C#)                     |
-|  imports: "CVR", "UnityEngine", "UnityEngine.UI", "TMPro",    |
-|           ..., "env", "wasi_snapshot_preview1"                |
-|  exports: _initialize, scripting_initialize,                  |
-|           scripting_create_instance, scripting_alloc,         |
-|           scripting_raise_exception, scripting_call_*, ...    |
-+---------------------------------------------------------------+
-                               |
-                 Wasmtime ABI (i32 / i64 / f32 / f64, memory)
-                               |
-+---------------------------------------------------------------+
-| Host (CVR client, CVR.Wasmtime wrapper)                       |
-|  WasmManager:  Config, Engine (shared)                        |
-|                WorldLinker  <- BindingManager.BindWorld       |
-|                PropLinker   <- BindingManager.BindProp        |
-|  WasmVM (per content root): Store, Module, Instance, VMData   |
-+---------------------------------------------------------------+
+```mermaid
+flowchart LR
+  guest["Your WASM module"] <-->|Wasmtime ABI| vm["WasmVM<br/>one per content root"]
+  world["World linker"] --> vm
+  prop["Prop linker"] --> vm
+  engine["WasmManager<br/>shared Engine"] --> world
+  engine --> prop
 ```
+
+| Layer | What it holds |
+| --- | --- |
+| Your WASM module (guest) | Imports from `CVR`, `UnityEngine`, `UnityEngine.UI`, `TMPro`, `env` and `wasi_snapshot_preview1`. Exports `_initialize`, `scripting_initialize`, `scripting_create_instance`, `scripting_alloc`, `scripting_raise_exception` and the `scripting_call_*` entry points. |
+| Wasmtime ABI | `i32`, `i64`, `f32` and `f64` values plus the module's linear memory. |
+| `WasmVM` (host, one per content root) | The `Store`, `Module`, `Instance` and `VMData` of one world, prop or avatar. |
+| World and prop linkers | Filled by `BindingManager.BindWorld` and `BindingManager.BindProp`. Worlds link against the first, props and avatars against the second. |
+| `WasmManager` | The shared `Config` and `Engine`, through the `CVR.Wasmtime` wrapper. |
 
 ## Shared objects: WasmManager
 

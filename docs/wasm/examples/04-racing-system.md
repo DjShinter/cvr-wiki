@@ -214,22 +214,23 @@ public partial class RaceController : WasmBehaviour
 
 ## The state machine
 
-```text
-raceActive = false, raceFinished = false   <- idle
-    |  (player crosses checkpoint 0)
-    v
-raceActive = true, currentLap = 1, expectedIndex = 1, lapStartTime = now
-    |  (player crosses 1, 2, ..., N-1 in order)
-    |     expectedIndex advances each hit
-    v
-expectedIndex == 0, player crosses checkpoint 0 again
-    |  lap complete
-    |  if lapTime < bestLapTime: update bestLapTime
-    |  if currentLap == totalLaps: raceFinished = true, raceActive = false
-    |  else: currentLap++, lapStartTime = now, expectedIndex = 1
-    v
-(back to waiting for next checkpoint)
+```mermaid
+stateDiagram-v2
+  direction LR
+  Idle --> Racing: checkpoint 0
+  Racing --> Racing: next checkpoint
+  Racing --> LapDone: checkpoint 0 again
+  LapDone --> Racing: laps left
+  LapDone --> Finished: last lap
 ```
+
+| From | Trigger | To | What changes |
+| --- | --- | --- | --- |
+| Idle (`raceActive` and `raceFinished` false) | The player crosses checkpoint 0 | Racing | `raceActive = true`, `currentLap = 1`, `expectedIndex = 1`, `lapStartTime = now` |
+| Racing | The player crosses the expected checkpoint (1 to N-1) | Racing | `expectedIndex` advances |
+| Racing | `expectedIndex` is 0 and the player crosses checkpoint 0 | Lap complete | `bestLapTime` updates if this lap was faster |
+| Lap complete | `currentLap` is below `totalLaps` | Racing | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
+| Lap complete | `currentLap` equals `totalLaps` | Finished | `raceFinished = true`, `raceActive = false` |
 
 Out-of-order crossings set a status message (`"Missed checkpoint N -- go back!"`) but do not reset the lap. Change `ReportCheckpoint` to reset the lap or invalidate the lap time if you want stricter rules.
 
