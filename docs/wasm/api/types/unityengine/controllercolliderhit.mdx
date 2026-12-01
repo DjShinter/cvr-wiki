@@ -1,0 +1,342 @@
+---
+title: "ControllerColliderHit"
+description: "UnityEngine.ControllerColliderHit for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: What a `CharacterController` bumped into during `Move`, passed to `OnControllerColliderHit`. CharacterController is only kept on world content, so this is for world NPCs and vehicles you move yourself. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ControllerColliderHit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**NPC that pushes crates it walks into** (world script). A walking NPC uses a `CharacterController`; when it runs into a non kinematic crate (and is not just standing on it), the crate is pushed in the direction the NPC was moving. Because `Rigidbody.velocity` is not bound in the current game build, the push sets the crate's speed with `AddForce` in `ForceMode.VelocityChange` against its current speed from `GetPointVelocity`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CratePusher : WasmBehaviour
+{
+    public CharacterController controller;
+    public float pushPower = 2f;
+    public float speed = 1.5f;
+
+    void Update()
+    {
+        controller.SimpleMove(transform.forward * speed);
+    }
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        Rigidbody body = hit.rigidbody;
+        if (body == null || body.isKinematic) return;
+        if (hit.moveDirection.y < -0.3f) return;
+
+        Vector3 push = new Vector3(hit.moveDirection.x, 0f, hit.moveDirection.z);
+        Vector3 current = body.GetPointVelocity(body.worldCenterOfMass);
+        body.AddForce(push * pushPower - current, ForceMode.VelocityChange);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`collider`](#collider) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`controller`](#controller) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`gameObject`](#gameobject) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`moveDirection`](#movedirection) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`moveLength`](#movelength) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`normal`](#normal) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`point`](#point) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`rigidbody`](#rigidbody) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`transform`](#transform) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### collider
+
+`collider` is what the controller touched. An NPC walking into a door collider makes it open. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorBumper : WasmBehaviour
+{
+    public CharacterController controller;
+    public float speed = 2f;
+    public Collider doorCollider;
+    public Animator door;
+    void Update()
+    {
+        controller.SimpleMove(transform.forward * speed);
+    }
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (hit.collider == doorCollider) door.SetTrigger("Open");
+    }
+}
+```
+
+Combine with [`ControllerColliderHit.gameObject`](/wasm/api/types/unityengine/controllercolliderhit#gameobject), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit/collider).
+
+### controller
+
+`controller` is the CharacterController that did the moving. Its velocity decides whether the bump was hard enough to play a sound. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BumpSound : WasmBehaviour
+{
+    public CharacterController controller;
+    public float speed = 2f;
+    public AudioSource bump;
+    void Update()
+    {
+        controller.SimpleMove(transform.forward * speed);
+    }
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (hit.controller.velocity.magnitude > 1.5f && !bump.isPlaying) bump.Play();
+    }
+}
+```
+
+Combine with [`CharacterController.velocity`](/wasm/api/types/unityengine/charactercontroller#velocity), [`AudioSource`](/wasm/api/types/unityengine/audiosource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit/controller).
+
+### gameObject
+
+`gameObject` is the object of the collider that was hit. The NPC collects coins it walks through by hiding them. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CoinPickup : WasmBehaviour
+{
+    public CharacterController controller;
+    public float speed = 2f;
+    public string coinName = "Coin";
+    void Update()
+    {
+        controller.SimpleMove(transform.forward * speed);
+    }
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (hit.gameObject.name.StartsWith(coinName)) hit.gameObject.SetActive(false);
+    }
+}
+```
+
+Combine with [`ControllerColliderHit.collider`](/wasm/api/types/unityengine/controllercolliderhit#collider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit/gameobject).
+
+### moveDirection
+
+`moveDirection` is the direction the controller was moving. Ignoring mostly downward hits stops the NPC from pushing the crate it stands on. The crate's speed is set with `AddForce` in `ForceMode.VelocityChange`, because `Rigidbody.velocity` is not bound in the current game build. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PushOnlySideways : WasmBehaviour
+{
+    public CharacterController controller;
+    public float speed = 2f;
+    public float push = 1.5f;
+    void Update()
+    {
+        controller.SimpleMove(transform.forward * speed);
+    }
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (hit.rigidbody == null || hit.moveDirection.y < -0.3f) return;
+        Rigidbody body = hit.rigidbody;
+        Vector3 target = new Vector3(hit.moveDirection.x, 0f, hit.moveDirection.z) * push;
+        body.AddForce(target - body.GetPointVelocity(body.worldCenterOfMass), ForceMode.VelocityChange);
+    }
+}
+```
+
+Combine with [`ControllerColliderHit.rigidbody`](/wasm/api/types/unityengine/controllercolliderhit#rigidbody), [`ControllerColliderHit.moveLength`](/wasm/api/types/unityengine/controllercolliderhit#movelength). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit/movedirection).
+
+### moveLength
+
+`moveLength` is how far the controller travelled in the move that hit. Only fast moves throw up dust. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HardImpact : WasmBehaviour
+{
+    public CharacterController controller;
+    public float speed = 2f;
+    public ParticleSystem dust;
+    void Update()
+    {
+        controller.SimpleMove(transform.forward * speed);
+    }
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (hit.moveLength > 0.05f) dust.Emit(5);
+    }
+}
+```
+
+Combine with [`ControllerColliderHit.moveDirection`](/wasm/api/types/unityengine/controllercolliderhit#movedirection), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit/movelength).
+
+### normal
+
+`normal` is the surface normal at the contact. A near horizontal normal means a wall, so the NPC bounces off it like a billiard ball. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TurnAtWalls : WasmBehaviour
+{
+    public CharacterController controller;
+    public float speed = 2f;
+
+    void Update()
+    {
+        controller.SimpleMove(transform.forward * speed);
+    }
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (Mathf.Abs(hit.normal.y) < 0.3f)
+            transform.forward = Vector3.Reflect(transform.forward, hit.normal);
+    }
+}
+```
+
+Combine with [`ControllerColliderHit.point`](/wasm/api/types/unityengine/controllercolliderhit#point). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit/normal).
+
+### point
+
+`point` is the contact point in world space. Sparks appear exactly where the robot scrapes along a wall. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ContactSparks : WasmBehaviour
+{
+    public CharacterController controller;
+    public float speed = 2f;
+    public ParticleSystem sparks;
+    void Update()
+    {
+        controller.SimpleMove(transform.forward * speed);
+    }
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        sparks.transform.position = hit.point;
+        sparks.Emit(3);
+    }
+}
+```
+
+Combine with [`ControllerColliderHit.normal`](/wasm/api/types/unityengine/controllercolliderhit#normal), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit/point).
+
+### rigidbody
+
+`rigidbody` is the attached Rigidbody of what was hit, or null. Controllers do not push rigidbodies on their own, so the NPC kicks the ball with an impulse. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KickBall : WasmBehaviour
+{
+    public CharacterController controller;
+    public float speed = 2f;
+    public float kick = 4f;
+    void Update()
+    {
+        controller.SimpleMove(transform.forward * speed);
+    }
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        Rigidbody body = hit.rigidbody;
+        if (body == null || body.isKinematic) return;
+        body.AddForce(hit.moveDirection * kick, ForceMode.Impulse);
+    }
+}
+```
+
+Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce), [`ControllerColliderHit.moveDirection`](/wasm/api/types/unityengine/controllercolliderhit#movedirection). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit/rigidbody).
+
+### transform
+
+`transform` is the transform of the hit collider. Tracking what is under the NPC lets it ride moving platforms or react to the floor type. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StandOnPlatform : WasmBehaviour
+{
+    public CharacterController controller;
+    public float speed = 2f;
+    private Transform ground;
+    void Update()
+    {
+        controller.SimpleMove(transform.forward * speed);
+    }
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (hit.normal.y > 0.7f && hit.transform != ground)
+        {
+            ground = hit.transform;
+            Debug.Log("Now standing on " + ground.name);
+        }
+    }
+}
+```
+
+Combine with [`ControllerColliderHit.normal`](/wasm/api/types/unityengine/controllercolliderhit#normal), [`ControllerColliderHit.gameObject`](/wasm/api/types/unityengine/controllercolliderhit#gameobject). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/controllercolliderhit/transform).
+
+## Combine with
+
+These are often used together with this type: [`CharacterController`](/wasm/api/types/unityengine/charactercontroller), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`Collision`](/wasm/api/types/unityengine/collision).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

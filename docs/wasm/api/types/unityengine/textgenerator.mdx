@@ -1,0 +1,500 @@
+---
+title: "TextGenerator"
+description: "UnityEngine.TextGenerator for ChilloutVR WASM scripts: 15 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Lays out legacy UI text and reports line count, character count and preferred size. `Text.cachedTextGenerator` gives the generator a label already uses. It has 15 bound members and works in worlds and props. In avatars, 15 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.TextGenerator](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Count visible lines of a chat box** (prop script). After each new line the text is laid out with `Populate`, and the oldest lines are dropped until `lineCount` fits the box.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ChatLines : WasmBehaviour
+{
+    public Text chat;
+    public int maxLines = 6;
+
+    [ExternallyVisible]
+    public void Append(string line)
+    {
+        chat.text += "\n" + line;
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = chat.GetGenerationSettings(chat.rectTransform.rect.size);
+        gen.Populate(chat.text, settings);
+        while (gen.lineCount > maxLines && chat.text.Contains("\n"))
+        {
+            chat.text = chat.text.Substring(chat.text.IndexOf('\n') + 1);
+            gen.Populate(chat.text, settings);
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`characterCount`](#charactercount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`characterCountVisible`](#charactercountvisible) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`fontSizeUsedForBestFit`](#fontsizeusedforbestfit) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetCharactersArray`](#getcharactersarray) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetLinesArray`](#getlinesarray) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPreferredHeight`](#getpreferredheight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetPreferredWidth`](#getpreferredwidth) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetVerticesArray`](#getverticesarray) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Invalidate`](#invalidate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`lineCount`](#linecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Populate`](#populate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`PopulateWithErrors`](#populatewitherrors) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`rectExtents`](#rectextents) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`vertexCount`](#vertexcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### characterCount
+
+characterCount is the number of characters the generator produced, including line breaks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CharTally : WasmBehaviour
+{
+    public Text label;
+    public Text counter;
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        counter.text = gen.characterCount + " characters laid out";
+    }
+}
+```
+
+Combine with [`TextGenerator.characterCountVisible`](/wasm/api/types/unityengine/textgenerator#charactercountvisible). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/charactercount).
+
+### characterCountVisible
+
+characterCountVisible counts only the characters that fit inside the rect. If it is less than the string length, the text overflows, so a more arrow appears. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class OverflowCheck : WasmBehaviour
+{
+    public Text label;
+    public Image moreArrow;
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        moreArrow.enabled = gen.characterCountVisible < message.Length;
+        label.text = message;
+    }
+}
+```
+
+Combine with [`TextGenerator.characterCount`](/wasm/api/types/unityengine/textgenerator#charactercount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/charactercountvisible).
+
+### fontSizeUsedForBestFit
+
+fontSizeUsedForBestFit reports the size Best Fit chose. It lets several labels share the smallest chosen size so they match. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BestFitSize : WasmBehaviour
+{
+    public Text label;
+
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        label.resizeTextForBestFit = true;
+        settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        Debug.Log("Best fit picked size " + gen.fontSizeUsedForBestFit);
+    }
+}
+```
+
+Combine with [`Text.resizeTextForBestFit`](/wasm/api/types/unityengine-ui/text#resizetextforbestfit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/fontsizeusedforbestfit).
+
+### GetCharactersArray
+
+GetCharactersArray returns the cursor position and width of every character after layout. The caret is placed right after the last character of a chat input. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CaretPlacer : WasmBehaviour
+{
+    public Text label;
+    public RectTransform caret;
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        UICharInfo[] chars = gen.GetCharactersArray();
+        if (chars.Length == 0) return;
+        UICharInfo last = chars[chars.Length - 1];
+        caret.anchoredPosition = last.cursorPos + new Vector2(last.charWidth, 0f);
+        label.text = message;
+    }
+}
+```
+
+Combine with [`TextGenerator.GetLinesArray`](/wasm/api/types/unityengine/textgenerator#getlinesarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/getcharactersarray).
+
+### GetLinesArray
+
+GetLinesArray returns where each wrapped line starts. A name plate keeps only the part of the message that fits on its first line. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FirstLineOnly : WasmBehaviour
+{
+    public Text label;
+
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        UILineInfo[] lines = gen.GetLinesArray();
+        int cut = lines.Length > 1 ? lines[1].startCharIdx : message.Length;
+        label.text = message.Substring(0, cut).TrimEnd();
+    }
+}
+```
+
+Combine with [`TextGenerator.lineCount`](/wasm/api/types/unityengine/textgenerator#linecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/getlinesarray).
+
+### GetPreferredHeight
+
+GetPreferredHeight measures how tall the text wants to be with the given settings. A speech bubble grows to fit the message. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FitHeight : WasmBehaviour
+{
+    public Text label;
+
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        float h = gen.GetPreferredHeight(message, settings) / label.pixelsPerUnit;
+        label.rectTransform.sizeDelta = new Vector2(label.rectTransform.sizeDelta.x, h);
+        label.text = message;
+    }
+}
+```
+
+Combine with [`TextGenerator.GetPreferredWidth`](/wasm/api/types/unityengine/textgenerator#getpreferredwidth), [`RectTransform.sizeDelta`](/wasm/api/types/unityengine/recttransform#sizedelta). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/getpreferredheight).
+
+### GetPreferredWidth
+
+GetPreferredWidth measures the unwrapped width of the text. A tag resizes to hug a player's name plus some padding. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FitWidth : WasmBehaviour
+{
+    public Text label;
+    public float padding = 20f;
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        float w = gen.GetPreferredWidth(message, settings) / label.pixelsPerUnit;
+        label.rectTransform.sizeDelta = new Vector2(w + padding, label.rectTransform.sizeDelta.y);
+        label.text = message;
+    }
+}
+```
+
+Combine with [`TextGenerator.GetPreferredHeight`](/wasm/api/types/unityengine/textgenerator#getpreferredheight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/getpreferredwidth).
+
+### GetVerticesArray
+
+GetVerticesArray returns the generated glyph vertices. Scanning them gives the exact right edge of the drawn text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class VertexBounds : WasmBehaviour
+{
+    public Text label;
+
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        UIVertex[] verts = gen.GetVerticesArray();
+        float maxX = 0f;
+        foreach (UIVertex v in verts) maxX = Mathf.Max(maxX, v.position.x);
+        Debug.Log("Text reaches x = " + maxX + " with " + verts.Length + " vertices");
+    }
+}
+```
+
+Combine with [`TextGenerator.vertexCount`](/wasm/api/types/unityengine/textgenerator#vertexcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/getverticesarray).
+
+### Invalidate
+
+Invalidate marks the generator's cached result as stale so the next Populate always rebuilds, which you want after swapping fonts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RemeasureAfterFont : WasmBehaviour
+{
+    public Text label;
+    public Font bigFont;
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        label.font = bigFont;
+        gen.Invalidate();
+        settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        Debug.Log("Lines with the new font: " + gen.lineCount);
+    }
+}
+```
+
+Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerator#populate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/invalidate).
+
+### lineCount
+
+lineCount is how many lines the text wrapped into. The sign only accepts messages that fit in two lines. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LineLimit : WasmBehaviour
+{
+    public Text label;
+    public int maxLines = 2;
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        if (gen.lineCount <= maxLines) label.text = message;
+        else Debug.Log("Message too long for the sign");
+    }
+}
+```
+
+Combine with [`TextGenerator.GetLinesArray`](/wasm/api/types/unityengine/textgenerator#getlinesarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/linecount).
+
+### Populate
+
+Populate lays out a string with the given settings and fills the generator's results. A warning icon appears when the entered text would wrap. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class WouldWrap : WasmBehaviour
+{
+    public Text label;
+    public Image warning;
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        warning.enabled = gen.lineCount > 1;
+    }
+}
+```
+
+Combine with [`TextGenerator.lineCount`](/wasm/api/types/unityengine/textgenerator#linecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/populate).
+
+### PopulateWithErrors
+
+PopulateWithErrors works like Populate but logs layout problems against the given GameObject, useful while building a new text panel. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CheckedPopulate : WasmBehaviour
+{
+    public Text label;
+
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        bool ok = gen.PopulateWithErrors(message, settings, label.gameObject);
+        if (ok) label.text = message;
+    }
+}
+```
+
+Combine with [`TextGenerator.Populate`](/wasm/api/types/unityengine/textgenerator#populate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/populatewitherrors).
+
+### rectExtents
+
+rectExtents is the rectangle the generator laid the text in. Sizing a background from it keeps a label's backing plate in sync. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TextBounds : WasmBehaviour
+{
+    public Text label;
+    public RectTransform background;
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        Rect r = gen.rectExtents;
+        background.sizeDelta = new Vector2(r.width, r.height) / label.pixelsPerUnit;
+        label.text = message;
+    }
+}
+```
+
+Combine with [`TextGenerator.GetPreferredWidth`](/wasm/api/types/unityengine/textgenerator#getpreferredwidth). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/rectextents).
+
+### vertexCount
+
+vertexCount is the number of vertices generated, four per visible character. It is a quick cost check for very long UI text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class VertexBudget : WasmBehaviour
+{
+    public Text label;
+
+
+    [ExternallyVisible]
+    public void Measure(string message)
+    {
+        TextGenerator gen = new TextGenerator();
+        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+        gen.Populate(message, settings);
+        Debug.Log(message.Length + " chars made " + gen.vertexCount + " vertices");
+    }
+}
+```
+
+Combine with [`TextGenerator.GetVerticesArray`](/wasm/api/types/unityengine/textgenerator#getverticesarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textgenerator/vertexcount).
+
+## Combine with
+
+These are often used together with this type: [`TextGenerationSettings`](/wasm/api/types/unityengine/textgenerationsettings), [`Text`](/wasm/api/types/unityengine-ui/text).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

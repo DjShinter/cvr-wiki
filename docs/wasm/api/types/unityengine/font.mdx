@@ -1,0 +1,332 @@
+---
+title: "Font"
+description: "UnityEngine.Font for ChilloutVR WASM scripts: 11 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A legacy font asset used by `UnityEngine.UI.Text`. You can check characters, request glyphs and read metrics; TextMeshPro text uses `TMP_FontAsset` instead. It has 11 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.Font](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Fallback for legacy UI text** (prop script). Checks every character of a message against the label's legacy font and switches to a fallback font if one is missing, then asks the font to rasterise the glyphs before showing the text.
+
+```csharp
+using UnityEngine.UI;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LegacyFontFallback : WasmBehaviour
+{
+    public Text label;
+    public Font fallback;
+
+    [ExternallyVisible]
+    public void ShowMessage(string message)
+    {
+        Font font = label.font;
+        bool ok = true;
+        foreach (char c in message)
+            if (!char.IsWhiteSpace(c) && !font.HasCharacter(c)) { ok = false; break; }
+
+        label.font = ok ? font : fallback;
+        label.font.RequestCharactersInTexture(message, label.fontSize);
+        label.text = message;
+        Debug.Log("Line height " + label.font.lineHeight);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font) | constructor (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`ascent`](#ascent) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`characterInfo`](#characterinfo) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`dynamic`](#dynamic) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`fontSize`](#fontsize) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetCharacterInfo`](#getcharacterinfo) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMaxVertsForString`](#getmaxvertsforstring) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`HasCharacter`](#hascharacter) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`lineHeight`](#lineheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`material`](#material) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RequestCharactersInTexture`](#requestcharactersintexture) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### ascent
+
+`ascent` is the distance from the baseline to the top of the line in font units. Combined with `lineHeight` it places an underline just below the text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BaselineOffset : WasmBehaviour
+{
+    public Text label;
+    public RectTransform underline;
+
+    void Start()
+    {
+        Font font = label.font;
+        float scale = label.fontSize / (float)font.fontSize;
+        underline.anchoredPosition = new Vector2(0f, -(font.lineHeight - font.ascent) * scale);
+    }
+}
+```
+
+Combine with [`Font.lineHeight`](/wasm/api/types/unityengine/font#lineheight), [`Font.fontSize`](/wasm/api/types/unityengine/font#fontsize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font/ascent).
+
+### characterInfo
+
+`characterInfo` lists the glyphs currently in the atlas. CharacterInfo has no members bound in scripts, so the array length is the useful part. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AtlasGlyphCount : WasmBehaviour
+{
+    public Text label;
+
+    void Start()
+    {
+        CharacterInfo[] glyphs = label.font.characterInfo;
+        Debug.Log($"{label.font.name} has {glyphs.Length} glyphs in its atlas");
+    }
+}
+```
+
+Combine with [`Font.RequestCharactersInTexture`](/wasm/api/types/unityengine/font#requestcharactersintexture), [`Font.GetCharacterInfo`](/wasm/api/types/unityengine/font#getcharacterinfo). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font/characterinfo).
+
+### dynamic
+
+`dynamic` is true when the font renders glyphs on demand. A static font can only show the characters it was imported with. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class DynamicFontCheck : WasmBehaviour
+{
+    public Text label;
+
+    void Start()
+    {
+        if (!label.font.dynamic)
+            Debug.LogWarning($"{label.font.name} is not dynamic; only its imported characters can be shown");
+    }
+}
+```
+
+Combine with [`Font.HasCharacter`](/wasm/api/types/unityengine/font#hascharacter), [`Font.RequestCharactersInTexture`](/wasm/api/types/unityengine/font#requestcharactersintexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font/dynamic).
+
+### fontSize
+
+`fontSize` is the size the font asset was imported at. Using it for the label avoids scaling the atlas glyphs. Dynamic fonts report 0. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NativeSize : WasmBehaviour
+{
+    public Text label;
+
+    void Start()
+    {
+        if (label.font.fontSize > 0) label.fontSize = label.font.fontSize;
+    }
+}
+```
+
+Combine with [`Text.fontSize`](/wasm/api/types/unityengine-ui/text#fontsize), [`Font.dynamic`](/wasm/api/types/unityengine/font#dynamic). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font/fontsize).
+
+### GetCharacterInfo
+
+`GetCharacterInfo` returns true when the glyph is in the atlas at that size. Its CharacterInfo result has no members bound in scripts, so only the return value is useful. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class GlyphReady : WasmBehaviour
+{
+    public Text label;
+
+    [ExternallyVisible]
+    public void Check(string text)
+    {
+        Font font = label.font;
+        font.RequestCharactersInTexture(text, label.fontSize);
+        foreach (char c in text)
+            if (!font.GetCharacterInfo(c, out CharacterInfo info, label.fontSize))
+                Debug.LogWarning($"'{c}' is not in the font atlas");
+    }
+}
+```
+
+Combine with [`Font.RequestCharactersInTexture`](/wasm/api/types/unityengine/font#requestcharactersintexture), [`Font.HasCharacter`](/wasm/api/types/unityengine/font#hascharacter). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font/getcharacterinfo).
+
+### GetMaxVertsForString
+
+The static `GetMaxVertsForString` is the worst case vertex count for a string (four per character). It caps very long messages on a world sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class VertexBudget : WasmBehaviour
+{
+    public Text label;
+    public int budget = 4000;
+
+    [ExternallyVisible]
+    public void SetText(string text)
+    {
+        if (Font.GetMaxVertsForString(text) > budget) text = text.Substring(0, budget / 4);
+        label.text = text;
+    }
+}
+```
+
+Combine with [`Text.text`](/wasm/api/types/unityengine-ui/text#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font/getmaxvertsforstring).
+
+### HasCharacter
+
+`HasCharacter` is true when the font contains the glyph. Missing characters are replaced so a sign never shows empty boxes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class EmojiFilter : WasmBehaviour
+{
+    public Text label;
+
+    [ExternallyVisible]
+    public void Show(string text)
+    {
+        var clean = new System.Text.StringBuilder();
+        foreach (char c in text) clean.Append(label.font.HasCharacter(c) || c == ' ' ? c : '?');
+        label.text = clean.ToString();
+    }
+}
+```
+
+Combine with [`Font.GetCharacterInfo`](/wasm/api/types/unityengine/font#getcharacterinfo), [`Text.font`](/wasm/api/types/unityengine-ui/text#font). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font/hascharacter).
+
+### lineHeight
+
+`lineHeight` is the height of one line in font units. Scaling it to the label size sizes a log box to exactly six rows. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ExactRows : WasmBehaviour
+{
+    public Text log;
+    public RectTransform box;
+    public int rows = 6;
+
+    void Start()
+    {
+        float scale = log.fontSize / (float)Mathf.Max(1, log.font.fontSize);
+        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, log.font.lineHeight * scale * rows);
+    }
+}
+```
+
+Combine with [`Font.ascent`](/wasm/api/types/unityengine/font#ascent), [`Text.lineSpacing`](/wasm/api/types/unityengine-ui/text#linespacing). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font/lineheight).
+
+### material
+
+`material` is the font's default material, which samples its atlas. Assigning another material to the Text instead changes only that label. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FontMaterialTint : WasmBehaviour
+{
+    public Text label;
+    public Material glowText;
+
+    void Start()
+    {
+        Font font = label.font;
+        Debug.Log("Default font material " + font.material.name);
+        label.material = glowText;
+    }
+}
+```
+
+Combine with [`Text.mainTexture`](/wasm/api/types/unityengine-ui/text#maintexture), [`Graphic.material`](/wasm/api/types/unityengine-ui/graphic#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font/material).
+
+### RequestCharactersInTexture
+
+A dynamic font renders glyphs into its atlas on demand. Requesting the digits up front avoids a hitch the first time a timer shows them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PrewarmGlyphs : WasmBehaviour
+{
+    public Text label;
+    public string glyphs = "0123456789:";
+
+    void Start()
+    {
+        label.font.RequestCharactersInTexture(glyphs, label.fontSize, label.fontStyle);
+    }
+}
+```
+
+Combine with [`Font.GetCharacterInfo`](/wasm/api/types/unityengine/font#getcharacterinfo), [`Font.dynamic`](/wasm/api/types/unityengine/font#dynamic). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/font/requestcharactersintexture).
+
+## Combine with
+
+These are often used together with this type: [`Text`](/wasm/api/types/unityengine-ui/text), [`TMP_FontAsset`](/wasm/api/types/tmpro/tmp-fontasset), [`Font.HasCharacter`](/wasm/api/types/unityengine/font#hascharacter).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

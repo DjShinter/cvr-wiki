@@ -1,0 +1,120 @@
+---
+title: "WorldSettings"
+description: "CVR.WorldSettings for ChilloutVR WASM scripts: 2 bound members, usable in worlds only."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: World only switches for what the local user sees: props and remote players. Both settings are local to each client and reset when the world unloads. It has 2 bound members and works in worlds only.
+
+<ApiAvailability world="works" prop="noop" avatar="noop" />
+
+## Example
+
+**Focus zone for a game area** (world script). While the local player stands in the trigger, props and other players are hidden for them only. Leaving the trigger restores both.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FocusZone : WasmBehaviour
+{
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        WorldSettings.SetPropVisibility(false);
+        WorldSettings.SetPlayerVisibility(false);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        WorldSettings.SetPropVisibility(true);
+        WorldSettings.SetPlayerVisibility(true);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`SetPlayerVisibility`](#setplayervisibility) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`SetPropVisibility`](#setpropvisibility) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+
+## Member examples
+
+### SetPlayerVisibility
+
+`SetPlayerVisibility(false)` hides remote players and their voices for the local user only; others still see you. There is no getter, so the script tracks the state itself and restores it when disabled. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FocusBooth : WasmBehaviour
+{
+    bool hidden;
+
+    [ExternallyVisible]
+    public void ToggleFocus()
+    {
+        hidden = !hidden;
+        WorldSettings.SetPlayerVisibility(!hidden);
+        Debug.Log(hidden ? "Others hidden and muted for you" : "Others visible again");
+    }
+
+    void OnDisable()
+    {
+        if (hidden) WorldSettings.SetPlayerVisibility(true);
+    }
+}
+```
+
+Combine with [`WorldSettings.SetPropVisibility`](/wasm/api/types/cvr/worldsettings#setpropvisibility).
+
+### SetPropVisibility
+
+`SetPropVisibility(false)` hides props for the local user and blocks them from spawning new ones. Inside the cinema seating area props disappear, and they come back on exit. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CinemaMode : WasmBehaviour
+{
+    public GameObject screenLights;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        WorldSettings.SetPropVisibility(false);
+        screenLights.SetActive(false);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        WorldSettings.SetPropVisibility(true);
+        screenLights.SetActive(true);
+    }
+}
+```
+
+Combine with [`WorldSettings.SetPlayerVisibility`](/wasm/api/types/cvr/worldsettings#setplayervisibility).
+
+## Combine with
+
+These are often used together with this type: [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#playerobject), [`World`](/wasm/api/types/cvr/world).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,35 @@
+{
+  "type": "UnityEngine.FrictionJoint2D",
+  "summary": "A 2D joint that slows relative movement and rotation between two bodies, or against the world, up to a max force and torque. Handy for top down games where things slide on a floor. World only.",
+  "example": {
+    "title": "Top down puck with floor friction",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FloorFriction : WasmBehaviour\n{\n    public FrictionJoint2D friction;\n    public float iceForce = 0.2f;\n    public float carpetForce = 4f;\n\n    void Start()\n    {\n        friction.connectedBody = null;\n        SetSurface(false);\n    }\n\n    [ExternallyVisible]\n    public void SetSurface(bool carpet)\n    {\n        friction.maxForce = carpet ? carpetForce : iceForce;\n        friction.maxTorque = carpet ? carpetForce * 0.5f : iceForce * 0.5f;\n    }\n}\n",
+    "explanation": "With no connected body the joint brakes the puck against the world, so gravity can stay off in a top down air hockey table. Switching the surface changes how fast the puck stops."
+  },
+  "combine": [
+    "UnityEngine.Joint2D",
+    "UnityEngine.Rigidbody2D",
+    "UnityEngine.AnchoredJoint2D"
+  ],
+  "members": {
+    "maxForce": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TableFriction : WasmBehaviour\n{\n    public FrictionJoint2D friction;\n    public Rigidbody2D puck;\n\n    void Update()\n    {\n        friction.maxForce = puck.GetPointVelocity(puck.worldCenterOfMass).magnitude > 5f ? 0.5f : 2f;\n    }\n}\n",
+      "explanation": "`maxForce` is the largest linear force the joint uses to resist sliding. A top down puck slides freely when fast and stops quickly when slow. The puck's speed comes from `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody2D.velocity` is not bound in the current game build.",
+      "combine": [
+        "UnityEngine.FrictionJoint2D.maxTorque",
+        "UnityEngine.Rigidbody2D.GetPointVelocity"
+      ]
+    },
+    "maxTorque": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinBrake : WasmBehaviour\n{\n    public FrictionJoint2D friction;\n\n    [ExternallyVisible]\n    public void SetBrake(bool brake)\n    {\n        friction.maxTorque = brake ? 10f : 0.1f;\n    }\n}\n",
+      "explanation": "`maxTorque` is the largest torque used to resist spinning. The brake stops a top down wheel from rotating.",
+      "combine": [
+        "UnityEngine.FrictionJoint2D.maxForce",
+        "UnityEngine.Rigidbody2D.angularVelocity"
+      ]
+    }
+  }
+}

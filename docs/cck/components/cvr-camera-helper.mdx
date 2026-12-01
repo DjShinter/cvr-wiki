@@ -1,0 +1,41 @@
+---
+title: "CVR Camera Helper"
+description: "Camera wrapper that supports screenshots with replacement shader lists, rate-limited to one per second."
+source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
+---
+
+TL;DR: Wraps a camera so it can apply a replacement shader and save screenshots from its render texture to the gallery. Saving only works while the local player holds the parent pickup.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fields
+
+| Name                   | Type           | Default | Description |
+|------------------------|----------------|---------|-------------|
+| `cam`                  | `Camera`       |         | Camera used for rendering and screenshots. Required. |
+| `setAsMirroringCamera` | `bool`         | `false` | Marks the camera as a mirroring camera. Nothing in the class reads it. |
+| `replacementShaders`   | `List<Shader>` | empty   | Shaders you can switch to through `selectedShader`. |
+| `selectedShader`       | `int`          | `-1`    | Index into `replacementShaders`. `-1` resets the camera to its own shaders. |
+
+## Methods
+
+| Name                                      | Description |
+|-------------------------------------------|-------------|
+| `TakeScreenshot()`                        | Saves `cam.targetTexture` with `CVRPlatformGalleryHelper.TakePicture` and shows a "Taking screenshot" HUD message. Scripts can call it (`AvailableToScripting`, client, self scope). |
+| `AnimEventTakeScreenshot(AnimationEvent)` | Animation event entry point, gated by `AnimationEventsHelper.CanExecute`. |
+
+## Behaviour
+
+`TakeScreenshot()` does nothing unless three conditions hold. `cam` must be assigned and have a `targetTexture`. At least one second must have passed since the last screenshot; the cooldown timer counts up in `Update` and resets on capture. A `CVRPickupObject` must exist on this GameObject or a parent (looked up once in `Start`), and the local player must be holding it.
+
+Each `Update` applies `replacementShaders[selectedShader]` with `SetReplacementShader` when the index is valid. When `selectedShader` is `-1`, it calls `ResetReplacementShader`.
+
+The CCK copy of the class contains only the fields and an empty `TakeScreenshot()`. The game implements the behaviour.
+
+## Related
+
+See [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) and [CVR Pickup Object](cvr-pickup-object).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRCameraHelper` in `Assembly-CSharp.dll`.

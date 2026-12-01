@@ -1,0 +1,89 @@
+{
+  "type": "UnityEngine.UI.ColorBlock",
+  "summary": "The tint colors a Selectable uses for its normal, highlighted, pressed, selected and disabled states. Copy it from `colors`, change it and assign it back.",
+  "example": {
+    "title": "Theme a slider for the current team",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TeamSliderTheme : WasmBehaviour\n{\n    public Slider slider;\n    public Color teamColor = new Color(0.2f, 0.6f, 1f);\n\n    [ExternallyVisible]\n    public void ApplyTheme()\n    {\n        ColorBlock colors = slider.colors;\n        colors.normalColor = teamColor;\n        colors.highlightedColor = Color.Lerp(teamColor, Color.white, 0.3f);\n        colors.pressedColor = teamColor * 0.7f;\n        colors.fadeDuration = 0.05f;\n        slider.colors = colors;\n    }\n}\n",
+    "explanation": "`ColorBlock` is a struct, so the copy only takes effect once it is assigned back to `slider.colors`. A short `fadeDuration` makes the tint react quickly in VR."
+  },
+  "combine": [
+    "UnityEngine.UI.Selectable.colors",
+    "UnityEngine.UI.SpriteState",
+    "UnityEngine.UI.Slider"
+  ],
+  "members": {
+    "Equals": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ThemeCheck : WasmBehaviour\n{\n    public Slider slider;\n    public Slider reference;\n\n    void Start()\n    {\n        ColorBlock colors = slider.colors;\n        if (colors.Equals(reference.colors)) return;\n        colors = reference.colors;\n        slider.colors = colors;\n    }\n}\n",
+      "explanation": "Equals compares two ColorBlocks field by field. The script copies a reference slider's theme only if it differs.",
+      "combine": [
+        "UnityEngine.UI.ColorBlock.GetHashCode"
+      ]
+    },
+    "GetHashCode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ThemeHash : WasmBehaviour\n{\n    public Slider slider;\n\n\n    void Start()\n    {\n        ColorBlock colors = slider.colors;\n        Debug.Log(\"Theme hash \" + colors.GetHashCode());\n        slider.colors = colors;\n    }\n}\n",
+      "explanation": "GetHashCode returns a hash of all the colors and settings, handy as a key when caching themes.",
+      "combine": [
+        "UnityEngine.UI.ColorBlock.Equals"
+      ]
+    },
+    "colorMultiplier": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BrightButtons : WasmBehaviour\n{\n    public Slider slider;\n\n\n    void Start()\n    {\n        ColorBlock colors = slider.colors;\n        colors.colorMultiplier = 2f;\n        slider.colors = colors;\n    }\n}\n",
+      "explanation": "colorMultiplier scales every transition color, letting HDR glow materials or bright states exceed white.",
+      "combine": [
+        "UnityEngine.UI.ColorBlock.normalColor"
+      ]
+    },
+    "disabledColor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LockedLook : WasmBehaviour\n{\n    public Slider slider;\n\n\n    void Start()\n    {\n        ColorBlock colors = slider.colors;\n        colors.disabledColor = new Color(0.3f, 0.3f, 0.3f, 0.5f);\n        slider.interactable = false;\n        slider.colors = colors;\n    }\n}\n",
+      "explanation": "disabledColor is the tint while interactable is false. A locked world slider greys out.",
+      "combine": [
+        "UnityEngine.UI.Selectable.interactable"
+      ]
+    },
+    "fadeDuration": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SnappyFade : WasmBehaviour\n{\n    public Slider slider;\n\n\n    void Start()\n    {\n        ColorBlock colors = slider.colors;\n        colors.fadeDuration = 0.02f;\n        slider.colors = colors;\n    }\n}\n",
+      "explanation": "fadeDuration is how long transitions take in seconds. A short fade makes a VR slider feel instant.",
+      "combine": [
+        "UnityEngine.UI.ColorBlock.pressedColor"
+      ]
+    },
+    "highlightedColor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class HoverGlow : WasmBehaviour\n{\n    public Slider slider;\n    public Color hover = Color.cyan;\n\n    void Start()\n    {\n        ColorBlock colors = slider.colors;\n        colors.highlightedColor = hover;\n        slider.colors = colors;\n    }\n}\n",
+      "explanation": "highlightedColor is the tint while a pointer hovers over the slider.",
+      "combine": [
+        "UnityEngine.UI.ColorBlock.selectedColor"
+      ]
+    },
+    "normalColor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TeamColor : WasmBehaviour\n{\n    public Slider slider;\n\n\n    [ExternallyVisible]\n    public void SetTeam(int team)\n    {\n        ColorBlock colors = slider.colors;\n        colors.normalColor = team == 0 ? Color.red : Color.blue;\n        slider.colors = colors;\n    }\n}\n",
+      "explanation": "normalColor is the idle tint. A team picker recolors its sliders.",
+      "combine": [
+        "UnityEngine.UI.ColorBlock.highlightedColor"
+      ]
+    },
+    "pressedColor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PressDark : WasmBehaviour\n{\n    public Slider slider;\n\n\n    void Start()\n    {\n        ColorBlock colors = slider.colors;\n        colors.pressedColor = colors.normalColor * 0.6f;\n        slider.colors = colors;\n    }\n}\n",
+      "explanation": "pressedColor is the tint while the slider is held down. Darkening the normal color gives clear feedback.",
+      "combine": [
+        "UnityEngine.UI.ColorBlock.normalColor"
+      ]
+    },
+    "selectedColor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SelectedRing : WasmBehaviour\n{\n    public Slider slider;\n\n\n    void Start()\n    {\n        ColorBlock colors = slider.colors;\n        colors.selectedColor = Color.yellow;\n        slider.colors = colors;\n    }\n}\n",
+      "explanation": "selectedColor is the tint while the slider is the selected UI element, for example after a click until something else is selected.",
+      "combine": [
+        "UnityEngine.UI.ColorBlock.highlightedColor"
+      ]
+    }
+  }
+}

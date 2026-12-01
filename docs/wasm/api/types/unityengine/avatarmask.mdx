@@ -1,0 +1,297 @@
+---
+title: "AvatarMask"
+description: "UnityEngine.AvatarMask for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A mask asset that marks which humanoid body parts and transforms an animation layer affects. Scripts can read it to apply the same masking to their own logic. It has 10 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.AvatarMask](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Drive only the masked bones** (prop script). Reads the active transform paths from a mask asset once, finds those bones under the rig and wiggles only them after animation. Assign the same mask your Animator layer uses.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MaskedWiggle : WasmBehaviour
+{
+    public AvatarMask mask;
+    public Transform rigRoot;
+    public float amount = 5f;
+    private Transform[] bones;
+
+    void Start()
+    {
+        bones = new Transform[mask.transformCount];
+        for (int i = 0; i < mask.transformCount; i++)
+            if (mask.GetTransformActive(i))
+                bones[i] = rigRoot.Find(mask.GetTransformPath(i));
+        Debug.Log("Head masked in: " + mask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.Head));
+    }
+
+    void LateUpdate()
+    {
+        float a = Mathf.Sin(Time.time * 6f) * amount;
+        foreach (Transform b in bones)
+            if (b != null) b.localRotation *= Quaternion.Euler(0f, 0f, a);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask) | constructor | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`AddTransformPath`](#addtransformpath) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetHumanoidBodyPartActive`](#gethumanoidbodypartactive) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTransformActive`](#gettransformactive) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTransformPath`](#gettransformpath) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`RemoveTransformPath`](#removetransformpath) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetHumanoidBodyPartActive`](#sethumanoidbodypartactive) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTransformActive`](#settransformactive) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTransformPath`](#settransformpath) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`transformCount`](#transformcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddTransformPath
+
+AddTransformPath adds a transform, and with recursive true all its children, to the mask's transform list. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MaskTail : WasmBehaviour
+{
+    public AvatarMask mask;
+    public Transform tailRoot;
+
+    void Start()
+    {
+        mask.AddTransformPath(tailRoot, true);
+        Debug.Log("Mask now lists " + mask.transformCount + " transforms");
+    }
+}
+```
+
+Combine with [`AvatarMask.RemoveTransformPath`](/wasm/api/types/unityengine/avatarmask#removetransformpath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask/addtransformpath).
+
+### GetHumanoidBodyPartActive
+
+GetHumanoidBodyPartActive reports whether a humanoid body part is included in the mask. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ArmsOnly : WasmBehaviour
+{
+    public AvatarMask mask;
+
+
+    void Start()
+    {
+        bool arms = mask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftArm) && mask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.RightArm);
+        Debug.Log(arms ? "Mask drives both arms" : "Mask leaves an arm free");
+    }
+}
+```
+
+Combine with [`AvatarMask.SetHumanoidBodyPartActive`](/wasm/api/types/unityengine/avatarmask#sethumanoidbodypartactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask/gethumanoidbodypartactive).
+
+### GetTransformActive
+
+GetTransformActive says whether the transform at an index is enabled in the mask. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ActiveList : WasmBehaviour
+{
+    public AvatarMask mask;
+
+
+    void Start()
+    {
+        for (int i = 0; i < mask.transformCount; i++)
+            if (mask.GetTransformActive(i)) Debug.Log("Animated: " + mask.GetTransformPath(i));
+    }
+}
+```
+
+Combine with [`AvatarMask.GetTransformPath`](/wasm/api/types/unityengine/avatarmask#gettransformpath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask/gettransformactive).
+
+### GetTransformPath
+
+GetTransformPath returns the path of an entry relative to the rig root. The script reports entries that no longer exist on the model. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PathList : WasmBehaviour
+{
+    public AvatarMask mask;
+    public Transform root;
+
+    void Start()
+    {
+        for (int i = 0; i < mask.transformCount; i++)
+        {
+            Transform t = root.Find(mask.GetTransformPath(i));
+            if (t == null) Debug.LogWarning("Missing bone " + mask.GetTransformPath(i));
+        }
+    }
+}
+```
+
+Combine with [`Transform.Find`](/wasm/api/types/unityengine/transform#find). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask/gettransformpath).
+
+### RemoveTransformPath
+
+RemoveTransformPath removes a transform, and optionally its children, from the list. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnmaskTail : WasmBehaviour
+{
+    public AvatarMask mask;
+    public Transform tailRoot;
+
+    void Start()
+    {
+        mask.RemoveTransformPath(tailRoot, true);
+    }
+}
+```
+
+Combine with [`AvatarMask.AddTransformPath`](/wasm/api/types/unityengine/avatarmask#addtransformpath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask/removetransformpath).
+
+### SetHumanoidBodyPartActive
+
+SetHumanoidBodyPartActive includes or excludes a humanoid body part. Changes affect layers that use this mask from then on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeadFree : WasmBehaviour
+{
+    public AvatarMask mask;
+
+
+    void Start()
+    {
+        mask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.Head, false);
+    }
+}
+```
+
+Combine with [`AvatarMask.GetHumanoidBodyPartActive`](/wasm/api/types/unityengine/avatarmask#gethumanoidbodypartactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask/sethumanoidbodypartactive).
+
+### SetTransformActive
+
+SetTransformActive enables or disables an entry by index. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ToggleEntry : WasmBehaviour
+{
+    public AvatarMask mask;
+
+
+    [ExternallyVisible]
+    public void SetAll(bool on)
+    {
+        for (int i = 0; i < mask.transformCount; i++)
+            mask.SetTransformActive(i, on);
+    }
+}
+```
+
+Combine with [`AvatarMask.GetTransformActive`](/wasm/api/types/unityengine/avatarmask#gettransformactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask/settransformactive).
+
+### SetTransformPath
+
+SetTransformPath changes the path stored at an index, which fixes a mask after a bone was moved in the hierarchy. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RenameBone : WasmBehaviour
+{
+    public AvatarMask mask;
+
+
+    void Start()
+    {
+        for (int i = 0; i < mask.transformCount; i++)
+            if (mask.GetTransformPath(i) == "Armature/Tail") mask.SetTransformPath(i, "Armature/Hips/Tail");
+    }
+}
+```
+
+Combine with [`AvatarMask.GetTransformPath`](/wasm/api/types/unityengine/avatarmask#gettransformpath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask/settransformpath).
+
+### transformCount
+
+transformCount is the number of entries in the transform list, the upper bound for the index based methods. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EntryCount : WasmBehaviour
+{
+    public AvatarMask mask;
+
+
+    void Start()
+    {
+        Debug.Log(mask.name + " has " + mask.transformCount + " transform entries");
+    }
+}
+```
+
+Combine with [`AvatarMask.GetTransformPath`](/wasm/api/types/unityengine/avatarmask#gettransformpath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarmask/transformcount).
+
+## Combine with
+
+These are often used together with this type: [`Transform.Find`](/wasm/api/types/unityengine/transform#find), [`Avatar`](/wasm/api/types/unityengine/avatar), [`Animator`](/wasm/api/types/unityengine/animator).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

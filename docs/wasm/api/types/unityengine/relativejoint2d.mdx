@@ -1,0 +1,235 @@
+---
+title: "RelativeJoint2D"
+description: "UnityEngine.RelativeJoint2D for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Keeps a 2D body at an offset and angle relative to another body, using limited force and torque. Useful for 2D followers and grabbed objects. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.RelativeJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/relativejoint2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**A 2D drone that follows a player piece** (world script). The drone keeps hovering above its connected body but with limited `maxForce`, so it lags a little and feels floaty. `correctionScale` softens how hard it corrects.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FollowerDrone2D : WasmBehaviour
+{
+    public RelativeJoint2D joint;
+    public Vector2 hoverOffset = new Vector2(0f, 1.5f);
+
+    void Start()
+    {
+        joint.autoConfigureOffset = false;
+        joint.linearOffset = hoverOffset;
+        joint.angularOffset = 0f;
+        joint.maxForce = 20f;
+        joint.maxTorque = 5f;
+        joint.correctionScale = 0.3f;
+    }
+
+    [ExternallyVisible]
+    public void SwapSide()
+    {
+        joint.linearOffset = new Vector2(-joint.linearOffset.x + 1f, joint.linearOffset.y);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`angularOffset`](#angularoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`autoConfigureOffset`](#autoconfigureoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`correctionScale`](#correctionscale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`linearOffset`](#linearoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`maxForce`](#maxforce) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`maxTorque`](#maxtorque) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`target`](#target) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### angularOffset
+
+`angularOffset` is the target rotation difference to the connected body in degrees. Increasing it makes a satellite rotate while it stays attached. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinningSatellite : WasmBehaviour
+{
+    public RelativeJoint2D joint;
+
+    void FixedUpdate()
+    {
+        joint.angularOffset += 90f * Time.fixedDeltaTime;
+    }
+}
+```
+
+Combine with [`RelativeJoint2D.maxTorque`](/wasm/api/types/unityengine/relativejoint2d#maxtorque), [`RelativeJoint2D.linearOffset`](/wasm/api/types/unityengine/relativejoint2d#linearoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/relativejoint2d/angularoffset).
+
+### autoConfigureOffset
+
+With `autoConfigureOffset` on, the joint keeps the offsets the bodies had when it was enabled, so grabbing something holds it where it is. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeepCurrentOffset : WasmBehaviour
+{
+    public RelativeJoint2D joint;
+
+    [ExternallyVisible]
+    public void Grab()
+    {
+        joint.autoConfigureOffset = true;
+        joint.enabled = true;
+    }
+}
+```
+
+Combine with [`RelativeJoint2D.linearOffset`](/wasm/api/types/unityengine/relativejoint2d#linearoffset), [`RelativeJoint2D.angularOffset`](/wasm/api/types/unityengine/relativejoint2d#angularoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/relativejoint2d/autoconfigureoffset).
+
+### correctionScale
+
+`correctionScale` (0 to 1) is how much of the error is corrected each step. Lower values feel springy. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftFollow : WasmBehaviour
+{
+    public RelativeJoint2D joint;
+
+    [ExternallyVisible]
+    public void SetStiffness(float s)
+    {
+        joint.correctionScale = Mathf.Lerp(0.05f, 1f, s);
+    }
+}
+```
+
+Combine with [`RelativeJoint2D.maxForce`](/wasm/api/types/unityengine/relativejoint2d#maxforce), [`RelativeJoint2D.maxTorque`](/wasm/api/types/unityengine/relativejoint2d#maxtorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/relativejoint2d/correctionscale).
+
+### linearOffset
+
+`linearOffset` is the target position relative to the connected body. Moving it in a circle makes a buddy orbit the player sprite. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitBuddy : WasmBehaviour
+{
+    public RelativeJoint2D joint;
+
+    void FixedUpdate()
+    {
+        float a = Time.time;
+        joint.linearOffset = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 1.5f;
+    }
+}
+```
+
+Combine with [`RelativeJoint2D.autoConfigureOffset`](/wasm/api/types/unityengine/relativejoint2d#autoconfigureoffset), [`RelativeJoint2D.target`](/wasm/api/types/unityengine/relativejoint2d#target). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/relativejoint2d/linearoffset).
+
+### maxForce
+
+`maxForce` caps the force used to reach the linear offset. Weak tethers lag and get dragged by collisions. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeakTether : WasmBehaviour
+{
+    public RelativeJoint2D joint;
+
+    [ExternallyVisible]
+    public void SetPower(float p)
+    {
+        joint.maxForce = Mathf.Lerp(1f, 50f, p);
+    }
+}
+```
+
+Combine with [`RelativeJoint2D.maxTorque`](/wasm/api/types/unityengine/relativejoint2d#maxtorque), [`RelativeJoint2D.correctionScale`](/wasm/api/types/unityengine/relativejoint2d#correctionscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/relativejoint2d/maxforce).
+
+### maxTorque
+
+`maxTorque` caps the torque used to reach the angular offset, so the body turns slowly. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TurnLimiter : WasmBehaviour
+{
+    public RelativeJoint2D joint;
+
+    void Start()
+    {
+        joint.maxTorque = 2f;
+    }
+}
+```
+
+Combine with [`RelativeJoint2D.maxForce`](/wasm/api/types/unityengine/relativejoint2d#maxforce), [`RelativeJoint2D.angularOffset`](/wasm/api/types/unityengine/relativejoint2d#angularoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/relativejoint2d/maxtorque).
+
+### target
+
+`target` is the world position the joint is trying to reach, read only. Drawing it helps tune the offset. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TargetGizmo : WasmBehaviour
+{
+    public RelativeJoint2D joint;
+
+    void Update()
+    {
+        Vector2 t = joint.target;
+        Debug.DrawLine(transform.position, new Vector3(t.x, t.y, 0f), Color.yellow);
+    }
+}
+```
+
+Combine with [`RelativeJoint2D.linearOffset`](/wasm/api/types/unityengine/relativejoint2d#linearoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/relativejoint2d/target).
+
+## Combine with
+
+These are often used together with this type: [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d), [`TargetJoint2D`](/wasm/api/types/unityengine/targetjoint2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

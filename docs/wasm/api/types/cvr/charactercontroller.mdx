@@ -1,0 +1,4610 @@
+---
+title: "CharacterController"
+description: "CVR.CharacterController for ChilloutVR WASM scripts: 137 bound members, usable in worlds and props."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: The local player's movement controller, reached as `LocalPlayer.CharacterController`. Read grounding, speed and jump state, tune walking, falling, flying, swimming and jumping, and move, launch or teleport the player. It has 137 bound members and works in worlds and props. In avatars, 62 members throw in the current game build and 75 members run.
+
+<ApiAvailability world="works" prop="works" avatar="limited" />
+
+## Example
+
+**Low gravity zone** (world script). Inside the trigger the local player jumps higher under weak gravity; leaving it resets the controller, which also clears the gravity override. The world script runs on every client, so the player check makes each client change only its own player.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LowGravityZone : WasmBehaviour
+{
+    public float jumpImpulse = 8f;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetJumpImpulse(jumpImpulse);
+        LocalPlayer.CharacterController.SetOverrideGravity(new Vector3(0f, -3f, 0f), 0, 0f);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.Reset();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddExplosionForce`](#addexplosionforce) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`AddForce`](#addforce) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ClearAccumulatedForces`](#clearaccumulatedforces) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ConstrainDirectionToPlane`](#constraindirectiontoplane) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`ConstrainVectorToPlane`](#constrainvectortoplane) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetAirControl`](#getaircontrol) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetApplyStandingDownwardForce`](#getapplystandingdownwardforce) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetBrakingDeceleration`](#getbrakingdeceleration) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetBrakingDecelerationFalling`](#getbrakingdecelerationfalling) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetBrakingDecelerationFlying`](#getbrakingdecelerationflying) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetBrakingDecelerationSwimming`](#getbrakingdecelerationswimming) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetBrakingDecelerationWalking`](#getbrakingdecelerationwalking) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetBrakingFriction`](#getbrakingfriction) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetBuoyancy`](#getbuoyancy) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetCanEverJump`](#getcaneverjump) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetColliderCenterLocal`](#getcollidercenterlocal) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetColliderCenterWorld`](#getcollidercenterworld) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetColliderHeight`](#getcolliderheight) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetColliderRadius`](#getcolliderradius) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetCollisionLayers`](#getcollisionlayers) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetConstrainToGround`](#getconstraintoground) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetEnablePhysicsInteraction`](#getenablephysicsinteraction) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetFallingLateralFriction`](#getfallinglateralfriction) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetFallingTime`](#getfallingtime) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetFlyingFriction`](#getflyingfriction) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetForwardSpeed`](#getforwardspeed) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetGroundFriction`](#getgroundfriction) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetImmobilize`](#getimmobilize) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetImpartPlatformMovement`](#getimpartplatformmovement) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetImpartPlatformRotation`](#getimpartplatformrotation) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetImpartPlatformVelocity`](#getimpartplatformvelocity) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetJumpCurrentCount`](#getjumpcurrentcount) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetJumpForceTimeRemaining`](#getjumpforcetimeremaining) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetJumpImpulse`](#getjumpimpulse) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetJumpInputHoldTime`](#getjumpinputholdtime) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetJumpMaxCount`](#getjumpmaxcount) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetJumpMaxHoldTime`](#getjumpmaxholdtime) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetJumpMaxPostGroundedTime`](#getjumpmaxpostgroundedtime) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetJumpMaxPreGroundedTime`](#getjumpmaxpregroundedtime) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetLandedVelocity`](#getlandedvelocity) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetMaxAcceleration`](#getmaxacceleration) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetMaxFallSpeed`](#getmaxfallspeed) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetMaxFlySpeed`](#getmaxflyspeed) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetMaxSwimSpeed`](#getmaxswimspeed) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetMaxWalkSpeed`](#getmaxwalkspeed) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetMinAnalogWalkSpeed`](#getminanalogwalkspeed) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetMovementHeight`](#getmovementheight) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetMovementRadius`](#getmovementradius) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetOverrideGravity`](#getoverridegravity) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetOverrideGravityAlignmentMode`](#getoverridegravityalignmentmode) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPerchAdditionalHeight`](#getperchadditionalheight) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPerchOffset`](#getperchoffset) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPlaneConstraintNormal`](#getplaneconstraintnormal) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPosition`](#getposition) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPushForceScale`](#getpushforcescale) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetRotation`](#getrotation) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetSidewaysSpeed`](#getsidewaysspeed) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetSlopeLimit`](#getslopelimit) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetSlopeLimitOverride`](#getslopelimitoverride) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetSpeed`](#getspeed) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetStandingDownwardForceScale`](#getstandingdownwardforcescale) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetStepOffset`](#getstepoffset) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetSwimmingFriction`](#getswimmingfriction) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetUnconstrainedTimer`](#getunconstrainedtimer) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetUseSeparateBrakingDeceleration`](#getuseseparatebrakingdeceleration) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetUseSeparateBrakingFriction`](#getuseseparatebrakingfriction) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetVelocity`](#getvelocity) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetWorldCenter`](#getworldcenter) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`HasOverrideGravity`](#hasoverridegravity) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`IgnoreCollision`](#ignorecollision) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsConstrainedToGround`](#isconstrainedtoground) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`IsConstrainedToPlane`](#isconstrainedtoplane) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`IsGroundConstraintPaused`](#isgroundconstraintpaused) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`IsGrounded`](#isgrounded) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`IsOnGround`](#isonground) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`IsOnWalkableGround`](#isonwalkableground) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`LaunchCharacter`](#launchcharacter) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`MoveTo`](#moveto) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`OffsetBy`](#offsetby) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`PauseGroundConstraint`](#pausegroundconstraint) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Reset`](#reset) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetOverrideGravity`](#resetoverridegravity) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetPlaneConstraint`](#resetplaneconstraint) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetAirControl`](#setaircontrol) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetApplyStandingDownwardForce`](#setapplystandingdownwardforce) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetBrakingDeceleration`](#setbrakingdeceleration) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetBrakingDecelerationFalling`](#setbrakingdecelerationfalling) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetBrakingDecelerationFlying`](#setbrakingdecelerationflying) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetBrakingDecelerationSwimming`](#setbrakingdecelerationswimming) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetBrakingDecelerationWalking`](#setbrakingdecelerationwalking) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetBrakingFriction`](#setbrakingfriction) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetBuoyancy`](#setbuoyancy) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetCanEverJump`](#setcaneverjump) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetCollisionLayers`](#setcollisionlayers) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetConstrainToGround`](#setconstraintoground) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetEnablePhysicsInteraction`](#setenablephysicsinteraction) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetFallingLateralFriction`](#setfallinglateralfriction) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetFlyingFriction`](#setflyingfriction) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetGroundFriction`](#setgroundfriction) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetImmobilized`](#setimmobilized) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetImpartPlatformMovement`](#setimpartplatformmovement) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetImpartPlatformRotation`](#setimpartplatformrotation) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetImpartPlatformVelocity`](#setimpartplatformvelocity) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetJumpImpulse`](#setjumpimpulse) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetJumpMaxCount`](#setjumpmaxcount) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetJumpMaxHoldTime`](#setjumpmaxholdtime) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetJumpMaxPostGroundedTime`](#setjumpmaxpostgroundedtime) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetJumpMaxPreGroundedTime`](#setjumpmaxpregroundedtime) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetMaxAcceleration`](#setmaxacceleration) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetMaxFallSpeed`](#setmaxfallspeed) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetMaxFlySpeed`](#setmaxflyspeed) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetMaxSwimSpeed`](#setmaxswimspeed) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetMaxWalkSpeed`](#setmaxwalkspeed) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetMinAnalogWalkSpeed`](#setminanalogwalkspeed) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetMovementHeight`](#setmovementheight) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetMovementRadius`](#setmovementradius) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetOverrideGravity`](#setoverridegravity) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetPerchAdditionalHeight`](#setperchadditionalheight) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetPerchOffset`](#setperchoffset) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetPlaneConstraint`](#setplaneconstraint) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetPosition`](#setposition) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetPositionAndRotation`](#setpositionandrotation) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetPushForceScale`](#setpushforcescale) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetRotation`](#setrotation) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetSlopeLimit`](#setslopelimit) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetSlopeLimitOverride`](#setslopelimitoverride) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetStandingDownwardForceScale`](#setstandingdownwardforcescale) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetStepOffset`](#setstepoffset) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetSwimmingFriction`](#setswimmingfriction) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetUseSeparateBrakingDeceleration`](#setuseseparatebrakingdeceleration) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetUseSeparateBrakingFriction`](#setuseseparatebrakingfriction) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetVelocity`](#setvelocity) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SignalDiscontinuity`](#signaldiscontinuity) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`TeleportTo`](#teleportto) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`WasGrounded`](#wasgrounded) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`WasOnGround`](#wasonground) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`WasOnWalkableGround`](#wasonwalkableground) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+
+## Member examples
+
+### AddExplosionForce
+
+`AddExplosionForce` pushes the player away from a point, weaker toward the edge of the radius. Every client near the mine gets thrown, because each one applies it to its own player. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Landmine : WasmBehaviour
+{
+    public float force = 25f;
+    public float radius = 5f;
+    public ParticleSystem boom;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        boom.Play();
+        if (Vector3.Distance(LocalPlayer.CharacterController.GetPosition(), transform.position) > radius) return;
+        LocalPlayer.CharacterController.PauseGroundConstraint(0.2f);
+        LocalPlayer.CharacterController.AddExplosionForce(force, transform.position, radius, (int)ForceMode.Impulse);
+    }
+}
+```
+
+Combine with [`CharacterController.AddForce`](/wasm/api/types/cvr/charactercontroller#addforce), [`CharacterController.PauseGroundConstraint`](/wasm/api/types/cvr/charactercontroller#pausegroundconstraint).
+
+### AddForce
+
+`AddForce(Vector3, int forceMode)` pushes the player; `forceMode` is the integer value of `UnityEngine.ForceMode`. A wind zone accelerates players sideways every physics step while they are inside. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindZone : WasmBehaviour
+{
+    public Vector3 wind = new Vector3(6f, 0f, 0f);
+    bool inside;
+
+    void OnPlayerTriggerEnter(Player player) { if (player == LocalPlayer.PlayerObject) inside = true; }
+    void OnPlayerTriggerExit(Player player) { if (player == LocalPlayer.PlayerObject) inside = false; }
+
+    void FixedUpdate()
+    {
+        if (!inside) return;
+        LocalPlayer.CharacterController.AddForce(wind, (int)ForceMode.Acceleration);
+    }
+}
+```
+
+Combine with [`CharacterController.AddExplosionForce`](/wasm/api/types/cvr/charactercontroller#addexplosionforce), [`CharacterController.ClearAccumulatedForces`](/wasm/api/types/cvr/charactercontroller#clearaccumulatedforces).
+
+### ClearAccumulatedForces
+
+`ClearAccumulatedForces()` drops forces added with `AddForce` that have not been applied yet. A safe landing pad clears them and zeroes velocity so wind or explosions from before do not carry over. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeLanding : WasmBehaviour
+{
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.ClearAccumulatedForces();
+        LocalPlayer.CharacterController.SetVelocity(Vector3.zero);
+    }
+}
+```
+
+Combine with [`CharacterController.AddForce`](/wasm/api/types/cvr/charactercontroller#addforce), [`CharacterController.SetVelocity`](/wasm/api/types/cvr/charactercontroller#setvelocity).
+
+### ConstrainDirectionToPlane
+
+`ConstrainDirectionToPlane(Vector3)` projects a direction onto the constraint plane and keeps it normalized. A dash goes where the player looks, but stays on the plane. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlaneDash : WasmBehaviour
+{
+    public float dashSpeed = 10f;
+
+    [ExternallyVisible]
+    public void Dash()
+    {
+        Vector3 look = LocalPlayer.PlayerObject.GetViewPoint().GetPointForward();
+        Vector3 dir = LocalPlayer.CharacterController.ConstrainDirectionToPlane(look);
+        if (dir.sqrMagnitude < 0.001f) return;
+        LocalPlayer.CharacterController.SetVelocity(dir.normalized * dashSpeed);
+    }
+}
+```
+
+Combine with [`CharacterController.ConstrainVectorToPlane`](/wasm/api/types/cvr/charactercontroller#constrainvectortoplane), [`CharacterController.SetVelocity`](/wasm/api/types/cvr/charactercontroller#setvelocity).
+
+### ConstrainVectorToPlane
+
+`ConstrainVectorToPlane(Vector3)` removes the part of a vector that would leave the current constraint plane. A side scroller bumper pushes the player without knocking them off the 2D track. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SideScrollerPush : WasmBehaviour
+{
+    public Vector3 push = new Vector3(3f, 2f, 3f);
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        Vector3 v = LocalPlayer.CharacterController.ConstrainVectorToPlane(push);
+        LocalPlayer.CharacterController.LaunchCharacter(v, false, false);
+    }
+}
+```
+
+Combine with [`CharacterController.SetPlaneConstraint`](/wasm/api/types/cvr/charactercontroller#setplaneconstraint), [`CharacterController.ConstrainDirectionToPlane`](/wasm/api/types/cvr/charactercontroller#constraindirectiontoplane).
+
+### GetAirControl
+
+`GetAirControl()` returns how much input steers the player in the air, from 0 to 1. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AirControlTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.1f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetAirControl(Mathf.Clamp(LocalPlayer.CharacterController.GetAirControl() + delta, 0.0f, 1.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Air control: " + LocalPlayer.CharacterController.GetAirControl().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetAirControl`](/wasm/api/types/cvr/charactercontroller#setaircontrol), [`CharacterController.SetJumpImpulse`](/wasm/api/types/cvr/charactercontroller#setjumpimpulse), [`CharacterController.SetMaxFallSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxfallspeed).
+
+### GetApplyStandingDownwardForce
+
+`GetApplyStandingDownwardForce()` tells whether the player presses down on rigidbodies they stand on. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class DownForceToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool current = LocalPlayer.CharacterController.GetApplyStandingDownwardForce();
+        LocalPlayer.CharacterController.SetApplyStandingDownwardForce(!current);
+        Show();
+    }
+
+    void Show() => label.text = "Standing force: " + (LocalPlayer.CharacterController.GetApplyStandingDownwardForce() ? "on" : "off");
+}
+```
+
+Combine with [`CharacterController.SetApplyStandingDownwardForce`](/wasm/api/types/cvr/charactercontroller#setapplystandingdownwardforce), [`CharacterController.SetStandingDownwardForceScale`](/wasm/api/types/cvr/charactercontroller#setstandingdownwardforcescale).
+
+### GetBrakingDeceleration
+
+`GetBrakingDeceleration()` returns the shared braking deceleration. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BrakingDecelTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 1.0f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetBrakingDeceleration(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingDeceleration() + delta, 0.0f, 100.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Braking: " + LocalPlayer.CharacterController.GetBrakingDeceleration().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetBrakingDeceleration`](/wasm/api/types/cvr/charactercontroller#setbrakingdeceleration), [`CharacterController.SetUseSeparateBrakingDeceleration`](/wasm/api/types/cvr/charactercontroller#setuseseparatebrakingdeceleration).
+
+### GetBrakingDecelerationFalling
+
+`GetBrakingDecelerationFalling()` returns how quickly horizontal speed is lost in the air without input. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AirBrakeTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 1.0f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetBrakingDecelerationFalling(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingDecelerationFalling() + delta, 0.0f, 50.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Air braking: " + LocalPlayer.CharacterController.GetBrakingDecelerationFalling().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetBrakingDecelerationFalling`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationfalling), [`CharacterController.SetFallingLateralFriction`](/wasm/api/types/cvr/charactercontroller#setfallinglateralfriction), [`CharacterController.SetAirControl`](/wasm/api/types/cvr/charactercontroller#setaircontrol).
+
+### GetBrakingDecelerationFlying
+
+`GetBrakingDecelerationFlying()` returns how fast flight stops without input. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlyBrakeTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 1.0f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetBrakingDecelerationFlying(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingDecelerationFlying() + delta, 0.0f, 100.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Fly braking: " + LocalPlayer.CharacterController.GetBrakingDecelerationFlying().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetBrakingDecelerationFlying`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationflying), [`CharacterController.SetMaxFlySpeed`](/wasm/api/types/cvr/charactercontroller#setmaxflyspeed).
+
+### GetBrakingDecelerationSwimming
+
+`GetBrakingDecelerationSwimming()` returns how fast swimming stops without input. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwimBrakeTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 1.0f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetBrakingDecelerationSwimming(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingDecelerationSwimming() + delta, 0.0f, 50.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Swim braking: " + LocalPlayer.CharacterController.GetBrakingDecelerationSwimming().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetBrakingDecelerationSwimming`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationswimming), [`CharacterController.SetMaxSwimSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxswimspeed).
+
+### GetBrakingDecelerationWalking
+
+`GetBrakingDecelerationWalking()` returns how fast the player stops when input ends. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BrakeTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 1.0f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetBrakingDecelerationWalking(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingDecelerationWalking() + delta, 0.0f, 50.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Walk braking: " + LocalPlayer.CharacterController.GetBrakingDecelerationWalking().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetBrakingDecelerationWalking`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationwalking), [`CharacterController.SetGroundFriction`](/wasm/api/types/cvr/charactercontroller#setgroundfriction), [`CharacterController.SetUseSeparateBrakingDeceleration`](/wasm/api/types/cvr/charactercontroller#setuseseparatebrakingdeceleration).
+
+### GetBrakingFriction
+
+`GetBrakingFriction()` returns the friction used for braking when separate braking friction is on. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BrakingFrictionTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.1f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetBrakingFriction(Mathf.Clamp(LocalPlayer.CharacterController.GetBrakingFriction() + delta, 0.0f, 10.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Braking friction: " + LocalPlayer.CharacterController.GetBrakingFriction().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetBrakingFriction`](/wasm/api/types/cvr/charactercontroller#setbrakingfriction), [`CharacterController.SetUseSeparateBrakingFriction`](/wasm/api/types/cvr/charactercontroller#setuseseparatebrakingfriction), [`CharacterController.SetGroundFriction`](/wasm/api/types/cvr/charactercontroller#setgroundfriction).
+
+### GetBuoyancy
+
+`GetBuoyancy()` returns how strongly water pushes the player up; 1 is neutral. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BuoyancyTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.1f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetBuoyancy(Mathf.Clamp(LocalPlayer.CharacterController.GetBuoyancy() + delta, 0.0f, 3.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Buoyancy: " + LocalPlayer.CharacterController.GetBuoyancy().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetBuoyancy`](/wasm/api/types/cvr/charactercontroller#setbuoyancy), [`CharacterController.SetMaxSwimSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxswimspeed).
+
+### GetCanEverJump
+
+`GetCanEverJump()` tells whether jumping is allowed at all. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JumpToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool current = LocalPlayer.CharacterController.GetCanEverJump();
+        LocalPlayer.CharacterController.SetCanEverJump(!current);
+        Show();
+    }
+
+    void Show() => label.text = "Jumping: " + (LocalPlayer.CharacterController.GetCanEverJump() ? "on" : "off");
+}
+```
+
+Combine with [`CharacterController.SetCanEverJump`](/wasm/api/types/cvr/charactercontroller#setcaneverjump), [`CharacterController.SetJumpMaxCount`](/wasm/api/types/cvr/charactercontroller#setjumpmaxcount), [`CharacterController.SetJumpImpulse`](/wasm/api/types/cvr/charactercontroller#setjumpimpulse).
+
+### GetColliderCenterLocal
+
+`GetColliderCenterLocal()` is the capsule center relative to the player root, which tells you how high above the feet it sits. A debug button logs it next to the world value. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CapsuleOffsetLog : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void Log()
+    {
+        Vector3 local = LocalPlayer.CharacterController.GetColliderCenterLocal();
+        Vector3 world = LocalPlayer.CharacterController.GetColliderCenterWorld();
+        Debug.Log("Capsule center local " + local + ", world " + world);
+    }
+}
+```
+
+Combine with [`CharacterController.GetColliderCenterWorld`](/wasm/api/types/cvr/charactercontroller#getcollidercenterworld).
+
+### GetColliderCenterWorld
+
+`GetColliderCenterWorld()` is the center of the player's collision capsule in world space. A debug prop puts a capsule mesh there and sizes it to match. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CapsuleGizmo : WasmBehaviour
+{
+    public Transform marker;
+
+    void Update()
+    {
+        marker.position = LocalPlayer.CharacterController.GetColliderCenterWorld();
+        float r = LocalPlayer.CharacterController.GetColliderRadius();
+        float h = LocalPlayer.CharacterController.GetColliderHeight();
+        marker.localScale = new Vector3(r * 2f, h * 0.5f, r * 2f);
+    }
+}
+```
+
+Combine with [`CharacterController.GetColliderRadius`](/wasm/api/types/cvr/charactercontroller#getcolliderradius), [`CharacterController.GetColliderHeight`](/wasm/api/types/cvr/charactercontroller#getcolliderheight).
+
+### GetColliderHeight
+
+`GetColliderHeight()` is the current height of the collision capsule. Under a low ceiling the world shrinks the movement height only when the player would not fit. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LowCeiling : WasmBehaviour
+{
+    public float ceilingHeight = 1.6f;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        if (LocalPlayer.CharacterController.GetColliderHeight() <= ceilingHeight) return;
+        LocalPlayer.CharacterController.SetMovementHeight(ceilingHeight - 0.05f);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player == LocalPlayer.PlayerObject) LocalPlayer.CharacterController.Reset();
+    }
+}
+```
+
+Combine with [`CharacterController.SetMovementHeight`](/wasm/api/types/cvr/charactercontroller#setmovementheight), [`CharacterController.Reset`](/wasm/api/types/cvr/charactercontroller#reset).
+
+### GetColliderRadius
+
+`GetColliderRadius()` is the radius of the collision capsule. The world shows a warning sign when the player is too wide for the doorway ahead. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorwayCheck : WasmBehaviour
+{
+    public float doorWidth = 0.8f;
+    public GameObject sign;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        float width = LocalPlayer.CharacterController.GetColliderRadius() * 2f;
+        sign.SetActive(width > doorWidth);
+    }
+}
+```
+
+Combine with [`CharacterController.GetMovementRadius`](/wasm/api/types/cvr/charactercontroller#getmovementradius), [`CharacterController.GetColliderHeight`](/wasm/api/types/cvr/charactercontroller#getcolliderheight).
+
+### GetCollisionLayers
+
+`GetCollisionLayers()` returns the layer mask the player's movement collides with. A debug panel lists the layer numbers in it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerReport : WasmBehaviour
+{
+    public TMP_Text label;
+
+    [ExternallyVisible]
+    public void Show()
+    {
+        int mask = LocalPlayer.CharacterController.GetCollisionLayers();
+        string text = "Player collides with layers:";
+        for (int i = 0; i < 32; i++)
+            if ((mask & (1 << i)) != 0) text += " " + i;
+        label.text = text;
+    }
+}
+```
+
+Combine with [`CharacterController.SetCollisionLayers`](/wasm/api/types/cvr/charactercontroller#setcollisionlayers).
+
+### GetConstrainToGround
+
+`GetConstrainToGround()` tells whether the controller keeps the player snapped to the ground while walking. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GroundSnapToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool current = LocalPlayer.CharacterController.GetConstrainToGround();
+        LocalPlayer.CharacterController.SetConstrainToGround(!current);
+        Show();
+    }
+
+    void Show() => label.text = "Ground snap: " + (LocalPlayer.CharacterController.GetConstrainToGround() ? "on" : "off");
+}
+```
+
+Combine with [`CharacterController.SetConstrainToGround`](/wasm/api/types/cvr/charactercontroller#setconstraintoground), [`CharacterController.PauseGroundConstraint`](/wasm/api/types/cvr/charactercontroller#pausegroundconstraint), [`CharacterController.IsConstrainedToGround`](/wasm/api/types/cvr/charactercontroller#isconstrainedtoground).
+
+### GetEnablePhysicsInteraction
+
+`GetEnablePhysicsInteraction()` tells whether the player pushes rigidbodies when walking into them. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PushToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool current = LocalPlayer.CharacterController.GetEnablePhysicsInteraction();
+        LocalPlayer.CharacterController.SetEnablePhysicsInteraction(!current);
+        Show();
+    }
+
+    void Show() => label.text = "Push objects: " + (LocalPlayer.CharacterController.GetEnablePhysicsInteraction() ? "on" : "off");
+}
+```
+
+Combine with [`CharacterController.SetEnablePhysicsInteraction`](/wasm/api/types/cvr/charactercontroller#setenablephysicsinteraction), [`CharacterController.SetPushForceScale`](/wasm/api/types/cvr/charactercontroller#setpushforcescale), [`CharacterController.IgnoreCollision`](/wasm/api/types/cvr/charactercontroller#ignorecollision).
+
+### GetFallingLateralFriction
+
+`GetFallingLateralFriction()` returns the friction applied to sideways movement while falling. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AirFrictionTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.5f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetFallingLateralFriction(Mathf.Clamp(LocalPlayer.CharacterController.GetFallingLateralFriction() + delta, 0.0f, 10.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Air friction: " + LocalPlayer.CharacterController.GetFallingLateralFriction().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetFallingLateralFriction`](/wasm/api/types/cvr/charactercontroller#setfallinglateralfriction), [`CharacterController.SetBrakingDecelerationFalling`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationfalling).
+
+### GetFallingTime
+
+`GetFallingTime()` is how long the player has been falling. The spawner's parachute opens after a second and a half of free fall and caps the fall speed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Parachute : WasmBehaviour
+{
+    public float openAfter = 1.5f;
+    public GameObject canopy;
+
+    void Update()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool open = LocalPlayer.CharacterController.GetFallingTime() > openAfter;
+        canopy.SetActive(open);
+        LocalPlayer.CharacterController.SetMaxFallSpeed(open ? 3f : 50f);
+    }
+}
+```
+
+Combine with [`CharacterController.SetMaxFallSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxfallspeed), [`CharacterController.IsGrounded`](/wasm/api/types/cvr/charactercontroller#isgrounded).
+
+### GetFlyingFriction
+
+`GetFlyingFriction()` returns the friction while flying. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlyFrictionTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.5f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetFlyingFriction(Mathf.Clamp(LocalPlayer.CharacterController.GetFlyingFriction() + delta, 0.0f, 20.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Fly friction: " + LocalPlayer.CharacterController.GetFlyingFriction().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetFlyingFriction`](/wasm/api/types/cvr/charactercontroller#setflyingfriction), [`CharacterController.SetBrakingDecelerationFlying`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationflying).
+
+### GetForwardSpeed
+
+`GetForwardSpeed()` is the speed along the player's facing direction, negative when walking backwards. A treadmill counts only forward distance. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TreadmillCounter : WasmBehaviour
+{
+    public TMP_Text label;
+    float distance;
+    bool onBelt;
+
+    void OnPlayerTriggerEnter(Player player) => onBelt |= player == LocalPlayer.PlayerObject;
+    void OnPlayerTriggerExit(Player player) { if (player == LocalPlayer.PlayerObject) onBelt = false; }
+
+    void Update()
+    {
+        if (!onBelt) return;
+        distance += Mathf.Max(0f, LocalPlayer.CharacterController.GetForwardSpeed()) * Time.deltaTime;
+        label.text = distance.ToString("0") + " m";
+    }
+}
+```
+
+Combine with [`CharacterController.GetSidewaysSpeed`](/wasm/api/types/cvr/charactercontroller#getsidewaysspeed), [`CharacterController.GetSpeed`](/wasm/api/types/cvr/charactercontroller#getspeed).
+
+### GetGroundFriction
+
+`GetGroundFriction()` returns the friction used while walking. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FrictionTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.5f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetGroundFriction(Mathf.Clamp(LocalPlayer.CharacterController.GetGroundFriction() + delta, 0.0f, 20.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Ground friction: " + LocalPlayer.CharacterController.GetGroundFriction().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetGroundFriction`](/wasm/api/types/cvr/charactercontroller#setgroundfriction), [`CharacterController.SetBrakingDecelerationWalking`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationwalking), [`CharacterController.SetBrakingFriction`](/wasm/api/types/cvr/charactercontroller#setbrakingfriction).
+
+### GetImmobilize
+
+`GetImmobilize()` returns an integer that is nonzero while something holds the player immobilized. An icon shows when movement is locked. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FrozenIndicator : WasmBehaviour
+{
+    public GameObject icon;
+
+    void Update()
+    {
+        icon.SetActive(LocalPlayer.CharacterController.GetImmobilize() != 0);
+    }
+}
+```
+
+Combine with [`CharacterController.SetImmobilized`](/wasm/api/types/cvr/charactercontroller#setimmobilized).
+
+### GetImpartPlatformMovement
+
+`GetImpartPlatformMovement()` tells whether moving platforms carry the player. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlatformCarryToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool current = LocalPlayer.CharacterController.GetImpartPlatformMovement();
+        LocalPlayer.CharacterController.SetImpartPlatformMovement(!current);
+        Show();
+    }
+
+    void Show() => label.text = "Carry on platforms: " + (LocalPlayer.CharacterController.GetImpartPlatformMovement() ? "on" : "off");
+}
+```
+
+Combine with [`CharacterController.SetImpartPlatformMovement`](/wasm/api/types/cvr/charactercontroller#setimpartplatformmovement), [`CharacterController.SetImpartPlatformRotation`](/wasm/api/types/cvr/charactercontroller#setimpartplatformrotation), [`CharacterController.SetImpartPlatformVelocity`](/wasm/api/types/cvr/charactercontroller#setimpartplatformvelocity).
+
+### GetImpartPlatformRotation
+
+`GetImpartPlatformRotation()` tells whether rotating platforms also turn the player. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlatformSpinToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool current = LocalPlayer.CharacterController.GetImpartPlatformRotation();
+        LocalPlayer.CharacterController.SetImpartPlatformRotation(!current);
+        Show();
+    }
+
+    void Show() => label.text = "Turn with platforms: " + (LocalPlayer.CharacterController.GetImpartPlatformRotation() ? "on" : "off");
+}
+```
+
+Combine with [`CharacterController.SetImpartPlatformRotation`](/wasm/api/types/cvr/charactercontroller#setimpartplatformrotation), [`CharacterController.SetImpartPlatformMovement`](/wasm/api/types/cvr/charactercontroller#setimpartplatformmovement).
+
+### GetImpartPlatformVelocity
+
+`GetImpartPlatformVelocity()` tells whether jumping off a moving platform keeps its velocity. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MomentumToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool current = LocalPlayer.CharacterController.GetImpartPlatformVelocity();
+        LocalPlayer.CharacterController.SetImpartPlatformVelocity(!current);
+        Show();
+    }
+
+    void Show() => label.text = "Keep platform momentum: " + (LocalPlayer.CharacterController.GetImpartPlatformVelocity() ? "on" : "off");
+}
+```
+
+Combine with [`CharacterController.SetImpartPlatformVelocity`](/wasm/api/types/cvr/charactercontroller#setimpartplatformvelocity), [`CharacterController.SetImpartPlatformMovement`](/wasm/api/types/cvr/charactercontroller#setimpartplatformmovement).
+
+### GetJumpCurrentCount
+
+`GetJumpCurrentCount()` is how many jumps the player has used since landing. A row of pips shows the jumps left in a double jump world. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JumpPips : WasmBehaviour
+{
+    public GameObject[] pips;
+
+    void Update()
+    {
+        int used = LocalPlayer.CharacterController.GetJumpCurrentCount();
+        int max = LocalPlayer.CharacterController.GetJumpMaxCount();
+        for (int i = 0; i < pips.Length; i++)
+            pips[i].SetActive(i < max - used);
+    }
+}
+```
+
+Combine with [`CharacterController.GetJumpMaxCount`](/wasm/api/types/cvr/charactercontroller#getjumpmaxcount), [`CharacterController.SetJumpMaxCount`](/wasm/api/types/cvr/charactercontroller#setjumpmaxcount).
+
+### GetJumpForceTimeRemaining
+
+`GetJumpForceTimeRemaining()` is how much longer a held jump keeps pushing upward. A trail plays only while that force is active. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JetTrail : WasmBehaviour
+{
+    public ParticleSystem trail;
+
+    void Update()
+    {
+        bool boosting = LocalPlayer.CharacterController.GetJumpForceTimeRemaining() > 0f;
+        if (boosting && !trail.isPlaying) trail.Play();
+        if (!boosting && trail.isPlaying) trail.Stop();
+        trail.transform.position = LocalPlayer.CharacterController.GetPosition();
+    }
+}
+```
+
+Combine with [`CharacterController.GetJumpInputHoldTime`](/wasm/api/types/cvr/charactercontroller#getjumpinputholdtime), [`CharacterController.SetJumpMaxHoldTime`](/wasm/api/types/cvr/charactercontroller#setjumpmaxholdtime).
+
+### GetJumpImpulse
+
+`GetJumpImpulse()` returns the upward impulse of a jump. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JumpTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.5f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetJumpImpulse(Mathf.Clamp(LocalPlayer.CharacterController.GetJumpImpulse() + delta, 0.0f, 30.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Jump impulse: " + LocalPlayer.CharacterController.GetJumpImpulse().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetJumpImpulse`](/wasm/api/types/cvr/charactercontroller#setjumpimpulse), [`CharacterController.SetJumpMaxCount`](/wasm/api/types/cvr/charactercontroller#setjumpmaxcount), [`CharacterController.SetOverrideGravity`](/wasm/api/types/cvr/charactercontroller#setoverridegravity).
+
+### GetJumpInputHoldTime
+
+`GetJumpInputHoldTime()` is how long the jump button has been held. A meter fills up to the maximum hold time to show how much extra height is left. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChargeMeter : WasmBehaviour
+{
+    public Transform bar;
+
+    void Update()
+    {
+        float held = LocalPlayer.CharacterController.GetJumpInputHoldTime();
+        float max = Mathf.Max(0.01f, LocalPlayer.CharacterController.GetJumpMaxHoldTime());
+        bar.localScale = new Vector3(Mathf.Clamp01(held / max), 1f, 1f);
+    }
+}
+```
+
+Combine with [`CharacterController.GetJumpMaxHoldTime`](/wasm/api/types/cvr/charactercontroller#getjumpmaxholdtime), [`CharacterController.GetJumpForceTimeRemaining`](/wasm/api/types/cvr/charactercontroller#getjumpforcetimeremaining).
+
+### GetJumpMaxCount
+
+`GetJumpMaxCount()` returns how many jumps the player can chain before landing. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JumpCountTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public int step = 1;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(int delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetJumpMaxCount(Mathf.Clamp(LocalPlayer.CharacterController.GetJumpMaxCount() + delta, 1, 5));
+        Show();
+    }
+
+    void Show() => label.text = "Max jumps: " + LocalPlayer.CharacterController.GetJumpMaxCount().ToString("0");
+}
+```
+
+Combine with [`CharacterController.SetJumpMaxCount`](/wasm/api/types/cvr/charactercontroller#setjumpmaxcount), [`CharacterController.GetJumpCurrentCount`](/wasm/api/types/cvr/charactercontroller#getjumpcurrentcount), [`CharacterController.SetJumpImpulse`](/wasm/api/types/cvr/charactercontroller#setjumpimpulse).
+
+### GetJumpMaxHoldTime
+
+`GetJumpMaxHoldTime()` returns how long holding jump keeps applying force. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoldTimeTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.05f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetJumpMaxHoldTime(Mathf.Clamp(LocalPlayer.CharacterController.GetJumpMaxHoldTime() + delta, 0.0f, 2.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Jump hold time: " + LocalPlayer.CharacterController.GetJumpMaxHoldTime().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetJumpMaxHoldTime`](/wasm/api/types/cvr/charactercontroller#setjumpmaxholdtime), [`CharacterController.GetJumpInputHoldTime`](/wasm/api/types/cvr/charactercontroller#getjumpinputholdtime), [`CharacterController.GetJumpForceTimeRemaining`](/wasm/api/types/cvr/charactercontroller#getjumpforcetimeremaining).
+
+### GetJumpMaxPostGroundedTime
+
+`GetJumpMaxPostGroundedTime()` returns how long after leaving the ground a jump is still allowed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CoyoteTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.05f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetJumpMaxPostGroundedTime(Mathf.Clamp(LocalPlayer.CharacterController.GetJumpMaxPostGroundedTime() + delta, 0.0f, 1.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Coyote time: " + LocalPlayer.CharacterController.GetJumpMaxPostGroundedTime().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetJumpMaxPostGroundedTime`](/wasm/api/types/cvr/charactercontroller#setjumpmaxpostgroundedtime), [`CharacterController.SetJumpMaxPreGroundedTime`](/wasm/api/types/cvr/charactercontroller#setjumpmaxpregroundedtime), [`CharacterController.WasGrounded`](/wasm/api/types/cvr/charactercontroller#wasgrounded).
+
+### GetJumpMaxPreGroundedTime
+
+`GetJumpMaxPreGroundedTime()` returns how early before landing a jump press is remembered. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JumpBufferTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.05f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetJumpMaxPreGroundedTime(Mathf.Clamp(LocalPlayer.CharacterController.GetJumpMaxPreGroundedTime() + delta, 0.0f, 1.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Jump buffer: " + LocalPlayer.CharacterController.GetJumpMaxPreGroundedTime().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetJumpMaxPreGroundedTime`](/wasm/api/types/cvr/charactercontroller#setjumpmaxpregroundedtime), [`CharacterController.SetJumpMaxPostGroundedTime`](/wasm/api/types/cvr/charactercontroller#setjumpmaxpostgroundedtime).
+
+### GetLandedVelocity
+
+`GetLandedVelocity()` is the velocity the player had when they last landed. A hard landing above a safe speed sends them back to a checkpoint. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FallDamage : WasmBehaviour
+{
+    public float safeSpeed = 12f;
+    public Transform checkpoint;
+
+    void Update()
+    {
+        bool was = LocalPlayer.CharacterController.WasGrounded();
+        if (was || !LocalPlayer.CharacterController.IsGrounded()) return;
+        float impact = -LocalPlayer.CharacterController.GetLandedVelocity().y;
+        if (impact > safeSpeed)
+            LocalPlayer.CharacterController.TeleportTo(checkpoint.position, checkpoint.rotation, false, true, false);
+    }
+}
+```
+
+Combine with [`CharacterController.IsGrounded`](/wasm/api/types/cvr/charactercontroller#isgrounded), [`CharacterController.TeleportTo`](/wasm/api/types/cvr/charactercontroller#teleportto).
+
+### GetMaxAcceleration
+
+`GetMaxAcceleration()` returns how fast the player reaches walking speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AccelTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 1.0f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetMaxAcceleration(Mathf.Clamp(LocalPlayer.CharacterController.GetMaxAcceleration() + delta, 1.0f, 100.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Acceleration: " + LocalPlayer.CharacterController.GetMaxAcceleration().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetMaxAcceleration`](/wasm/api/types/cvr/charactercontroller#setmaxacceleration), [`CharacterController.SetMaxWalkSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxwalkspeed), [`CharacterController.SetGroundFriction`](/wasm/api/types/cvr/charactercontroller#setgroundfriction).
+
+### GetMaxFallSpeed
+
+`GetMaxFallSpeed()` returns the terminal falling speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FallSpeedTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 1.0f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetMaxFallSpeed(Mathf.Clamp(LocalPlayer.CharacterController.GetMaxFallSpeed() + delta, 1.0f, 100.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Max fall speed: " + LocalPlayer.CharacterController.GetMaxFallSpeed().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetMaxFallSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxfallspeed), [`CharacterController.GetFallingTime`](/wasm/api/types/cvr/charactercontroller#getfallingtime), [`CharacterController.SetAirControl`](/wasm/api/types/cvr/charactercontroller#setaircontrol).
+
+### GetMaxFlySpeed
+
+`GetMaxFlySpeed()` returns the top flying speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlySpeedTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 1.0f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetMaxFlySpeed(Mathf.Clamp(LocalPlayer.CharacterController.GetMaxFlySpeed() + delta, 1.0f, 100.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Fly speed: " + LocalPlayer.CharacterController.GetMaxFlySpeed().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetMaxFlySpeed`](/wasm/api/types/cvr/charactercontroller#setmaxflyspeed), [`CharacterController.SetBrakingDecelerationFlying`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationflying), [`CharacterController.SetFlyingFriction`](/wasm/api/types/cvr/charactercontroller#setflyingfriction).
+
+### GetMaxSwimSpeed
+
+`GetMaxSwimSpeed()` returns the top swimming speed. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwimSpeedTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.5f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetMaxSwimSpeed(Mathf.Clamp(LocalPlayer.CharacterController.GetMaxSwimSpeed() + delta, 0.5f, 20.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Swim speed: " + LocalPlayer.CharacterController.GetMaxSwimSpeed().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetMaxSwimSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxswimspeed), [`CharacterController.SetBuoyancy`](/wasm/api/types/cvr/charactercontroller#setbuoyancy), [`CharacterController.SetSwimmingFriction`](/wasm/api/types/cvr/charactercontroller#setswimmingfriction).
+
+### GetMaxWalkSpeed
+
+`GetMaxWalkSpeed()` returns the top walking speed in meters per second. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WalkSpeedTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.5f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetMaxWalkSpeed(Mathf.Clamp(LocalPlayer.CharacterController.GetMaxWalkSpeed() + delta, 0.5f, 20.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Walk speed: " + LocalPlayer.CharacterController.GetMaxWalkSpeed().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetMaxWalkSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxwalkspeed), [`CharacterController.SetMaxAcceleration`](/wasm/api/types/cvr/charactercontroller#setmaxacceleration), [`CharacterController.GetSpeed`](/wasm/api/types/cvr/charactercontroller#getspeed).
+
+### GetMinAnalogWalkSpeed
+
+`GetMinAnalogWalkSpeed()` returns the slowest speed analog input produces. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AnalogTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.1f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetMinAnalogWalkSpeed(Mathf.Clamp(LocalPlayer.CharacterController.GetMinAnalogWalkSpeed() + delta, 0.0f, 5.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Min analog speed: " + LocalPlayer.CharacterController.GetMinAnalogWalkSpeed().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetMinAnalogWalkSpeed`](/wasm/api/types/cvr/charactercontroller#setminanalogwalkspeed), [`CharacterController.SetMaxWalkSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxwalkspeed).
+
+### GetMovementHeight
+
+`GetMovementHeight()` returns the height of the movement capsule. The tablet reads it before stepping it up or down. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeightTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.1f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetMovementHeight(Mathf.Clamp(LocalPlayer.CharacterController.GetMovementHeight() + delta, 0.3f, 3.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Capsule height: " + LocalPlayer.CharacterController.GetMovementHeight().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetMovementHeight`](/wasm/api/types/cvr/charactercontroller#setmovementheight), [`CharacterController.GetColliderHeight`](/wasm/api/types/cvr/charactercontroller#getcolliderheight), [`CharacterController.SetMovementRadius`](/wasm/api/types/cvr/charactercontroller#setmovementradius).
+
+### GetMovementRadius
+
+`GetMovementRadius()` returns the radius of the movement capsule. A spawner's tuning tablet reads it to show and step the value. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RadiusTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.05f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetMovementRadius(Mathf.Clamp(LocalPlayer.CharacterController.GetMovementRadius() + delta, 0.05f, 1.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Capsule radius: " + LocalPlayer.CharacterController.GetMovementRadius().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetMovementRadius`](/wasm/api/types/cvr/charactercontroller#setmovementradius), [`CharacterController.GetColliderRadius`](/wasm/api/types/cvr/charactercontroller#getcolliderradius), [`CharacterController.SetMovementHeight`](/wasm/api/types/cvr/charactercontroller#setmovementheight).
+
+### GetOverrideGravity
+
+`GetOverrideGravity()` returns the gravity vector set with `SetOverrideGravity`. The needle points along it, falling back to the player's normal gravity. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GravityCompass : WasmBehaviour
+{
+    public Transform needle;
+
+    void Update()
+    {
+        Vector3 g = LocalPlayer.CharacterController.HasOverrideGravity()
+            ? LocalPlayer.CharacterController.GetOverrideGravity()
+            : LocalPlayer.PlayerObject.GetGravity();
+        if (g.sqrMagnitude > 0.0001f) needle.rotation = Quaternion.LookRotation(g);
+    }
+}
+```
+
+Combine with [`CharacterController.HasOverrideGravity`](/wasm/api/types/cvr/charactercontroller#hasoverridegravity), [`Player.GetGravity`](/wasm/api/types/cvr/player#getgravity).
+
+### GetOverrideGravityAlignmentMode
+
+`GetOverrideGravityAlignmentMode()` returns how the player turns to match override gravity: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AlignmentModeLabel : WasmBehaviour
+{
+    public TMP_Text label;
+    static readonly string[] Modes = { "Auto", "Disabled", "Instantly", "Custom" };
+
+    void Update()
+    {
+        int mode = LocalPlayer.CharacterController.GetOverrideGravityAlignmentMode();
+        label.text = "Alignment: " + (mode >= 0 && mode < Modes.Length ? Modes[mode] : mode.ToString());
+    }
+}
+```
+
+Combine with [`CharacterController.SetOverrideGravity`](/wasm/api/types/cvr/charactercontroller#setoverridegravity).
+
+### GetPerchAdditionalHeight
+
+`GetPerchAdditionalHeight()` returns the extra height the player can perch on beyond the step offset. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PerchHeightTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.05f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetPerchAdditionalHeight(Mathf.Clamp(LocalPlayer.CharacterController.GetPerchAdditionalHeight() + delta, 0.0f, 1.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Perch height: " + LocalPlayer.CharacterController.GetPerchAdditionalHeight().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetPerchAdditionalHeight`](/wasm/api/types/cvr/charactercontroller#setperchadditionalheight), [`CharacterController.SetPerchOffset`](/wasm/api/types/cvr/charactercontroller#setperchoffset), [`CharacterController.SetStepOffset`](/wasm/api/types/cvr/charactercontroller#setstepoffset).
+
+### GetPerchOffset
+
+`GetPerchOffset()` returns how far from an edge the player can still stand. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PerchTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.05f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetPerchOffset(Mathf.Clamp(LocalPlayer.CharacterController.GetPerchOffset() + delta, 0.0f, 1.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Perch offset: " + LocalPlayer.CharacterController.GetPerchOffset().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetPerchOffset`](/wasm/api/types/cvr/charactercontroller#setperchoffset), [`CharacterController.SetPerchAdditionalHeight`](/wasm/api/types/cvr/charactercontroller#setperchadditionalheight), [`CharacterController.SetStepOffset`](/wasm/api/types/cvr/charactercontroller#setstepoffset).
+
+### GetPlaneConstraintNormal
+
+`GetPlaneConstraintNormal()` returns the normal of the plane movement is locked to. A debug quad shows that plane around the player. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlaneVisualizer : WasmBehaviour
+{
+    public Transform quad;
+
+    void Update()
+    {
+        bool on = LocalPlayer.CharacterController.IsConstrainedToPlane();
+        quad.gameObject.SetActive(on);
+        if (!on) return;
+        quad.position = LocalPlayer.CharacterController.GetPosition();
+        quad.rotation = Quaternion.LookRotation(LocalPlayer.CharacterController.GetPlaneConstraintNormal());
+    }
+}
+```
+
+Combine with [`CharacterController.IsConstrainedToPlane`](/wasm/api/types/cvr/charactercontroller#isconstrainedtoplane), [`CharacterController.SetPlaneConstraint`](/wasm/api/types/cvr/charactercontroller#setplaneconstraint).
+
+### GetPosition
+
+`GetPosition()` returns the player's position in world space. The world returns players who wander outside the playable radius. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OutOfBounds : WasmBehaviour
+{
+    public Vector3 areaCenter;
+    public float areaRadius = 100f;
+    public Transform returnPoint;
+
+    void Update()
+    {
+        Vector3 pos = LocalPlayer.CharacterController.GetPosition();
+        if (Vector3.Distance(pos, areaCenter) < areaRadius) return;
+        LocalPlayer.CharacterController.TeleportTo(returnPoint.position, returnPoint.rotation, false, true, false);
+    }
+}
+```
+
+Combine with [`CharacterController.TeleportTo`](/wasm/api/types/cvr/charactercontroller#teleportto), [`CharacterController.SetPosition`](/wasm/api/types/cvr/charactercontroller#setposition).
+
+### GetPushForceScale
+
+`GetPushForceScale()` returns how strongly the player pushes rigidbodies. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PushTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.5f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetPushForceScale(Mathf.Clamp(LocalPlayer.CharacterController.GetPushForceScale() + delta, 0.0f, 10.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Push force: " + LocalPlayer.CharacterController.GetPushForceScale().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetPushForceScale`](/wasm/api/types/cvr/charactercontroller#setpushforcescale), [`CharacterController.SetEnablePhysicsInteraction`](/wasm/api/types/cvr/charactercontroller#setenablephysicsinteraction).
+
+### GetRotation
+
+`GetRotation()` returns the player's body rotation. A world HUD turns its yaw into a heading. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CompassHud : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Update()
+    {
+        float yaw = LocalPlayer.CharacterController.GetRotation().eulerAngles.y;
+        string[] dirs = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+        label.text = dirs[Mathf.RoundToInt(yaw / 45f) % 8] + "  " + yaw.ToString("0") + " deg";
+    }
+}
+```
+
+Combine with [`CharacterController.SetRotation`](/wasm/api/types/cvr/charactercontroller#setrotation), [`AvatarPoint.GetPointRotation`](/wasm/api/types/cvr/avatarpoint#getpointrotation).
+
+### GetSidewaysSpeed
+
+`GetSidewaysSpeed()` is the strafing speed, positive to the right. A handheld camera prop leans into strafes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LeanCamera : WasmBehaviour
+{
+    public Transform rig;
+    public float maxLean = 8f;
+
+    void Update()
+    {
+        float side = LocalPlayer.CharacterController.GetSidewaysSpeed();
+        float walk = Mathf.Max(0.1f, LocalPlayer.CharacterController.GetMaxWalkSpeed());
+        float lean = -Mathf.Clamp(side / walk, -1f, 1f) * maxLean;
+        rig.localRotation = Quaternion.Slerp(rig.localRotation, Quaternion.Euler(0f, 0f, lean), 5f * Time.deltaTime);
+    }
+}
+```
+
+Combine with [`CharacterController.GetForwardSpeed`](/wasm/api/types/cvr/charactercontroller#getforwardspeed), [`CharacterController.GetMaxWalkSpeed`](/wasm/api/types/cvr/charactercontroller#getmaxwalkspeed).
+
+### GetSlopeLimit
+
+`GetSlopeLimit()` returns the steepest walkable angle in degrees. The tablet shows it and steps it in 5 degree increments. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlopeTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 5.0f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetSlopeLimit(Mathf.Clamp(LocalPlayer.CharacterController.GetSlopeLimit() + delta, 0.0f, 89.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Slope limit: " + LocalPlayer.CharacterController.GetSlopeLimit().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetSlopeLimit`](/wasm/api/types/cvr/charactercontroller#setslopelimit), [`CharacterController.SetSlopeLimitOverride`](/wasm/api/types/cvr/charactercontroller#setslopelimitoverride), [`CharacterController.IsOnWalkableGround`](/wasm/api/types/cvr/charactercontroller#isonwalkableground).
+
+### GetSlopeLimitOverride
+
+`GetSlopeLimitOverride()` tells whether the slope limit override is active. The toggle flips it for the spawner. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlopeOverrideToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool current = LocalPlayer.CharacterController.GetSlopeLimitOverride();
+        LocalPlayer.CharacterController.SetSlopeLimitOverride(!current);
+        Show();
+    }
+
+    void Show() => label.text = "Slope override: " + (LocalPlayer.CharacterController.GetSlopeLimitOverride() ? "on" : "off");
+}
+```
+
+Combine with [`CharacterController.SetSlopeLimitOverride`](/wasm/api/types/cvr/charactercontroller#setslopelimitoverride), [`CharacterController.SetSlopeLimit`](/wasm/api/types/cvr/charactercontroller#setslopelimit).
+
+### GetSpeed
+
+`GetSpeed()` returns the player's current speed in meters per second. A wrist speedometer shows it in km/h with a top speed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Speedometer : WasmBehaviour
+{
+    public TMP_Text label;
+    float top;
+
+    void Update()
+    {
+        float speed = LocalPlayer.CharacterController.GetSpeed();
+        top = Mathf.Max(top, speed);
+        label.text = (speed * 3.6f).ToString("0") + " km/h  (top " + (top * 3.6f).ToString("0") + ")";
+    }
+}
+```
+
+Combine with [`CharacterController.GetForwardSpeed`](/wasm/api/types/cvr/charactercontroller#getforwardspeed), [`CharacterController.GetVelocity`](/wasm/api/types/cvr/charactercontroller#getvelocity).
+
+### GetStandingDownwardForceScale
+
+`GetStandingDownwardForceScale()` returns how strongly the player presses down on rigidbodies. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class DownForceTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.5f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetStandingDownwardForceScale(Mathf.Clamp(LocalPlayer.CharacterController.GetStandingDownwardForceScale() + delta, 0.0f, 10.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Down force: " + LocalPlayer.CharacterController.GetStandingDownwardForceScale().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetStandingDownwardForceScale`](/wasm/api/types/cvr/charactercontroller#setstandingdownwardforcescale), [`CharacterController.SetApplyStandingDownwardForce`](/wasm/api/types/cvr/charactercontroller#setapplystandingdownwardforce).
+
+### GetStepOffset
+
+`GetStepOffset()` returns how tall a step the player climbs without jumping. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StepTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.05f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetStepOffset(Mathf.Clamp(LocalPlayer.CharacterController.GetStepOffset() + delta, 0.0f, 1.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Step offset: " + LocalPlayer.CharacterController.GetStepOffset().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetStepOffset`](/wasm/api/types/cvr/charactercontroller#setstepoffset), [`CharacterController.SetPerchOffset`](/wasm/api/types/cvr/charactercontroller#setperchoffset), [`CharacterController.SetSlopeLimit`](/wasm/api/types/cvr/charactercontroller#setslopelimit).
+
+### GetSwimmingFriction
+
+`GetSwimmingFriction()` returns the friction while swimming. The tablet reads and adjusts it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwimFrictionTuner : WasmBehaviour
+{
+    public TMP_Text label;
+    public float step = 0.5f;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Increase() => Change(step);
+
+    [ExternallyVisible]
+    public void Decrease() => Change(-step);
+
+    void Change(float delta)
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        LocalPlayer.CharacterController.SetSwimmingFriction(Mathf.Clamp(LocalPlayer.CharacterController.GetSwimmingFriction() + delta, 0.0f, 20.0f));
+        Show();
+    }
+
+    void Show() => label.text = "Swim friction: " + LocalPlayer.CharacterController.GetSwimmingFriction().ToString("0.00");
+}
+```
+
+Combine with [`CharacterController.SetSwimmingFriction`](/wasm/api/types/cvr/charactercontroller#setswimmingfriction), [`CharacterController.SetBrakingDecelerationSwimming`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationswimming).
+
+### GetUnconstrainedTimer
+
+`GetUnconstrainedTimer()` is how long ground snapping stays paused after `PauseGroundConstraint`. A label shows the remaining time while tuning launch pads. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AirTimeDisplay : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Update()
+    {
+        float t = LocalPlayer.CharacterController.GetUnconstrainedTimer();
+        label.text = t > 0f ? "Ground snap off for " + t.ToString("0.00") + " s" : "";
+    }
+}
+```
+
+Combine with [`CharacterController.PauseGroundConstraint`](/wasm/api/types/cvr/charactercontroller#pausegroundconstraint), [`CharacterController.IsGroundConstraintPaused`](/wasm/api/types/cvr/charactercontroller#isgroundconstraintpaused).
+
+### GetUseSeparateBrakingDeceleration
+
+`GetUseSeparateBrakingDeceleration()` tells whether `BrakingDeceleration` replaces the per mode braking values. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BrakingDecelToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool current = LocalPlayer.CharacterController.GetUseSeparateBrakingDeceleration();
+        LocalPlayer.CharacterController.SetUseSeparateBrakingDeceleration(!current);
+        Show();
+    }
+
+    void Show() => label.text = "Single braking value: " + (LocalPlayer.CharacterController.GetUseSeparateBrakingDeceleration() ? "on" : "off");
+}
+```
+
+Combine with [`CharacterController.SetUseSeparateBrakingDeceleration`](/wasm/api/types/cvr/charactercontroller#setuseseparatebrakingdeceleration), [`CharacterController.SetBrakingDeceleration`](/wasm/api/types/cvr/charactercontroller#setbrakingdeceleration).
+
+### GetUseSeparateBrakingFriction
+
+`GetUseSeparateBrakingFriction()` tells whether `BrakingFriction` is used instead of ground friction when stopping. The toggle flips it. Only the spawner's copy changes anything, because prop scripts run on every client. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BrakingFrictionToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start() => Show();
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        bool current = LocalPlayer.CharacterController.GetUseSeparateBrakingFriction();
+        LocalPlayer.CharacterController.SetUseSeparateBrakingFriction(!current);
+        Show();
+    }
+
+    void Show() => label.text = "Separate braking friction: " + (LocalPlayer.CharacterController.GetUseSeparateBrakingFriction() ? "on" : "off");
+}
+```
+
+Combine with [`CharacterController.SetUseSeparateBrakingFriction`](/wasm/api/types/cvr/charactercontroller#setuseseparatebrakingfriction), [`CharacterController.SetBrakingFriction`](/wasm/api/types/cvr/charactercontroller#setbrakingfriction).
+
+### GetVelocity
+
+`GetVelocity()` is the player's velocity in world space. A debug arrow shows its direction and length. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class VelocityArrow : WasmBehaviour
+{
+    public Transform arrow;
+
+    void Update()
+    {
+        Vector3 v = LocalPlayer.CharacterController.GetVelocity();
+        arrow.gameObject.SetActive(v.sqrMagnitude > 0.01f);
+        if (v.sqrMagnitude <= 0.01f) return;
+        arrow.position = LocalPlayer.CharacterController.GetWorldCenter();
+        arrow.rotation = Quaternion.LookRotation(v);
+        arrow.localScale = new Vector3(1f, 1f, v.magnitude * 0.2f);
+    }
+}
+```
+
+Combine with [`CharacterController.SetVelocity`](/wasm/api/types/cvr/charactercontroller#setvelocity), [`CharacterController.GetSpeed`](/wasm/api/types/cvr/charactercontroller#getspeed).
+
+### GetWorldCenter
+
+`GetWorldCenter()` is the player's center point in world space. The spawner's drone orbits around it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitingDrone : WasmBehaviour
+{
+    public float radius = 1.2f;
+    public float speed = 1f;
+
+    void Update()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        Vector3 center = LocalPlayer.CharacterController.GetWorldCenter();
+        float a = Time.time * speed;
+        transform.position = center + new Vector3(Mathf.Cos(a), 0.3f, Mathf.Sin(a)) * radius;
+    }
+}
+```
+
+Combine with [`CharacterController.GetPosition`](/wasm/api/types/cvr/charactercontroller#getposition), [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext).
+
+### HasOverrideGravity
+
+`HasOverrideGravity()` tells whether a script has replaced the player's gravity. A HUD label shows the custom strength only while one is active. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GravityWarning : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Update()
+    {
+        if (!LocalPlayer.CharacterController.HasOverrideGravity()) { label.text = ""; return; }
+        Vector3 g = LocalPlayer.CharacterController.GetOverrideGravity();
+        label.text = "Custom gravity " + g.magnitude.ToString("0.0") + " m/s2";
+    }
+}
+```
+
+Combine with [`CharacterController.GetOverrideGravity`](/wasm/api/types/cvr/charactercontroller#getoverridegravity), [`CharacterController.SetOverrideGravity`](/wasm/api/types/cvr/charactercontroller#setoverridegravity).
+
+### IgnoreCollision
+
+`IgnoreCollision(Collider, bool)` lets the local player walk through one collider. Only the player holding the keycard prop can pass the door, while it stays solid for everyone else. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeycardDoor : WasmBehaviour
+{
+    public Collider doorCollider;
+    public string keyPropId;
+
+    void OnPropTriggerEnter(Prop prop, Collider other)
+    {
+        if (prop.GetContentId() != keyPropId) return;
+        if (prop.GetSpawner() != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.IgnoreCollision(doorCollider, true);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player == LocalPlayer.PlayerObject) LocalPlayer.CharacterController.IgnoreCollision(doorCollider, false);
+    }
+}
+```
+
+Combine with [`CharacterController.SetCollisionLayers`](/wasm/api/types/cvr/charactercontroller#setcollisionlayers), [`Prop.GetContentId`](/wasm/api/types/cvr/prop#getcontentid).
+
+### IsConstrainedToGround
+
+`IsConstrainedToGround()` tells whether the controller is snapping the player to the ground right now. A debug label shows it next to the pause state. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GroundSnapDebug : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Update()
+    {
+        string text = "snap " + LocalPlayer.CharacterController.IsConstrainedToGround();
+        text += "  paused " + LocalPlayer.CharacterController.IsGroundConstraintPaused();
+        label.text = text;
+    }
+}
+```
+
+Combine with [`CharacterController.SetConstrainToGround`](/wasm/api/types/cvr/charactercontroller#setconstraintoground), [`CharacterController.IsGroundConstraintPaused`](/wasm/api/types/cvr/charactercontroller#isgroundconstraintpaused).
+
+### IsConstrainedToPlane
+
+`IsConstrainedToPlane()` tells whether movement is currently locked to a plane. An indicator lamp shows it, for example on a 2D section of a world. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlaneLockLight : WasmBehaviour
+{
+    public Renderer lamp;
+
+    void Update()
+    {
+        bool locked = LocalPlayer.CharacterController.IsConstrainedToPlane();
+        lamp.material.color = locked ? Color.yellow : Color.black;
+    }
+}
+```
+
+Combine with [`CharacterController.SetPlaneConstraint`](/wasm/api/types/cvr/charactercontroller#setplaneconstraint), [`CharacterController.ResetPlaneConstraint`](/wasm/api/types/cvr/charactercontroller#resetplaneconstraint).
+
+### IsGroundConstraintPaused
+
+`IsGroundConstraintPaused()` tells whether ground snapping is paused. The geyser only launches again once the previous pause has ended, so it does not fire every frame. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Geyser : WasmBehaviour
+{
+    public float upSpeed = 12f;
+
+    void OnPlayerTriggerStay(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        if (LocalPlayer.CharacterController.IsGroundConstraintPaused()) return;
+        LocalPlayer.CharacterController.PauseGroundConstraint(0.3f);
+        LocalPlayer.CharacterController.LaunchCharacter(Vector3.up * upSpeed, true, false);
+    }
+}
+```
+
+Combine with [`CharacterController.PauseGroundConstraint`](/wasm/api/types/cvr/charactercontroller#pausegroundconstraint), [`CharacterController.LaunchCharacter`](/wasm/api/types/cvr/charactercontroller#launchcharacter).
+
+### IsGrounded
+
+`IsGrounded()` is the controller's grounded state. While airborne, a world sign tracks the longest air time using `GetFallingTime()`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AirborneTimer : WasmBehaviour
+{
+    public TMP_Text label;
+    float best;
+
+    void Update()
+    {
+        if (LocalPlayer.CharacterController.IsGrounded()) return;
+        float t = LocalPlayer.CharacterController.GetFallingTime();
+        if (t <= best) return;
+        best = t;
+        label.text = "Longest air time " + best.ToString("0.00") + " s";
+    }
+}
+```
+
+Combine with [`CharacterController.WasGrounded`](/wasm/api/types/cvr/charactercontroller#wasgrounded), [`CharacterController.GetFallingTime`](/wasm/api/types/cvr/charactercontroller#getfallingtime).
+
+### IsOnGround
+
+`IsOnGround()` tells whether the player touches any ground. Footstep sounds play by distance only while it is true. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Footsteps : WasmBehaviour
+{
+    public AudioSource step;
+    public float strideLength = 0.7f;
+    float travelled;
+
+    void Update()
+    {
+        if (!LocalPlayer.CharacterController.IsOnGround()) return;
+        travelled += LocalPlayer.CharacterController.GetSpeed() * Time.deltaTime;
+        if (travelled < strideLength) return;
+        travelled = 0f;
+        step.Play();
+    }
+}
+```
+
+Combine with [`CharacterController.IsOnWalkableGround`](/wasm/api/types/cvr/charactercontroller#isonwalkableground), [`CharacterController.GetSpeed`](/wasm/api/types/cvr/charactercontroller#getspeed).
+
+### IsOnWalkableGround
+
+`IsOnWalkableGround()` is true only on ground flatter than the slope limit. The world shows a hint when a player has been stuck sliding on a steep surface for a while. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SteepSlopeHelp : WasmBehaviour
+{
+    public GameObject hint;
+    float slidingFor;
+
+    void Update()
+    {
+        bool sliding = LocalPlayer.CharacterController.IsOnGround()
+            && !LocalPlayer.CharacterController.IsOnWalkableGround();
+        slidingFor = sliding ? slidingFor + Time.deltaTime : 0f;
+        hint.SetActive(slidingFor > 2f);
+    }
+}
+```
+
+Combine with [`CharacterController.IsOnGround`](/wasm/api/types/cvr/charactercontroller#isonground), [`CharacterController.GetSlopeLimit`](/wasm/api/types/cvr/charactercontroller#getslopelimit).
+
+### LaunchCharacter
+
+`LaunchCharacter(velocity, overrideVertical, overrideLateral)` sets or adds a launch velocity; passing true for both replaces the current velocity. The spawner's grapple hook yanks them toward where it hits. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GrappleHook : WasmBehaviour
+{
+    public float pullSpeed = 15f;
+    public float range = 30f;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        if (!Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, range)) return;
+        Vector3 dir = (hit.point - LocalPlayer.CharacterController.GetPosition()).normalized;
+        LocalPlayer.CharacterController.PauseGroundConstraint(0.2f);
+        LocalPlayer.CharacterController.LaunchCharacter(dir * pullSpeed, true, true);
+    }
+}
+```
+
+Combine with [`CharacterController.PauseGroundConstraint`](/wasm/api/types/cvr/charactercontroller#pausegroundconstraint), [`CharacterController.AddForce`](/wasm/api/types/cvr/charactercontroller#addforce).
+
+### MoveTo
+
+`MoveTo(Vector3)` moves the player toward a position with collision, unlike a teleport. A conveyor belt carries players along its forward axis. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ConveyorBelt : WasmBehaviour
+{
+    public float speed = 1.5f;
+    bool onBelt;
+
+    void OnPlayerTriggerEnter(Player player) { if (player == LocalPlayer.PlayerObject) onBelt = true; }
+    void OnPlayerTriggerExit(Player player) { if (player == LocalPlayer.PlayerObject) onBelt = false; }
+
+    void FixedUpdate()
+    {
+        if (!onBelt) return;
+        Vector3 pos = LocalPlayer.CharacterController.GetPosition();
+        LocalPlayer.CharacterController.MoveTo(pos + transform.forward * speed * Time.fixedDeltaTime);
+    }
+}
+```
+
+Combine with [`CharacterController.OffsetBy`](/wasm/api/types/cvr/charactercontroller#offsetby), [`CharacterController.GetPosition`](/wasm/api/types/cvr/charactercontroller#getposition).
+
+### OffsetBy
+
+`OffsetBy(Vector3)` shifts the player by a relative amount. A scripted elevator moves riders by exactly the platform's own step each frame. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Elevator : WasmBehaviour
+{
+    public float speed = 2f;
+    public float topY = 10f;
+    bool riding;
+
+    void OnPlayerTriggerEnter(Player player) { if (player == LocalPlayer.PlayerObject) riding = true; }
+    void OnPlayerTriggerExit(Player player) { if (player == LocalPlayer.PlayerObject) riding = false; }
+
+    void Update()
+    {
+        if (transform.position.y >= topY) return;
+        Vector3 step = Vector3.up * speed * Time.deltaTime;
+        transform.position += step;
+        if (riding) LocalPlayer.CharacterController.OffsetBy(step);
+    }
+}
+```
+
+Combine with [`CharacterController.MoveTo`](/wasm/api/types/cvr/charactercontroller#moveto), [`CharacterController.SetImpartPlatformMovement`](/wasm/api/types/cvr/charactercontroller#setimpartplatformmovement).
+
+### PauseGroundConstraint
+
+`PauseGroundConstraint(seconds)` stops ground snapping for a moment; without it an upward launch can be snapped straight back to the floor. Pause first, then launch. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JumpPad : WasmBehaviour
+{
+    public float launchSpeed = 14f;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.PauseGroundConstraint(0.2f);
+        LocalPlayer.CharacterController.LaunchCharacter(transform.up * launchSpeed, true, false);
+    }
+}
+```
+
+Combine with [`CharacterController.LaunchCharacter`](/wasm/api/types/cvr/charactercontroller#launchcharacter), [`CharacterController.IsGroundConstraintPaused`](/wasm/api/types/cvr/charactercontroller#isgroundconstraintpaused).
+
+### Reset
+
+`Reset()` restores default slope, step, perch, speed, friction and jump values, clears the gravity override and releases the immobilize lock. Presets start from a reset so they never stack. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MovementPresets : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void Moon()
+    {
+        LocalPlayer.CharacterController.Reset();
+        LocalPlayer.CharacterController.SetOverrideGravity(new Vector3(0f, -1.6f, 0f), 0, 0f);
+        LocalPlayer.CharacterController.SetJumpImpulse(6f);
+    }
+
+    [ExternallyVisible]
+    public void Normal() => LocalPlayer.CharacterController.Reset();
+}
+```
+
+Combine with [`CharacterController.SetOverrideGravity`](/wasm/api/types/cvr/charactercontroller#setoverridegravity), [`CharacterController.SetJumpImpulse`](/wasm/api/types/cvr/charactercontroller#setjumpimpulse).
+
+### ResetOverrideGravity
+
+`ResetOverrideGravity()` returns the player to normal gravity. The world clears any override on respawn so nobody spawns walking on the ceiling. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GravityReset : WasmBehaviour
+{
+    void OnPlayerRespawned(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        if (LocalPlayer.CharacterController.HasOverrideGravity())
+            LocalPlayer.CharacterController.ResetOverrideGravity();
+    }
+}
+```
+
+Combine with [`CharacterController.SetOverrideGravity`](/wasm/api/types/cvr/charactercontroller#setoverridegravity), [`CharacterController.HasOverrideGravity`](/wasm/api/types/cvr/charactercontroller#hasoverridegravity).
+
+### ResetPlaneConstraint
+
+`ResetPlaneConstraint()` removes the plane lock. The world clears it on respawn so a player who died inside a 2D section is not stuck on that plane at spawn. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlaneUnlockOnRespawn : WasmBehaviour
+{
+    void OnPlayerRespawned(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        if (LocalPlayer.CharacterController.IsConstrainedToPlane())
+            LocalPlayer.CharacterController.ResetPlaneConstraint();
+    }
+}
+```
+
+Combine with [`CharacterController.SetPlaneConstraint`](/wasm/api/types/cvr/charactercontroller#setplaneconstraint), [`CharacterController.IsConstrainedToPlane`](/wasm/api/types/cvr/charactercontroller#isconstrainedtoplane).
+
+### SetAirControl
+
+`SetAirControl` changes the local player's controller. In a platformer level the player can steer fully in the air, and the previous air control returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlatformerLevel : WasmBehaviour
+{
+    public float airControl = 1.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetAirControl();
+        LocalPlayer.CharacterController.SetAirControl(airControl);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetAirControl(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetAirControl`](/wasm/api/types/cvr/charactercontroller#getaircontrol), [`CharacterController.SetJumpImpulse`](/wasm/api/types/cvr/charactercontroller#setjumpimpulse), [`CharacterController.SetMaxFallSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxfallspeed).
+
+### SetApplyStandingDownwardForce
+
+`SetApplyStandingDownwardForce` changes the local player's controller. On a fragile glass floor the player no longer pushes down on rigidbodies they stand on, so physics planks stay still. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FragileFloor : WasmBehaviour
+{
+    public bool pressDown = false;
+    bool saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetApplyStandingDownwardForce();
+        LocalPlayer.CharacterController.SetApplyStandingDownwardForce(pressDown);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetApplyStandingDownwardForce(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetApplyStandingDownwardForce`](/wasm/api/types/cvr/charactercontroller#getapplystandingdownwardforce), [`CharacterController.SetStandingDownwardForceScale`](/wasm/api/types/cvr/charactercontroller#setstandingdownwardforcescale).
+
+### SetBrakingDeceleration
+
+`SetBrakingDeceleration` changes the local player's controller. Inside a menu area players stop almost instantly when releasing input. It only applies while `SetUseSeparateBrakingDeceleration(true)` is set. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class InstantStop : WasmBehaviour
+{
+    public float braking = 30.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetBrakingDeceleration();
+        LocalPlayer.CharacterController.SetBrakingDeceleration(braking);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetBrakingDeceleration(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetBrakingDeceleration`](/wasm/api/types/cvr/charactercontroller#getbrakingdeceleration), [`CharacterController.SetUseSeparateBrakingDeceleration`](/wasm/api/types/cvr/charactercontroller#setuseseparatebrakingdeceleration).
+
+### SetBrakingDecelerationFalling
+
+`SetBrakingDecelerationFalling` changes the local player's controller. In this zone the player's sideways speed bleeds off while falling, so jumps out of it stay short. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AirBrakeZone : WasmBehaviour
+{
+    public float airBrake = 5.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetBrakingDecelerationFalling();
+        LocalPlayer.CharacterController.SetBrakingDecelerationFalling(airBrake);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetBrakingDecelerationFalling(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetBrakingDecelerationFalling`](/wasm/api/types/cvr/charactercontroller#getbrakingdecelerationfalling), [`CharacterController.SetFallingLateralFriction`](/wasm/api/types/cvr/charactercontroller#setfallinglateralfriction), [`CharacterController.SetAirControl`](/wasm/api/types/cvr/charactercontroller#setaircontrol).
+
+### SetBrakingDecelerationFlying
+
+`SetBrakingDecelerationFlying` changes the local player's controller. In a precision flight area the player stops quickly when releasing the stick. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PrecisionFlight : WasmBehaviour
+{
+    public float flyBrake = 20.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetBrakingDecelerationFlying();
+        LocalPlayer.CharacterController.SetBrakingDecelerationFlying(flyBrake);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetBrakingDecelerationFlying(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetBrakingDecelerationFlying`](/wasm/api/types/cvr/charactercontroller#getbrakingdecelerationflying), [`CharacterController.SetMaxFlySpeed`](/wasm/api/types/cvr/charactercontroller#setmaxflyspeed).
+
+### SetBrakingDecelerationSwimming
+
+`SetBrakingDecelerationSwimming` changes the local player's controller. In a calm pool the player stops drifting quickly when they stop swimming. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CalmPool : WasmBehaviour
+{
+    public float swimBrake = 8.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetBrakingDecelerationSwimming();
+        LocalPlayer.CharacterController.SetBrakingDecelerationSwimming(swimBrake);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetBrakingDecelerationSwimming(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetBrakingDecelerationSwimming`](/wasm/api/types/cvr/charactercontroller#getbrakingdecelerationswimming), [`CharacterController.SetMaxSwimSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxswimspeed).
+
+### SetBrakingDecelerationWalking
+
+`SetBrakingDecelerationWalking` changes the local player's controller. On an ice rink the player keeps sliding after letting go of the stick because walking braking is low. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class IceRink : WasmBehaviour
+{
+    public float braking = 1.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetBrakingDecelerationWalking();
+        LocalPlayer.CharacterController.SetBrakingDecelerationWalking(braking);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetBrakingDecelerationWalking(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetBrakingDecelerationWalking`](/wasm/api/types/cvr/charactercontroller#getbrakingdecelerationwalking), [`CharacterController.SetGroundFriction`](/wasm/api/types/cvr/charactercontroller#setgroundfriction), [`CharacterController.SetUseSeparateBrakingDeceleration`](/wasm/api/types/cvr/charactercontroller#setuseseparatebrakingdeceleration).
+
+### SetBrakingFriction
+
+`SetBrakingFriction` changes the local player's controller. On a polished floor the separate braking friction is low, so the player slides further after stopping input. It only applies while `SetUseSeparateBrakingFriction(true)` is set. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlideFloor : WasmBehaviour
+{
+    public float brakingFriction = 0.2f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetBrakingFriction();
+        LocalPlayer.CharacterController.SetBrakingFriction(brakingFriction);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetBrakingFriction(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetBrakingFriction`](/wasm/api/types/cvr/charactercontroller#getbrakingfriction), [`CharacterController.SetUseSeparateBrakingFriction`](/wasm/api/types/cvr/charactercontroller#setuseseparatebrakingfriction), [`CharacterController.SetGroundFriction`](/wasm/api/types/cvr/charactercontroller#setgroundfriction).
+
+### SetBuoyancy
+
+`SetBuoyancy` changes the local player's controller. In a salt lake buoyancy is above 1, so players float up to the surface. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SaltLake : WasmBehaviour
+{
+    public float buoyancy = 1.2f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetBuoyancy();
+        LocalPlayer.CharacterController.SetBuoyancy(buoyancy);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetBuoyancy(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetBuoyancy`](/wasm/api/types/cvr/charactercontroller#getbuoyancy), [`CharacterController.SetMaxSwimSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxswimspeed).
+
+### SetCanEverJump
+
+`SetCanEverJump` changes the local player's controller. In a queue area jumping is turned off so people do not hop over the line, and the previous setting returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoJumpQueue : WasmBehaviour
+{
+    public bool allowJump = false;
+    bool saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetCanEverJump();
+        LocalPlayer.CharacterController.SetCanEverJump(allowJump);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetCanEverJump(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetCanEverJump`](/wasm/api/types/cvr/charactercontroller#getcaneverjump), [`CharacterController.SetJumpMaxCount`](/wasm/api/types/cvr/charactercontroller#setjumpmaxcount), [`CharacterController.SetJumpImpulse`](/wasm/api/types/cvr/charactercontroller#setjumpimpulse).
+
+### SetCollisionLayers
+
+`SetCollisionLayers` changes the local player's controller. Inside a phase room the player's movement only collides with layer 0, so walls on other layers become passable. The previous mask returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PhaseRoom : WasmBehaviour
+{
+    public int layerMask = 1;
+    int saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetCollisionLayers();
+        LocalPlayer.CharacterController.SetCollisionLayers(layerMask);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetCollisionLayers(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetCollisionLayers`](/wasm/api/types/cvr/charactercontroller#getcollisionlayers), [`CharacterController.IgnoreCollision`](/wasm/api/types/cvr/charactercontroller#ignorecollision), [`Avatar.SetCollisionExcludeLayers`](/wasm/api/types/cvr/avatar#setcollisionexcludelayers).
+
+### SetConstrainToGround
+
+`SetConstrainToGround` changes the local player's controller. On a bounce pad area the ground constraint is turned off so upward pushes are not snapped back to the floor; leaving turns it back on. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BouncePad : WasmBehaviour
+{
+    public bool stickToGround = false;
+    bool saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetConstrainToGround();
+        LocalPlayer.CharacterController.SetConstrainToGround(stickToGround);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetConstrainToGround(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetConstrainToGround`](/wasm/api/types/cvr/charactercontroller#getconstraintoground), [`CharacterController.PauseGroundConstraint`](/wasm/api/types/cvr/charactercontroller#pausegroundconstraint), [`CharacterController.IsConstrainedToGround`](/wasm/api/types/cvr/charactercontroller#isconstrainedtoground).
+
+### SetEnablePhysicsInteraction
+
+`SetEnablePhysicsInteraction` changes the local player's controller. In a museum hall the player stops pushing rigidbodies, so exhibits are not knocked over by walking into them. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MuseumHall : WasmBehaviour
+{
+    public bool pushObjects = false;
+    bool saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetEnablePhysicsInteraction();
+        LocalPlayer.CharacterController.SetEnablePhysicsInteraction(pushObjects);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetEnablePhysicsInteraction(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetEnablePhysicsInteraction`](/wasm/api/types/cvr/charactercontroller#getenablephysicsinteraction), [`CharacterController.SetPushForceScale`](/wasm/api/types/cvr/charactercontroller#setpushforcescale), [`CharacterController.IgnoreCollision`](/wasm/api/types/cvr/charactercontroller#ignorecollision).
+
+### SetFallingLateralFriction
+
+`SetFallingLateralFriction` changes the local player's controller. In a wind tunnel the air feels thick: lateral friction while falling slows sideways motion. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindTunnel : WasmBehaviour
+{
+    public float airFriction = 2.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetFallingLateralFriction();
+        LocalPlayer.CharacterController.SetFallingLateralFriction(airFriction);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetFallingLateralFriction(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetFallingLateralFriction`](/wasm/api/types/cvr/charactercontroller#getfallinglateralfriction), [`CharacterController.SetBrakingDecelerationFalling`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationfalling).
+
+### SetFlyingFriction
+
+`SetFlyingFriction` changes the local player's controller. Inside a space station flying friction is low so movement feels floaty. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpaceStation : WasmBehaviour
+{
+    public float friction = 0.5f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetFlyingFriction();
+        LocalPlayer.CharacterController.SetFlyingFriction(friction);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetFlyingFriction(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetFlyingFriction`](/wasm/api/types/cvr/charactercontroller#getflyingfriction), [`CharacterController.SetBrakingDecelerationFlying`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationflying).
+
+### SetGroundFriction
+
+`SetGroundFriction` changes the local player's controller. On an oil slick ground friction drops so turning is sluggish and the player drifts. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OilSlick : WasmBehaviour
+{
+    public float friction = 0.5f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetGroundFriction();
+        LocalPlayer.CharacterController.SetGroundFriction(friction);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetGroundFriction(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetGroundFriction`](/wasm/api/types/cvr/charactercontroller#getgroundfriction), [`CharacterController.SetBrakingDecelerationWalking`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationwalking), [`CharacterController.SetBrakingFriction`](/wasm/api/types/cvr/charactercontroller#setbrakingfriction).
+
+### SetImmobilized
+
+`SetImmobilized(bool)` takes or releases this script's lock on the player's movement; it combines with other systems that immobilize the player. Movement is frozen for the length of a cutscene. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Cutscene : WasmBehaviour
+{
+    public Animator director;
+    public float length = 8f;
+    float endsAt = -1f;
+
+    [ExternallyVisible]
+    public void Play()
+    {
+        director.SetTrigger("Play");
+        LocalPlayer.CharacterController.SetImmobilized(true);
+        endsAt = Time.time + length;
+    }
+
+    void Update()
+    {
+        if (endsAt < 0f || Time.time < endsAt) return;
+        endsAt = -1f;
+        LocalPlayer.CharacterController.SetImmobilized(false);
+    }
+}
+```
+
+Combine with [`CharacterController.GetImmobilize`](/wasm/api/types/cvr/charactercontroller#getimmobilize), [`CharacterController.Reset`](/wasm/api/types/cvr/charactercontroller#reset).
+
+### SetImpartPlatformMovement
+
+`SetImpartPlatformMovement` changes the local player's controller. On a moving slippery platform the player is no longer carried along, so they have to keep up. Leaving restores the previous behaviour. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlipperyPlatform : WasmBehaviour
+{
+    public bool carryPlayer = false;
+    bool saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetImpartPlatformMovement();
+        LocalPlayer.CharacterController.SetImpartPlatformMovement(carryPlayer);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetImpartPlatformMovement(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetImpartPlatformMovement`](/wasm/api/types/cvr/charactercontroller#getimpartplatformmovement), [`CharacterController.SetImpartPlatformRotation`](/wasm/api/types/cvr/charactercontroller#setimpartplatformrotation), [`CharacterController.SetImpartPlatformVelocity`](/wasm/api/types/cvr/charactercontroller#setimpartplatformvelocity).
+
+### SetImpartPlatformRotation
+
+`SetImpartPlatformRotation` changes the local player's controller. On a carousel the player moves with the platform but does not turn with it, which is easier on VR users. Leaving restores the setting. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CarouselNoSpin : WasmBehaviour
+{
+    public bool spinWithPlatform = false;
+    bool saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetImpartPlatformRotation();
+        LocalPlayer.CharacterController.SetImpartPlatformRotation(spinWithPlatform);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetImpartPlatformRotation(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetImpartPlatformRotation`](/wasm/api/types/cvr/charactercontroller#getimpartplatformrotation), [`CharacterController.SetImpartPlatformMovement`](/wasm/api/types/cvr/charactercontroller#setimpartplatformmovement).
+
+### SetImpartPlatformVelocity
+
+`SetImpartPlatformVelocity` changes the local player's controller. On a train roof the platform's velocity is passed on when the player jumps off, so they keep the train's momentum. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrainRoof : WasmBehaviour
+{
+    public bool keepMomentum = true;
+    bool saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetImpartPlatformVelocity();
+        LocalPlayer.CharacterController.SetImpartPlatformVelocity(keepMomentum);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetImpartPlatformVelocity(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetImpartPlatformVelocity`](/wasm/api/types/cvr/charactercontroller#getimpartplatformvelocity), [`CharacterController.SetImpartPlatformMovement`](/wasm/api/types/cvr/charactercontroller#setimpartplatformmovement).
+
+### SetJumpImpulse
+
+`SetJumpImpulse` changes the local player's controller. On the trampoline floor jumps launch higher, and the previous jump strength is restored on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrampolineFloor : WasmBehaviour
+{
+    public float impulse = 9.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetJumpImpulse();
+        LocalPlayer.CharacterController.SetJumpImpulse(impulse);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetJumpImpulse(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetJumpImpulse`](/wasm/api/types/cvr/charactercontroller#getjumpimpulse), [`CharacterController.SetJumpMaxCount`](/wasm/api/types/cvr/charactercontroller#setjumpmaxcount), [`CharacterController.SetOverrideGravity`](/wasm/api/types/cvr/charactercontroller#setoverridegravity).
+
+### SetJumpMaxCount
+
+`SetJumpMaxCount` changes the local player's controller. Inside the zone players get a double jump; the old jump count returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoubleJumpZone : WasmBehaviour
+{
+    public int jumps = 2;
+    int saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetJumpMaxCount();
+        LocalPlayer.CharacterController.SetJumpMaxCount(jumps);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetJumpMaxCount(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetJumpMaxCount`](/wasm/api/types/cvr/charactercontroller#getjumpmaxcount), [`CharacterController.GetJumpCurrentCount`](/wasm/api/types/cvr/charactercontroller#getjumpcurrentcount), [`CharacterController.SetJumpImpulse`](/wasm/api/types/cvr/charactercontroller#setjumpimpulse).
+
+### SetJumpMaxHoldTime
+
+`SetJumpMaxHoldTime` changes the local player's controller. Here holding the jump button longer keeps adding jump force for up to 0.4 seconds, so taps give short hops. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoldToJumpHigher : WasmBehaviour
+{
+    public float holdTime = 0.4f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetJumpMaxHoldTime();
+        LocalPlayer.CharacterController.SetJumpMaxHoldTime(holdTime);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetJumpMaxHoldTime(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetJumpMaxHoldTime`](/wasm/api/types/cvr/charactercontroller#getjumpmaxholdtime), [`CharacterController.GetJumpInputHoldTime`](/wasm/api/types/cvr/charactercontroller#getjumpinputholdtime), [`CharacterController.GetJumpForceTimeRemaining`](/wasm/api/types/cvr/charactercontroller#getjumpforcetimeremaining).
+
+### SetJumpMaxPostGroundedTime
+
+`SetJumpMaxPostGroundedTime` changes the local player's controller. In a platforming course the player can still jump for 0.2 seconds after running off an edge. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CoyoteTimeCourse : WasmBehaviour
+{
+    public float coyoteTime = 0.2f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetJumpMaxPostGroundedTime();
+        LocalPlayer.CharacterController.SetJumpMaxPostGroundedTime(coyoteTime);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetJumpMaxPostGroundedTime(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetJumpMaxPostGroundedTime`](/wasm/api/types/cvr/charactercontroller#getjumpmaxpostgroundedtime), [`CharacterController.SetJumpMaxPreGroundedTime`](/wasm/api/types/cvr/charactercontroller#setjumpmaxpregroundedtime), [`CharacterController.WasGrounded`](/wasm/api/types/cvr/charactercontroller#wasgrounded).
+
+### SetJumpMaxPreGroundedTime
+
+`SetJumpMaxPreGroundedTime` changes the local player's controller. In a beginner course a jump pressed shortly before landing still counts, which makes timing easier. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ForgivingJumps : WasmBehaviour
+{
+    public float bufferTime = 0.25f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetJumpMaxPreGroundedTime();
+        LocalPlayer.CharacterController.SetJumpMaxPreGroundedTime(bufferTime);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetJumpMaxPreGroundedTime(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetJumpMaxPreGroundedTime`](/wasm/api/types/cvr/charactercontroller#getjumpmaxpregroundedtime), [`CharacterController.SetJumpMaxPostGroundedTime`](/wasm/api/types/cvr/charactercontroller#setjumpmaxpostgroundedtime).
+
+### SetMaxAcceleration
+
+`SetMaxAcceleration` changes the local player's controller. Wearing heavy boots in this zone makes the player speed up slowly, and the previous acceleration returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeavyBoots : WasmBehaviour
+{
+    public float acceleration = 4.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetMaxAcceleration();
+        LocalPlayer.CharacterController.SetMaxAcceleration(acceleration);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetMaxAcceleration(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetMaxAcceleration`](/wasm/api/types/cvr/charactercontroller#getmaxacceleration), [`CharacterController.SetMaxWalkSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxwalkspeed), [`CharacterController.SetGroundFriction`](/wasm/api/types/cvr/charactercontroller#setgroundfriction).
+
+### SetMaxFallSpeed
+
+`SetMaxFallSpeed` changes the local player's controller. In a feather fall shaft the player cannot fall faster than 4 meters per second, so long drops are gentle. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FeatherFall : WasmBehaviour
+{
+    public float maxFall = 4.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetMaxFallSpeed();
+        LocalPlayer.CharacterController.SetMaxFallSpeed(maxFall);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetMaxFallSpeed(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetMaxFallSpeed`](/wasm/api/types/cvr/charactercontroller#getmaxfallspeed), [`CharacterController.GetFallingTime`](/wasm/api/types/cvr/charactercontroller#getfallingtime), [`CharacterController.SetAirControl`](/wasm/api/types/cvr/charactercontroller#setaircontrol).
+
+### SetMaxFlySpeed
+
+`SetMaxFlySpeed` changes the local player's controller. In a sky arena flight is faster, and the previous fly speed returns on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkyArena : WasmBehaviour
+{
+    public float flySpeed = 20.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetMaxFlySpeed();
+        LocalPlayer.CharacterController.SetMaxFlySpeed(flySpeed);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetMaxFlySpeed(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetMaxFlySpeed`](/wasm/api/types/cvr/charactercontroller#getmaxflyspeed), [`CharacterController.SetBrakingDecelerationFlying`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationflying), [`CharacterController.SetFlyingFriction`](/wasm/api/types/cvr/charactercontroller#setflyingfriction).
+
+### SetMaxSwimSpeed
+
+`SetMaxSwimSpeed` changes the local player's controller. In murky water swimming is slower, and the previous speed returns when leaving the pool. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MurkyWater : WasmBehaviour
+{
+    public float swimSpeed = 2.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetMaxSwimSpeed();
+        LocalPlayer.CharacterController.SetMaxSwimSpeed(swimSpeed);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetMaxSwimSpeed(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetMaxSwimSpeed`](/wasm/api/types/cvr/charactercontroller#getmaxswimspeed), [`CharacterController.SetBuoyancy`](/wasm/api/types/cvr/charactercontroller#setbuoyancy), [`CharacterController.SetSwimmingFriction`](/wasm/api/types/cvr/charactercontroller#setswimmingfriction).
+
+### SetMaxWalkSpeed
+
+`SetMaxWalkSpeed` changes the local player's controller. On a running track the maximum walk speed goes up, and the previous speed is restored on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedTrack : WasmBehaviour
+{
+    public float trackSpeed = 8.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetMaxWalkSpeed();
+        LocalPlayer.CharacterController.SetMaxWalkSpeed(trackSpeed);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetMaxWalkSpeed(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetMaxWalkSpeed`](/wasm/api/types/cvr/charactercontroller#getmaxwalkspeed), [`CharacterController.SetMaxAcceleration`](/wasm/api/types/cvr/charactercontroller#setmaxacceleration), [`CharacterController.GetSpeed`](/wasm/api/types/cvr/charactercontroller#getspeed).
+
+### SetMinAnalogWalkSpeed
+
+`SetMinAnalogWalkSpeed` changes the local player's controller. In a stealth area a light stick push gives a slow creep instead of jumping to a minimum walking speed. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SneakArea : WasmBehaviour
+{
+    public float minSpeed = 0.5f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetMinAnalogWalkSpeed();
+        LocalPlayer.CharacterController.SetMinAnalogWalkSpeed(minSpeed);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetMinAnalogWalkSpeed(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetMinAnalogWalkSpeed`](/wasm/api/types/cvr/charactercontroller#getminanalogwalkspeed), [`CharacterController.SetMaxWalkSpeed`](/wasm/api/types/cvr/charactercontroller#setmaxwalkspeed).
+
+### SetMovementHeight
+
+`SetMovementHeight` changes the local player's controller. A low crawl space shortens the movement capsule so the player can pass under a low ceiling, then restores the height on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CrawlSpace : WasmBehaviour
+{
+    public float crawlHeight = 0.8f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetMovementHeight();
+        LocalPlayer.CharacterController.SetMovementHeight(crawlHeight);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetMovementHeight(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetMovementHeight`](/wasm/api/types/cvr/charactercontroller#getmovementheight), [`CharacterController.GetColliderHeight`](/wasm/api/types/cvr/charactercontroller#getcolliderheight), [`CharacterController.SetMovementRadius`](/wasm/api/types/cvr/charactercontroller#setmovementradius).
+
+### SetMovementRadius
+
+`SetMovementRadius` changes the local player's controller. Inside a narrow crawl tunnel the player's movement capsule gets thinner so it fits, and the old radius comes back on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NarrowTunnel : WasmBehaviour
+{
+    public float tunnelRadius = 0.15f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetMovementRadius();
+        LocalPlayer.CharacterController.SetMovementRadius(tunnelRadius);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetMovementRadius(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetMovementRadius`](/wasm/api/types/cvr/charactercontroller#getmovementradius), [`CharacterController.GetColliderRadius`](/wasm/api/types/cvr/charactercontroller#getcolliderradius), [`CharacterController.SetMovementHeight`](/wasm/api/types/cvr/charactercontroller#setmovementheight).
+
+### SetOverrideGravity
+
+`SetOverrideGravity(gravity, alignmentMode, customAlignmentSpeed)` replaces the player's gravity. Mode 3 (Custom) turns the player at `turnSpeed`, so stepping into this zone lets them walk on the wall it is attached to. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WallWalk : WasmBehaviour
+{
+    public float strength = 9.81f;
+    public float turnSpeed = 90f;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        Vector3 gravity = -transform.up * strength;
+        LocalPlayer.CharacterController.SetOverrideGravity(gravity, 3, turnSpeed);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.ResetOverrideGravity();
+    }
+}
+```
+
+Combine with [`CharacterController.ResetOverrideGravity`](/wasm/api/types/cvr/charactercontroller#resetoverridegravity), [`CharacterController.GetOverrideGravity`](/wasm/api/types/cvr/charactercontroller#getoverridegravity).
+
+### SetPerchAdditionalHeight
+
+`SetPerchAdditionalHeight` changes the local player's controller. Setting the extra perch height to zero stops players from standing on ledges above step height inside this area. `Reset()` restores 0.4. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlatEdges : WasmBehaviour
+{
+    public float perchHeight = 0.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetPerchAdditionalHeight();
+        LocalPlayer.CharacterController.SetPerchAdditionalHeight(perchHeight);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetPerchAdditionalHeight(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetPerchAdditionalHeight`](/wasm/api/types/cvr/charactercontroller#getperchadditionalheight), [`CharacterController.SetPerchOffset`](/wasm/api/types/cvr/charactercontroller#setperchoffset), [`CharacterController.SetStepOffset`](/wasm/api/types/cvr/charactercontroller#setstepoffset).
+
+### SetPerchOffset
+
+`SetPerchOffset` changes the local player's controller. On narrow balance beams a small perch offset means the player slips off edges sooner. `Reset()` restores 0.5. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NarrowBeam : WasmBehaviour
+{
+    public float perchOffset = 0.1f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetPerchOffset();
+        LocalPlayer.CharacterController.SetPerchOffset(perchOffset);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetPerchOffset(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetPerchOffset`](/wasm/api/types/cvr/charactercontroller#getperchoffset), [`CharacterController.SetPerchAdditionalHeight`](/wasm/api/types/cvr/charactercontroller#setperchadditionalheight), [`CharacterController.SetStepOffset`](/wasm/api/types/cvr/charactercontroller#setstepoffset).
+
+### SetPlaneConstraint
+
+`SetPlaneConstraint(Vector3)` locks movement to the plane with the given normal. Inside a side scroller section the player can only move left, right, up and down along the track. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SideScrollerSection : WasmBehaviour
+{
+    public Transform track;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetPlaneConstraint(track.forward);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.ResetPlaneConstraint();
+    }
+}
+```
+
+Combine with [`CharacterController.ResetPlaneConstraint`](/wasm/api/types/cvr/charactercontroller#resetplaneconstraint), [`CharacterController.ConstrainVectorToPlane`](/wasm/api/types/cvr/charactercontroller#constrainvectortoplane).
+
+### SetPosition
+
+`SetPosition(Vector3, updateGround)` places the player directly at a point; `true` refreshes the ground check afterwards. A seat button puts the player on the seat and holds them there. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SeatSnap : WasmBehaviour
+{
+    public Transform seat;
+
+    [ExternallyVisible]
+    public void SitDown()
+    {
+        LocalPlayer.CharacterController.SetVelocity(Vector3.zero);
+        LocalPlayer.CharacterController.SetPosition(seat.position, true);
+        LocalPlayer.CharacterController.SetImmobilized(true);
+    }
+
+    [ExternallyVisible]
+    public void StandUp() => LocalPlayer.CharacterController.SetImmobilized(false);
+}
+```
+
+Combine with [`CharacterController.SetImmobilized`](/wasm/api/types/cvr/charactercontroller#setimmobilized), [`CharacterController.TeleportTo`](/wasm/api/types/cvr/charactercontroller#teleportto).
+
+### SetPositionAndRotation
+
+`SetPositionAndRotation` places and turns the player in one call. Each client puts its own player on a starting grid slot and signals the jump so others do not see them glide there. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RaceStart : WasmBehaviour
+{
+    public Transform[] grid;
+
+    [ExternallyVisible]
+    public void LineUp()
+    {
+        Player[] players = Player.GetAllPlayers();
+        int slot = System.Array.IndexOf(players, LocalPlayer.PlayerObject) % grid.Length;
+        Transform t = grid[Mathf.Max(0, slot)];
+        LocalPlayer.CharacterController.SetPositionAndRotation(t.position, t.rotation, true);
+        LocalPlayer.CharacterController.SignalDiscontinuity();
+    }
+}
+```
+
+Combine with [`CharacterController.SignalDiscontinuity`](/wasm/api/types/cvr/charactercontroller#signaldiscontinuity), [`CharacterController.TeleportTo`](/wasm/api/types/cvr/charactercontroller#teleportto).
+
+### SetPushForceScale
+
+`SetPushForceScale` changes the local player's controller. On a bowling lane the player pushes pins harder by walking into them, and the old scale comes back on exit. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BowlingLane : WasmBehaviour
+{
+    public float pushScale = 4.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetPushForceScale();
+        LocalPlayer.CharacterController.SetPushForceScale(pushScale);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetPushForceScale(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetPushForceScale`](/wasm/api/types/cvr/charactercontroller#getpushforcescale), [`CharacterController.SetEnablePhysicsInteraction`](/wasm/api/types/cvr/charactercontroller#setenablephysicsinteraction).
+
+### SetRotation
+
+`SetRotation(Quaternion)` sets the player's body rotation. A slow turntable rotates players standing on it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TurnTable : WasmBehaviour
+{
+    public float degreesPerSecond = 20f;
+    bool onTable;
+
+    void OnPlayerTriggerEnter(Player player) { if (player == LocalPlayer.PlayerObject) onTable = true; }
+    void OnPlayerTriggerExit(Player player) { if (player == LocalPlayer.PlayerObject) onTable = false; }
+
+    void Update()
+    {
+        if (!onTable) return;
+        Quaternion turn = Quaternion.Euler(0f, degreesPerSecond * Time.deltaTime, 0f);
+        LocalPlayer.CharacterController.SetRotation(turn * LocalPlayer.CharacterController.GetRotation());
+    }
+}
+```
+
+Combine with [`CharacterController.GetRotation`](/wasm/api/types/cvr/charactercontroller#getrotation), [`CharacterController.SetImpartPlatformRotation`](/wasm/api/types/cvr/charactercontroller#setimpartplatformrotation).
+
+### SetSlopeLimit
+
+`SetSlopeLimit` changes the local player's controller. On an icy hill the walkable slope angle drops to 25 degrees so steep parts become slides; leaving restores the previous limit. `Reset()` restores 70. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class IcyHill : WasmBehaviour
+{
+    public float icySlopeLimit = 25.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetSlopeLimit();
+        LocalPlayer.CharacterController.SetSlopeLimit(icySlopeLimit);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetSlopeLimit(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetSlopeLimit`](/wasm/api/types/cvr/charactercontroller#getslopelimit), [`CharacterController.SetSlopeLimitOverride`](/wasm/api/types/cvr/charactercontroller#setslopelimitoverride), [`CharacterController.IsOnWalkableGround`](/wasm/api/types/cvr/charactercontroller#isonwalkableground).
+
+### SetSlopeLimitOverride
+
+`SetSlopeLimitOverride` changes the local player's controller. Turning the slope limit override on lets per collider slope settings take over inside a skate ramp area, and the exit restores the previous state. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WalkableRamp : WasmBehaviour
+{
+    public bool overrideSlope = true;
+    bool saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetSlopeLimitOverride();
+        LocalPlayer.CharacterController.SetSlopeLimitOverride(overrideSlope);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetSlopeLimitOverride(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetSlopeLimitOverride`](/wasm/api/types/cvr/charactercontroller#getslopelimitoverride), [`CharacterController.SetSlopeLimit`](/wasm/api/types/cvr/charactercontroller#setslopelimit).
+
+### SetStandingDownwardForceScale
+
+`SetStandingDownwardForceScale` changes the local player's controller. On a seesaw players press down harder so the plank tips under them. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SeesawArea : WasmBehaviour
+{
+    public float forceScale = 3.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetStandingDownwardForceScale();
+        LocalPlayer.CharacterController.SetStandingDownwardForceScale(forceScale);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetStandingDownwardForceScale(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetStandingDownwardForceScale`](/wasm/api/types/cvr/charactercontroller#getstandingdownwardforcescale), [`CharacterController.SetApplyStandingDownwardForce`](/wasm/api/types/cvr/charactercontroller#setapplystandingdownwardforce).
+
+### SetStepOffset
+
+`SetStepOffset` changes the local player's controller. In a parkour area the automatic step up height drops so players have to jump onto ledges. `Reset()` restores 0.3681. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoStepsZone : WasmBehaviour
+{
+    public float stepHeight = 0.05f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetStepOffset();
+        LocalPlayer.CharacterController.SetStepOffset(stepHeight);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetStepOffset(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetStepOffset`](/wasm/api/types/cvr/charactercontroller#getstepoffset), [`CharacterController.SetPerchOffset`](/wasm/api/types/cvr/charactercontroller#setperchoffset), [`CharacterController.SetSlopeLimit`](/wasm/api/types/cvr/charactercontroller#setslopelimit).
+
+### SetSwimmingFriction
+
+`SetSwimmingFriction` changes the local player's controller. A pool of syrup has high swimming friction, so every stroke feels heavy. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SyrupPool : WasmBehaviour
+{
+    public float friction = 6.0f;
+    float saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetSwimmingFriction();
+        LocalPlayer.CharacterController.SetSwimmingFriction(friction);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetSwimmingFriction(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetSwimmingFriction`](/wasm/api/types/cvr/charactercontroller#getswimmingfriction), [`CharacterController.SetBrakingDecelerationSwimming`](/wasm/api/types/cvr/charactercontroller#setbrakingdecelerationswimming).
+
+### SetUseSeparateBrakingDeceleration
+
+`SetUseSeparateBrakingDeceleration` changes the local player's controller. In this area one braking deceleration value is used for every movement mode instead of the walk, fall, fly and swim values. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CustomBrakes : WasmBehaviour
+{
+    public bool separateBraking = true;
+    bool saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetUseSeparateBrakingDeceleration();
+        LocalPlayer.CharacterController.SetUseSeparateBrakingDeceleration(separateBraking);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetUseSeparateBrakingDeceleration(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetUseSeparateBrakingDeceleration`](/wasm/api/types/cvr/charactercontroller#getuseseparatebrakingdeceleration), [`CharacterController.SetBrakingDeceleration`](/wasm/api/types/cvr/charactercontroller#setbrakingdeceleration).
+
+### SetUseSeparateBrakingFriction
+
+`SetUseSeparateBrakingFriction` changes the local player's controller. On a skid pad braking uses its own friction value instead of ground friction, so stopping and turning can be tuned apart. The world script runs on every client, so the player check makes each client change only its own controller. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkidPad : WasmBehaviour
+{
+    public bool separateFriction = true;
+    bool saved;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        saved = LocalPlayer.CharacterController.GetUseSeparateBrakingFriction();
+        LocalPlayer.CharacterController.SetUseSeparateBrakingFriction(separateFriction);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        LocalPlayer.CharacterController.SetUseSeparateBrakingFriction(saved);
+    }
+}
+```
+
+Combine with [`CharacterController.GetUseSeparateBrakingFriction`](/wasm/api/types/cvr/charactercontroller#getuseseparatebrakingfriction), [`CharacterController.SetBrakingFriction`](/wasm/api/types/cvr/charactercontroller#setbrakingfriction).
+
+### SetVelocity
+
+`SetVelocity(Vector3)` replaces the player's velocity. A pinball bumper bounces anyone who walks into it away from its center. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Bumper : WasmBehaviour
+{
+    public float bounce = 8f;
+
+    void OnPlayerCollisionEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        Vector3 away = LocalPlayer.CharacterController.GetPosition() - transform.position;
+        away.y = 0f;
+        LocalPlayer.CharacterController.PauseGroundConstraint(0.1f);
+        LocalPlayer.CharacterController.SetVelocity(away.normalized * bounce + Vector3.up * 3f);
+    }
+}
+```
+
+Combine with [`CharacterController.GetVelocity`](/wasm/api/types/cvr/charactercontroller#getvelocity), [`CharacterController.LaunchCharacter`](/wasm/api/types/cvr/charactercontroller#launchcharacter).
+
+### SignalDiscontinuity
+
+`SignalDiscontinuity()` tells other systems that the player jumped, so they do not interpolate across it. An endless corridor wraps players back by its length and signals the jump. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SeamlessLoop : WasmBehaviour
+{
+    public float loopLength = 200f;
+
+    void Update()
+    {
+        Vector3 pos = LocalPlayer.CharacterController.GetPosition();
+        if (pos.z < loopLength) return;
+        LocalPlayer.CharacterController.SetPosition(pos - Vector3.forward * loopLength, false);
+        LocalPlayer.CharacterController.SignalDiscontinuity();
+    }
+}
+```
+
+Combine with [`CharacterController.SetPosition`](/wasm/api/types/cvr/charactercontroller#setposition), [`CharacterController.TeleportTo`](/wasm/api/types/cvr/charactercontroller#teleportto).
+
+### TeleportTo
+
+`TeleportTo` moves the player through the controller's own teleport; one overload also sets rotation. The flags are interpolate, update ground and preserve velocity. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Teleporter : WasmBehaviour
+{
+    public Transform destination;
+    public bool keepFacing;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        if (keepFacing)
+            LocalPlayer.CharacterController.TeleportTo(destination.position, false, true, false);
+        else
+            LocalPlayer.CharacterController.TeleportTo(destination.position, destination.rotation, false, true, false);
+    }
+}
+```
+
+Combine with [`CharacterController.SetPositionAndRotation`](/wasm/api/types/cvr/charactercontroller#setpositionandrotation), [`CharacterController.SignalDiscontinuity`](/wasm/api/types/cvr/charactercontroller#signaldiscontinuity).
+
+### WasGrounded
+
+`WasGrounded()` is the grounded state of the previous step. Leaving the ground with upward velocity counts as a jump. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JumpCounter : WasmBehaviour
+{
+    public TMP_Text label;
+    int jumps;
+
+    void Update()
+    {
+        bool was = LocalPlayer.CharacterController.WasGrounded();
+        bool now = LocalPlayer.CharacterController.IsGrounded();
+        if (was && !now && LocalPlayer.CharacterController.GetVelocity().y > 0.5f)
+            label.text = (++jumps) + " jumps";
+    }
+}
+```
+
+Combine with [`CharacterController.IsGrounded`](/wasm/api/types/cvr/charactercontroller#isgrounded), [`CharacterController.GetJumpCurrentCount`](/wasm/api/types/cvr/charactercontroller#getjumpcurrentcount).
+
+### WasOnGround
+
+`WasOnGround()` is the ground state from the previous simulation step. Comparing it with `IsOnGround()` finds the landing moment, here to play a dust effect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LandingDust : WasmBehaviour
+{
+    public ParticleSystem dust;
+
+    void Update()
+    {
+        bool was = LocalPlayer.CharacterController.WasOnGround();
+        bool now = LocalPlayer.CharacterController.IsOnGround();
+        if (!was && now)
+        {
+            dust.transform.position = LocalPlayer.CharacterController.GetPosition();
+            dust.Play();
+        }
+    }
+}
+```
+
+Combine with [`CharacterController.IsOnGround`](/wasm/api/types/cvr/charactercontroller#isonground), [`CharacterController.GetLandedVelocity`](/wasm/api/types/cvr/charactercontroller#getlandedvelocity).
+
+### WasOnWalkableGround
+
+`WasOnWalkableGround()` is last step's walkable state. Going from walkable to unwalkable while still touching ground means the player started sliding down a steep slope. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlideStartSound : WasmBehaviour
+{
+    public AudioSource slide;
+
+    void Update()
+    {
+        bool was = LocalPlayer.CharacterController.WasOnWalkableGround();
+        bool now = LocalPlayer.CharacterController.IsOnWalkableGround();
+        bool onGround = LocalPlayer.CharacterController.IsOnGround();
+        if (was && !now && onGround) slide.Play();
+        if (!onGround || now) slide.Stop();
+    }
+}
+```
+
+Combine with [`CharacterController.IsOnWalkableGround`](/wasm/api/types/cvr/charactercontroller#isonwalkableground), [`CharacterController.SetSlopeLimit`](/wasm/api/types/cvr/charactercontroller#setslopelimit).
+
+## Combine with
+
+These are often used together with this type: [`LocalPlayer`](/wasm/api/types/cvr/localplayer), [`Player.GetGravity`](/wasm/api/types/cvr/player#getgravity), [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

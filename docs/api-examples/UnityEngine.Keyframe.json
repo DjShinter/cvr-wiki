@@ -1,0 +1,74 @@
+{
+  "type": "UnityEngine.Keyframe",
+  "summary": "One key of an AnimationCurve: a time, a value and optional tangents. Build keys in a script to make easing curves for doors, lifts and fades.",
+  "example": {
+    "title": "Ease a lift with a custom curve",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EasedLift : WasmBehaviour\n{\n    public Transform platform;\n    public float height = 3f;\n    public float duration = 4f;\n    private AnimationCurve curve;\n    private float startY;\n\n    void Start()\n    {\n        startY = platform.localPosition.y;\n        Keyframe start = new Keyframe(0f, 0f, 0f, 0f);\n        Keyframe middle = new Keyframe(0.5f, 0.8f);\n        Keyframe end = new Keyframe(1f, 1f, 0f, 0f);\n        curve = new AnimationCurve(new Keyframe[] { start, middle, end });\n    }\n\n    void Update()\n    {\n        float t = Mathf.PingPong(Time.time / duration, 1f);\n        Vector3 p = platform.localPosition;\n        p.y = startY + curve.Evaluate(t) * height;\n        platform.localPosition = p;\n    }\n}\n",
+    "explanation": "Three `Keyframe` values (flat tangents at both ends) feed an `AnimationCurve`, and `Evaluate` turns the looping time into a smooth height for the platform."
+  },
+  "combine": [
+    "UnityEngine.AnimationCurve",
+    "UnityEngine.AnimationCurve.Evaluate",
+    "UnityEngine.Time"
+  ],
+  "members": {
+    "inTangent": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SharpLanding : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        Keyframe land = new Keyframe(1f, 0f);\n        land.inTangent = -4f;\n        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 1f), land });\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);\n    }\n}\n",
+      "explanation": "inTangent is the slope coming into the key. A steep negative slope makes the object slam down at the end.",
+      "combine": [
+        "UnityEngine.Keyframe.outTangent"
+      ]
+    },
+    "inWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WeightedIn : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        Keyframe end = new Keyframe(1f, 1f, 0f, 0f);\n        end.weightedMode = WeightedMode.In;\n        end.inWeight = 0.8f;\n        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), end });\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);\n    }\n}\n",
+      "explanation": "inWeight is how far the incoming tangent handle reaches, used when weightedMode includes In. Larger weights stretch the ease.",
+      "combine": [
+        "UnityEngine.Keyframe.weightedMode"
+      ]
+    },
+    "outTangent": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class QuickStart : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        Keyframe start = new Keyframe(0f, 0f);\n        start.outTangent = 5f;\n        curve = new AnimationCurve(new Keyframe[] { start, new Keyframe(1f, 1f) });\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);\n    }\n}\n",
+      "explanation": "outTangent is the slope leaving the key. A steep start launches a lift quickly before it settles.",
+      "combine": [
+        "UnityEngine.Keyframe.inTangent"
+      ]
+    },
+    "outWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WeightedOut : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        Keyframe start = new Keyframe(0f, 0f, 0f, 0f);\n        start.weightedMode = WeightedMode.Out;\n        start.outWeight = 0.7f;\n        curve = new AnimationCurve(new Keyframe[] { start, new Keyframe(1f, 1f) });\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);\n    }\n}\n",
+      "explanation": "outWeight is how far the outgoing tangent handle reaches when weightedMode includes Out.",
+      "combine": [
+        "UnityEngine.Keyframe.inWeight"
+      ]
+    },
+    "time": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShiftKey : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        Keyframe[] ks = { new Keyframe(0f, 0f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f) };\n        ks[1].time = 0.2f;\n        curve = new AnimationCurve(ks);\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);\n    }\n}\n",
+      "explanation": "time is where the key sits on the curve. Moving the peak earlier gives a quick rise and slow fall.",
+      "combine": [
+        "UnityEngine.Keyframe.value"
+      ]
+    },
+    "value": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PeakHeight : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n    public float height = 2f;\n\n    void Start()\n    {\n        Keyframe peak = new Keyframe(0.5f, 0f);\n        peak.value = height;\n        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), peak, new Keyframe(1f, 0f) });\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);\n    }\n}\n",
+      "explanation": "value is the key's output. Setting it from an inspector field controls how high the bounce goes.",
+      "combine": [
+        "UnityEngine.Keyframe.time"
+      ]
+    },
+    "weightedMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BothWeighted : WasmBehaviour\n{\n    public Transform target;\n    private AnimationCurve curve;\n\n\n    void Start()\n    {\n        Keyframe mid = new Keyframe(0.5f, 1f, 0f, 0f, 0.6f, 0.6f);\n        mid.weightedMode = WeightedMode.Both;\n        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), mid, new Keyframe(1f, 0f) });\n    }\n\n    void Update()\n    {\n        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);\n    }\n}\n",
+      "explanation": "weightedMode chooses which tangent weights are used. Without it the weights set on the key are ignored.",
+      "combine": [
+        "UnityEngine.Keyframe.inWeight",
+        "UnityEngine.Keyframe.outWeight"
+      ]
+    }
+  }
+}

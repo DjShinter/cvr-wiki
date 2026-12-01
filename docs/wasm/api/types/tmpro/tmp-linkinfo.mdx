@@ -1,0 +1,317 @@
+---
+title: "TMP_LinkInfo"
+description: "TMPro.TMP_LinkInfo for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: Describes one `<link="id">` tag in a laid out TextMeshPro text: where its text starts, how long it is and the id string. Read the array from `textInfo.linkInfo`. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_LinkInfo](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Show details for a link on a rules board** (prop script). Cycles through the `<link>` tags on a board each time a button is pressed and shows the link's text and id on a second label. Write board text such as `<link="discord">Our Discord</link>` and wire a button to `NextLink`.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinkDirectory : WasmBehaviour
+{
+    public TextMeshPro board;
+    public TextMeshPro detail;
+    private int current;
+
+    [ExternallyVisible]
+    public void NextLink()
+    {
+        board.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = board.textInfo;
+        if (info.linkCount == 0) return;
+
+        current = (current + 1) % info.linkCount;
+        TMP_LinkInfo link = info.linkInfo[current];
+        detail.text = link.GetLinkText() + "\n<size=60%>" + link.GetLinkID() + "</size>";
+        Debug.Log("Link starts at character " + link.linkTextfirstCharacterIndex);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetLinkID`](#getlinkid) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetLinkText`](#getlinktext) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`hashCode`](#hashcode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`linkIdFirstCharacterIndex`](#linkidfirstcharacterindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`linkIdLength`](#linkidlength) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`linkTextfirstCharacterIndex`](#linktextfirstcharacterindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`linkTextLength`](#linktextlength) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textComponent`](#textcomponent) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+
+## Member examples
+
+### GetLinkID
+
+The ID from `<link="id">`, which is what scripts usually branch on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinkActions : WasmBehaviour
+{
+    public TextMeshPro board;
+    public GameObject rulesPanel;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        board.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = board.textInfo;
+        for (int i = 0; i < info.linkCount; i++)
+        {
+            TMP_LinkInfo link = info.linkInfo[i];
+            if (link.GetLinkID() == "rules") rulesPanel.SetActive(true);
+        }
+    }
+}
+```
+
+Combine with [`TMP_LinkInfo.GetLinkText`](/wasm/api/types/tmpro/tmp-linkinfo#getlinktext), [`TMP_TextInfo.linkInfo`](/wasm/api/types/tmpro/tmp-textinfo#linkinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html).
+
+### GetLinkText
+
+The visible text between the link tags, here collected into an index board. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinkList : WasmBehaviour
+{
+    public TextMeshPro board;
+    public TextMeshPro index;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        board.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = board.textInfo;
+        for (int i = 0; i < info.linkCount; i++)
+        {
+            TMP_LinkInfo link = info.linkInfo[i];
+            index.text += link.GetLinkText() + "\n";
+        }
+    }
+}
+```
+
+Combine with [`TMP_LinkInfo.GetLinkID`](/wasm/api/types/tmpro/tmp-linkinfo#getlinkid). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html).
+
+### hashCode
+
+A hash of the link ID, cheaper to compare than the string. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinkHash : WasmBehaviour
+{
+    public TextMeshPro board;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        board.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = board.textInfo;
+        for (int i = 0; i < info.linkCount; i++)
+        {
+            TMP_LinkInfo link = info.linkInfo[i];
+            if (link.hashCode == TMP_TextUtilities.GetSimpleHashCode("rules")) Debug.Log("Found the rules link");
+        }
+    }
+}
+```
+
+Combine with [`TMP_LinkInfo.GetLinkID`](/wasm/api/types/tmpro/tmp-linkinfo#getlinkid). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html).
+
+### linkIdFirstCharacterIndex
+
+Where the link ID starts inside the raw text, including the tag. Mostly useful for editing the source string. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class IdPosition : WasmBehaviour
+{
+    public TextMeshPro board;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        board.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = board.textInfo;
+        for (int i = 0; i < info.linkCount; i++)
+        {
+            TMP_LinkInfo link = info.linkInfo[i];
+            Debug.Log($"Link {i} id starts at {link.linkIdFirstCharacterIndex} in the source text");
+        }
+    }
+}
+```
+
+Combine with [`TMP_LinkInfo.linkIdLength`](/wasm/api/types/tmpro/tmp-linkinfo#linkidlength). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html).
+
+### linkIdLength
+
+The number of characters in the link ID. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class IdLength : WasmBehaviour
+{
+    public TextMeshPro board;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        board.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = board.textInfo;
+        for (int i = 0; i < info.linkCount; i++)
+        {
+            TMP_LinkInfo link = info.linkInfo[i];
+            if (link.linkIdLength > 32) Debug.Log($"Link {i} has a very long id");
+        }
+    }
+}
+```
+
+Combine with [`TMP_LinkInfo.linkIdFirstCharacterIndex`](/wasm/api/types/tmpro/tmp-linkinfo#linkidfirstcharacterindex), [`TMP_LinkInfo.GetLinkID`](/wasm/api/types/tmpro/tmp-linkinfo#getlinkid). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html).
+
+### linkTextfirstCharacterIndex
+
+The index of the first visible character of the link text in `textInfo.characterInfo`, which gives you its position for placing a highlight or hit box. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HighlightLink : WasmBehaviour
+{
+    public TextMeshPro board;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        board.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = board.textInfo;
+        for (int i = 0; i < info.linkCount; i++)
+        {
+            TMP_LinkInfo link = info.linkInfo[i];
+            TMP_CharacterInfo first = info.characterInfo[link.linkTextfirstCharacterIndex];
+            Debug.Log($"Link {i} starts at {board.transform.TransformPoint(first.bottomLeft)}");
+        }
+    }
+}
+```
+
+Combine with [`TMP_LinkInfo.linkTextLength`](/wasm/api/types/tmpro/tmp-linkinfo#linktextlength), [`TMP_CharacterInfo`](/wasm/api/types/tmpro/tmp-characterinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html).
+
+### linkTextLength
+
+The number of visible characters in the link text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinkSpan : WasmBehaviour
+{
+    public TextMeshPro board;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        board.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = board.textInfo;
+        for (int i = 0; i < info.linkCount; i++)
+        {
+            TMP_LinkInfo link = info.linkInfo[i];
+            Debug.Log($"Link {i} covers {link.linkTextLength} characters");
+        }
+    }
+}
+```
+
+Combine with [`TMP_LinkInfo.linkTextfirstCharacterIndex`](/wasm/api/types/tmpro/tmp-linkinfo#linktextfirstcharacterindex). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html).
+
+### textComponent
+
+The text component that owns the link. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OwnerText : WasmBehaviour
+{
+    public TextMeshPro board;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        board.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = board.textInfo;
+        for (int i = 0; i < info.linkCount; i++)
+        {
+            TMP_LinkInfo link = info.linkInfo[i];
+            Debug.Log($"Link {i} belongs to {link.textComponent.name}");
+        }
+    }
+}
+```
+
+Combine with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_LinkInfo.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_TextInfo.linkInfo`](/wasm/api/types/tmpro/tmp-textinfo#linkinfo), [`TMP_TextUtilities.FindNearestLink`](/wasm/api/types/tmpro/tmp-textutilities#findnearestlink), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

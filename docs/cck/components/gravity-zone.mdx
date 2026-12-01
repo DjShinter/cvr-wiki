@@ -1,0 +1,80 @@
+---
+title: "Gravity Zone"
+description: "Adds shaped gravitational fields that can layer, override, invert, and reorient players and physics objects inside the volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
+---
+
+TL;DR: Defines a volume with its own gravity, along an axis or toward the center, in one of eleven shapes. Zones can override or add to each other by priority, affect players, objects, or both, and turn players to match the new "down".
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+On props, players can strip Gravity Zones with their prop content filter.
+
+Physics objects only follow Gravity Zones when they have a [Physics Influencer](physics-influencer) with local gravity enabled.
+
+## Zone configuration
+
+| Name                  | Type               | Default      | Description                                                    |
+|-----------------------|--------------------|--------------|----------------------------------------------------------------|
+| `zoneShape`           | `ZoneShape`        | `Box`        | Shape of the zone, see below.                                  |
+| `center`              | `Vector3`          | zero         | Local offset of the shape. Not shown for `Custom`.             |
+| `size`                | `Vector3`          | `(1, 1, 1)`  | Box: full size along X, Y, Z. Sphere: `x` is the radius. Capsule and cylinder: `x` is the radius, `y` the height. The inspector shows Radius and Height fields for those shapes. |
+| `gravityDirection`    | `GravityDirection` | `DirectionY` | Box only. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3), or `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh`             | none         | `Custom` only. Mesh for the zone.                              |
+
+### Shapes
+
+| `ZoneShape`                        | Generated trigger colliders                                                 |
+|------------------------------------|-----------------------------------------------------------------------------|
+| `Box` (1)                          | `BoxCollider` of `size`.                                                    |
+| `Sphere` (2)                       | `SphereCollider`, radius `size.x`.                                          |
+| `Capsule` (3)                      | `CapsuleCollider`, radius `size.x`, height `size.y` (tip to tip).           |
+| `Cylinder` (4)                     | `CapsuleCollider` with height `size.y + 2 * size.x`, plus a `BoxCollider` that cuts off the rounded caps, so `size.y` is face to face. |
+| `HalfSphere` (5), `QuarterSphere` (6)     | Sphere plus a `BoxCollider` that keeps only the upper half or quarter. |
+| `HalfCapsule` (7), `QuarterCapsule` (8)   | Capsule plus a cutting `BoxCollider`.                                |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | Capsule plus a cutting `BoxCollider`.                               |
+| `Custom` (11)                      | Convex trigger `MeshCollider` from `customZoneShapeMesh`.                   |
+
+The colliders sit on a generated child named `trigger` on layer 2. An object counts as inside only when it touches every collider of the zone, which is how the masking boxes cut shapes in half or into quarters.
+
+For `Custom`, the inspector errors with "Custom Mesh cannot be null!" when the mesh is missing, and in game the zone logs a warning and destroys itself.
+
+## General configuration
+
+| Name                                | Type                  | Default           | Description                                                         |
+|-------------------------------------|-----------------------|-------------------|---------------------------------------------------------------------|
+| `gravityMix`                        | `GravityMix`          | `Override`        | `Override` (1): replaces lower-priority zones. `Additive` (2): adds to the result of zones it doesn't override. |
+| `priority`                          | `int`                 | `0`               | Higher wins when override zones overlap. An override zone also removes additive zones of equal or lower priority. |
+| `useStrictMode`                     | `bool`                | `false`           | Inspector label **Strict Collision**. Uses a smaller detection shape for players. Helps on tight surface transitions such as a quarter cylinder between floor and wall; leave it off otherwise. |
+| `gravityType`                       | `GravityType`         | `Absolute`        | `Absolute` (1): `strength` is the acceleration in m/s². `Relative` (2): `strength` multiplies the world gravity. |
+| `strength`                          | `float`               | `9.81`            | Acceleration. Negative values invert the direction. Clamped to plus or minus 10000. |
+| `gravityEffect`                     | `GravityEffect` flags | Objects, Players  | Inspector label **Effected Objects**. `Objects` (1), `Players` (2), both, or none. |
+| `gravityFalloff`                    | `AnimationCurve`      | flat 1            | Serialized but hidden in the inspector and not used by the game yet.|
+| `playerGravityAlignmentMode`        | `PlayerAlignmentMode` | `Auto`            | How players are turned to match gravity, see below.                 |
+| `playerGravityCustomAlignmentValue` | `float`               | `0`               | `Custom` mode only. Inspector label **Rotation Speed (Degrees/Second)**. Clamped to 0 to 3600. |
+
+With `Relative`, the multiplier applies to the world's base gravity: the player gravity for players and the object gravity (9.81 by default) for objects. It does not multiply other zones.
+
+### Player alignment modes
+
+| Value          | Behaviour                                                                          |
+|----------------|------------------------------------------------------------------------------------|
+| `Auto` (0)     | Aligns at a speed based on the gravity strength. Players can override the speed in their settings, for comfort. Recommended. |
+| `Disabled` (1) | No alignment. The player keeps zero-g style controls.                              |
+| `Instantly` (2)| Snaps to the gravity direction immediately.                                        |
+| `Custom` (3)   | Turns at `playerGravityCustomAlignmentValue` degrees per second.                   |
+
+Only `Auto` respects the player's own setting. The inspector shows a warning when you pick another mode, because forced alignment can cause motion sickness.
+
+## Editor gizmos
+
+The **Editor Gizmos** foldout has editor-only options shared by all zones: **Draw Gizmos** (on or off), **Gravity Visual Animation** (the flow animation; the border stays visible), and **Opacity** (0 to 1).
+
+## Related
+
+See [Physics Influencer](physics-influencer), [Fluid Volume](fluid-volume), [Force Applicator](force-applicator) and [CVR World](cvr-world).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.GravityZone` and `ABI_RC.Systems.Gravity.GravitySystem` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_GravityZoneEditor` in `Assembly-CSharp-Editor.dll`.

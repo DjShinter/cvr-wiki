@@ -1,0 +1,52 @@
+{
+  "type": "UnityEngine.BoneWeight1",
+  "summary": "A single bone index and weight pair, the variable length form of skinning data. No bound mesh member takes or returns it in the current WASM surface, so it is mainly a value type for your own skinning math.",
+  "example": {
+    "title": "Flatten bone weights into pairs",
+    "target": "prop",
+    "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WeightFlattener : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    [ExternallyVisible]\n    public void Flatten()\n    {\n        List<BoneWeight1> pairs = new List<BoneWeight1>();\n        foreach (BoneWeight w in skin.sharedMesh.boneWeights)\n        {\n            Add(pairs, w.boneIndex0, w.weight0);\n            Add(pairs, w.boneIndex1, w.weight1);\n            Add(pairs, w.boneIndex2, w.weight2);\n            Add(pairs, w.boneIndex3, w.weight3);\n        }\n        Debug.Log(pairs.Count + \" non zero weights\");\n    }\n\n    private static void Add(List<BoneWeight1> list, int bone, float weight)\n    {\n        if (weight <= 0f) return;\n        BoneWeight1 p = new BoneWeight1();\n        p.boneIndex = bone;\n        p.weight = weight;\n        list.Add(p);\n    }\n}\n",
+    "explanation": "Converts the fixed four slot `BoneWeight` array into a list of `BoneWeight1` pairs, dropping empty slots, as you would before running your own per bone math."
+  },
+  "combine": [
+    "UnityEngine.BoneWeight",
+    "UnityEngine.Mesh.boneWeights"
+  ],
+  "members": {
+    "Equals": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WeightCompare : WasmBehaviour\n{\n    void Start()\n    {\n        BoneWeight1 a = new BoneWeight1();\n        a.boneIndex = 3; a.weight = 0.5f;\n        BoneWeight1 b = new BoneWeight1();\n        b.boneIndex = 3; b.weight = 0.5f;\n        Debug.Log(\"Same weight pair: \" + a.Equals(b));\n    }\n}\n",
+      "explanation": "`Equals` compares bone index and weight exactly, for example to deduplicate weight pairs.",
+      "combine": [
+        "UnityEngine.BoneWeight1.GetHashCode",
+        "UnityEngine.BoneWeight1.boneIndex"
+      ]
+    },
+    "GetHashCode": {
+      "target": "prop",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class UniqueWeights : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    void Start()\n    {\n        HashSet<int> seen = new HashSet<int>();\n        foreach (BoneWeight w in skin.sharedMesh.boneWeights)\n        {\n            BoneWeight1 p = new BoneWeight1();\n            p.boneIndex = w.boneIndex0; p.weight = w.weight0;\n            seen.Add(p.GetHashCode());\n        }\n        Debug.Log(seen.Count + \" distinct primary weights\");\n    }\n}\n",
+      "explanation": "`GetHashCode` lets BoneWeight1 values go into hash sets. The script counts distinct primary weight pairs on a mesh.",
+      "combine": [
+        "UnityEngine.BoneWeight1.Equals",
+        "UnityEngine.Mesh.boneWeights"
+      ]
+    },
+    "boneIndex": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoneUsage : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    void Start()\n    {\n        int[] counts = new int[skin.bones.Length];\n        foreach (BoneWeight w in skin.sharedMesh.boneWeights)\n        {\n            BoneWeight1 p = new BoneWeight1();\n            p.boneIndex = w.boneIndex0;\n            counts[p.boneIndex]++;\n        }\n        for (int i = 0; i < counts.Length; i++) if (counts[i] == 0) Debug.Log(skin.bones[i].name + \" drives no vertices\");\n    }\n}\n",
+      "explanation": "`boneIndex` is an index into the renderer's `bones` array. Counting them finds bones that drive no vertices.",
+      "combine": [
+        "UnityEngine.BoneWeight1.weight",
+        "UnityEngine.SkinnedMeshRenderer.bones"
+      ]
+    },
+    "weight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WeakWeights : WasmBehaviour\n{\n    public SkinnedMeshRenderer skin;\n\n    void Start()\n    {\n        int weak = 0;\n        foreach (BoneWeight w in skin.sharedMesh.boneWeights)\n        {\n            BoneWeight1 p = new BoneWeight1();\n            p.weight = w.weight1;\n            if (p.weight > 0f && p.weight < 0.05f) weak++;\n        }\n        Debug.Log(weak + \" vertices have a tiny second influence\");\n    }\n}\n",
+      "explanation": "`weight` is the influence of the bone from 0 to 1. Tiny secondary weights cost skinning work for almost no visible effect.",
+      "combine": [
+        "UnityEngine.BoneWeight1.boneIndex",
+        "UnityEngine.BoneWeight"
+      ]
+    }
+  }
+}

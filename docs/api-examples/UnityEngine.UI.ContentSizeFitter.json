@@ -1,0 +1,35 @@
+{
+  "type": "UnityEngine.UI.ContentSizeFitter",
+  "summary": "Resizes a RectTransform to the preferred size of its content, so panels grow with their text or children.",
+  "example": {
+    "title": "A tooltip that grows with its text",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class GrowingTooltip : WasmBehaviour\n{\n    public ContentSizeFitter fitter;\n    public Text label;\n\n    [ExternallyVisible]\n    public void Show(string message)\n    {\n        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;\n        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;\n        label.text = message;\n        LayoutRebuilder.ForceRebuildLayoutImmediate(fitter.GetComponent<RectTransform>());\n    }\n}\n",
+    "explanation": "The tooltip panel fits its text in both directions. Forcing a rebuild makes the new size apply in the same frame instead of the next one."
+  },
+  "combine": [
+    "UnityEngine.UI.LayoutRebuilder",
+    "UnityEngine.UI.LayoutElement",
+    "UnityEngine.UI.Text"
+  ],
+  "members": {
+    "horizontalFit": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class WidthToText : WasmBehaviour\n{\n    public ContentSizeFitter fitter;\n    public Text label;\n\n    [ExternallyVisible]\n    public void SetName(string playerName)\n    {\n        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;\n        label.text = playerName;\n    }\n}\n",
+      "explanation": "`horizontalFit` set to `PreferredSize` makes the width follow the content, so a name tag grows with the name.",
+      "combine": [
+        "UnityEngine.UI.ContentSizeFitter.verticalFit",
+        "UnityEngine.UI.LayoutRebuilder"
+      ]
+    },
+    "verticalFit": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ChatBubble : WasmBehaviour\n{\n    public ContentSizeFitter fitter;\n    public Text message;\n\n    [ExternallyVisible]\n    public void Show(string text)\n    {\n        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;\n        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;\n        message.text = text;\n    }\n}\n",
+      "explanation": "`verticalFit` controls the height. A fixed width chat bubble grows downward as the message wraps onto more lines.",
+      "combine": [
+        "UnityEngine.UI.ContentSizeFitter.horizontalFit",
+        "UnityEngine.UI.Text.text"
+      ]
+    }
+  }
+}

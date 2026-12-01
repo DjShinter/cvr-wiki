@@ -1,0 +1,740 @@
+---
+title: "TMP_TextInfo"
+description: "TMPro.TMP_TextInfo for ChilloutVR WASM scripts: 23 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: Everything TextMeshPro worked out when it laid out a text: counts of characters, words, lines and pages, plus the per character, word, line, link and mesh arrays. Read it from `textInfo` after `ForceMeshUpdate`. It has 23 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 21 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+Unity reference: [TMPro.TMP_TextInfo](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Notepad that warns when it overflows** (prop script). Every time the input changes the script lays the page out and reports word and line counts from `TMP_TextInfo`, turning the status red when the note is too long. Wire a `TMP_InputField` On Value Changed (string) to `OnTextChanged`.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NotepadStats : WasmBehaviour
+{
+    public TextMeshPro page;
+    public TextMeshPro status;
+    public int maxLines = 12;
+
+    [ExternallyVisible]
+    public void OnTextChanged(string newText)
+    {
+        page.text = newText;
+        page.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = page.textInfo;
+
+        status.text = info.wordCount + " words, " + info.lineCount + "/" + maxLines + " lines";
+        status.color = info.lineCount > maxLines ? Color.red : Color.white;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own or other content |
+| [`characterCount`](#charactercount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`characterInfo`](#characterinfo) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`Clear`](#clear) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`ClearAllMeshInfo`](#clearallmeshinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ClearLineInfo`](#clearlineinfo) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`ClearMeshInfo`](#clearmeshinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ClearUnusedVertices`](#clearunusedvertices) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`CopyMeshInfoVertexData`](#copymeshinfovertexdata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`lineCount`](#linecount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`lineInfo`](#lineinfo) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`linkCount`](#linkcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`linkInfo`](#linkinfo) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`materialCount`](#materialcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`meshInfo`](#meshinfo) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`pageCount`](#pagecount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`pageInfo`](#pageinfo) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ResetVertexLayout`](#resetvertexlayout) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`spaceCount`](#spacecount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`spriteCount`](#spritecount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`textComponent`](#textcomponent) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`wordCount`](#wordcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`wordInfo`](#wordinfo) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### characterCount
+
+characterCount is the number of characters TMP parsed, after rich text tags are removed. A message board shows a live character limit with it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CharLimit : WasmBehaviour
+{
+    public TMP_Text label;
+    public int maxCharacters = 140;
+    public TMP_Text counter;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        counter.text = info.characterCount + "/" + maxCharacters;
+        counter.color = info.characterCount > maxCharacters ? Color.red : Color.white;
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### characterInfo
+
+characterInfo holds per character layout data. The script reads it every frame to bob each visible letter on a wave and pushes the moved vertices back with UpdateVertexData. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WaveText : WasmBehaviour
+{
+    public TMP_Text label;
+    public float amplitude = 0.02f;
+
+    void Update()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        for (int i = 0; i < info.characterCount; i++)
+        {
+            TMP_CharacterInfo c = info.characterInfo[i];
+            if (!c.isVisible) continue;
+            Vector3[] verts = info.meshInfo[c.materialReferenceIndex].vertices;
+            Vector3 offset = Vector3.up * Mathf.Sin(Time.time * 4f + i * 0.4f) * amplitude;
+            for (int v = 0; v < 4; v++) verts[c.vertexIndex + v] += offset;
+            info.meshInfo[c.materialReferenceIndex].vertices = verts;
+        }
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.vertexIndex`](/wasm/api/types/tmpro/tmp-characterinfo#vertexindex), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### Clear
+
+`Clear` is not bound in the current game build, so the call does nothing and returns a default value. Forcing a reparse with `ForceMeshUpdate` rebuilds the info from the current text on its own, which helps when the counts look stale. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class InfoReset : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, true);
+        Debug.Log("Reparsed: " + label.textInfo.characterCount + " characters");
+    }
+}
+```
+
+Combine with [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### ClearAllMeshInfo
+
+ClearAllMeshInfo zeroes the vertex data of every sub mesh, so after UpdateVertexData the text disappears while keeping its string. The next text change rebuilds it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlankSign : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Blank()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        info.ClearAllMeshInfo();
+        label.UpdateVertexData();
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.ClearMeshInfo`](/wasm/api/types/tmpro/tmp-textinfo#clearmeshinfo), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### ClearLineInfo
+
+`ClearLineInfo` is not bound in the current game build, so the call does nothing and returns a default value. Call `ForceMeshUpdate` with `forceTextReparsing` set to true instead, which rebuilds the per line data from the current text. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LineReset : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, true);
+        TMP_TextInfo info = label.textInfo;
+        Debug.Log("Line data rebuilt, " + info.lineCount + " lines");
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.lineInfo`](/wasm/api/types/tmpro/tmp-textinfo#lineinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### ClearMeshInfo
+
+ClearMeshInfo clears the vertex data of every sub mesh; passing true also uploads the empty mesh right away. It hides a sign until its text is set again. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftBlank : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Blank()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        info.ClearMeshInfo(true);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.ClearAllMeshInfo`](/wasm/api/types/tmpro/tmp-textinfo#clearallmeshinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### ClearUnusedVertices
+
+ClearUnusedVertices zeroes vertices past what each material reference uses. TMP calls it internally; in scripts you rarely have filled MaterialReference data, so this mostly just shows the call. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrimVertices : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        MaterialReference[] refs = new MaterialReference[info.materialCount];
+        info.ClearUnusedVertices(refs);
+        label.UpdateVertexData();
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### CopyMeshInfoVertexData
+
+CopyMeshInfoVertexData snapshots the vertex arrays so you can animate from the untouched positions each frame. A spooky sign jitters its letters around their original spots. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JitterText : WasmBehaviour
+{
+    public TMP_Text label;
+    public float amount = 0.01f;
+    private TMP_MeshInfo[] original;
+
+    void Update()
+    {
+        TMP_TextInfo info = label.textInfo;
+        if (original == null) original = info.CopyMeshInfoVertexData();
+        Vector3[] src = original[0].vertices;
+        Vector3[] dst = info.meshInfo[0].vertices;
+        for (int i = 0; i < dst.Length && i < src.Length; i++)
+            dst[i] = src[i] + (Vector3)(UnityEngine.Random.insideUnitCircle * amount);
+        info.meshInfo[0].vertices = dst;
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshinfo), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### lineCount
+
+lineCount is how many lines the text wrapped into. A name tag shrinks its font until the name fits in three lines. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AutoShrink : WasmBehaviour
+{
+    public TMP_Text label;
+    public int maxLines = 3;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        while (info.lineCount > maxLines && label.fontSize > 0.5f)
+        {
+            label.fontSize -= 0.1f;
+            label.ForceMeshUpdate(false, false);
+            info = label.textInfo;
+        }
+    }
+}
+```
+
+Combine with [`TMP_Text.fontSize`](/wasm/api/types/tmpro/tmp-text#fontsize), [`TMP_TextInfo.lineInfo`](/wasm/api/types/tmpro/tmp-textinfo#lineinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### lineInfo
+
+lineInfo holds one entry per line with its character range, width and vertical metrics. Only the first lineCount entries are valid. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LineWidths : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        for (int i = 0; i < info.lineCount; i++)
+        {
+            TMP_LineInfo line = info.lineInfo[i];
+            Debug.Log("Line " + (i + 1) + ": " + line.characterCount + " chars, width " + line.width.ToString("F2"));
+        }
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.lineCount`](/wasm/api/types/tmpro/tmp-textinfo#linecount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### linkCount
+
+linkCount is the number of link tags TMP found. A world info board tells players whether the page has tappable links. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinkCounter : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        readout.text = info.linkCount == 0 ? "No links on this page" : info.linkCount + " links, tap one";
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.linkInfo`](/wasm/api/types/tmpro/tmp-textinfo#linkinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### linkInfo
+
+linkInfo describes each link tag with its ID and visible text. The script lists them, a first step toward mapping link IDs to teleport spots. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinkDirectory : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        for (int i = 0; i < info.linkCount; i++)
+        {
+            TMP_LinkInfo link = info.linkInfo[i];
+            Debug.Log("Link " + link.GetLinkID() + " shows '" + link.GetLinkText() + "'");
+        }
+    }
+}
+```
+
+Combine with [`TMP_LinkInfo.GetLinkID`](/wasm/api/types/tmpro/tmp-linkinfo#getlinkid), [`TMP_TextInfo.linkCount`](/wasm/api/types/tmpro/tmp-textinfo#linkcount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### materialCount
+
+materialCount is how many materials the text needs. More than one means fallback fonts or sprites were pulled in, each adding a draw call. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FontMix : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (info.materialCount > 1)
+            Debug.Log(label.name + " needs " + info.materialCount + " materials, fallback fonts are in use");
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### meshInfo
+
+meshInfo holds the vertex arrays for each material the text uses. Editing colors32 and calling UpdateVertexData scrolls a rainbow across a sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RainbowText : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    void Update()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        for (int m = 0; m < info.materialCount; m++)
+        {
+            Color32[] colors = info.meshInfo[m].colors32;
+            for (int i = 0; i < colors.Length; i++)
+                colors[i] = Color.HSVToRGB(Mathf.Repeat(Time.time * 0.2f + i * 0.01f, 1f), 1f, 1f);
+            info.meshInfo[m].colors32 = colors;
+        }
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.colors32`](/wasm/api/types/tmpro/tmp-meshinfo#colors32), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### pageCount
+
+pageCount is the number of pages when the text overflow mode is Page. A book prop shows which page the reader is on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PageIndicator : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text pageLabel;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        pageLabel.text = "Page " + label.pageToDisplay + " of " + Mathf.Max(1, info.pageCount);
+    }
+}
+```
+
+Combine with [`TMP_Text.pageToDisplay`](/wasm/api/types/tmpro/tmp-text#pagetodisplay), [`TMP_TextInfo.pageInfo`](/wasm/api/types/tmpro/tmp-textinfo#pageinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### pageInfo
+
+pageInfo gives the character range of each page in Page overflow mode, which lets a book prop jump to the page containing a bookmark. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PageStart : WasmBehaviour
+{
+    public TMP_Text label;
+    public int page;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (page >= info.pageCount) return;
+        TMP_PageInfo p = info.pageInfo[page];
+        Debug.Log("Page " + (page + 1) + " covers characters " + p.firstCharacterIndex + " to " + p.lastCharacterIndex);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.pageCount`](/wasm/api/types/tmpro/tmp-textinfo#pagecount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### ResetVertexLayout
+
+ResetVertexLayout switches the vertex buffers between flat (false) and volumetric layout. TMP manages this itself, so call it only when you rebuild mesh info by hand. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlatLayout : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        TMP_TextInfo info = label.textInfo;
+        info.ResetVertexLayout(false);
+        label.ForceMeshUpdate(false, true);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### spaceCount
+
+spaceCount counts the spaces in the parsed text. A typing game uses it to estimate words typed before the player hits enter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpaceRatio : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        float ratio = info.characterCount == 0 ? 0f : (float)info.spaceCount / info.characterCount;
+        Debug.Log("Spaces make up " + (ratio * 100f).ToString("F0") + "% of the text");
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.wordCount`](/wasm/api/types/tmpro/tmp-textinfo#wordcount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### spriteCount
+
+spriteCount is the number of inline sprites. A chat board stops rendering sprite tags when someone posts more than five emoji. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmojiLimit : WasmBehaviour
+{
+    public TMP_Text label;
+    public int maxEmoji = 5;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (info.spriteCount > maxEmoji)
+            label.text = label.text.Replace("<sprite", "<noparse><sprite</noparse>");
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.elementType`](/wasm/api/types/tmpro/tmp-characterinfo#elementtype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### textComponent
+
+textComponent points back to the TMP text that owns this info, handy when a helper method only receives the TMP_TextInfo. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OwnerCheck : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_Text owner = info.textComponent;
+        Debug.Log("Text info belongs to " + owner.name + ", font size " + owner.fontSize);
+    }
+}
+```
+
+Combine with [`TMP_Text`](/wasm/api/types/tmpro/tmp-text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### wordCount
+
+wordCount is the number of words TMP found. A world notice board estimates reading time from it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReadingTime : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+    public float wordsPerMinute = 200f;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        float minutes = info.wordCount / wordsPerMinute;
+        readout.text = info.wordCount + " words, about " + Mathf.CeilToInt(minutes * 60f) + " s to read";
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.wordInfo`](/wasm/api/types/tmpro/tmp-textinfo#wordinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+### wordInfo
+
+wordInfo holds each word's character range and text. GetWord returns the word as a string. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FirstWord : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (info.wordCount == 0) return;
+        readout.text = "Starts with: " + info.wordInfo[0].GetWord();
+    }
+}
+```
+
+Combine with [`TMP_WordInfo.GetWord`](/wasm/api/types/tmpro/tmp-wordinfo#getword), [`TMP_TextInfo.wordCount`](/wasm/api/types/tmpro/tmp-textinfo#wordcount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate), [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

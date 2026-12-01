@@ -1,0 +1,44 @@
+{
+  "type": "UnityEngine.BoxCollider2D",
+  "summary": "A rectangle collider for 2D physics. 2D colliders are only kept on world content, so use it for 2D minigames inside worlds.",
+  "example": {
+    "title": "Paddle that grows with a power up",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrowingPaddle : WasmBehaviour\n{\n    public BoxCollider2D paddle;\n    public SpriteRenderer sprite;\n    public float normalWidth = 1f;\n    public float bigWidth = 2f;\n    private float bigUntil;\n\n    [ExternallyVisible]\n    public void PowerUp()\n    {\n        bigUntil = Time.time + 10f;\n    }\n\n    void Update()\n    {\n        float width = Time.time < bigUntil ? bigWidth : normalWidth;\n        if (Mathf.Approximately(paddle.size.x, width)) return;\n        paddle.size = new Vector2(width, paddle.size.y);\n        paddle.edgeRadius = 0.05f;\n        sprite.size = new Vector2(width, sprite.size.y);\n    }\n}\n",
+    "explanation": "Widens a breakout paddle's collider and sliced sprite for ten seconds after a power up. Set the sprite's draw mode to Sliced so `size` changes its width."
+  },
+  "combine": [
+    "UnityEngine.Collider2D",
+    "UnityEngine.Rigidbody2D",
+    "UnityEngine.SpriteRenderer.size"
+  ],
+  "members": {
+    "autoTiling": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TiledPlatform : WasmBehaviour\n{\n    public BoxCollider2D box;\n    public SpriteRenderer sprite;\n\n    [ExternallyVisible]\n    public void Extend()\n    {\n        box.autoTiling = true;\n        sprite.size = new Vector2(sprite.size.x + 1f, sprite.size.y);\n    }\n}\n",
+      "explanation": "With `autoTiling` on and a tiled SpriteRenderer, the box resizes with the sprite, so extending the platform also extends its collider.",
+      "combine": [
+        "UnityEngine.SpriteRenderer.size",
+        "UnityEngine.BoxCollider2D.size"
+      ]
+    },
+    "edgeRadius": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RoundedBox : WasmBehaviour\n{\n    public BoxCollider2D box;\n\n    void Start()\n    {\n        box.edgeRadius = 0.1f;\n        box.size -= Vector2.one * 0.2f;\n    }\n}\n",
+      "explanation": "`edgeRadius` rounds the box's corners. Shrinking the size by twice the radius keeps the outer size the same while letting objects slide over the corners.",
+      "combine": [
+        "UnityEngine.BoxCollider2D.size",
+        "UnityEngine.Collider2D.offset"
+      ]
+    },
+    "size": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CrouchHitbox : WasmBehaviour\n{\n    public BoxCollider2D hitbox;\n    public Vector2 standing = new Vector2(0.6f, 1.8f);\n\n    [ExternallyVisible]\n    public void SetCrouch(bool crouch)\n    {\n        hitbox.size = crouch ? new Vector2(standing.x, standing.y * 0.5f) : standing;\n        hitbox.offset = new Vector2(0f, hitbox.size.y * 0.5f);\n    }\n}\n",
+      "explanation": "`size` is the box's width and height in local units. Halving the height and moving the offset makes a crouching hitbox.",
+      "combine": [
+        "UnityEngine.Collider2D.offset",
+        "UnityEngine.BoxCollider2D.edgeRadius"
+      ]
+    }
+  }
+}

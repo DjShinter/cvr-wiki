@@ -1,0 +1,192 @@
+---
+title: "CVR Avatar"
+description: "Main component attached to the root of an avatar; configures view and voice position, visemes, blinking, and advanced avatar settings."
+source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
+---
+
+TL;DR: The root descriptor of every avatar. Put it on the avatar's root GameObject to set the view and voice positions, eye movement, blinking, visemes, advanced tagging and advanced avatar settings.
+
+The game requires a [CVR Asset Info](cvr-asset-info) on the same GameObject (`[RequireComponent]`), and the CCK adds one for you. As the root descriptor, `CVRAvatar` isn't listed in the content filter's per-component rules.
+
+## General Avatar Settings
+
+### View Position
+Default `(0, 0.1, 0)`. Local-space position (Vector3) that the in-game viewport is rendered from. Shown in the editor as a green gizmo sphere. Used as the fallback for `GetViewWorldPosition` / `GetViewRelativePosition` when no player rig is available.
+
+### Voice Position
+Default `(0, 0.15, 0)`. Local-space position (Vector3) your voice is transmitted from. Shown in the editor as a red gizmo sphere.
+
+### Voice Parent
+Enum: which bone the voice source follows.
+
+| Value | Int |
+|-------|-----|
+| `Head` | 0 (default) |
+| `LeftHand` | 2 |
+| `RightHand` | 3 |
+| `Hips` | 4 |
+
+## Avatar Customization
+
+### Overrides (Animation Overrides)
+Serialized `AnimatorOverrideController`. Used to replace individual default animations. See [Override slots and layers](/avatars/override-slots-and-layers).
+
+## Eye Movement
+
+### Use Eye Movement
+Boolean. Enables automatic eye movement that focuses on nearby players. Defaults to `true`.
+
+### Eye Movement Interval
+`Vector2` min/max seconds between eye refocus events. Defaults to `(5, 10)`. Clamped by `EyeMovementMinIntervalLimit` (1s) and `EyeMovementMaxIntervalLimit` (30s).
+
+### Eye Movement Info
+Serialized struct containing:
+
+| Field | Description |
+|-------|-------------|
+| `type` | `CVRAvatarEyeLookMode` enum: `Muscle` (0), `None` (1), `Transform` (2), or `Blendshape` (3). Selects how eye movement is driven. |
+| `eyes` | Array of `EyeMovementInfoEye` entries. Each entry configures a single eye (fields below). |
+
+| `EyeMovementInfoEye` field | Description |
+|----------------------------|-------------|
+| `isLeft` | Left or right eye. |
+| `eyeTransform` | Transform rotated when `type` is `Transform`. |
+| `eyeSkinnedMeshRenderer` | Mesh used when `type` is `Blendshape`. |
+| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Per-axis look limits in degrees (defaults: `-10`, `15`, `-20`, `20`; uniform default is `25`). |
+| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Blendshape names used when `type` is `Blendshape`. |
+
+:::tip[Toggle during runtime]
+Eye movement can be toggled off during runtime via an animation.
+:::
+
+## Blinking
+
+### Use Blink Blendshapes
+Boolean. Enables blinking driven by `blinkBlendshape`.
+
+### Blink Blendshape
+`string[4]` of blendshape names used as blink targets.
+
+### Blink Gap
+`Vector2` min/max seconds between blinks. Defaults to `(3, 8)`. Limits: 0.1s to 30s.
+
+### Blink Duration
+`Vector2` min/max blink hold duration. Defaults to `(0.25, 0.35)`. Limits: 0.1s to 3s.
+
+### Blink Mode
+`CVRAvatarEyeBlinkMode` enum:
+
+| Value | Behaviour |
+|-------|-----------|
+| `Combined (Legacy)` (`Combined`, default) | All four blink shapes move together. |
+| `Separate` | Left and right eye shapes move separately. |
+
+:::caution
+If you animate the selected blink blendshapes, blinking will not work. Keep blink blendshapes separate from animated blendshapes.
+:::
+
+## Visemes
+
+### Body Mesh
+`SkinnedMeshRenderer` containing the viseme and blink blendshapes.
+
+### Use Viseme Lipsync
+Boolean. Enables blendshape-driven visemes during voice transmission.
+
+### Viseme Mode
+`CVRAvatarVisemeMode` enum:
+
+| Value | Behaviour |
+|-------|-----------|
+| `Visemes` | 15 blendshape slots, one per phoneme. |
+| `SingleBlendshape` | A single blendshape driven by voice loudness. |
+| `JawBone` | Animates the jaw bone instead of blendshapes. |
+
+### Viseme Smoothing
+`int` smoothing amount, range `1` to `100`. Defaults to `50`.
+
+### Viseme Blendshapes
+`string[15]` of blendshape names (one per viseme).
+
+:::caution
+If you animate the selected blendshapes, visemes will not work. Keep viseme blendshapes separate from animated blendshapes.
+:::
+
+## Advanced Tagging
+
+Advanced tagging lets you apply content tags to specific GameObjects so they can be filtered independently of the avatar-level tag.
+
+:::caution
+Using Advanced Tagging does not replace the avatar-level tags. You still need to tag the avatar itself and list every affected GameObject in this list.
+:::
+
+### Enable Advanced Tagging
+Boolean. Turns on filtering from the `advancedTaggingList`.
+
+### Advanced Tagging List
+`List<CVRAvatarAdvancedTaggingEntry>`. Each entry has:
+
+| Field | Description |
+|-------|-------------|
+| `tags` | `Tags` flag enum. One entry can carry multiple tags at once. CCK names (with the game's name in brackets where it differs): `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (`FlashingEffects`), `FlashingLights` (`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (`Explicit`), `Horror`. The values (1 to 512) are the same on both sides. |
+| `gameObject` | The GameObject to tag. |
+| `fallbackGameObject` | Optional object activated when `gameObject` is filtered out by a rule. |
+
+## Advanced Avatar Settings
+
+### Avatar Uses Advanced Settings
+Boolean. Enables the AAS system on this avatar.
+
+### Avatar Settings
+Reference to a `CVRAdvancedAvatarSettings` asset with the defined inputs.
+
+### Input types
+
+The AAS system supports these input kinds (`SettingsType`: `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2`, `InputVector3`; classes `CVRAdvancesAvatarSetting*` in `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` in `Assembly-CSharp.dll`):
+
+#### Game Object Toggle
+Creates a check/toggle box in the advanced avatar window. Animates one or more GameObjects on/off.
+
+#### Game Object Dropdown
+Dropdown that switches between the listed GameObjects.
+
+#### Material Color
+Three sliders to drive a Vector3 material property (used as a color).
+
+#### Slider
+Single slider writing to an animator parameter and/or a material property.
+
+#### Joystick 2D
+2D plane for position picking. `Range Min` / `Range Max` set the scale.
+
+#### Joystick 3D
+2D plane with a vertical slider for a 3D coordinate.
+
+#### Input Single / Input Vector 2 / Input Vector 3
+Numeric input fields for 1, 2, or 3 floats.
+
+## First person render settings (deprecated)
+
+The CCK still has `enableCustomFPR` and `fprSettingsList` (`List<CVRAvatarFPREntry>`, each with `visibility` and `transform`). They are compiled only in the editor and the CCK labels them deprecated, so they never reach a build. Use [FPR Exclusion](fpr-exclusion) instead.
+
+## Runtime-only data
+
+The game sets these at runtime. They aren't meant to be set in the editor:
+
+| Member | Description |
+|--------|-------------|
+| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Who is wearing the avatar. |
+| `faceTrackingComponents` | The [CVR Face Tracking](cvr-face-tracking) components found on the avatar (`HasFaceTracking()`). |
+| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Hidden data for hand contacts and snapping. `SetLeftGrabPointer(bool)` and `SetRightGrabPointer(bool)` toggle the grab tag on the hand senders. |
+| `boneIndex` / `boneIndexRev` | Human body bone lookups. |
+| `restMeasurements` | Hidden rest pose measurements (eye and voice height, view and voice rest points). |
+
+`GetViewWorldPosition()`, `GetViewRelativePosition()` and `GetVoiceWorldPosition()` ask the wearer's player rig first. They fall back to `viewPosition` and `voicePosition` when there is no rig.
+
+## Related
+
+See [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) and [CVR Face Tracking](cvr-face-tracking).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` and `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` in `Assembly-CSharp.dll`.

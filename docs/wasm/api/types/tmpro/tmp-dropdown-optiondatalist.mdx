@@ -1,0 +1,91 @@
+---
+title: "TMP_Dropdown.OptionDataList"
+description: "TMPro.TMP_Dropdown.OptionDataList for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: A small container class that holds a list of `TMP_Dropdown.OptionData`. The dropdown itself exposes a plain list, so you only create this when you want to prepare a set of options as one object. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_Dropdown.OptionDataList](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Prepare a weather option set** (world script). Builds an `OptionDataList`, fills its `options` and writes the list back (the list you get is a copy, so assign it after editing), then hands it to the dropdown. Put the script next to a `TMP_Dropdown` in your world and fill `presets` in the inspector.
+
+```csharp
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeatherMenu : WasmBehaviour
+{
+    public TMP_Dropdown dropdown;
+    public string[] presets = { "Clear", "Rain", "Fog", "Night" };
+
+    void Start()
+    {
+        TMP_Dropdown.OptionDataList set = new TMP_Dropdown.OptionDataList();
+        List<TMP_Dropdown.OptionData> list = set.options;
+        foreach (string name in presets)
+            list.Add(new TMP_Dropdown.OptionData(name));
+        set.options = list;
+
+        dropdown.ClearOptions();
+        dropdown.AddOptions(set.options);
+        dropdown.SetValueWithoutNotify(0);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`options`](#options) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### options
+
+The list of options held by the container. Fill it, assign it back and hand it to `AddOptions` to populate a dropdown in one go. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LanguagePicker : WasmBehaviour
+{
+    public TMP_Dropdown dropdown;
+    public string[] languages = { "English", "Deutsch", "Japanese" };
+
+    void Start()
+    {
+        TMP_Dropdown.OptionDataList set = new TMP_Dropdown.OptionDataList();
+        List<TMP_Dropdown.OptionData> list = set.options;
+        foreach (string lang in languages) list.Add(new TMP_Dropdown.OptionData(lang));
+        set.options = list;
+        dropdown.ClearOptions();
+        dropdown.AddOptions(set.options);
+    }
+}
+```
+
+Combine with [`TMP_Dropdown.AddOptions`](/wasm/api/types/tmpro/tmp-dropdown#addoptions), [`TMP_Dropdown.OptionData`](/wasm/api/types/tmpro/tmp-dropdown-optiondata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Dropdown.OptionData`](/wasm/api/types/tmpro/tmp-dropdown-optiondata), [`TMP_Dropdown.AddOptions`](/wasm/api/types/tmpro/tmp-dropdown#addoptions), [`TMP_Dropdown.SetValueWithoutNotify`](/wasm/api/types/tmpro/tmp-dropdown#setvaluewithoutnotify).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

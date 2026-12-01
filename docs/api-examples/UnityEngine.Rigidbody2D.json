@@ -1,0 +1,476 @@
+{
+  "type": "UnityEngine.Rigidbody2D",
+  "summary": "The 2D physics body for objects that move on a Physics2D plane, such as the puck on an air hockey table or the ball in an arcade cabinet. Rigidbody2D is not on the prop or avatar component whitelist, so it is stripped from those and only world scripts can use it, on bodies that belong to the world.",
+  "example": {
+    "title": "Air hockey puck that resets after a goal",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AirHockeyPuck : WasmBehaviour\n{\n    public Rigidbody2D puck;\n    public Transform centerSpot;\n    public float maxSpeed = 6f;\n\n    void Start()\n    {\n        puck.gravityScale = 0f;\n    }\n\n    void FixedUpdate()\n    {\n        Vector2 v = Velocity(puck);\n        if (v.magnitude > maxSpeed) SetVelocity(puck, Vector2.ClampMagnitude(v, maxSpeed));\n    }\n\n    void OnTriggerEnter2D(Collider2D other)\n    {\n        if (other.gameObject.name != \"Goal\") return;\n        puck.position = centerSpot.position;\n        SetVelocity(puck, Vector2.zero);\n        puck.angularVelocity = 0f;\n        puck.AddForce(new Vector2(UnityEngine.Random.Range(-1f, 1f), 1f), ForceMode2D.Impulse);\n    }\n\n    Vector2 Velocity(Rigidbody2D body)\n    {\n        return body.GetPointVelocity(body.worldCenterOfMass);\n    }\n\n    void SetVelocity(Rigidbody2D body, Vector2 velocity)\n    {\n        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);\n    }\n}\n",
+    "explanation": "The puck is a dynamic Rigidbody2D with zero gravity that is clamped to a top speed every physics step. When it enters a trigger named Goal it is put back on the center spot and given a small push. `velocity` and `drag` are not bound in the current game build, so set the drag on the Rigidbody2D in the editor, and the helpers read the velocity with `GetPointVelocity` and change it with an `Impulse` scaled by the mass. Put this on the puck in your world and set `centerSpot` to an empty Transform in the middle of the table."
+  },
+  "combine": [
+    "UnityEngine.Physics2D",
+    "UnityEngine.Collider2D",
+    "UnityEngine.ContactPoint2D",
+    "UnityEngine.Collision2D",
+    "CVR.Networking"
+  ],
+  "members": {
+    "angularDrag": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PrizeWheel2D : WasmBehaviour\n{\n    public Rigidbody2D wheel;\n    public float brakeFactor = 0.9f;\n    private bool braking;\n\n    void Start()\n    {\n        wheel.gravityScale = 0f;\n    }\n\n    [ExternallyVisible]\n    public void Spin()\n    {\n        wheel.angularVelocity = UnityEngine.Random.Range(600f, 1200f);\n    }\n\n    [ExternallyVisible]\n    public void ToggleBrake()\n    {\n        braking = !braking;\n    }\n\n    void FixedUpdate()\n    {\n        if (braking) wheel.angularVelocity *= brakeFactor;\n    }\n}\n",
+      "explanation": "`angularDrag` is not bound in the current game build, so the call does nothing and returns a default value. Set the coasting angular drag on the Rigidbody2D in the editor, and slow the spin from a script by scaling `angularVelocity`, which is still bound. This spinner wheel on an arcade cabinet gets a random spin from a button and stops quickly while the brake is on.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.angularVelocity"
+      ]
+    },
+    "drag": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CurlingStone2D : WasmBehaviour\n{\n    public Rigidbody2D stone;\n    public float normalDrag = 0.6f;\n    public float sweptDrag = 0.2f;\n    private bool sweeping;\n\n    [ExternallyVisible]\n    public void StartSweeping()\n    {\n        sweeping = true;\n    }\n\n    [ExternallyVisible]\n    public void StopSweeping()\n    {\n        sweeping = false;\n    }\n\n    void FixedUpdate()\n    {\n        Vector2 v = stone.GetPointVelocity(stone.worldCenterOfMass);\n        if (v.sqrMagnitude < 0.0004f)\n        {\n            stone.AddForce(-v * stone.mass, ForceMode2D.Impulse);\n            return;\n        }\n        float drag = sweeping ? sweptDrag : normalDrag;\n        stone.AddForce(-v * drag * stone.mass);\n    }\n}\n",
+      "explanation": "`drag` is not bound in the current game build, so the call does nothing and returns a default value. Leave the drag on the Rigidbody2D at zero in the editor and apply your own damping force against the velocity, which this curling stone game does with a higher value while nobody sweeps and a lower one while the sweep button is held.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.GetPointVelocity",
+        "UnityEngine.Rigidbody2D.AddForce"
+      ]
+    },
+    "isKinematic": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClawDrop2D : WasmBehaviour\n{\n    public Rigidbody2D claw;\n    public float railSpeed = 1.5f;\n    private float input;\n\n    [ExternallyVisible] public void MoveLeft() { input = -1f; }\n    [ExternallyVisible] public void MoveRight() { input = 1f; }\n    [ExternallyVisible] public void StopMoving() { input = 0f; }\n\n    void Start()\n    {\n        claw.bodyType = RigidbodyType2D.Kinematic;\n    }\n\n    [ExternallyVisible]\n    public void Drop()\n    {\n        claw.bodyType = RigidbodyType2D.Dynamic;\n    }\n\n    void FixedUpdate()\n    {\n        if (claw.bodyType != RigidbodyType2D.Kinematic) return;\n        claw.MovePosition(claw.position + Vector2.right * input * railSpeed * Time.fixedDeltaTime);\n    }\n}\n",
+      "explanation": "`isKinematic` is not bound in the current game build, so the call does nothing and returns a default value. Use `bodyType` instead, with `RigidbodyType2D.Kinematic` or `RigidbodyType2D.Dynamic`. This claw machine claw is kinematic while it moves along the rail and turns dynamic when dropped so it falls under gravity.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.bodyType",
+        "UnityEngine.Rigidbody2D.MovePosition"
+      ]
+    },
+    "velocity": {
+      "target": "world",
+      "code": "using System;\nusing UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class BallSync2D : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    private float nextSend;\n\n    void Start() { Networking.OnReceiveMessage += OnMessage; }\n    void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }\n\n    void FixedUpdate()\n    {\n        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject || Time.time < nextSend) return;\n        nextSend = Time.time + 0.2f;\n        using var w = new BufferWriter(16);\n        w.Write(ball.position);\n        w.Write(Velocity(ball));\n        Networking.SendMessage(w, null, SendType.Unreliable);\n    }\n\n    private void OnMessage(Player sender, Span<byte> message)\n    {\n        if (sender != Networking.GetInstanceOwner()) return;\n        var r = new BufferReader(message);\n        r.Read(out Vector2 pos);\n        r.Read(out Vector2 vel);\n        ball.position = pos;\n        SetVelocity(ball, vel);\n    }\n\n    Vector2 Velocity(Rigidbody2D body)\n    {\n        return body.GetPointVelocity(body.worldCenterOfMass);\n    }\n\n    void SetVelocity(Rigidbody2D body, Vector2 velocity)\n    {\n        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);\n    }\n}\n",
+      "explanation": "`velocity` is not bound in the current game build, so the call does nothing and returns a default value. Read it with `GetPointVelocity` at the `worldCenterOfMass`, and change it with `AddForce((target - current) * mass, ForceMode2D.Impulse)`, as the two helpers here do. The instance owner sends the ball's position and velocity a few times a second, and other players apply them so their copy keeps simulating smoothly between updates.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.GetPointVelocity",
+        "UnityEngine.Rigidbody2D.AddForce",
+        "CVR.Networking.SendMessage"
+      ]
+    },
+    "AddForce": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PinballPlunger : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public float maxImpulse = 4f;\n    private float chargeStart = -1f;\n\n    [ExternallyVisible]\n    public void PressPlunger()\n    {\n        chargeStart = Time.time;\n    }\n\n    [ExternallyVisible]\n    public void ReleasePlunger()\n    {\n        if (chargeStart < 0f) return;\n        float charge = Mathf.Clamp01((Time.time - chargeStart) / 1.5f);\n        ball.AddForce(Vector2.up * maxImpulse * charge, ForceMode2D.Impulse);\n        chargeStart = -1f;\n    }\n}\n",
+      "explanation": "`AddForce` pushes a body in world space, either as a continuous force or as an instant impulse with `ForceMode2D.Impulse`. This pinball plunger charges while held and fires the ball upward with an impulse when released.",
+      "combine": [
+        "UnityEngine.ForceMode2D",
+        "UnityEngine.Rigidbody2D.GetPointVelocity"
+      ]
+    },
+    "AddForceAtPosition": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PinballBumper : WasmBehaviour\n{\n    public float kick = 2.5f;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        Rigidbody2D ball = collision.rigidbody;\n        if (ball == null || collision.contactCount == 0) return;\n\n        ContactPoint2D contact = collision.GetContact(0);\n        Vector2 away = (contact.point - (Vector2)transform.position).normalized;\n        ball.AddForceAtPosition(away * kick, contact.point, ForceMode2D.Impulse);\n    }\n}\n",
+      "explanation": "`AddForceAtPosition` applies force at a world point, so an off center hit also adds spin. A pinball bumper pushes the ball at the contact point, directed away from the bumper's center.",
+      "combine": [
+        "UnityEngine.Collision2D.GetContact",
+        "UnityEngine.ContactPoint2D.point"
+      ]
+    },
+    "AddRelativeForce": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShipThruster2D : WasmBehaviour\n{\n    public Rigidbody2D ship;\n    public float thrust = 3f;\n    private bool thrusting;\n\n    [ExternallyVisible] public void ThrustOn() { thrusting = true; }\n    [ExternallyVisible] public void ThrustOff() { thrusting = false; }\n\n    void Start()\n    {\n        ship.gravityScale = 0f;\n    }\n\n    void FixedUpdate()\n    {\n        if (thrusting) ship.AddRelativeForce(Vector2.up * thrust);\n    }\n}\n",
+      "explanation": "`AddRelativeForce` pushes along the body's own axes, which is what a thruster needs. This arcade spaceship thrusts forward along its local up direction while the thrust button is held, wherever it points.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.AddTorque",
+        "UnityEngine.Rigidbody2D.rotation"
+      ]
+    },
+    "AddTorque": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShipSteering2D : WasmBehaviour\n{\n    public Rigidbody2D ship;\n    public float torque = 0.5f;\n    public float maxSpin = 270f;\n    private float steer;\n\n    [ExternallyVisible] public void SteerLeft() { steer = 1f; }\n    [ExternallyVisible] public void SteerRight() { steer = -1f; }\n    [ExternallyVisible] public void SteerStop() { steer = 0f; }\n\n    void FixedUpdate()\n    {\n        ship.AddTorque(steer * torque);\n        ship.angularVelocity = Mathf.Clamp(ship.angularVelocity, -maxSpin, maxSpin);\n    }\n}\n",
+      "explanation": "`AddTorque` spins a body; positive values turn it counterclockwise. The steering buttons of the arcade ship add torque each physics step and the angular velocity is capped so it never spins out of control.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.angularVelocity",
+        "UnityEngine.Rigidbody2D.AddRelativeForce"
+      ]
+    },
+    "Cast": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlidingTile : WasmBehaviour\n{\n    public Rigidbody2D tile;\n    public float step = 0.1f;\n    private readonly RaycastHit2D[] hits = new RaycastHit2D[4];\n\n    [ExternallyVisible] public void SlideUp() { TrySlide(Vector2.up); }\n    [ExternallyVisible] public void SlideDown() { TrySlide(Vector2.down); }\n    [ExternallyVisible] public void SlideLeft() { TrySlide(Vector2.left); }\n    [ExternallyVisible] public void SlideRight() { TrySlide(Vector2.right); }\n\n    private void TrySlide(Vector2 dir)\n    {\n        int count = tile.Cast(dir, hits, step);\n        if (count > 0)\n        {\n            Debug.Log(\"Blocked by \" + hits[0].collider.gameObject.name);\n            return;\n        }\n        tile.MovePosition(tile.position + dir * step);\n    }\n}\n",
+      "explanation": "`Cast` sweeps every collider on the body along a direction and fills a results array, which tells you what the body would hit before you move it. This block puzzle only slides a tile when nothing is in the way.",
+      "combine": [
+        "UnityEngine.RaycastHit2D",
+        "UnityEngine.ContactFilter2D"
+      ]
+    },
+    "ClosestPoint": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DartScorer2D : WasmBehaviour\n{\n    public Rigidbody2D target;\n    public TMPro.TextMeshProUGUI scoreText;\n\n    [ExternallyVisible]\n    public void ScoreDart(Transform dart)\n    {\n        Vector2 hitPos = dart.position;\n        Vector2 nearest = target.ClosestPoint(hitPos);\n        float miss = Vector2.Distance(hitPos, nearest);\n        int points = miss < 0.001f ? 100 : Mathf.Max(0, 50 - Mathf.RoundToInt(miss * 100f));\n        scoreText.text = points + \" points\";\n    }\n}\n",
+      "explanation": "`ClosestPoint` returns the point on the body's colliders nearest a given position. A target practice board uses it to score how close a dart landed to the edge of a moving target.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.Distance",
+        "UnityEngine.Vector2.Distance"
+      ]
+    },
+    "Distance": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GoalProximity : WasmBehaviour\n{\n    public Rigidbody2D puck;\n    public Collider2D goalMouth;\n    public GameObject warningLight;\n    public float warnDistance = 0.3f;\n\n    void FixedUpdate()\n    {\n        ColliderDistance2D d = puck.Distance(goalMouth);\n        if (!d.isValid) return;\n        warningLight.SetActive(d.isOverlapped || d.distance < warnDistance);\n    }\n}\n",
+      "explanation": "`Distance` returns a ColliderDistance2D between the body and another collider, including whether they overlap and the closest points. An air hockey mallet uses it to light a warning when the puck is about to reach the goal mouth.",
+      "combine": [
+        "UnityEngine.ColliderDistance2D",
+        "UnityEngine.Collider2D"
+      ]
+    },
+    "GetContacts": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CrateSupportCheck : WasmBehaviour\n{\n    public Rigidbody2D crate;\n    public GameObject supportedMarker;\n    private readonly ContactPoint2D[] contacts = new ContactPoint2D[8];\n\n    void FixedUpdate()\n    {\n        int count = crate.GetContacts(contacts);\n        bool supported = false;\n        for (int i = 0; i < count; i++)\n        {\n            if (contacts[i].normal.y > 0.7f) supported = true;\n        }\n        supportedMarker.SetActive(supported);\n    }\n}\n",
+      "explanation": "`GetContacts` copies the current contact points into an array and returns how many there are. A stacking game checks every frame whether a crate rests on something below it by looking at the contact normals.",
+      "combine": [
+        "UnityEngine.ContactPoint2D",
+        "UnityEngine.ContactFilter2D"
+      ]
+    },
+    "GetPoint": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinningBoardHit : WasmBehaviour\n{\n    public Rigidbody2D board;\n    public float bullseyeRadius = 0.05f;\n\n    void OnTriggerEnter2D(Collider2D dart)\n    {\n        Vector2 local = board.GetPoint(dart.transform.position);\n        float angle = Mathf.Atan2(local.y, local.x) * Mathf.Rad2Deg;\n        if (local.magnitude < bullseyeRadius)\n            Debug.Log(\"Bullseye\");\n        else\n            Debug.Log(\"Hit sector at \" + Mathf.RoundToInt(angle) + \" degrees\");\n    }\n}\n",
+      "explanation": "`GetPoint` converts a world point into the body's local space. A dartboard uses it to work out where a dart hit relative to the spinning board's center so the score follows the board's rotation.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.GetRelativePoint",
+        "UnityEngine.Rigidbody2D.position"
+      ]
+    },
+    "GetPointVelocity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaddleHitSound : WasmBehaviour\n{\n    public Rigidbody2D paddle;\n    public AudioSource source;\n    public AudioClip hitClip;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        if (collision.contactCount == 0) return;\n        Vector2 point = collision.GetContact(0).point;\n        float speed = paddle.GetPointVelocity(point).magnitude;\n        source.PlayOneShot(hitClip, Mathf.Clamp01(speed / 5f));\n    }\n}\n",
+      "explanation": "`GetPointVelocity` gives the speed of a world point on the body, which includes spin. A spinning paddle plays a louder hit sound when the ball touches the fast tip than when it touches the slow hub.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.GetRelativePointVelocity",
+        "UnityEngine.AudioSource.PlayOneShot"
+      ]
+    },
+    "GetRelativePoint": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShipMuzzle2D : WasmBehaviour\n{\n    public Rigidbody2D ship;\n    public Rigidbody2D bullet;\n    public Vector2 muzzleOffset = new Vector2(0f, 0.12f);\n    public float bulletSpeed = 4f;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        bullet.position = ship.GetRelativePoint(muzzleOffset);\n        bullet.rotation = ship.rotation;\n        Vector2 target = ship.GetPointVelocity(ship.worldCenterOfMass) + ship.GetRelativeVector(Vector2.up) * bulletSpeed;\n        Vector2 current = bullet.GetPointVelocity(bullet.worldCenterOfMass);\n        bullet.AddForce((target - current) * bullet.mass, ForceMode2D.Impulse);\n        bullet.WakeUp();\n    }\n}\n",
+      "explanation": "`GetRelativePoint` turns a point in the body's local space into world space. The arcade ship spawns its bullets from a muzzle offset at the nose, wherever the ship is pointing. The bullet gets the ship's velocity plus its own speed through an `Impulse` scaled by its mass, because `velocity` is not bound in the current game build.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.GetPoint",
+        "UnityEngine.Transform.position"
+      ]
+    },
+    "GetRelativePointVelocity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlipperTipSpeed : WasmBehaviour\n{\n    public Rigidbody2D flipper;\n    public Vector2 tipLocal = new Vector2(0.15f, 0f);\n    public float strongFlipSpeed = 3f;\n    public int bonus;\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        float tipSpeed = flipper.GetRelativePointVelocity(tipLocal).magnitude;\n        if (tipSpeed > strongFlipSpeed)\n        {\n            bonus += 10;\n            Debug.Log(\"Strong flip, bonus \" + bonus);\n        }\n    }\n}\n",
+      "explanation": "`GetRelativePointVelocity` returns the world velocity of a point given in the body's local space. A pinball flipper reads the speed at its tip to decide whether a hit was a strong flip worth bonus points.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.GetPointVelocity",
+        "UnityEngine.Rigidbody2D.angularVelocity"
+      ]
+    },
+    "GetRelativeVector": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TiltMazeMarble : WasmBehaviour\n{\n    public Rigidbody2D board;\n    public Rigidbody2D marble;\n    public float pull = 2f;\n\n    void Start()\n    {\n        marble.gravityScale = 0f;\n    }\n\n    void FixedUpdate()\n    {\n        Vector2 boardDown = board.GetRelativeVector(Vector2.down);\n        marble.AddForce(boardDown * pull);\n    }\n}\n",
+      "explanation": "`GetRelativeVector` rotates a local direction into world space. A tilting maze game finds the board's local down direction in world space and pushes the marble along it.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.GetVector",
+        "UnityEngine.Rigidbody2D.AddForce"
+      ]
+    },
+    "GetVector": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KartGrip2D : WasmBehaviour\n{\n    public Rigidbody2D kart;\n    public float grip = 4f;\n\n    void FixedUpdate()\n    {\n        Vector2 local = kart.GetVector(kart.GetPointVelocity(kart.worldCenterOfMass));\n        float sideways = local.x;\n        Vector2 correction = kart.GetRelativeVector(new Vector2(-sideways * grip, 0f));\n        kart.AddForce(correction * kart.mass);\n    }\n}\n",
+      "explanation": "`GetVector` converts a world direction into the body's local space. A 2D racing kart reads its velocity in local space to tell forward speed from sideways drift and adds grip against the drift.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.GetRelativeVector",
+        "UnityEngine.Rigidbody2D.GetPointVelocity"
+      ]
+    },
+    "IsAwake": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DiceTray2D : WasmBehaviour\n{\n    public Rigidbody2D die;\n    public TMPro.TextMeshProUGUI result;\n    private bool rolling;\n\n    [ExternallyVisible]\n    public void Roll()\n    {\n        die.AddForce(new Vector2(UnityEngine.Random.Range(-2f, 2f), 3f), ForceMode2D.Impulse);\n        die.AddTorque(UnityEngine.Random.Range(-1f, 1f), ForceMode2D.Impulse);\n        rolling = true;\n    }\n\n    void Update()\n    {\n        if (!rolling || die.IsAwake()) return;\n        rolling = false;\n        int face = Mathf.RoundToInt(Mathf.Repeat(die.rotation, 360f) / 90f) % 4 + 1;\n        result.text = \"Rolled \" + face;\n    }\n}\n",
+      "explanation": "`IsAwake` reports whether the physics engine is still simulating the body. A dice tray waits until the 2D die has gone to sleep before reading which face is up.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.IsSleeping",
+        "UnityEngine.Rigidbody2D.WakeUp"
+      ]
+    },
+    "IsSleeping": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CoinTray : WasmBehaviour\n{\n    public Rigidbody2D[] coins;\n    public TMPro.TextMeshProUGUI counter;\n\n    void Update()\n    {\n        int resting = 0;\n        foreach (Rigidbody2D coin in coins)\n        {\n            if (coin.IsSleeping()) resting++;\n        }\n        counter.text = resting + \" coins resting\";\n    }\n}\n",
+      "explanation": "`IsSleeping` is the opposite of IsAwake. A coin pusher only counts a coin as landed once it has fallen asleep inside the tray, so coins still sliding do not score twice.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.Sleep",
+        "UnityEngine.Rigidbody2D.sleepMode"
+      ]
+    },
+    "IsTouching": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArcadeJumper : WasmBehaviour\n{\n    public Rigidbody2D player;\n    public Collider2D ground;\n    public float jumpImpulse = 1.5f;\n\n    [ExternallyVisible]\n    public void Jump()\n    {\n        if (!player.IsTouching(ground)) return;\n        player.AddForce(Vector2.up * jumpImpulse, ForceMode2D.Impulse);\n    }\n}\n",
+      "explanation": "`IsTouching` checks whether any collider of the body touches a given collider, optionally through a ContactFilter2D. A platformer arcade game only lets the character jump while it touches the ground collider.",
+      "combine": [
+        "UnityEngine.Collider2D",
+        "UnityEngine.ContactFilter2D"
+      ]
+    },
+    "IsTouchingLayers": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DrainCheck2D : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public LayerMask drainLayers;\n    public Transform launchPoint;\n    public int ballsLeft = 3;\n\n    void FixedUpdate()\n    {\n        if (!ball.IsTouchingLayers(drainLayers)) return;\n        ballsLeft--;\n        ball.AddForce(-ball.GetPointVelocity(ball.worldCenterOfMass) * ball.mass, ForceMode2D.Impulse);\n        ball.position = launchPoint.position;\n        Debug.Log(ballsLeft > 0 ? ballsLeft + \" balls left\" : \"Game over\");\n    }\n}\n",
+      "explanation": "`IsTouchingLayers` checks contact against a whole layer mask instead of one collider. The arcade ball is lost when it touches anything on the layer used for the cabinet's drain area.",
+      "combine": [
+        "UnityEngine.LayerMask.GetMask",
+        "UnityEngine.Rigidbody2D.IsTouching"
+      ]
+    },
+    "MovePosition": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HockeyMallet : WasmBehaviour\n{\n    public Rigidbody2D mallet;\n    public Transform handle;\n    public Vector2 min = new Vector2(-0.5f, -0.9f);\n    public Vector2 max = new Vector2(0.5f, 0f);\n\n    void Start()\n    {\n        mallet.bodyType = RigidbodyType2D.Kinematic;\n    }\n\n    void FixedUpdate()\n    {\n        Vector2 goal = handle.position;\n        goal.x = Mathf.Clamp(goal.x, min.x, max.x);\n        goal.y = Mathf.Clamp(goal.y, min.y, max.y);\n        mallet.MovePosition(goal);\n    }\n}\n",
+      "explanation": "`MovePosition` moves a kinematic body to a position during the next physics step while still pushing dynamic bodies it meets. An air hockey mallet follows a target Transform, such as a handle the player grabs, and stays inside its half of the table.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.bodyType",
+        "UnityEngine.Rigidbody2D.position"
+      ]
+    },
+    "MoveRotation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PinballFlipper : WasmBehaviour\n{\n    public Rigidbody2D flipper;\n    public float restAngle = -25f;\n    public float upAngle = 30f;\n    public float swingSpeed = 900f;\n    private bool held;\n\n    [ExternallyVisible] public void Press() { held = true; }\n    [ExternallyVisible] public void Release() { held = false; }\n\n    void FixedUpdate()\n    {\n        float goal = held ? upAngle : restAngle;\n        float next = Mathf.MoveTowardsAngle(flipper.rotation, goal, swingSpeed * Time.fixedDeltaTime);\n        flipper.MoveRotation(next);\n    }\n}\n",
+      "explanation": "`MoveRotation` turns a kinematic body to an angle during the physics step, so the ball reacts to the swing. A pinball flipper swings to its up angle while the button is held and back down when released.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.rotation",
+        "UnityEngine.Mathf.MoveTowardsAngle"
+      ]
+    },
+    "OverlapPoint": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WhackAMole2D : WasmBehaviour\n{\n    public Rigidbody2D mole;\n    public Transform hammerTip;\n    public int score;\n\n    [ExternallyVisible]\n    public void Hit()\n    {\n        if (!mole.OverlapPoint(hammerTip.position)) return;\n        score++;\n        mole.position += Vector2.down * 0.2f;\n        Debug.Log(\"Score \" + score);\n    }\n}\n",
+      "explanation": "`OverlapPoint` tests whether a point is inside any of the body's colliders. A whack a mole board checks whether the hammer tip is inside the mole when the hit button is pressed.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.ClosestPoint",
+        "UnityEngine.Physics2D.OverlapPoint"
+      ]
+    },
+    "SetRotation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PuzzleReset2D : WasmBehaviour\n{\n    public Rigidbody2D[] pieces;\n    private Vector2[] startPos;\n    private float[] startAngle;\n\n    void Start()\n    {\n        startPos = new Vector2[pieces.Length];\n        startAngle = new float[pieces.Length];\n        for (int i = 0; i < pieces.Length; i++)\n        {\n            startPos[i] = pieces[i].position;\n            startAngle[i] = pieces[i].rotation;\n        }\n    }\n\n    [ExternallyVisible]\n    public void ResetPuzzle()\n    {\n        for (int i = 0; i < pieces.Length; i++)\n        {\n            pieces[i].position = startPos[i];\n            pieces[i].SetRotation(startAngle[i]);\n            pieces[i].AddForce(-pieces[i].GetPointVelocity(pieces[i].worldCenterOfMass) * pieces[i].mass, ForceMode2D.Impulse);\n        }\n    }\n}\n",
+      "explanation": "`SetRotation` snaps the body to an angle immediately, without sweeping through the space in between. A puzzle board uses it to reset every piece to its starting angle.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.MoveRotation",
+        "UnityEngine.Rigidbody2D.position"
+      ]
+    },
+    "Sleep": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TablePause2D : WasmBehaviour\n{\n    public Rigidbody2D[] balls;\n    private Vector2[] savedVelocity;\n\n    [ExternallyVisible]\n    public void Pause()\n    {\n        savedVelocity = new Vector2[balls.Length];\n        for (int i = 0; i < balls.Length; i++)\n        {\n            savedVelocity[i] = balls[i].GetPointVelocity(balls[i].worldCenterOfMass);\n            balls[i].Sleep();\n        }\n    }\n\n    [ExternallyVisible]\n    public void Resume()\n    {\n        if (savedVelocity == null) return;\n        for (int i = 0; i < balls.Length; i++)\n        {\n            balls[i].WakeUp();\n            balls[i].AddForce(savedVelocity[i] * balls[i].mass, ForceMode2D.Impulse);\n        }\n    }\n}\n",
+      "explanation": "`Sleep` stops simulating a body until something wakes it. A pause button freezes every ball on an arcade table by putting them to sleep, and the resume button wakes them again and gives back the velocity read before the pause with an `Impulse` scaled by the mass.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.WakeUp",
+        "UnityEngine.Rigidbody2D.IsSleeping"
+      ]
+    },
+    "WakeUp": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GravityFlip2D : WasmBehaviour\n{\n    public Rigidbody2D[] marbles;\n\n    [ExternallyVisible]\n    public void FlipGravity()\n    {\n        foreach (Rigidbody2D m in marbles)\n        {\n            m.gravityScale = -m.gravityScale;\n            m.WakeUp();\n        }\n    }\n}\n",
+      "explanation": "`WakeUp` forces a sleeping body back into the simulation. When the board tilts by changing gravity, resting marbles do not notice on their own, so the script wakes each one after the change.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.Sleep",
+        "UnityEngine.Rigidbody2D.gravityScale"
+      ]
+    },
+    "angularVelocity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FidgetSpinner2D : WasmBehaviour\n{\n    public Rigidbody2D spinner;\n    public TMPro.TextMeshProUGUI rpmText;\n    public float flick = 360f;\n\n    [ExternallyVisible]\n    public void Flick()\n    {\n        spinner.angularVelocity += flick;\n    }\n\n    void Update()\n    {\n        float rpm = Mathf.Abs(spinner.angularVelocity) / 6f;\n        rpmText.text = Mathf.RoundToInt(rpm) + \" RPM\";\n    }\n}\n",
+      "explanation": "`angularVelocity` is the spin in degrees per second. A fidget spinner in the world shows its current speed in rotations per minute and adds a flick of spin when tapped.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.AddTorque"
+      ]
+    },
+    "attachedColliderCount": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlockSetupCheck : WasmBehaviour\n{\n    public Rigidbody2D[] blocks;\n\n    void Start()\n    {\n        foreach (Rigidbody2D block in blocks)\n        {\n            int count = block.attachedColliderCount;\n            if (count == 0)\n                Debug.LogWarning(block.gameObject.name + \" has no Collider2D and will fall through everything\");\n            else\n                Debug.Log(block.gameObject.name + \" uses \" + count + \" colliders\");\n        }\n    }\n}\n",
+      "explanation": "`attachedColliderCount` is read only and tells you how many Collider2D components feed into the body. A building block game warns in the log when a piece was set up without any collider.",
+      "combine": [
+        "UnityEngine.Collider2D.attachedRigidbody",
+        "UnityEngine.Rigidbody2D.useAutoMass"
+      ]
+    },
+    "bodyType": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BreakableWall2D : WasmBehaviour\n{\n    public Rigidbody2D[] bricks;\n    public float breakSpeed = 3f;\n\n    void Start()\n    {\n        foreach (Rigidbody2D b in bricks) b.bodyType = RigidbodyType2D.Static;\n    }\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        if (collision.relativeVelocity.magnitude < breakSpeed) return;\n        foreach (Rigidbody2D b in bricks)\n        {\n            b.bodyType = RigidbodyType2D.Dynamic;\n        }\n    }\n}\n",
+      "explanation": "`bodyType` picks Dynamic, Kinematic or Static. A breakable wall is Static until it is hit hard enough, then it turns Dynamic and falls apart under gravity.",
+      "combine": [
+        "UnityEngine.RigidbodyType2D"
+      ]
+    },
+    "centerOfMass": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RolyPoly2D : WasmBehaviour\n{\n    public Rigidbody2D toy;\n    public Vector2 weightedCenter = new Vector2(0f, -0.08f);\n\n    void Start()\n    {\n        toy.centerOfMass = weightedCenter;\n    }\n\n    [ExternallyVisible]\n    public void ToggleWeight()\n    {\n        bool low = toy.centerOfMass.y < 0f;\n        toy.centerOfMass = low ? new Vector2(0f, 0.1f) : weightedCenter;\n        toy.WakeUp();\n    }\n}\n",
+      "explanation": "`centerOfMass` is in the body's local space. A roly poly toy keeps its center of mass low so it always rights itself, and a button moves it to make the toy tip over.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.worldCenterOfMass",
+        "UnityEngine.Rigidbody2D.useAutoMass"
+      ]
+    },
+    "collisionDetectionMode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FastPuckDetection : WasmBehaviour\n{\n    public Rigidbody2D puck;\n    public float fastSpeed = 4f;\n\n    void FixedUpdate()\n    {\n        bool fast = puck.GetPointVelocity(puck.worldCenterOfMass).magnitude > fastSpeed;\n        CollisionDetectionMode2D wanted = fast ? CollisionDetectionMode2D.Continuous : CollisionDetectionMode2D.Discrete;\n        if (puck.collisionDetectionMode != wanted) puck.collisionDetectionMode = wanted;\n    }\n}\n",
+      "explanation": "`collisionDetectionMode` set to Continuous stops fast bodies from passing through thin colliders. The air hockey puck switches to continuous detection only while it moves fast, which saves work when it is slow.",
+      "combine": [
+        "UnityEngine.CollisionDetectionMode2D",
+        "UnityEngine.Rigidbody2D.GetPointVelocity"
+      ]
+    },
+    "constraints": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PongPaddle : WasmBehaviour\n{\n    public Rigidbody2D paddle;\n    public float speed = 2f;\n    private float input;\n\n    [ExternallyVisible] public void Up() { input = 1f; }\n    [ExternallyVisible] public void Down() { input = -1f; }\n    [ExternallyVisible] public void Stop() { input = 0f; }\n\n    void Start()\n    {\n        paddle.gravityScale = 0f;\n        paddle.constraints = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;\n    }\n\n    void FixedUpdate()\n    {\n        Vector2 current = paddle.GetPointVelocity(paddle.worldCenterOfMass);\n        paddle.AddForce((new Vector2(0f, input * speed) - current) * paddle.mass, ForceMode2D.Impulse);\n    }\n}\n",
+      "explanation": "`constraints` freezes position axes and rotation with RigidbodyConstraints2D flags. A Pong paddle only moves up and down, so X position and rotation are frozen while the Y axis stays free.",
+      "combine": [
+        "UnityEngine.RigidbodyConstraints2D",
+        "UnityEngine.Rigidbody2D.freezeRotation"
+      ]
+    },
+    "excludeLayers": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GhostPowerUp : WasmBehaviour\n{\n    public Rigidbody2D player;\n    public LayerMask wallLayers;\n    private float ghostUntil;\n\n    [ExternallyVisible]\n    public void Activate()\n    {\n        player.excludeLayers = wallLayers;\n        ghostUntil = Time.time + 5f;\n    }\n\n    void Update()\n    {\n        if (ghostUntil > 0f && Time.time > ghostUntil)\n        {\n            player.excludeLayers = 0;\n            ghostUntil = 0f;\n        }\n    }\n}\n",
+      "explanation": "`excludeLayers` makes the body ignore collisions with the given layers on top of the project's layer matrix. A ghost power up lets the arcade character pass through walls for five seconds.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.includeLayers",
+        "UnityEngine.LayerMask"
+      ]
+    },
+    "freezeRotation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TumbleCharacter2D : WasmBehaviour\n{\n    public Rigidbody2D character;\n\n    void Start()\n    {\n        character.freezeRotation = true;\n    }\n\n    [ExternallyVisible]\n    public void Tumble()\n    {\n        character.freezeRotation = false;\n        character.AddTorque(0.3f, ForceMode2D.Impulse);\n    }\n\n    [ExternallyVisible]\n    public void StandUp()\n    {\n        character.SetRotation(0f);\n        character.angularVelocity = 0f;\n        character.freezeRotation = true;\n    }\n}\n",
+      "explanation": "`freezeRotation` stops the body from turning while it still moves freely. A platformer character keeps upright normally, and a tumble button unfreezes it for a ragdoll moment.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.constraints",
+        "UnityEngine.Rigidbody2D.SetRotation"
+      ]
+    },
+    "gravityScale": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlappyBird2D : WasmBehaviour\n{\n    public Rigidbody2D bird;\n    public float flapSpeed = 1.4f;\n\n    void Start()\n    {\n        bird.gravityScale = 0.6f;\n        bird.freezeRotation = true;\n    }\n\n    [ExternallyVisible]\n    public void Flap()\n    {\n        Vector2 v = bird.GetPointVelocity(bird.worldCenterOfMass);\n        bird.AddForce(new Vector2(0f, flapSpeed - v.y) * bird.mass, ForceMode2D.Impulse);\n    }\n}\n",
+      "explanation": "`gravityScale` multiplies the global 2D gravity for one body. A Flappy style game sets a strong gravity scale on the bird and flaps by replacing its vertical speed with an `Impulse` scaled by the mass.",
+      "combine": [
+        "UnityEngine.Physics2D.gravity",
+        "UnityEngine.Rigidbody2D.WakeUp"
+      ]
+    },
+    "includeLayers": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShieldBubble2D : WasmBehaviour\n{\n    public Rigidbody2D ship;\n    public LayerMask projectileLayers;\n    public GameObject shieldVisual;\n\n    [ExternallyVisible]\n    public void ShieldOn()\n    {\n        ship.includeLayers = projectileLayers;\n        shieldVisual.SetActive(true);\n    }\n\n    [ExternallyVisible]\n    public void ShieldOff()\n    {\n        ship.includeLayers = 0;\n        shieldVisual.SetActive(false);\n    }\n}\n",
+      "explanation": "`includeLayers` adds layers the body collides with even when the layer matrix says no. A shield bubble turns on collisions with the projectile layer only while the shield is up.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.excludeLayers",
+        "UnityEngine.LayerMask"
+      ]
+    },
+    "inertia": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeavyRoulette2D : WasmBehaviour\n{\n    public Rigidbody2D wheel;\n    public float heavyInertia = 0.5f;\n\n    void Start()\n    {\n        wheel.gravityScale = 0f;\n        wheel.inertia = heavyInertia;\n        Debug.Log(\"Wheel inertia \" + wheel.inertia);\n    }\n\n    [ExternallyVisible]\n    public void Spin()\n    {\n        wheel.AddTorque(UnityEngine.Random.Range(30f, 60f), ForceMode2D.Impulse);\n    }\n}\n",
+      "explanation": "`inertia` is the rotational mass of the body; a higher value makes it harder to spin. A roulette wheel gets a heavy inertia so the same spin button feels weighty and keeps turning longer.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.useAutoMass",
+        "UnityEngine.Rigidbody2D.AddTorque"
+      ]
+    },
+    "interpolation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArcadeSmoothing : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public Rigidbody2D[] debris;\n\n    void Start()\n    {\n        ball.interpolation = RigidbodyInterpolation2D.Interpolate;\n        foreach (Rigidbody2D d in debris)\n        {\n            d.interpolation = RigidbodyInterpolation2D.None;\n        }\n    }\n}\n",
+      "explanation": "`interpolation` smooths the rendered position between physics steps. Turn it on for the body the player watches closely, such as the ball, and leave it off for background bodies to save work.",
+      "combine": [
+        "UnityEngine.RigidbodyInterpolation2D",
+        "UnityEngine.Rigidbody2D.GetPointVelocity"
+      ]
+    },
+    "mass": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeavyBallMode : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    private float normalMass;\n\n    void Start()\n    {\n        normalMass = ball.mass;\n    }\n\n    [ExternallyVisible]\n    public void ToggleHeavy()\n    {\n        ball.mass = Mathf.Approximately(ball.mass, normalMass) ? normalMass * 2f : normalMass;\n        Debug.Log(\"Ball mass \" + ball.mass);\n    }\n}\n",
+      "explanation": "`mass` decides how much a body resists forces and how hard it pushes others. A pinball table has a heavy ball mode that doubles the mass, so bumpers kick it less and it plows through light targets.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.useAutoMass",
+        "UnityEngine.Rigidbody2D.AddForce"
+      ]
+    },
+    "position": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScreenWrap2D : WasmBehaviour\n{\n    public Rigidbody2D ship;\n    public Vector2 halfSize = new Vector2(0.8f, 0.45f);\n    public Transform screenCenter;\n\n    void FixedUpdate()\n    {\n        Vector2 center = screenCenter.position;\n        Vector2 p = ship.position - center;\n        if (Mathf.Abs(p.x) > halfSize.x) p.x = -Mathf.Sign(p.x) * halfSize.x;\n        if (Mathf.Abs(p.y) > halfSize.y) p.y = -Mathf.Sign(p.y) * halfSize.y;\n        ship.position = center + p;\n    }\n}\n",
+      "explanation": "`position` reads or teleports the body in world space without sweeping. A screen wrap for an asteroids style cabinet moves the ship to the other edge when it leaves the play area.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.MovePosition",
+        "UnityEngine.Rigidbody2D.GetPointVelocity"
+      ]
+    },
+    "rotation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CannonAngle2D : WasmBehaviour\n{\n    public Rigidbody2D barrel;\n    public Rigidbody2D shell;\n    public TMPro.TextMeshProUGUI angleText;\n    public float power = 3f;\n\n    void Update()\n    {\n        angleText.text = Mathf.RoundToInt(barrel.rotation) + \" degrees\";\n    }\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        float rad = barrel.rotation * Mathf.Deg2Rad;\n        Vector2 dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));\n        shell.position = barrel.position;\n        shell.AddForce((dir * power - shell.GetPointVelocity(shell.worldCenterOfMass)) * shell.mass, ForceMode2D.Impulse);\n    }\n}\n",
+      "explanation": "`rotation` is the body's angle in degrees around the Z axis. A cannon game shows the barrel angle on a screen and fires the shell along it.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.MoveRotation",
+        "UnityEngine.Rigidbody2D.SetRotation"
+      ]
+    },
+    "sharedMaterial": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BounceMode2D : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public PhysicsMaterial2D normalMaterial;\n    public PhysicsMaterial2D bouncyMaterial;\n\n    [ExternallyVisible]\n    public void ToggleBounce()\n    {\n        bool bouncy = ball.sharedMaterial == bouncyMaterial;\n        ball.sharedMaterial = bouncy ? normalMaterial : bouncyMaterial;\n        Debug.Log(\"Bounciness \" + ball.sharedMaterial.bounciness);\n    }\n}\n",
+      "explanation": "`sharedMaterial` sets the PhysicsMaterial2D used by all colliders on the body that have none of their own. A bounce mode button swaps the ball between a normal and a super bouncy material asset.",
+      "combine": [
+        "UnityEngine.PhysicsMaterial2D",
+        "UnityEngine.Collider2D.sharedMaterial"
+      ]
+    },
+    "simulated": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CollectCoin2D : WasmBehaviour\n{\n    public Rigidbody2D coin;\n    private float hideAt = -1f;\n\n    void OnTriggerEnter2D(Collider2D other)\n    {\n        if (!coin.simulated) return;\n        coin.simulated = false;\n        hideAt = Time.time + 0.5f;\n    }\n\n    void Update()\n    {\n        if (hideAt > 0f && Time.time > hideAt)\n        {\n            coin.gameObject.SetActive(false);\n            hideAt = -1f;\n        }\n    }\n}\n",
+      "explanation": "`simulated` removes the body and its colliders from the physics world entirely while keeping the object visible. A collected coin stops colliding at once and fades out before it is hidden.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.Sleep",
+        "UnityEngine.GameObject.SetActive"
+      ]
+    },
+    "sleepMode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NeverSleepBall : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public Rigidbody2D[] decorations;\n\n    void Start()\n    {\n        ball.sleepMode = RigidbodySleepMode2D.NeverSleep;\n        foreach (Rigidbody2D d in decorations)\n        {\n            d.sleepMode = RigidbodySleepMode2D.StartAsleep;\n        }\n    }\n}\n",
+      "explanation": "`sleepMode` controls whether a body may sleep and how it starts. The pinball ball is set to never sleep, because a sleeping ball resting against a flipper would ignore the flipper swinging into it.",
+      "combine": [
+        "UnityEngine.RigidbodySleepMode2D",
+        "UnityEngine.Rigidbody2D.IsSleeping"
+      ]
+    },
+    "totalForce": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindTunnel2D : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public Vector2[] fanForces;\n    public float maxForce = 3f;\n\n    void FixedUpdate()\n    {\n        foreach (Vector2 f in fanForces) ball.AddForce(f);\n        Vector2 total = ball.totalForce;\n        if (total.magnitude > maxForce) ball.totalForce = total.normalized * maxForce;\n    }\n}\n",
+      "explanation": "`totalForce` is the force accumulated for the next simulation step, and you can also overwrite it. A wind tunnel cabinet adds force from fans and then caps the total so stacked fans never launch the ball too hard.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.totalTorque",
+        "UnityEngine.Rigidbody2D.AddForce"
+      ]
+    },
+    "totalTorque": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinningTopBrake : WasmBehaviour\n{\n    public Rigidbody2D top;\n    public float motorTorque = 0.2f;\n    private bool braking;\n\n    [ExternallyVisible] public void BrakeOn() { braking = true; }\n    [ExternallyVisible] public void BrakeOff() { braking = false; }\n\n    void FixedUpdate()\n    {\n        top.AddTorque(motorTorque);\n        if (braking)\n        {\n            top.totalTorque = 0f;\n            top.angularVelocity *= 0.9f;\n        }\n    }\n}\n",
+      "explanation": "`totalTorque` is the torque accumulated for the next step. A spinning top game clears it when the brake is on, which cancels any torque the motor added during the same step.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.totalForce",
+        "UnityEngine.Rigidbody2D.AddTorque"
+      ]
+    },
+    "useAutoMass": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StackingBlocks2D : WasmBehaviour\n{\n    public Rigidbody2D[] blocks;\n\n    void Start()\n    {\n        foreach (Rigidbody2D b in blocks)\n        {\n            b.useAutoMass = true;\n            Debug.Log(b.gameObject.name + \" weighs \" + b.mass);\n        }\n    }\n}\n",
+      "explanation": "`useAutoMass` computes the mass from collider area and density instead of the mass field. Blocks of different sizes in a stacking game then weigh what they look like they should.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.mass",
+        "UnityEngine.Collider2D.density"
+      ]
+    },
+    "useFullKinematicContacts": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ElevatorPlatform2D : WasmBehaviour\n{\n    public Rigidbody2D platform;\n    public float speed = 0.5f;\n    private float direction = -1f;\n\n    void Start()\n    {\n        platform.bodyType = RigidbodyType2D.Kinematic;\n        platform.useFullKinematicContacts = true;\n    }\n\n    void FixedUpdate()\n    {\n        platform.MovePosition(platform.position + Vector2.up * direction * speed * Time.fixedDeltaTime);\n    }\n\n    void OnCollisionEnter2D(Collision2D collision)\n    {\n        direction = -direction;\n    }\n}\n",
+      "explanation": "`useFullKinematicContacts` lets a kinematic body report contacts with static and other kinematic bodies. A kinematic elevator platform needs it to detect when it reaches the static floor stop.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.bodyType",
+        "UnityEngine.Rigidbody2D.GetContacts"
+      ]
+    },
+    "worldCenterOfMass": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PinballMagnet : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public Transform magnet;\n    public float strength = 0.8f;\n    public float range = 0.25f;\n\n    void FixedUpdate()\n    {\n        Vector2 center = ball.worldCenterOfMass;\n        Vector2 toMagnet = (Vector2)magnet.position - center;\n        if (toMagnet.magnitude > range) return;\n        ball.AddForceAtPosition(toMagnet.normalized * strength, center);\n    }\n}\n",
+      "explanation": "`worldCenterOfMass` is the read only center of mass in world space. A magnet in a pinball table pulls the ball toward itself by pushing on its center of mass, which adds no unwanted spin.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.centerOfMass",
+        "UnityEngine.Rigidbody2D.AddForceAtPosition"
+      ]
+    }
+  }
+}

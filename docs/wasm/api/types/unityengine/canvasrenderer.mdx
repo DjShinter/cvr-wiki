@@ -1,0 +1,792 @@
+---
+title: "CanvasRenderer"
+description: "UnityEngine.CanvasRenderer for ChilloutVR WASM scripts: 26 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The low level renderer behind every UI graphic. It holds the color and alpha actually drawn, separate from the graphic's own `color`, which makes it handy for quick flashes without touching the graphic's settings. It has 26 bound members and works in worlds and props. In avatars, 26 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.CanvasRenderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Flash a UI icon on a notification** (prop script). Tints and pulses the icon through its `CanvasRenderer` for a third of a second, then restores it. The image's own color setting stays untouched.
+
+```csharp
+using UnityEngine.UI;
+using UnityEngine;
+using WasmScripting;
+
+public partial class IconFlash : WasmBehaviour
+{
+    public Image icon;
+    public Color flashColor = Color.yellow;
+    private float flashTime = -1f;
+
+    [ExternallyVisible]
+    public void Flash()
+    {
+        flashTime = 0f;
+    }
+
+    void Update()
+    {
+        if (flashTime < 0f) return;
+        flashTime += Time.deltaTime * 3f;
+
+        CanvasRenderer cr = icon.canvasRenderer;
+        cr.SetColor(Color.Lerp(flashColor, Color.white, flashTime));
+        cr.SetAlpha(Mathf.Lerp(1f, 0.6f, Mathf.PingPong(flashTime * 2f, 1f)));
+        if (flashTime >= 1f) { cr.SetColor(Color.white); cr.SetAlpha(1f); flashTime = -1f; }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`absoluteDepth`](#absolutedepth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Clear`](#clear) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`clippingSoftness`](#clippingsoftness) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`cull`](#cull) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`cullTransparentMesh`](#culltransparentmesh) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`DisableRectClipping`](#disablerectclipping) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`EnableRectClipping`](#enablerectclipping) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetAlpha`](#getalpha) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetColor`](#getcolor) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetInheritedAlpha`](#getinheritedalpha) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMaterial`](#getmaterial) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMesh`](#getmesh) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPopMaterial`](#getpopmaterial) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`hasMoved`](#hasmoved) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`hasPopInstruction`](#haspopinstruction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`hasRectClipping`](#hasrectclipping) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`materialCount`](#materialcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`popMaterialCount`](#popmaterialcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`relativeDepth`](#relativedepth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetAlpha`](#setalpha) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetAlphaTexture`](#setalphatexture) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetColor`](#setcolor) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMaterial`](#setmaterial) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMesh`](#setmesh) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetPopMaterial`](#setpopmaterial) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTexture`](#settexture) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### absoluteDepth
+
+absoluteDepth is the draw order of this element across the whole canvas after batching. Logging it explains why one panel draws over another. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class DepthLog : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        Debug.Log(graphic.name + " draws at depth " + cr.absoluteDepth);
+    }
+}
+```
+
+Combine with [`CanvasRenderer.relativeDepth`](/wasm/api/types/unityengine/canvasrenderer#relativedepth). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/absolutedepth).
+
+### Clear
+
+Clear drops the geometry the renderer holds until the Graphic rebuilds it. It blanks an icon for a frame without disabling the GameObject; the next layout or color change redraws it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class HideIcon : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    [ExternallyVisible]
+    public void Hide()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        cr.Clear();
+    }
+}
+```
+
+Combine with [`Graphic.SetAllDirty`](/wasm/api/types/unityengine-ui/graphic#setalldirty). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/clear).
+
+### clippingSoftness
+
+clippingSoftness fades the clip rect edges over this many pixels, here only horizontally, so a scrolling ticker fades out at its sides. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SoftEdges : WasmBehaviour
+{
+    public Graphic graphic;
+    public RectTransform window;
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        cr.EnableRectClipping(window.rect);
+        cr.clippingSoftness = new Vector2(16f, 0f);
+    }
+}
+```
+
+Combine with [`CanvasRenderer.EnableRectClipping`](/wasm/api/types/unityengine/canvasrenderer#enablerectclipping). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/clippingsoftness).
+
+### cull
+
+cull hides the renderer's geometry without disabling anything, which is cheap for toggling many icons on a big world map. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class OffscreenCull : WasmBehaviour
+{
+    public Graphic graphic;
+    public bool visible;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        cr.cull = !visible;
+    }
+}
+```
+
+Combine with [`CanvasRenderer.cullTransparentMesh`](/wasm/api/types/unityengine/canvasrenderer#culltransparentmesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/cull).
+
+### cullTransparentMesh
+
+cullTransparentMesh skips drawing when the vertex colors are fully transparent, so a hidden overlay costs nothing until it fades in. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SkipInvisible : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        cr.cullTransparentMesh = true;
+    }
+}
+```
+
+Combine with [`CanvasRenderer.SetAlpha`](/wasm/api/types/unityengine/canvasrenderer#setalpha). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/culltransparentmesh).
+
+### DisableRectClipping
+
+DisableRectClipping turns off a clip rect set with EnableRectClipping, so the badge can draw outside its scroll area again. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class UnclipBadge : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        if (cr.hasRectClipping) cr.DisableRectClipping();
+    }
+}
+```
+
+Combine with [`CanvasRenderer.EnableRectClipping`](/wasm/api/types/unityengine/canvasrenderer#enablerectclipping), [`CanvasRenderer.hasRectClipping`](/wasm/api/types/unityengine/canvasrenderer#hasrectclipping). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/disablerectclipping).
+
+### EnableRectClipping
+
+EnableRectClipping clips the graphic to a rectangle in canvas space, which is what RectMask2D does under the hood. The soft edges fade the icon as it leaves the window. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ClipToWindow : WasmBehaviour
+{
+    public Graphic graphic;
+    public RectTransform window;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        Rect r = window.rect;
+        cr.EnableRectClipping(new Rect(r.x, r.y, r.width, r.height));
+        cr.clippingSoftness = new Vector2(8f, 8f);
+    }
+}
+```
+
+Combine with [`CanvasRenderer.clippingSoftness`](/wasm/api/types/unityengine/canvasrenderer#clippingsoftness), [`CanvasRenderer.DisableRectClipping`](/wasm/api/types/unityengine/canvasrenderer#disablerectclipping). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/enablerectclipping).
+
+### GetAlpha
+
+GetAlpha returns the renderer's own alpha, separate from the Graphic color. Each frame the tooltip fades a little further toward invisible. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FadeOut : WasmBehaviour
+{
+    public Graphic graphic;
+    public float speed = 2f;
+
+    void Update()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        cr.SetAlpha(Mathf.MoveTowards(cr.GetAlpha(), 0f, speed * Time.deltaTime));
+    }
+}
+```
+
+Combine with [`CanvasRenderer.SetAlpha`](/wasm/api/types/unityengine/canvasrenderer#setalpha). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/getalpha).
+
+### GetColor
+
+GetColor reads the tint the renderer currently applies, for example after a button transition changed it. The lamp mirrors whatever tint the UI button shows. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ColorEcho : WasmBehaviour
+{
+    public Graphic graphic;
+    public Renderer lamp;
+
+    void Update()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        lamp.material.color = cr.GetColor();
+    }
+}
+```
+
+Combine with [`CanvasRenderer.SetColor`](/wasm/api/types/unityengine/canvasrenderer#setcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/getcolor).
+
+### GetInheritedAlpha
+
+GetInheritedAlpha includes the alpha of parent CanvasGroups. A world button turns its collider off while its menu is faded out so it cannot be pressed invisibly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class GroupFadeCheck : WasmBehaviour
+{
+    public Graphic graphic;
+    public Collider hitArea;
+
+    void Update()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        hitArea.enabled = cr.GetInheritedAlpha() > 0.05f;
+    }
+}
+```
+
+Combine with [`CanvasGroup.alpha`](/wasm/api/types/unityengine/canvasgroup#alpha). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/getinheritedalpha).
+
+### GetMaterial
+
+GetMaterial returns a material the renderer draws with, by slot. The script logs every slot, which is useful when a custom UI shader is not showing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaterialReport : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        for (int i = 0; i < cr.materialCount; i++)
+            Debug.Log("UI material " + i + ": " + cr.GetMaterial(i).name);
+    }
+}
+```
+
+Combine with [`CanvasRenderer.materialCount`](/wasm/api/types/unityengine/canvasrenderer#materialcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/getmaterial).
+
+### GetMesh
+
+GetMesh returns the mesh the CanvasRenderer was given with SetMesh. Graphics that build their own geometry do not always use it, so check for null. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MeshStats : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        Mesh mesh = cr.GetMesh();
+        if (mesh != null) Debug.Log(graphic.name + " has " + mesh.vertexCount + " UI vertices");
+    }
+}
+```
+
+Combine with [`CanvasRenderer.SetMesh`](/wasm/api/types/unityengine/canvasrenderer#setmesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/getmesh).
+
+### GetPopMaterial
+
+GetPopMaterial returns a material drawn after the children, which masks use to restore the stencil. Logging it helps debug masks that leak. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PopReport : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        for (int i = 0; i < cr.popMaterialCount; i++)
+            Debug.Log("Pop material " + i + ": " + cr.GetPopMaterial(i).name);
+    }
+}
+```
+
+Combine with [`CanvasRenderer.popMaterialCount`](/wasm/api/types/unityengine/canvasrenderer#popmaterialcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/getpopmaterial).
+
+### hasMoved
+
+hasMoved is true when the element moved or changed clipping since the last canvas update. A slider knob ticks when it actually shifts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MoveWatcher : WasmBehaviour
+{
+    public Graphic graphic;
+    public AudioSource tick;
+
+    void LateUpdate()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        if (cr.hasMoved) tick.Play();
+    }
+}
+```
+
+Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/hasmoved).
+
+### hasPopInstruction
+
+hasPopInstruction says whether the renderer draws pop materials after its children, as Mask does. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PopCheck : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        Debug.Log(graphic.name + (cr.hasPopInstruction ? " restores the stencil" : " has no pop step"));
+    }
+}
+```
+
+Combine with [`CanvasRenderer.popMaterialCount`](/wasm/api/types/unityengine/canvasrenderer#popmaterialcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/haspopinstruction).
+
+### hasRectClipping
+
+hasRectClipping reports whether a clip rect is active. The button toggles clipping on a preview panel. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ClipToggle : WasmBehaviour
+{
+    public Graphic graphic;
+    public RectTransform window;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        if (cr.hasRectClipping) cr.DisableRectClipping();
+        else cr.EnableRectClipping(window.rect);
+    }
+}
+```
+
+Combine with [`CanvasRenderer.EnableRectClipping`](/wasm/api/types/unityengine/canvasrenderer#enablerectclipping). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/hasrectclipping).
+
+### materialCount
+
+materialCount is how many material slots the renderer uses. Most UI graphics use one; masks and custom graphics can use more. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SlotCount : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        Debug.Log(graphic.name + " uses " + cr.materialCount + " material slots");
+    }
+}
+```
+
+Combine with [`CanvasRenderer.GetMaterial`](/wasm/api/types/unityengine/canvasrenderer#getmaterial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/materialcount).
+
+### popMaterialCount
+
+popMaterialCount is the number of materials drawn after the children. Mask uses one to undo its stencil write. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PopCount : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        Debug.Log("Pop materials: " + cr.popMaterialCount);
+    }
+}
+```
+
+Combine with [`CanvasRenderer.GetPopMaterial`](/wasm/api/types/unityengine/canvasrenderer#getpopmaterial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/popmaterialcount).
+
+### relativeDepth
+
+relativeDepth is the draw order relative to the nearest canvas. Use it with absoluteDepth to see how nested canvases reorder elements. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SiblingDepth : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        Debug.Log(graphic.name + " is drawn at position " + cr.relativeDepth + " under its canvas");
+    }
+}
+```
+
+Combine with [`CanvasRenderer.absoluteDepth`](/wasm/api/types/unityengine/canvasrenderer#absolutedepth). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/relativedepth).
+
+### SetAlpha
+
+SetAlpha sets the renderer alpha without touching the Graphic color, so it combines with button transitions. The prompt gently blinks while it is shown. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BlinkPrompt : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Update()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        cr.SetAlpha(0.4f + 0.6f * Mathf.PingPong(Time.time * 2f, 1f));
+    }
+}
+```
+
+Combine with [`CanvasRenderer.GetAlpha`](/wasm/api/types/unityengine/canvasrenderer#getalpha). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/setalpha).
+
+### SetAlphaTexture
+
+SetAlphaTexture gives the UI shader a separate alpha texture, which sprites from split alpha atlases need. Most graphics set this themselves. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SpriteAlphaMask : WasmBehaviour
+{
+    public Graphic graphic;
+    public Texture alphaMask;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        cr.SetAlphaTexture(alphaMask);
+    }
+}
+```
+
+Combine with [`CanvasRenderer.SetTexture`](/wasm/api/types/unityengine/canvasrenderer#settexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/setalphatexture).
+
+### SetColor
+
+SetColor tints the renderer on top of the Graphic color. A health icon flashes red on a hit; the next button transition or Graphic rebuild resets it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class DamageFlash : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    [ExternallyVisible]
+    public void OnHit()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        cr.SetColor(Color.red);
+    }
+}
+```
+
+Combine with [`CanvasRenderer.GetColor`](/wasm/api/types/unityengine/canvasrenderer#getcolor), [`Graphic.CrossFadeColor`](/wasm/api/types/unityengine-ui/graphic#crossfadecolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/setcolor).
+
+### SetMaterial
+
+SetMaterial assigns the material and main texture the renderer draws with. Graphics overwrite it on rebuild, so prefer Graphic.material for lasting changes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class GlowIcon : WasmBehaviour
+{
+    public Graphic graphic;
+    public Material glow;
+    public Texture icon;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        cr.SetMaterial(glow, icon);
+    }
+}
+```
+
+Combine with [`Graphic.material`](/wasm/api/types/unityengine-ui/graphic#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/setmaterial).
+
+### SetMesh
+
+SetMesh hands the renderer a mesh to draw, here a triangle built with VertexHelper. Creating a Mesh in code is world only. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CustomUIMesh : WasmBehaviour
+{
+    public Graphic graphic;
+
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(new Vector3(0f, 0f, 0f), Color.white, Vector4.zero);
+        vh.AddVert(new Vector3(0f, 50f, 0f), Color.white, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(50f, 0f, 0f), Color.white, new Vector4(1f, 0f, 0f, 0f));
+        vh.AddTriangle(0, 1, 2);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        cr.SetMesh(mesh);
+    }
+}
+```
+
+Combine with [`VertexHelper.FillMesh`](/wasm/api/types/unityengine-ui/vertexhelper#fillmesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/setmesh).
+
+### SetPopMaterial
+
+SetPopMaterial sets a material drawn after the children of this element, the way Mask resets the stencil buffer. Only custom mask setups need it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class StencilPop : WasmBehaviour
+{
+    public Graphic graphic;
+    public Material popMaterial;
+
+    void Start()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        cr.SetPopMaterial(popMaterial, 0);
+    }
+}
+```
+
+Combine with [`CanvasRenderer.GetPopMaterial`](/wasm/api/types/unityengine/canvasrenderer#getpopmaterial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/setpopmaterial).
+
+### SetTexture
+
+SetTexture swaps the texture the renderer samples. It is reset when the Graphic rebuilds, so RawImage.texture is the lasting way; this is a quick preview. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PhotoFrame : WasmBehaviour
+{
+    public Graphic graphic;
+    public Texture[] photos;
+    private int index;
+
+    [ExternallyVisible]
+    public void NextPhoto()
+    {
+        CanvasRenderer cr = graphic.canvasRenderer;
+        index = (index + 1) % photos.Length;
+        cr.SetTexture(photos[index]);
+    }
+}
+```
+
+Combine with [`RawImage.texture`](/wasm/api/types/unityengine-ui/rawimage#texture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvasrenderer/settexture).
+
+## Combine with
+
+These are often used together with this type: [`Graphic.canvasRenderer`](/wasm/api/types/unityengine-ui/graphic#canvasrenderer), [`CanvasGroup`](/wasm/api/types/unityengine/canvasgroup), [`Image`](/wasm/api/types/unityengine-ui/image).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

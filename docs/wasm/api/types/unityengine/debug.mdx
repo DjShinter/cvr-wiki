@@ -1,0 +1,154 @@
+---
+title: "Debug"
+description: "UnityEngine.Debug for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Writes messages to the ChilloutVR log from a script. Debug runs no access check, so it is one of the few APIs that also works in avatar scripts, and it is the main tool for seeing what your script is doing. It has 3 bound members and works in worlds and props.
+
+<ApiAvailability world="works" prop="works" avatar="works" />
+
+Unity reference: [UnityEngine.Debug](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/debug) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Log the life of a prop script** (prop script). Log reports normal progress and LogWarning flags setup mistakes such as an empty inspector field. Messages appear in the game log with the script's output, which is where you look first when a prop does not behave.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public AudioSource jingle;
+
+    void Start()
+    {
+        Debug.Log($"{gameObject.name} started at {Time.time:F2}s");
+        if (jingle == null)
+            Debug.LogWarning("No jingle assigned, the prop will stay silent");
+    }
+
+    void OnDestroy()
+    {
+        Debug.Log($"{gameObject.name} is being removed");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`Log`](#log) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`LogError`](#logerror) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`LogWarning`](#logwarning) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+
+## Member examples
+
+### Log
+
+Log writes an informational line to the log. Debug has no access check, so this probe works even in an avatar script, where most other members fail; logging every frame is expensive, so the example only reports every 600 frames. (avatar script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AvatarScriptProbe : WasmBehaviour
+{
+    private int frames;
+
+    void Start()
+    {
+        Debug.Log("Avatar script loaded");
+    }
+
+    void Update()
+    {
+        frames++;
+        if (frames % 600 == 0)
+            Debug.Log($"Still running after {frames} frames");
+    }
+}
+```
+
+Combine with [`Debug.LogWarning`](/wasm/api/types/unityengine/debug#logwarning), [`Debug.LogError`](/wasm/api/types/unityengine/debug#logerror). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/debug/log).
+
+### LogError
+
+LogError reports a failure the script cannot recover from. Here the machine logs an error and disables itself when it was built without products, so the broken state is visible once instead of on every press. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VendingMachine : WasmBehaviour
+{
+    public GameObject[] products;
+    private int next;
+
+    [ExternallyVisible]
+    public void Dispense()
+    {
+        if (products == null || products.Length == 0)
+        {
+            Debug.LogError("VendingMachine has no products assigned");
+            enabled = false;
+            return;
+        }
+        products[next].SetActive(true);
+        next = (next + 1) % products.Length;
+    }
+}
+```
+
+Combine with [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled), [`Debug.LogWarning`](/wasm/api/types/unityengine/debug#logwarning). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/debug/logerror).
+
+### LogWarning
+
+LogWarning marks something that is probably a mistake but does not stop the script, such as a missing inspector reference. The overload with a context object ties the message to this component. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlotValidator : WasmBehaviour
+{
+    public Transform[] slots;
+    public GameObject[] items;
+
+    void Start()
+    {
+        if (items.Length > slots.Length)
+            Debug.LogWarning($"{items.Length} items but only {slots.Length} slots");
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (slots[i] == null)
+            {
+                Debug.LogWarning($"Slot {i} on {name} is empty", this);
+                continue;
+            }
+            if (i < items.Length) items[i].transform.position = slots[i].position;
+        }
+    }
+}
+```
+
+Combine with [`Debug.Log`](/wasm/api/types/unityengine/debug#log), [`Debug.LogError`](/wasm/api/types/unityengine/debug#logerror). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/debug/logwarning).
+
+## Combine with
+
+These are often used together with this type: [`Object.ToString`](/wasm/api/types/unityengine/object#tostring), [`Time.time`](/wasm/api/types/unityengine/time#time).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

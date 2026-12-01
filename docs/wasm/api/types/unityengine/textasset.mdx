@@ -1,0 +1,160 @@
+---
+title: "TextAsset"
+description: "UnityEngine.TextAsset for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A text or binary file imported into the project, such as JSON, CSV or a word list. Read `text` or `bytes`. It has 5 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.TextAsset](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textasset) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Pick a random word from a word list** (prop script). A guessing game prop reads a word list shipped as a TextAsset, splits it into lines and shows a random word on a TextMeshPro label.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WordPicker : WasmBehaviour
+{
+    public TextAsset wordList;
+    public TMPro.TextMeshPro display;
+    private string[] words;
+
+    void Start()
+    {
+        words = wordList.text.Split('\n');
+        Debug.Log($"Loaded {words.Length} words, {wordList.dataSize} bytes");
+    }
+
+    [ExternallyVisible]
+    public void NewWord()
+    {
+        display.text = words[UnityEngine.Random.Range(0, words.Length)].Trim();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textasset) | constructor (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`bytes`](#bytes) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`dataSize`](#datasize) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`text`](#text) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ToString`](#tostring) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### bytes
+
+bytes returns the raw file contents, which suits a .bytes file holding a small height map for a world puzzle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BinaryLevel : WasmBehaviour
+{
+    public TextAsset data;
+    public Transform[] tiles;
+
+    void Start()
+    {
+        byte[] raw = data.bytes;
+        for (int i = 0; i < tiles.Length && i < raw.Length; i++)
+            tiles[i].localPosition = new Vector3(tiles[i].localPosition.x, raw[i] * 0.1f, tiles[i].localPosition.z);
+    }
+}
+```
+
+Combine with [`TextAsset.dataSize`](/wasm/api/types/unityengine/textasset#datasize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textasset/bytes).
+
+### dataSize
+
+dataSize is the file size in bytes, without loading the bytes array. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeCheck : WasmBehaviour
+{
+    public TextAsset data;
+
+
+    void Start()
+    {
+        if (data.dataSize > 65536) Debug.LogWarning(data.name + " is large, " + data.dataSize + " bytes");
+    }
+}
+```
+
+Combine with [`TextAsset.bytes`](/wasm/api/types/unityengine/textasset#bytes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textasset/datasize).
+
+### text
+
+text returns the file as a string. A trivia board picks a random line from a question list. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TriviaDeck : WasmBehaviour
+{
+    public TextAsset data;
+    public TMPro.TMP_Text question;
+
+    void Start()
+    {
+        string[] lines = data.text.Split('\n');
+        question.text = lines[UnityEngine.Random.Range(0, lines.Length)].Trim();
+    }
+}
+```
+
+Combine with [`Random.Range`](/wasm/api/types/unityengine/random#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textasset/text).
+
+### ToString
+
+ToString returns the same as text, the asset's contents as a string. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReadmeLog : WasmBehaviour
+{
+    public TextAsset data;
+
+
+    void Start()
+    {
+        Debug.Log("Credits: " + data.ToString());
+    }
+}
+```
+
+Combine with [`TextAsset.text`](/wasm/api/types/unityengine/textasset#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/textasset/tostring).
+
+## Combine with
+
+These are often used together with this type: [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro), [`Random`](/wasm/api/types/unityengine/random).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

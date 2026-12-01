@@ -1,0 +1,33 @@
+{
+  "type": "UnityEngine.SecondarySpriteTexture",
+  "summary": "An extra texture (such as a normal map) attached to a sprite under a shader property name. It has no public constructor in the scripting module, so scripts cannot create one in the current game build.",
+  "example": {
+    "title": "Describe a secondary texture",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SecondaryTextureInfo : WasmBehaviour\n{\n    public SpriteRenderer spriteRenderer;\n\n    void Start()\n    {\n        Debug.Log($\"Sprite has {spriteRenderer.sprite.GetSecondaryTextureCount()} secondary textures\");\n    }\n\n    private void Describe(SecondarySpriteTexture secondary)\n    {\n        Debug.Log($\"{secondary.name}: {secondary.texture.width}x{secondary.texture.height}\");\n    }\n}\n",
+    "explanation": "`GetSecondaryTextureCount` tells you how many extra textures were set up in the sprite editor. The `Describe` helper shows the `name` and `texture` fields, but no bound call returns one today."
+  },
+  "combine": [
+    "UnityEngine.Sprite",
+    "UnityEngine.Sprite.GetSecondaryTextureCount"
+  ],
+  "members": {
+    "name": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SecondaryTextureLookup : WasmBehaviour\n{\n    public SpriteRenderer spriteRenderer;\n\n    private Texture2D FindNormalMap(SecondarySpriteTexture[] textures)\n    {\n        foreach (SecondarySpriteTexture t in textures)\n            if (t.name == \"_NormalMap\") return t.texture;\n        return null;\n    }\n\n    void Start()\n    {\n        Debug.Log(\"Sprite has \" + spriteRenderer.sprite.GetSecondaryTextureCount() + \" secondary textures\");\n    }\n}\n",
+      "explanation": "name is the shader property name the secondary texture is bound to, such as _NormalMap. No bound API returns SecondarySpriteTexture values to a script in the current game build, so this helper can only be fed values you get elsewhere.",
+      "combine": [
+        "UnityEngine.SecondarySpriteTexture.texture",
+        "UnityEngine.Sprite.GetSecondaryTextureCount"
+      ]
+    },
+    "texture": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SecondaryTextureSize : WasmBehaviour\n{\n    public SpriteRenderer spriteRenderer;\n\n    private void Describe(SecondarySpriteTexture secondary)\n    {\n        Texture2D tex = secondary.texture;\n        if (tex != null) Debug.Log($\"{secondary.name} is {tex.width}x{tex.height}\");\n    }\n\n    void Start()\n    {\n        Debug.Log(\"Secondary textures: \" + spriteRenderer.sprite.GetSecondaryTextureCount());\n    }\n}\n",
+      "explanation": "texture is the Texture2D of the secondary texture. The current game build has no bound call that gives a script these values, so only the count from the sprite can be read directly.",
+      "combine": [
+        "UnityEngine.SecondarySpriteTexture.name"
+      ]
+    }
+  }
+}

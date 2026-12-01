@@ -1,0 +1,164 @@
+---
+title: "TMP_Asset"
+description: "TMPro.TMP_Asset for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: The base class of TextMeshPro font and sprite assets. It carries the asset's hash code and its default material, which is what you compare or reuse when matching labels to one look. It has 4 bound members and works in worlds and props. Of these, 3 members are world-only, so props and avatars get a stub that does nothing. In avatars, 1 member throws in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+Unity reference: [TMPro.TMP_Asset](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Make every label use the title's font** (prop script). Treats each label's font as a `TMP_Asset`, compares it with the title's font and copies the font and its default `material` where they differ. Drag the heading into `title` and the other labels into `labels`.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FontMatcher : WasmBehaviour
+{
+    public TextMeshPro title;
+    public TextMeshPro[] labels;
+
+    void Start()
+    {
+        TMP_Asset titleFont = title.font;
+        foreach (TextMeshPro label in labels)
+        {
+            TMP_Asset current = label.font;
+            if (current == titleFont) continue;
+            label.font = title.font;
+            label.fontSharedMaterial = titleFont.material;
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`hashCode`](#hashcode) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`instanceID`](#instanceid) | property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`material`](#material) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`materialHashCode`](#materialhashcode) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+
+## Member examples
+
+### hashCode
+
+`hashCode` is not bound in the current game build, so the call does nothing and returns a default value. To skip assigning a font that is already in use, compare the font asset references directly as shown here. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FontSwitchCheck : WasmBehaviour
+{
+    public TextMeshPro label;
+    public TMP_FontAsset fancy;
+
+    [ExternallyVisible]
+    public void UseFancy()
+    {
+        if (label.font == fancy) return;
+        label.font = fancy;
+    }
+}
+```
+
+Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html).
+
+### instanceID
+
+`instanceID` is not bound in the current game build, so the call does nothing and returns a default value. Use `GetHashCode` instead, which gives a number that tells apart two assets with the same name in logs. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AssetIdLog : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    void Start()
+    {
+        TMP_Asset font = label.font;
+        Debug.Log($"{font.name} hash {font.GetHashCode()}");
+    }
+}
+```
+
+Combine with [`Object.GetHashCode`](/wasm/api/types/unityengine/object#gethashcode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html).
+
+### material
+
+material is the default material of a font or sprite asset. Assigning it resets a label that had a custom material back to the font's own look. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OutlinePreset : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    void Start()
+    {
+        TMP_Asset font = label.font;
+        label.fontSharedMaterial = font.material;
+    }
+}
+```
+
+Combine with [`TMP_Text.fontSharedMaterial`](/wasm/api/types/tmpro/tmp-text#fontsharedmaterial). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html).
+
+### materialHashCode
+
+`materialHashCode` is not bound in the current game build, so the call does nothing and returns a default value. Compare the default `material` references of the two assets instead, which differ when two labels use different font materials. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MaterialMatch : WasmBehaviour
+{
+    public TextMeshPro title;
+    public TextMeshPro subtitle;
+
+    void Start()
+    {
+        TMP_Asset a = title.font;
+        TMP_Asset b = subtitle.font;
+        if (a.material != b.material) Debug.Log("Title and subtitle use different font materials");
+    }
+}
+```
+
+Combine with [`TMP_Asset.material`](/wasm/api/types/tmpro/tmp-asset#material). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_FontAsset`](/wasm/api/types/tmpro/tmp-fontasset), [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`TMP_Text.fontSharedMaterial`](/wasm/api/types/tmpro/tmp-text#fontsharedmaterial).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

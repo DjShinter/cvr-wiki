@@ -1,0 +1,53 @@
+---
+title: "CVR Face Tracking"
+description: "Drives face, eye, and mouth blendshapes from face-tracking hardware using the legacy or Unified Expressions shape set."
+tags: [cck, components, avatars, face-tracking]
+source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
+---
+
+TL;DR: Maps face-tracking data onto blendshapes of a `SkinnedMeshRenderer` on your avatar. Pick the legacy (SRanipal style, 37 shapes) or Unified Expressions shape set and assign a blendshape to each slot.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fields
+
+| Name                 | Type                             | Default | Inspector label | Description |
+|----------------------|----------------------------------|---------|-----------------|-------------|
+| `UseFacialTracking`  | `bool`                           | `true`  | Enable Facial Tracking | Master toggle. When off, every mapped blendshape is reset to `0`. Can be animated. |
+| `BlendShapeStrength` | `float`                          | `100`   | Blend Shape Weight | Multiplier applied to tracked values. The inspector slider runs from 50 to 500. |
+| `FaceMesh`           | `SkinnedMeshRenderer`            | none    | Face Mesh       | Mesh holding the face-tracking blendshapes. |
+| `expressionsMode`    | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Shape set to use. A newly added component is reset to `UnifiedExpressions`. Not keyable. |
+| `FaceBlendShapes`    | `string[]`                       | empty   | Blend Shapes    | Blendshape name per slot. Resized automatically to 37 (Legacy) or 88 (Unified Expressions) when the mode changes. Empty slots are skipped. |
+
+### CVRFaceTrackingExpressionsMode
+
+| Value                | Description |
+|----------------------|-------------|
+| `Legacy`             | 37 SRanipal-style shapes (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...). Mouth and lip only. |
+| `UnifiedExpressions` | Unified Expressions names: 16 eye and brow shapes (`EyeWideRight`, `BrowInnerUpLeft`, ...) followed by 72 mouth, jaw, cheek, nose and tongue shapes. |
+
+## Editor helpers
+
+**Auto select Blendshapes** fills each slot with the first mesh blendshape whose name contains the expected shape name (case-insensitive, underscores ignored as a fallback).
+
+**Open Blendshape Generator (Experimental)** opens the face-tracking utilities window, which can generate simple tracking shapes on a copy of the mesh. **Reset to original Mesh** restores the mesh you started from. In Unified Expressions mode the inspector links to the Unified Expressions documentation.
+
+## Runtime behaviour
+
+The game has moved ahead of the CCK's data layout. It keeps a `version` number and a list of `ExpressionEntries` (expression ID, blendshape name, optional animator parameter name). When it loads a component built with the current CCK (`version` 0), `Awake` converts `FaceBlendShapes` into entries once, remapping legacy and unified slot indices to its own expression IDs. You don't set these fields from the CCK.
+
+On `Start` each entry resolves its blendshape index on `FaceMesh`. Entries whose blendshape isn't found are skipped.
+
+On the local player, eye shapes update only in Unified Expressions mode; mouth shapes update in both modes. Each value is the tracked weight times `BlendShapeStrength`. On remote players the values come from the network and are applied the same way.
+
+If an entry has an animator parameter name that exists on the avatar and is not synced, the game also writes the value (scaled to 0 to 1) to that parameter. Disabling the component or turning `UseFacialTracking` off resets mapped shapes and parameters to `0`.
+
+See the [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) and the Unified Expressions reference for what each shape means.
+
+## Related
+
+See [CVR Avatar](cvr-avatar) and [CVR Parameter Stream](cvr-parameter-stream).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRFaceTracking` in `Assembly-CSharp.dll`. Its inspector is `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` in `Assembly-CSharp-Editor.dll`.

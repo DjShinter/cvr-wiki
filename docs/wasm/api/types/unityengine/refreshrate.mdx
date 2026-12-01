@@ -1,0 +1,157 @@
+---
+title: "RefreshRate"
+description: "UnityEngine.RefreshRate for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A display refresh rate as a fraction, with `value` in Hz. Unity returns it from screen resolution APIs that are not bound in the current game build, so scripts cannot obtain a real one yet. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.RefreshRate](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/refreshrate) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Format a refresh rate** (prop script). The helper shows how `value` and `CompareTo` describe a rate. Since no bound call returns one, estimate the frame rate from `Time.unscaledDeltaTime` instead.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RefreshRateLabel : WasmBehaviour
+{
+    private string Describe(RefreshRate rate, RefreshRate other)
+    {
+        int order = rate.CompareTo(other);
+        string speed = order > 0 ? "faster than" : order < 0 ? "slower than" : "same as";
+        return $"{rate.value:F1} Hz, {speed} {other}";
+    }
+
+    void Start()
+    {
+        Debug.Log($"Frame time this frame: {Time.unscaledDeltaTime * 1000f:F1} ms");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`CompareTo`](#compareto) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ToString`](#tostring) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`value`](#value) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### CompareTo
+
+CompareTo orders two refresh rates by value. No bound API returns a RefreshRate in the current game build, so the script builds them itself from numerator and denominator. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FrameRateCompare : WasmBehaviour
+{
+    public TMPro.TMP_Text label;
+
+    void Start()
+    {
+        RefreshRate target = new RefreshRate { numerator = 90, denominator = 1 };
+        RefreshRate measured = new RefreshRate { numerator = (uint)Mathf.RoundToInt(1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f)), denominator = 1 };
+        int order = measured.CompareTo(target);
+        label.text = order >= 0 ? "At or above 90 Hz" : "Below 90 Hz";
+    }
+}
+```
+
+Combine with [`RefreshRate.value`](/wasm/api/types/unityengine/refreshrate#value), [`RefreshRate.Equals`](/wasm/api/types/unityengine/refreshrate#equals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/refreshrate/compareto).
+
+### Equals
+
+Equals compares two refresh rates exactly. Since nothing in the game hands a script a RefreshRate, both values here are built in the script. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TargetRateMatch : WasmBehaviour
+{
+    public TMPro.TMP_Text label;
+
+    void Start()
+    {
+        RefreshRate target = new RefreshRate { numerator = 90, denominator = 1 };
+        RefreshRate measured = new RefreshRate { numerator = (uint)Mathf.RoundToInt(1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f)), denominator = 1 };
+        label.text = measured.Equals(target) ? "Running at target" : "Off target";
+    }
+}
+```
+
+Combine with [`RefreshRate.CompareTo`](/wasm/api/types/unityengine/refreshrate#compareto). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/refreshrate/equals).
+
+### ToString
+
+ToString formats the rate as text. The value is built in the script because no bound API returns one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RateLabel : WasmBehaviour
+{
+    public TMPro.TMP_Text label;
+
+    void Start()
+    {
+        RefreshRate target = new RefreshRate { numerator = 90, denominator = 1 };
+        RefreshRate measured = new RefreshRate { numerator = (uint)Mathf.RoundToInt(1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f)), denominator = 1 };
+        label.text = "Target " + target.ToString();
+    }
+}
+```
+
+Combine with [`RefreshRate.value`](/wasm/api/types/unityengine/refreshrate#value). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/refreshrate/tostring).
+
+### value
+
+value is the rate in hertz as a double, numerator divided by denominator. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RateHz : WasmBehaviour
+{
+    public TMPro.TMP_Text label;
+
+    void Start()
+    {
+        RefreshRate target = new RefreshRate { numerator = 90, denominator = 1 };
+        RefreshRate measured = new RefreshRate { numerator = (uint)Mathf.RoundToInt(1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f)), denominator = 1 };
+        label.text = $"{measured.value:F0} Hz measured, target {target.value:F0} Hz";
+    }
+}
+```
+
+Combine with [`RefreshRate.ToString`](/wasm/api/types/unityengine/refreshrate#tostring), [`Time.unscaledDeltaTime`](/wasm/api/types/unityengine/time#unscaleddeltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/refreshrate/value).
+
+## Combine with
+
+These are often used together with this type: [`Time`](/wasm/api/types/unityengine/time), [`QualitySettings.vSyncCount`](/wasm/api/types/unityengine/qualitysettings#vsynccount).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

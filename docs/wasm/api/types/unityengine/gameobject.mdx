@@ -1,0 +1,596 @@
+---
+title: "GameObject"
+description: "UnityEngine.GameObject for ChilloutVR WASM scripts: 18 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A node in the scene that holds components and children. Scripts use it to turn parts of a prop or world on and off, look up components, and in worlds create new objects. It has 18 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 16 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.GameObject](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Desk lamp with a switch** (prop script). Wire an interactable or button on the lamp prop to Toggle. The script flips the bulb and glow objects with SetActive and reads activeSelf to know the current state. The bulb and glow mesh must be children of the same prop.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DeskLamp : WasmBehaviour
+{
+    public GameObject bulb;
+    public GameObject glowMesh;
+    private Light lamp;
+
+    void Start()
+    {
+        lamp = bulb.GetComponent<Light>();
+    }
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        bool on = !bulb.activeSelf;
+        bulb.SetActive(on);
+        glowMesh.SetActive(on);
+        if (on && lamp != null) lamp.intensity = 1.5f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject) | constructor (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`activeInHierarchy`](#activeinhierarchy) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`activeSelf`](#activeself) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`AddComponent`](#addcomponent) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`CompareTag`](#comparetag) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Find`](#find) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`gameObject`](#gameobject) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetComponent`](#getcomponent) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetComponentInChildren`](#getcomponentinchildren) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetComponentInParent`](#getcomponentinparent) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetComponents`](#getcomponents) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetComponentsInChildren`](#getcomponentsinchildren) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetComponentsInParent`](#getcomponentsinparent) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isStatic`](#isstatic) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`layer`](#layer) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetActive`](#setactive) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`tag`](#tag) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`transform`](#transform) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### activeInHierarchy
+
+activeInHierarchy is true only when the object and all of its parents are active, while activeSelf only reports the object's own flag. The radio uses it so the music stops when any parent, such as a folded panel, is switched off. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RadioSpeaker : WasmBehaviour
+{
+    public GameObject speaker;
+    public AudioSource music;
+
+    void Update()
+    {
+        bool reallyOn = speaker.activeInHierarchy;
+        if (reallyOn && !music.isPlaying) music.Play();
+        if (!reallyOn && music.isPlaying) music.Stop();
+    }
+}
+```
+
+Combine with [`GameObject.activeSelf`](/wasm/api/types/unityengine/gameobject#activeself), [`AudioSource.isPlaying`](/wasm/api/types/unityengine/audiosource#isplaying). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/activeinhierarchy).
+
+### activeSelf
+
+activeSelf is the object's own active flag, the one SetActive changes, so it is what you read to flip a toggle. Each button passes its lamp index as a static int argument. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightSwitchPanel : WasmBehaviour
+{
+    public GameObject[] lamps;
+
+    [ExternallyVisible]
+    public void ToggleLamp(int index)
+    {
+        if (index < 0 || index >= lamps.Length) return;
+        GameObject lamp = lamps[index];
+        lamp.SetActive(!lamp.activeSelf);
+    }
+
+    [ExternallyVisible]
+    public void AllOff()
+    {
+        foreach (GameObject lamp in lamps)
+            if (lamp.activeSelf) lamp.SetActive(false);
+    }
+}
+```
+
+Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive), [`GameObject.activeInHierarchy`](/wasm/api/types/unityengine/gameobject#activeinhierarchy). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/activeself).
+
+### AddComponent
+
+AddComponent attaches a new component to a GameObject and returns it ready to configure. It is world only, like creating objects with new GameObject. The example places a colored point light at each spawn spot when the world loads. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BeaconSpawner : WasmBehaviour
+{
+    public Transform[] spots;
+    public Color beaconColor = Color.cyan;
+
+    void Start()
+    {
+        foreach (Transform spot in spots)
+        {
+            GameObject beacon = new GameObject("Beacon");
+            beacon.transform.SetParent(spot, false);
+            Light glow = beacon.AddComponent<Light>();
+            glow.color = beaconColor;
+            glow.range = 4f;
+            glow.intensity = 2f;
+        }
+    }
+}
+```
+
+Combine with [`Transform.SetParent`](/wasm/api/types/unityengine/transform#setparent), [`Light.color`](/wasm/api/types/unityengine/light#color), [`Object.Destroy`](/wasm/api/types/unityengine/object#destroy). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/addcomponent).
+
+### CompareTag
+
+CompareTag checks the GameObject's tag without allocating a string, which makes it the cheap way to filter triggers. Give the ball the tag Ball in the editor; only tags that exist in the project can be used. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BasketScore : WasmBehaviour
+{
+    public AudioSource swish;
+    private int score;
+
+    void OnTriggerEnter(Collider other)
+    {
+        if (!other.gameObject.CompareTag("Ball")) return;
+        score++;
+        swish.Play();
+        Debug.Log($"Score: {score}");
+    }
+}
+```
+
+Combine with [`GameObject.tag`](/wasm/api/types/unityengine/gameobject#tag), [`Component.CompareTag`](/wasm/api/types/unityengine/component#comparetag). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/comparetag).
+
+### Find
+
+GameObject.Find searches the loaded scenes for an active object with that name. It is slow and breaks when someone renames the object, so call it once in Start and prefer an inspector field when you can. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScoreboardHookup : WasmBehaviour
+{
+    private TextMeshProUGUI label;
+
+    void Start()
+    {
+        GameObject board = GameObject.Find("Scoreboard");
+        if (board == null)
+        {
+            Debug.LogWarning("No Scoreboard object in the scene");
+            return;
+        }
+        label = board.GetComponentInChildren<TextMeshProUGUI>();
+        label.text = "Waiting for players";
+    }
+}
+```
+
+Combine with [`Transform.Find`](/wasm/api/types/unityengine/transform#find), [`GameObject.GetComponentInChildren`](/wasm/api/types/unityengine/gameobject#getcomponentinchildren). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/find).
+
+### gameObject
+
+On a GameObject, gameObject simply returns the same object. It exists so code written against both GameObjects and components can use the same property, as the two loops here do; in most scripts you will use the component version instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HideAll : WasmBehaviour
+{
+    public GameObject[] objects;
+    public Component[] components;
+
+    [ExternallyVisible]
+    public void Hide()
+    {
+        foreach (GameObject go in objects)
+            Deactivate(go.gameObject);
+        foreach (Component c in components)
+            Deactivate(c.gameObject);
+    }
+
+    private static void Deactivate(GameObject target)
+    {
+        if (target != null) target.SetActive(false);
+    }
+}
+```
+
+Combine with [`Component.gameObject`](/wasm/api/types/unityengine/component#gameobject), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/gameobject).
+
+### GetComponent
+
+GetComponent finds a component of the given type on that exact GameObject and returns null when there is none. Look components up once in Start and keep them in fields instead of calling GetComponent every frame. TryGetComponent does the same lookup with a bool result. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Doorbell : WasmBehaviour
+{
+    public GameObject bell;
+    private AudioSource chime;
+    private Animator swing;
+
+    void Start()
+    {
+        chime = bell.GetComponent<AudioSource>();
+        bell.TryGetComponent(out swing);
+    }
+
+    [ExternallyVisible]
+    public void Ring()
+    {
+        if (chime != null) chime.Play();
+        if (swing != null) swing.SetTrigger("Ring");
+    }
+}
+```
+
+Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger), [`GameObject.GetComponentInChildren`](/wasm/api/types/unityengine/gameobject#getcomponentinchildren). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponent).
+
+### GetComponentInChildren
+
+GetComponentInChildren searches the object and all of its children, depth first, so you can point the script at the lantern root and not care where the Light sits in the model. Passing true also finds components on inactive children. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LanternDimmer : WasmBehaviour
+{
+    public GameObject lantern;
+    public float[] levels = { 0f, 0.5f, 1f, 2f };
+    private Light flame;
+    private int level = 2;
+
+    void Start()
+    {
+        flame = lantern.GetComponentInChildren<Light>(true);
+    }
+
+    [ExternallyVisible]
+    public void NextLevel()
+    {
+        if (flame == null) return;
+        level = (level + 1) % levels.Length;
+        flame.intensity = levels[level];
+        flame.enabled = levels[level] > 0f;
+    }
+}
+```
+
+Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponentinchildren).
+
+### GetComponentInParent
+
+Colliders often sit on child objects while the Rigidbody is on the root, so GetComponentInParent walks up from the collider's GameObject until it finds one. The example reads the speed of whatever rolls through a trigger. The speed comes from `GetPointVelocity` at the body's `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedTrap : WasmBehaviour
+{
+    public float limit = 5f;
+
+    void OnTriggerEnter(Collider other)
+    {
+        Rigidbody body = other.gameObject.GetComponentInParent<Rigidbody>();
+        if (body == null) return;
+        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;
+        if (speed > limit)
+            Debug.Log($"{body.name} passed at {speed:F1} m/s");
+    }
+}
+```
+
+Combine with [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity), [`Component.gameObject`](/wasm/api/types/unityengine/component#gameobject). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponentinparent).
+
+### GetComponents
+
+GetComponents returns every component of a type on one GameObject. Here a rubber toy prop has several AudioSources on the same object and plays a random one each time it bumps into something. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RandomSqueak : WasmBehaviour
+{
+    public GameObject toy;
+    private AudioSource[] squeaks;
+
+    void Start()
+    {
+        squeaks = toy.GetComponents<AudioSource>();
+        Debug.Log($"Found {squeaks.Length} squeak sounds");
+    }
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (squeaks.Length == 0) return;
+        int pick = UnityEngine.Random.Range(0, squeaks.Length);
+        squeaks[pick].Play();
+    }
+}
+```
+
+Combine with [`Random.Range`](/wasm/api/types/unityengine/random#range), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponents).
+
+### GetComponentsInChildren
+
+GetComponentsInChildren collects every component of a type on the object and below it, which is the usual way to act on a whole model at once. This prop hides all of its renderers without disabling the colliders or scripts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GhostMode : WasmBehaviour
+{
+    public GameObject model;
+    private Renderer[] parts;
+    private bool hidden;
+
+    void Start()
+    {
+        parts = model.GetComponentsInChildren<Renderer>(true);
+    }
+
+    [ExternallyVisible]
+    public void ToggleVisible()
+    {
+        hidden = !hidden;
+        foreach (Renderer part in parts)
+            part.enabled = !hidden;
+    }
+}
+```
+
+Combine with [`Renderer.enabled`](/wasm/api/types/unityengine/renderer#enabled), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponentsinchildren).
+
+### GetComponentsInParent
+
+GetComponentsInParent returns the components found on the object and on every parent above it. The example flips every collider between the handle and the prop root to triggers so the prop can pass through walls while it is being carried. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PassThroughHandle : WasmBehaviour
+{
+    public GameObject handle;
+    private Collider[] chain;
+
+    void Start()
+    {
+        chain = handle.GetComponentsInParent<Collider>();
+    }
+
+    [ExternallyVisible]
+    public void SetSolid(bool solid)
+    {
+        foreach (Collider c in chain)
+            c.isTrigger = !solid;
+        Debug.Log($"{chain.Length} colliders now solid: {solid}");
+    }
+}
+```
+
+Combine with [`Collider.isTrigger`](/wasm/api/types/unityengine/collider#istrigger), [`Transform.parent`](/wasm/api/types/unityengine/transform#parent). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponentsinparent).
+
+### isStatic
+
+isStatic reports whether the object was marked static in the editor. Static batching has already happened by the time a script runs, so changing it at runtime does not undo batching; the example only warns about parts that should not have been static and clears the flag. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlatformCheck : WasmBehaviour
+{
+    public GameObject[] movingParts;
+
+    void Start()
+    {
+        foreach (GameObject part in movingParts)
+        {
+            if (!part.isStatic) continue;
+            Debug.LogWarning($"{part.name} is marked static but this script moves it");
+            part.isStatic = false;
+        }
+    }
+}
+```
+
+Combine with [`Object.name`](/wasm/api/types/unityengine/object#name), [`Debug.LogWarning`](/wasm/api/types/unityengine/debug#logwarning). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/isstatic).
+
+### layer
+
+layer is the GameObject's physics and rendering layer as an index from 0 to 31. The example moves an item to Ignore Raycast while it is held, so pointers and raycasts pass through it, and restores the original layer when it is dropped. Wire the pickup's grab and drop events to the two methods. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeldItemLayer : WasmBehaviour
+{
+    public GameObject item;
+    private int normalLayer;
+
+    void Start()
+    {
+        normalLayer = item.layer;
+    }
+
+    [ExternallyVisible]
+    public void OnGrabbed()
+    {
+        item.layer = LayerMask.NameToLayer("Ignore Raycast");
+    }
+
+    [ExternallyVisible]
+    public void OnDropped()
+    {
+        item.layer = normalLayer;
+    }
+}
+```
+
+Combine with [`LayerMask.NameToLayer`](/wasm/api/types/unityengine/layermask#nametolayer), [`LayerMask.LayerToName`](/wasm/api/types/unityengine/layermask#layertoname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/layer).
+
+### SetActive
+
+SetActive turns a GameObject and everything under it on or off. Wire a toggle on the toolbox prop to SetOpen; inactive objects stop rendering, colliding and running scripts. The targets must belong to your own content. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ToolboxLid : WasmBehaviour
+{
+    public GameObject openLid;
+    public GameObject closedLid;
+    public GameObject tools;
+
+    [ExternallyVisible]
+    public void SetOpen(bool open)
+    {
+        openLid.SetActive(open);
+        closedLid.SetActive(!open);
+        tools.SetActive(open);
+    }
+}
+```
+
+Combine with [`GameObject.activeSelf`](/wasm/api/types/unityengine/gameobject#activeself), [`GameObject.activeInHierarchy`](/wasm/api/types/unityengine/gameobject#activeinhierarchy). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/setactive).
+
+### tag
+
+tag reads a GameObject's tag on anything and writes it on your own content. The flag takes over the tag of the team zone it is carried into and recolors itself. Use CompareTag when you only need to test a tag. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeamFlag : WasmBehaviour
+{
+    public GameObject flag;
+    public Renderer cloth;
+
+    void OnTriggerEnter(Collider other)
+    {
+        string team = other.gameObject.tag;
+        if (team != "Red" && team != "Blue") return;
+        flag.tag = team;
+        cloth.material.color = team == "Red" ? Color.red : Color.blue;
+        Debug.Log($"Flag captured by {flag.tag}");
+    }
+}
+```
+
+Combine with [`GameObject.CompareTag`](/wasm/api/types/unityengine/gameobject#comparetag), [`Material.color`](/wasm/api/types/unityengine/material#color). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/tag).
+
+### transform
+
+Every GameObject has a Transform, and transform is the quick way to reach it for moving, rotating and parenting. The arrow of this prop swings back and forth around its local up axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Weathervane : WasmBehaviour
+{
+    public GameObject arrow;
+    public float swingSpeed = 0.3f;
+    public float maxAngle = 40f;
+
+    void Update()
+    {
+        float angle = Mathf.Sin(Time.time * swingSpeed) * maxAngle;
+        arrow.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
+    }
+}
+```
+
+Combine with [`Transform.localRotation`](/wasm/api/types/unityengine/transform#localrotation), [`Time.time`](/wasm/api/types/unityengine/time#time). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/transform).
+
+## Combine with
+
+These are often used together with this type: [`Transform`](/wasm/api/types/unityengine/transform), [`Component`](/wasm/api/types/unityengine/component), [`Object.Destroy`](/wasm/api/types/unityengine/object#destroy).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,141 @@
+---
+title: "ColorUtility"
+description: "UnityEngine.ColorUtility for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Converts colors to and from HTML hex strings such as `#FF8800`. Use it to take colors from text input, store them as strings or show them in UI. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ColorUtility](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colorutility) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Paint a prop from a typed hex code** (prop script). Parses whatever the player typed (with or without the leading `#`), paints the prop's material and echoes the normalized hex code back. Wire a `TMP_InputField` On End Edit (string) to `ApplyHex`.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HexPainter : WasmBehaviour
+{
+    public Renderer target;
+    public TextMeshPro readout;
+
+    [ExternallyVisible]
+    public void ApplyHex(string input)
+    {
+        string hex = input.StartsWith("#") ? input : "#" + input;
+        Color color;
+        if (!ColorUtility.TryParseHtmlString(hex, out color))
+        {
+            readout.text = "Not a color: " + input;
+            return;
+        }
+        target.material.color = color;
+        readout.text = "#" + ColorUtility.ToHtmlStringRGB(color);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`ToHtmlStringRGB`](#tohtmlstringrgb) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ToHtmlStringRGBA`](#tohtmlstringrgba) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`TryParseHtmlString`](#tryparsehtmlstring) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### ToHtmlStringRGB
+
+ToHtmlStringRGB turns a color into six hex digits without the hash. A paint mixer shows the code of the mixed color. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintCode : WasmBehaviour
+{
+    public Renderer paint;
+    public TMP_Text code;
+
+
+    [ExternallyVisible]
+    public void Show()
+    {
+        code.text = "#" + ColorUtility.ToHtmlStringRGB(paint.material.color);
+    }
+}
+```
+
+Combine with [`ColorUtility.TryParseHtmlString`](/wasm/api/types/unityengine/colorutility#tryparsehtmlstring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colorutility/tohtmlstringrgb).
+
+### ToHtmlStringRGBA
+
+ToHtmlStringRGBA includes alpha as eight hex digits, ready for a TMP color rich text tag. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TagColor : WasmBehaviour
+{
+    public Color nameColor = Color.cyan;
+    public TMP_Text label;
+    public string playerName = "Guest";
+
+
+    void Start()
+    {
+        label.text = "<color=#" + ColorUtility.ToHtmlStringRGBA(nameColor) + ">" + playerName + "</color>";
+    }
+}
+```
+
+Combine with [`ColorUtility.ToHtmlStringRGB`](/wasm/api/types/unityengine/colorutility#tohtmlstringrgb). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colorutility/tohtmlstringrgba).
+
+### TryParseHtmlString
+
+TryParseHtmlString parses #RRGGBB, #RRGGBBAA and names like red. A lamp accepts color names from a keyboard input. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NamedColor : WasmBehaviour
+{
+    public Light lamp;
+
+
+    [ExternallyVisible]
+    public void SetColor(string name)
+    {
+        if (ColorUtility.TryParseHtmlString(name, out Color c)) lamp.color = c;
+    }
+}
+```
+
+Combine with [`Light.color`](/wasm/api/types/unityengine/light#color). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colorutility/tryparsehtmlstring).
+
+## Combine with
+
+These are often used together with this type: [`Material.color`](/wasm/api/types/unityengine/material#color), [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

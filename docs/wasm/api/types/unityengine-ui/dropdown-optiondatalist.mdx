@@ -1,0 +1,91 @@
+---
+title: "Dropdown.OptionDataList"
+description: "UnityEngine.UI.Dropdown.OptionDataList for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: A wrapper that holds a list of Dropdown options. Nothing bound returns one, so in scripts it is mostly a holder you build yourself before copying its `options` into a dropdown. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.Dropdown.OptionDataList](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Keep option sets and swap them** (world script). Two option lists are prepared once and the dropdown switches between them. The `options` getter returns a copy, so each list is filled by assigning a whole `List<Dropdown.OptionData>`. A plain list passed straight to `AddOptions` works just as well.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class OptionSets : WasmBehaviour
+{
+    public Dropdown dropdown;
+    private Dropdown.OptionDataList colors = new Dropdown.OptionDataList();
+    private Dropdown.OptionDataList sizes = new Dropdown.OptionDataList();
+
+    void Start()
+    {
+        // options returns a copy, so assign a whole list instead of adding to it
+        colors.options = new List<Dropdown.OptionData> { new Dropdown.OptionData("Red"), new Dropdown.OptionData("Blue") };
+        sizes.options = new List<Dropdown.OptionData> { new Dropdown.OptionData("Small"), new Dropdown.OptionData("Large") };
+    }
+
+    [ExternallyVisible]
+    public void ShowSizes(bool showSizes)
+    {
+        dropdown.ClearOptions();
+        dropdown.AddOptions((showSizes ? sizes : colors).options);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`options`](#options) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### options
+
+options is the List of OptionData entries held by the list. Its getter returns a copy, so fill a new list and assign it; passing it to AddOptions then sets up the world's game mode dropdown. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ModeMenu : WasmBehaviour
+{
+    public Dropdown dropdown;
+    public string[] modes = { "Free play", "Race", "Tag" };
+
+    void Start()
+    {
+        Dropdown.OptionDataList list = new Dropdown.OptionDataList();
+        List<Dropdown.OptionData> entries = new List<Dropdown.OptionData>();
+        foreach (string m in modes) entries.Add(new Dropdown.OptionData(m));
+        list.options = entries; // the getter returns a copy, so assign the whole list
+        dropdown.ClearOptions();
+        dropdown.AddOptions(list.options);
+    }
+}
+```
+
+Combine with [`Dropdown.AddOptions`](/wasm/api/types/unityengine-ui/dropdown#addoptions), [`Dropdown.OptionData`](/wasm/api/types/unityengine-ui/dropdown-optiondata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+## Combine with
+
+These are often used together with this type: [`Dropdown`](/wasm/api/types/unityengine-ui/dropdown), [`Dropdown.OptionData`](/wasm/api/types/unityengine-ui/dropdown-optiondata).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

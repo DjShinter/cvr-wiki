@@ -1,0 +1,70 @@
+---
+title: "CVR Movement Driver"
+description: "Drives a Rigidbody as a legged creature or vehicle using CVR Legs and PID speed control."
+tags: [cck, components, locomotion, physics]
+source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
+---
+
+TL;DR: Moves a Rigidbody from accelerate, strafe and steering inputs, ramping speed with PID controllers, and lets a set of [CVR Legs](cvr-leg) hold the body up. A seat with locked controls under it can drive it from the player's input.
+
+<Badge text="Whitelisted: Props" variant="success" />
+
+A [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) is required on the same GameObject (`[RequireComponent(typeof(Rigidbody))]`). The component has no **Add Component** menu entry; add it by name.
+
+## Fields
+
+### Setup
+
+| Name   | Type           | Default | Description |
+|--------|----------------|---------|-------------|
+| `Legs` | `List<CVRLeg>` | empty   | Legs that apply their support force to this Rigidbody every physics tick. |
+
+### Speed
+
+| Name               | Type    | Default | Description |
+|--------------------|---------|---------|-------------|
+| `MaxForwardSpeed`  | `float` | `10`    | Top forward speed, m/s. |
+| `MaxBackwardSpeed` | `float` | `10`    | Top reverse speed, m/s. |
+| `MaxSidewaysSpeed` | `float` | `10`    | Top strafe speed (local X), m/s. |
+| `timeToTopSpeed`   | `float` | `2`     | Seconds for the target speed to ramp from zero to the maximum. |
+| `timeToZeroSpeed`  | `float` | `1`     | Seconds for the target speed to fall back to zero after input stops. |
+| `steerForce`       | `float` | `100`   | Torque around the local up axis per unit of steering input. |
+
+### Input
+
+| Name                    | Type    | Default | Description |
+|-------------------------|---------|---------|-------------|
+| `inputAccelerate`       | `float` | `0`     | `-1` to `1`. Positive drives forward, negative reverse. |
+| `inputSteering`         | `float` | `0`     | `-1` to `1`. Applied directly as torque. |
+| `inputStrafe`           | `float` | `0`     | `-1` to `1`. Sideways movement. |
+| `useDefaultCarControls` | `bool`  | `false` | Read the inputs from the seated local player (see below). |
+
+You can set the inputs from an animation, a [CVR Interactable](cvr-interactable), or a script.
+
+## Seat control
+
+A seat with **lock controls** enabled that sits on this GameObject or one of its children registers itself as the driver's control seat (the first one wins). With `useDefaultCarControls` on, while the local player sits in that seat, every frame:
+
+| Input | Set from |
+|-------|----------|
+| `inputAccelerate` | Accelerate minus brake. |
+| `inputSteering` | Steering. |
+| `inputStrafe` | The look stick's X axis in VR, or `Q` (left) and `E` (right) on desktop. |
+
+## Behaviour
+
+Each `FixedUpdate`:
+
+1. The Rigidbody's velocity is converted to local space.
+2. Every leg in `Legs` gets `ApplyForce` called with this Rigidbody.
+3. For forward and strafe separately, a target speed moves toward `input * max speed` over `timeToTopSpeed`, or back toward zero over `timeToZeroSpeed` when that input is `0`.
+4. A PID controller (one for accelerating, one for braking, per axis, output clamped to `-10..10`) turns the gap between target and current speed into a force, multiplied by the Rigidbody's mass.
+5. The force is applied in world space, plus a torque of `inputSteering * steerForce` around `transform.up`.
+
+## Related
+
+See [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) and [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
+
+## Source
+
+`ABI.CCK.Components.CVRMovementDriver` and `ABI_RC.Core.InteractionSystem.CVRSeat` in `Assembly-CSharp.dll`.

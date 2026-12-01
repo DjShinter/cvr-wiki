@@ -1,0 +1,42 @@
+---
+title: "CVR Avatar Pickup Marker"
+description: "Deprecated avatar pedestal marker; the game now backs it with a CVR Content Placard. Use CVR Content Placard for new worlds."
+source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
+---
+
+TL;DR: Marks a spot in a world where players can preview and switch to an avatar. Since CCK 4.0.2 it is deprecated in favour of [CVR Content Placard](cvr-content-placard), which the game uses behind the scenes anyway.
+
+<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## Status
+
+CCK 4.0.2 hides this component from the Add Component menu with the comment "Deprecated, use CVRContentPlacard instead". The inspector shows the same warning and a **Convert to CVRContentPlacard** button. The button adds (or reuses) a `CVRContentPlacard` with `contentType = Avatar` and the same GUID, then removes the marker. The conversion supports undo and multi-object editing.
+
+Existing markers keep working. In `Start`, the game adds a `CVRContentPlacard` to the same GameObject, set to `PlacardContentType.Avatar` with `avatarGuid`, and forwards every method to it.
+
+## Fields
+
+| Name         | Type     | Description |
+|--------------|----------|-------------|
+| `avatarGuid` | `string` | GUID of the avatar to show. |
+
+## Methods
+
+| Name | Description |
+|------|-------------|
+| `ShowAvatarDetailsPage()` | Opens the avatar's details page in the main menu (placard `OpenDetails()`). |
+| `ChangeAvatar()` | Switches the local player to the avatar (placard `PrimaryAction()`). |
+| `TrySetGuid(string)` | Points the backing placard at another avatar. Returns the result of `TrySetContent`. Only in the game class. |
+| `SetGuid(string)` | Legacy wrapper around `TrySetGuid` that doesn't return the result. |
+
+:::tip[Details page rate limit]
+Opening a details page from a placard is rate-limited to once every three seconds. The limit is global and shared by every placard and marker.
+:::
+
+## Related
+
+See [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) and [CVR Portal Marker](cvr-portal-marker).
+
+## Source
+
+`ABI.CCK.Components.CVRAvatarPickupMarker` in `Assembly-CSharp.dll` and `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` in `Assembly-CSharp-Editor.dll`.

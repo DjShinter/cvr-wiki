@@ -1,0 +1,82 @@
+---
+title: "ParticleSystem.Trails"
+description: "UnityEngine.ParticleSystem.Trails for ChilloutVR WASM scripts: 1 bound member, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A snapshot of all particle trail data, read with `GetTrails`. Only `capacity` is exposed, and writing the data back with `SetTrails` is not bound in the current game build, so scripts can only inspect it. It has 1 bound member and works in worlds and props. In avatars, 1 member throws in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.Trails](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Inspect trail data** (prop script). `Inspect` copies the current trail data with `GetTrails` and logs its capacity. Writing trail data back with `SetTrails` is not bound in the current game build, so that call does nothing; to hold trails in place, pause the system instead, as `ToggleFreeze` does. Trails only exist while the trail module is enabled.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrailSnapshot : WasmBehaviour
+{
+    public ParticleSystem brush;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        ParticleSystem.Trails saved = brush.GetTrails();
+        Debug.Log($"Trail data has capacity {saved.capacity}");
+    }
+
+    [ExternallyVisible]
+    public void ToggleFreeze()
+    {
+        if (brush.isPaused) brush.Play();
+        else brush.Pause();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`capacity`](#capacity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### capacity
+
+`capacity` is the size of the trail buffer, which grows with the number of trail points. This display shows it live for a brush prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrailCapacity : WasmBehaviour
+{
+    public ParticleSystem brush;
+    public TMPro.TMP_Text info;
+
+    void Update()
+    {
+        ParticleSystem.Trails trails = brush.GetTrails();
+        info.text = $"Trail buffer capacity {trails.capacity}";
+    }
+}
+```
+
+Combine with [`ParticleSystem.GetTrails`](/wasm/api/types/unityengine/particlesystem#gettrails). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.TrailModule`](/wasm/api/types/unityengine/particlesystem-trailmodule), [`ParticleSystem.GetTrails`](/wasm/api/types/unityengine/particlesystem#gettrails).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

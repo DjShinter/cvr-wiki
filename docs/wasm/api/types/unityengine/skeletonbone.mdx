@@ -1,0 +1,167 @@
+---
+title: "SkeletonBone"
+description: "UnityEngine.SkeletonBone for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A bone of an avatar rig as stored in the HumanDescription: its name and rest pose. Reach it through `animator.avatar.humanDescription.skeleton`. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.SkeletonBone](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skeletonbone) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Log the rest pose of a rig** (prop script). The rig is written as `UnityEngine.Avatar` to avoid confusion with the CVR avatar type. The script finds the hips in the rest pose, for example to place a seat or prop relative to it.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RestPoseLogger : WasmBehaviour
+{
+    public Animator animator;
+
+    void Start()
+    {
+        UnityEngine.Avatar rig = animator.avatar;
+        SkeletonBone[] bones = rig.humanDescription.skeleton;
+        Debug.Log($"{rig.name} has {bones.Length} skeleton bones");
+        foreach (SkeletonBone bone in bones)
+        {
+            if (bone.name.Contains("Hips"))
+                Debug.Log($"{bone.name} rest at {bone.position}, rotation {bone.rotation.eulerAngles}, scale {bone.scale}");
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`name`](#name) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`position`](#position) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rotation`](#rotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`scale`](#scale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### name
+
+`name` is the transform name of the bone in the model. Matching by name finds bones in rigs with unusual naming. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FindHeadBone : WasmBehaviour
+{
+    public Animator animator;
+
+    void Start()
+    {
+        UnityEngine.Avatar rig = animator.avatar;
+        if (rig == null) return;
+        SkeletonBone[] bones = rig.humanDescription.skeleton;
+        foreach (SkeletonBone b in bones)
+            if (b.name.ToLower().Contains("head")) Debug.Log("Head bone: " + b.name);
+    }
+}
+```
+
+Combine with [`SkeletonBone.position`](/wasm/api/types/unityengine/skeletonbone#position), [`HumanBone.boneName`](/wasm/api/types/unityengine/humanbone#bonename). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skeletonbone/name).
+
+### position
+
+`position` is the bone's local position in the rest pose, relative to its parent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RestHeight : WasmBehaviour
+{
+    public Animator animator;
+
+    void Start()
+    {
+        UnityEngine.Avatar rig = animator.avatar;
+        if (rig == null) return;
+        SkeletonBone[] bones = rig.humanDescription.skeleton;
+        float top = 0f;
+        foreach (SkeletonBone b in bones) top = Mathf.Max(top, b.position.y);
+        Debug.Log("Highest local bone offset " + top);
+    }
+}
+```
+
+Combine with [`SkeletonBone.rotation`](/wasm/api/types/unityengine/skeletonbone#rotation), [`SkeletonBone.scale`](/wasm/api/types/unityengine/skeletonbone#scale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skeletonbone/position).
+
+### rotation
+
+`rotation` is the bone's local rest rotation. Strongly rotated bones often explain odd poses on imported models. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RestRotation : WasmBehaviour
+{
+    public Animator animator;
+
+    void Start()
+    {
+        UnityEngine.Avatar rig = animator.avatar;
+        if (rig == null) return;
+        SkeletonBone[] bones = rig.humanDescription.skeleton;
+        foreach (SkeletonBone b in bones)
+            if (Quaternion.Angle(b.rotation, Quaternion.identity) > 90f) Debug.Log(b.name + " is strongly rotated at rest");
+    }
+}
+```
+
+Combine with [`SkeletonBone.position`](/wasm/api/types/unityengine/skeletonbone#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skeletonbone/rotation).
+
+### scale
+
+`scale` is the bone's local rest scale. Non unit scales in a rig can distort props attached to it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScaledBones : WasmBehaviour
+{
+    public Animator animator;
+
+    void Start()
+    {
+        UnityEngine.Avatar rig = animator.avatar;
+        if (rig == null) return;
+        SkeletonBone[] bones = rig.humanDescription.skeleton;
+        foreach (SkeletonBone b in bones)
+            if (b.scale != Vector3.one) Debug.Log(b.name + " has rest scale " + b.scale);
+    }
+}
+```
+
+Combine with [`SkeletonBone.position`](/wasm/api/types/unityengine/skeletonbone#position), [`Transform.localScale`](/wasm/api/types/unityengine/transform#localscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skeletonbone/scale).
+
+## Combine with
+
+These are often used together with this type: [`HumanDescription`](/wasm/api/types/unityengine/humandescription), [`Avatar`](/wasm/api/types/unityengine/avatar), [`Animator.avatar`](/wasm/api/types/unityengine/animator#avatar).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

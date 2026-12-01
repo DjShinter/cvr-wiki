@@ -1,0 +1,43 @@
+{
+  "type": "UnityEngine.Debug",
+  "summary": "Writes messages to the ChilloutVR log from a script. Debug runs no access check, so it is one of the few APIs that also works in avatar scripts, and it is the main tool for seeing what your script is doing.",
+  "example": {
+    "title": "Log the life of a prop script",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LifecycleLogger : WasmBehaviour\n{\n    public AudioSource jingle;\n\n    void Start()\n    {\n        Debug.Log($\"{gameObject.name} started at {Time.time:F2}s\");\n        if (jingle == null)\n            Debug.LogWarning(\"No jingle assigned, the prop will stay silent\");\n    }\n\n    void OnDestroy()\n    {\n        Debug.Log($\"{gameObject.name} is being removed\");\n    }\n}\n",
+    "explanation": "Log reports normal progress and LogWarning flags setup mistakes such as an empty inspector field. Messages appear in the game log with the script's output, which is where you look first when a prop does not behave."
+  },
+  "combine": [
+    "UnityEngine.Object.ToString",
+    "UnityEngine.Time.time"
+  ],
+  "members": {
+    "Log": {
+      "target": "avatar",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AvatarScriptProbe : WasmBehaviour\n{\n    private int frames;\n\n    void Start()\n    {\n        Debug.Log(\"Avatar script loaded\");\n    }\n\n    void Update()\n    {\n        frames++;\n        if (frames % 600 == 0)\n            Debug.Log($\"Still running after {frames} frames\");\n    }\n}\n",
+      "explanation": "Log writes an informational line to the log. Debug has no access check, so this probe works even in an avatar script, where most other members fail; logging every frame is expensive, so the example only reports every 600 frames.",
+      "combine": [
+        "UnityEngine.Debug.LogWarning",
+        "UnityEngine.Debug.LogError"
+      ]
+    },
+    "LogWarning": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlotValidator : WasmBehaviour\n{\n    public Transform[] slots;\n    public GameObject[] items;\n\n    void Start()\n    {\n        if (items.Length > slots.Length)\n            Debug.LogWarning($\"{items.Length} items but only {slots.Length} slots\");\n\n        for (int i = 0; i < slots.Length; i++)\n        {\n            if (slots[i] == null)\n            {\n                Debug.LogWarning($\"Slot {i} on {name} is empty\", this);\n                continue;\n            }\n            if (i < items.Length) items[i].transform.position = slots[i].position;\n        }\n    }\n}\n",
+      "explanation": "LogWarning marks something that is probably a mistake but does not stop the script, such as a missing inspector reference. The overload with a context object ties the message to this component.",
+      "combine": [
+        "UnityEngine.Debug.Log",
+        "UnityEngine.Debug.LogError"
+      ]
+    },
+    "LogError": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VendingMachine : WasmBehaviour\n{\n    public GameObject[] products;\n    private int next;\n\n    [ExternallyVisible]\n    public void Dispense()\n    {\n        if (products == null || products.Length == 0)\n        {\n            Debug.LogError(\"VendingMachine has no products assigned\");\n            enabled = false;\n            return;\n        }\n        products[next].SetActive(true);\n        next = (next + 1) % products.Length;\n    }\n}\n",
+      "explanation": "LogError reports a failure the script cannot recover from. Here the machine logs an error and disables itself when it was built without products, so the broken state is visible once instead of on every press.",
+      "combine": [
+        "UnityEngine.Behaviour.enabled",
+        "UnityEngine.Debug.LogWarning"
+      ]
+    }
+  }
+}

@@ -1,0 +1,92 @@
+---
+title: "CVR Spawnable"
+description: "Main component for a spawnable (prop); defines synced values, sub-sync transforms, and networking behaviour."
+source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
+---
+
+TL;DR: The root component of every prop. It defines the spawn height, who can interact, and the synced float values and sub-sync transforms that are networked for the prop.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+On a prop's root the component is the content descriptor and is always kept. The content filter rule only covers additional `CVRSpawnable` components, which are allowed in worlds (world spawnables) and removed everywhere else. Adding the component also adds a [CVR Asset Info](cvr-asset-info) of type `Spawnable` if there isn't one.
+
+## Fields
+
+| Name                     | Type                        | Default               | Description |
+|--------------------------|-----------------------------|-----------------------|-------------|
+| `spawnHeight`            | `float`                     | `0`                   | Height above the floor at which the prop is placed. The selected-gizmo draws a line down to a ring on the floor. |
+| `useAdditionalValues`    | `bool`                      | `false`               | Enables the synced values and sub-syncs section in the inspector. |
+| `syncValues`             | `List<CVRSpawnableValue>`   | empty                 | Synced float values, see below. |
+| `propPrivacy`            | `PropPrivacy`               | `everyone`            | `everyone` (`1`) or `owner` (`2`). |
+| `subSyncs`               | `List<CVRSpawnableSubSync>` | empty                 | Child transforms whose position and rotation are synced. |
+| `spawnableType`          | `SpawnableType`             | `StandaloneSpawnable` | Hidden. `StandaloneSpawnable` (`0`) or `WorldSpawnable` (`1`) for a prop baked into a world. |
+| `preGeneratedInstanceId` | `string`                    | empty                 | Hidden. Fixed instance id used by world spawnables. |
+
+## Sync budget
+
+The CCK inspector allows 40 synced values in total (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Each sync value costs 1. Each synced axis of a sub-sync costs `precision / 4`: 1 for `Full`, 0.5 for `Half` and 0.25 for `Quarter`. The total cost of sub-syncs is rounded up. The add buttons are hidden once the total passes 39.
+
+The game refuses more than 160 sync values or 160 sub-syncs: if either list is longer, all entries in that list are dropped. Sub-syncs with an invalid precision aren't synced.
+
+## Sync values
+
+Each `CVRSpawnableValue` has:
+
+| Name                    | Type           | Default    | Description |
+|-------------------------|----------------|------------|-------------|
+| `name`                  | `string`       |            | Label. Also used by [CVR Parameter Stream](cvr-parameter-stream) and other components to find the value. |
+| `startValue`            | `float`        | `0`        | Value at spawn. |
+| `updatedBy`             | `UpdatedBy`    | `None`     | Optional automatic source, see below. |
+| `updateMethod`          | `UpdateMethod` | `Override` | How the source is applied: `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`), `DefaultDividedByCurrent` (`7`). |
+| `animator`              | `Animator`     |            | Animator to write the value into. |
+| `animatorParameterName` | `string`       |            | Parameter to write. Empty or `-none-` disables the write. The game detects the parameter type (Float, Int, Bool or Trigger) at `Start`. |
+
+`UpdatedBy` sources:
+
+| Group | Values |
+|---|---|
+| Time | `SystemTime` (1), `WorldTime` (2) |
+| Spawner position | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Spawner directions | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Spawner input | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Holder input | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
+
+Time and `Spawner*` sources are only evaluated by the player who spawned the prop. `Owner*` sources need a [CVR Pickup Object](cvr-pickup-object) on the prop root and are evaluated by you as long as nobody else holds it. When you drop the prop, `OwnerCurrentGrip` values with `Override` are reset to `0`.
+
+## Sub-syncs
+
+Each `CVRSpawnableSubSync` has:
+
+| Name           | Type            | Default         | Description |
+|----------------|-----------------|-----------------|-------------|
+| `transform`    | `Transform`     |                 | Child transform to sync. |
+| `syncedValues` | `SyncFlags`     | all six axes    | Flags: `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64). |
+| `precision`    | `SyncPrecision` | `Full`          | `Quarter` (1 byte), `Half` (2 bytes) or `Full` (4 bytes) per axis. |
+| `syncBoundary` | `float`         | `0.5`           | For `Half` and `Quarter`, local positions are limited to plus or minus this value. |
+
+The selected-gizmo draws each reduced-precision sub-sync's boundary as a cube around the parent: blue while the transform is inside, red when it's outside.
+
+## Runtime behaviour
+
+On `Start` the game adds a [CVR Shared Physics Controller](cvr-shared-physics-controller) if missing, registers the prop, resets every sync value to `startValue`, finds a pickup on the root and attachments in children, and applies the initial networked state.
+
+Runtime members include `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` and `ContentType` (always `Spawnable`).
+
+| Method | Description |
+|---|---|
+| `SetValue(int index, float value)` | Sets a sync value locally. |
+| `GetValue(int index)` | Current value, or `0` for an invalid index. |
+| `UpdateValueIfNecessary(string name, float value)` | Sets every sync value whose `animatorParameterName` matches. Only works for the spawner. |
+| `IsMine()` | True if you spawned the prop. |
+| `IsSyncedByMe()` | True if you hold its pickup or one of its attachments should sync from you. |
+| `CheckTransformInSync(Transform t)` | True if `t` is a sub-sync transform. |
+| `Delete()` | Requests the prop's removal. |
+| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Animation events that delete the prop. |
+
+## Related
+
+See [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) and [Spawnable Pickup Marker](spawnable-pickup-marker).
+
+## Source
+
+`ABI.CCK.Components.CVRSpawnable` in `Assembly-CSharp.dll`, `ABI.CCK.Components.CCK_CVRSpawnableEditor` in `Assembly-CSharp-Editor.dll`, `ABI.CCK.Components.CVRSpawnable` in `Assembly-CSharp.dll`, `ABI.CCK.Components.CVRSpawnableValue` in `Assembly-CSharp.dll` and `ABI.CCK.Components.CVRSpawnableSubSync` in `Assembly-CSharp.dll`.

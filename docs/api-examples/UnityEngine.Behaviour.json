@@ -1,0 +1,36 @@
+{
+  "type": "UnityEngine.Behaviour",
+  "summary": "A component that can be switched on and off with enabled, such as Light, AudioSource, Animator, Camera and your own WasmBehaviour. Disabling a Behaviour stops it without deactivating its GameObject.",
+  "example": {
+    "title": "Power switch for a group of components",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PowerSwitch : WasmBehaviour\n{\n    public Behaviour[] powered;\n    private bool on = true;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        on = !on;\n        foreach (Behaviour b in powered)\n            if (b != null) b.enabled = on;\n        Debug.Log($\"Power {(on ? \"on\" : \"off\")}\");\n    }\n}\n",
+    "explanation": "Drag lights, audio sources, animators or other scripts of the prop into the powered list. Because they are all Behaviours, one loop over enabled switches them together while their GameObjects stay active."
+  },
+  "combine": [
+    "UnityEngine.Component",
+    "UnityEngine.GameObject.SetActive",
+    "UnityEngine.MonoBehaviour"
+  ],
+  "members": {
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Flashlight : WasmBehaviour\n{\n    public Light beam;\n    public AudioSource click;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        beam.enabled = !beam.enabled;\n        click.Play();\n    }\n\n    void Update()\n    {\n        if (!beam.enabled) return;\n        beam.intensity = 2f + Mathf.PerlinNoise(Time.time * 8f, 0f) * 0.3f;\n    }\n}\n",
+      "explanation": "enabled turns a single component on or off and leaves the rest of the GameObject alone. The flashlight prop toggles its Light from a button and only flickers the intensity while the beam is on. Writing enabled requires the component to belong to your content.",
+      "combine": [
+        "UnityEngine.Behaviour.isActiveAndEnabled",
+        "UnityEngine.Light.intensity"
+      ]
+    },
+    "isActiveAndEnabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeakerMeter : WasmBehaviour\n{\n    public AudioSource speaker;\n    public Transform needle;\n\n    void Update()\n    {\n        bool live = speaker.isActiveAndEnabled && speaker.isPlaying;\n        float target = live ? speaker.volume * 90f : 0f;\n        float current = needle.localEulerAngles.z;\n        needle.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(current, target, Time.deltaTime * 5f));\n    }\n}\n",
+      "explanation": "isActiveAndEnabled is true only when the component is enabled and its GameObject is active in the hierarchy, so it catches both ways a component can be switched off. The meter drops to zero when the speaker or any of its parents is turned off.",
+      "combine": [
+        "UnityEngine.Behaviour.enabled",
+        "UnityEngine.GameObject.activeInHierarchy",
+        "UnityEngine.AudioSource.isPlaying"
+      ]
+    }
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "type": "UnityEngine.Canvas",
+  "summary": "The root component of any Unity UI in your content. In ChilloutVR almost every canvas is world space: menus on a prop, scoreboards and control panels in a world. Scripts mostly use it to toggle a panel, adjust sorting so one panel draws over another, or read its size.",
+  "example": {
+    "title": "Toggle a prop menu and keep it on top",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PropMenuToggle : WasmBehaviour\n{\n    public Canvas menu;\n    public int sortingOrderWhenOpen = 10;\n\n    void Start()\n    {\n        menu.overrideSorting = true;\n        menu.enabled = false;\n    }\n\n    [ExternallyVisible]\n    public void ToggleMenu()\n    {\n        bool open = !menu.enabled;\n        menu.enabled = open;\n        menu.sortingOrder = open ? sortingOrderWhenOpen : 0;\n    }\n}\n",
+    "explanation": "A button or CVR Interactable on the prop calls ToggleMenu, which shows or hides the world space canvas by enabling the component. Disabling the Canvas component hides the UI without deactivating the GameObject, so scripts on it keep running."
+  },
+  "combine": [
+    "UnityEngine.RectTransform",
+    "UnityEngine.CanvasGroup",
+    "TMPro.TextMeshProUGUI",
+    "UnityEngine.Behaviour.enabled"
+  ],
+  "members": {
+    "ForceUpdateCanvases": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ScoreboardResizer : WasmBehaviour\n{\n    public TextMeshProUGUI label;\n    public RectTransform background;\n\n    [ExternallyVisible]\n    public void SetScore(int score)\n    {\n        label.text = \"Score: \" + score;\n        // Rebuild layouts now so the label rect reflects the new text this frame.\n        Canvas.ForceUpdateCanvases();\n        RectTransform textRect = label.rectTransform;\n        background.sizeDelta = new Vector2(textRect.rect.width + 40f, background.sizeDelta.y);\n    }\n}\n",
+      "explanation": "Canvas.ForceUpdateCanvases is static and world only. It flushes pending layout and graphic rebuilds so a rect you read right after changing text is already up to date, which matters when you size a background to fit a label in the same frame.",
+      "combine": [
+        "UnityEngine.RectTransform.rect",
+        "UnityEngine.RectTransform.sizeDelta",
+        "TMPro.TextMeshProUGUI"
+      ]
+    },
+    "additionalShaderChannels": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TmpChannelFix : WasmBehaviour\n{\n    public Canvas canvas;\n\n    void Start()\n    {\n        // TextMeshPro outlines and soft shadows read TexCoord1, Normal and Tangent.\n        AdditionalCanvasShaderChannels needed = AdditionalCanvasShaderChannels.TexCoord1\n            | AdditionalCanvasShaderChannels.Normal\n            | AdditionalCanvasShaderChannels.Tangent;\n        if ((canvas.additionalShaderChannels & needed) != needed)\n        {\n            canvas.additionalShaderChannels |= needed;\n            Debug.Log(\"Enabled extra shader channels on \" + canvas.name);\n        }\n    }\n}\n",
+      "explanation": "additionalShaderChannels controls which extra vertex data the canvas passes to UI shaders. TextMeshPro effects need TexCoord1, Normal and Tangent, so this script turns them on when the canvas was set up without them.",
+      "combine": [
+        "UnityEngine.AdditionalCanvasShaderChannels",
+        "TMPro.TextMeshProUGUI"
+      ]
+    },
+    "cachedSortingLayerValue": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SortingLayerReport : WasmBehaviour\n{\n    public Canvas[] panels;\n\n    void Start()\n    {\n        foreach (Canvas panel in panels)\n        {\n            Debug.Log(panel.name + \" layer \" + panel.sortingLayerName\n                + \" (value \" + panel.cachedSortingLayerValue + \") order \" + panel.sortingOrder);\n        }\n    }\n}\n",
+      "explanation": "cachedSortingLayerValue is the numeric position of the canvas sorting layer in the layer list, which is what Unity actually compares when it sorts. Logging it next to the layer name and order helps you work out why one panel draws over another.",
+      "combine": [
+        "UnityEngine.Canvas.sortingLayerName",
+        "UnityEngine.Canvas.sortingOrder"
+      ]
+    },
+    "isRootCanvas": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NestedCanvasSorter : WasmBehaviour\n{\n    public Canvas popup;\n\n    [ExternallyVisible]\n    public void ShowPopup()\n    {\n        popup.gameObject.SetActive(true);\n        if (!popup.isRootCanvas)\n        {\n            // A nested canvas only sorts on its own when overrideSorting is on.\n            popup.overrideSorting = true;\n            popup.sortingOrder = popup.rootCanvas.sortingOrder + 1;\n        }\n    }\n}\n",
+      "explanation": "isRootCanvas is false for a canvas nested inside another canvas. A nested popup inherits sorting from its root unless overrideSorting is set, so the script lifts it one step above the root when needed.",
+      "combine": [
+        "UnityEngine.Canvas.rootCanvas",
+        "UnityEngine.Canvas.overrideSorting",
+        "UnityEngine.GameObject.SetActive"
+      ]
+    },
+    "normalizedSortingGridSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DenseListCanvas : WasmBehaviour\n{\n    public Canvas listCanvas;\n    [Range(0f, 1f)] public float gridSize = 0.25f;\n\n    void Start()\n    {\n        // A smaller grid lets the batcher merge more overlapping list items.\n        listCanvas.normalizedSortingGridSize = gridSize;\n        Debug.Log(\"Sorting grid size now \" + listCanvas.normalizedSortingGridSize);\n    }\n}\n",
+      "explanation": "normalizedSortingGridSize sets the grid the canvas uses when it decides which UI elements overlap for batching. It is a rare tweak for long scrolling lists, such as a player list in a world, where draw calls climb.",
+      "combine": [
+        "UnityEngine.Canvas.renderOrder"
+      ]
+    },
+    "overridePixelPerfect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IconPanelCrisp : WasmBehaviour\n{\n    public Canvas iconPanel;\n\n    void Start()\n    {\n        if (!iconPanel.isRootCanvas)\n        {\n            // Let this nested panel snap to pixels even if the root does not.\n            iconPanel.overridePixelPerfect = true;\n            iconPanel.pixelPerfect = true;\n        }\n        Debug.Log(\"Override pixel perfect: \" + iconPanel.overridePixelPerfect);\n    }\n}\n",
+      "explanation": "overridePixelPerfect lets a nested canvas use its own pixelPerfect value instead of the root's. Pixel snapping only applies to screen space canvases, so on a world space prop menu this is mostly kept for parity with desktop UI.",
+      "combine": [
+        "UnityEngine.Canvas.pixelPerfect",
+        "UnityEngine.Canvas.isRootCanvas"
+      ]
+    },
+    "overrideSorting": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TooltipOnTop : WasmBehaviour\n{\n    public Canvas tooltip;\n\n    [ExternallyVisible]\n    public void ShowTooltip()\n    {\n        tooltip.overrideSorting = true;\n        tooltip.sortingOrder = 100;\n        tooltip.enabled = true;\n    }\n\n    [ExternallyVisible]\n    public void HideTooltip()\n    {\n        tooltip.enabled = false;\n        tooltip.overrideSorting = false;\n    }\n}\n",
+      "explanation": "overrideSorting makes a nested canvas sort independently of its parent so its sortingOrder takes effect. Hook ShowTooltip and HideTooltip to pointer enter and exit events on a button to draw a tooltip above the rest of the menu.",
+      "combine": [
+        "UnityEngine.Canvas.sortingOrder",
+        "UnityEngine.Behaviour.enabled"
+      ]
+    },
+    "pixelPerfect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PixelPerfectToggle : WasmBehaviour\n{\n    public Canvas canvas;\n\n    [ExternallyVisible]\n    public void TogglePixelPerfect()\n    {\n        canvas.pixelPerfect = !canvas.pixelPerfect;\n        Debug.Log(canvas.name + \" pixel perfect \" + (canvas.pixelPerfect ? \"on\" : \"off\"));\n    }\n}\n",
+      "explanation": "pixelPerfect snaps UI elements to whole pixels on screen space canvases for sharper sprites. World space canvases ignore it, which is why most ChilloutVR menus never change it.",
+      "combine": [
+        "UnityEngine.Canvas.overridePixelPerfect",
+        "UnityEngine.Canvas.renderMode"
+      ]
+    },
+    "pixelRect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CanvasSizeLogger : WasmBehaviour\n{\n    public Canvas canvas;\n\n    void Start()\n    {\n        Rect r = canvas.pixelRect;\n        Debug.Log(canvas.name + \" covers \" + r.width + \" x \" + r.height + \" pixels, mode \" + canvas.renderMode);\n    }\n}\n",
+      "explanation": "pixelRect is the area of the canvas in pixels. It is meaningful for screen space canvases; for a world space canvas it reflects the canvas rect, so use it mainly for debugging layouts.",
+      "combine": [
+        "UnityEngine.Canvas.renderingDisplaySize",
+        "UnityEngine.RectTransform.rect"
+      ]
+    },
+    "planeDistance": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CameraHudDistance : WasmBehaviour\n{\n    public Canvas hud;\n    public Camera hudCamera;\n    public float distance = 0.5f;\n\n    void Start()\n    {\n        hud.renderMode = RenderMode.ScreenSpaceCamera;\n        hud.worldCamera = hudCamera;\n        hud.planeDistance = distance;\n    }\n}\n",
+      "explanation": "planeDistance is how far in front of worldCamera a Screen Space Camera canvas is placed. This world script sets up an overlay canvas for a camera the world owns, such as a security monitor camera that renders to a texture.",
+      "combine": [
+        "UnityEngine.Canvas.renderMode",
+        "UnityEngine.Canvas.worldCamera",
+        "UnityEngine.Camera"
+      ]
+    },
+    "referencePixelsPerUnit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteDensity : WasmBehaviour\n{\n    public Canvas canvas;\n    public float spritePixelsPerUnit = 200f;\n\n    void Start()\n    {\n        // Match the import setting of the sprites so 9 slice borders keep their size.\n        if (!Mathf.Approximately(canvas.referencePixelsPerUnit, spritePixelsPerUnit))\n            canvas.referencePixelsPerUnit = spritePixelsPerUnit;\n    }\n}\n",
+      "explanation": "referencePixelsPerUnit is the sprite density the canvas treats as one unit. Matching it to your sprites' Pixels Per Unit keeps sliced button borders the size you designed.",
+      "combine": [
+        "UnityEngine.Canvas.scaleFactor"
+      ]
+    },
+    "renderingDisplaySize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DisplaySizeCheck : WasmBehaviour\n{\n    public Canvas canvas;\n\n    void Start()\n    {\n        Vector2 size = canvas.renderingDisplaySize;\n        Debug.Log(\"Canvas renders to a display of \" + size.x + \" x \" + size.y + \" on display \" + canvas.targetDisplay);\n    }\n}\n",
+      "explanation": "renderingDisplaySize is the size of the display the canvas renders to. It is read only and mostly useful for logging when you need to understand how a screen space canvas scales on a given desktop.",
+      "combine": [
+        "UnityEngine.Canvas.targetDisplay",
+        "UnityEngine.Canvas.pixelRect"
+      ]
+    },
+    "renderMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceWorldSpace : WasmBehaviour\n{\n    public Canvas canvas;\n    public float worldScale = 0.001f;\n\n    void Start()\n    {\n        if (canvas.renderMode != RenderMode.WorldSpace)\n        {\n            Debug.LogWarning(canvas.name + \" was \" + canvas.renderMode + \", switching to world space\");\n            canvas.renderMode = RenderMode.WorldSpace;\n            canvas.transform.localScale = Vector3.one * worldScale;\n        }\n    }\n}\n",
+      "explanation": "renderMode chooses between overlay, camera and world space rendering. In VR only a world space canvas is visible as an object in the scene, so this script makes sure a prop menu is world space and scaled to a sensible size.",
+      "combine": [
+        "UnityEngine.RenderMode",
+        "UnityEngine.Transform.localScale"
+      ]
+    },
+    "renderOrder": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DrawOrderDebug : WasmBehaviour\n{\n    public Canvas[] canvases;\n\n    [ExternallyVisible]\n    public void LogDrawOrder()\n    {\n        foreach (Canvas c in canvases)\n            Debug.Log(c.name + \" render order \" + c.renderOrder + \", sorting order \" + c.sortingOrder);\n    }\n}\n",
+      "explanation": "renderOrder is the order in which the canvas was rendered relative to others, read only. Compare it with sortingOrder when a panel on your prop flickers behind another one.",
+      "combine": [
+        "UnityEngine.Canvas.sortingOrder",
+        "UnityEngine.Canvas.overrideSorting"
+      ]
+    },
+    "rootCanvas": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HideWholeMenu : WasmBehaviour\n{\n    public Canvas anyChildCanvas;\n\n    [ExternallyVisible]\n    public void CloseMenu()\n    {\n        // Close the whole menu from a button on any nested panel.\n        Canvas root = anyChildCanvas.rootCanvas;\n        root.enabled = false;\n        Debug.Log(\"Closed \" + root.name);\n    }\n}\n",
+      "explanation": "rootCanvas returns the top canvas in the hierarchy, or the canvas itself when it is already the root. A close button on a nested panel can use it to hide the whole menu without a separate reference.",
+      "combine": [
+        "UnityEngine.Canvas.isRootCanvas",
+        "UnityEngine.Behaviour.enabled"
+      ]
+    },
+    "scaleFactor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UiZoom : WasmBehaviour\n{\n    public Canvas canvas;\n    public float step = 0.25f;\n\n    [ExternallyVisible]\n    public void ZoomIn() { canvas.scaleFactor = Mathf.Min(canvas.scaleFactor + step, 3f); }\n\n    [ExternallyVisible]\n    public void ZoomOut() { canvas.scaleFactor = Mathf.Max(canvas.scaleFactor - step, 0.5f); }\n}\n",
+      "explanation": "scaleFactor scales every element on a screen space canvas. On world space canvases resize with the transform instead, since the factor only changes the internal UI scale there.",
+      "combine": [
+        "UnityEngine.Canvas.referencePixelsPerUnit",
+        "UnityEngine.Transform.localScale"
+      ]
+    },
+    "sortingLayerID": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MatchSortingLayer : WasmBehaviour\n{\n    public Canvas source;\n    public Canvas[] followers;\n\n    void Start()\n    {\n        foreach (Canvas c in followers)\n        {\n            c.overrideSorting = true;\n            c.sortingLayerID = source.sortingLayerID;\n            c.sortingOrder = source.sortingOrder + 1;\n        }\n    }\n}\n",
+      "explanation": "sortingLayerID is the unique id of the canvas sorting layer. Copying the id from one canvas to others is safer than typing layer names, and puts the followers just above the source.",
+      "combine": [
+        "UnityEngine.Canvas.sortingLayerName",
+        "UnityEngine.Canvas.sortingOrder"
+      ]
+    },
+    "sortingLayerName": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SortingLayerByName : WasmBehaviour\n{\n    public Canvas canvas;\n    public string layerName = \"Default\";\n\n    void Start()\n    {\n        canvas.overrideSorting = true;\n        canvas.sortingLayerName = layerName;\n        Debug.Log(canvas.name + \" now on sorting layer \" + canvas.sortingLayerName);\n    }\n}\n",
+      "explanation": "sortingLayerName gets or sets the sorting layer by name. Sorting layers come from the project settings of whoever built the content, so prefer Default unless you know the layer exists in the game.",
+      "combine": [
+        "UnityEngine.Canvas.sortingLayerID",
+        "UnityEngine.Canvas.overrideSorting"
+      ]
+    },
+    "sortingOrder": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TabStack : WasmBehaviour\n{\n    public Canvas[] tabs;\n\n    [ExternallyVisible]\n    public void BringToFront(int index)\n    {\n        for (int i = 0; i < tabs.Length; i++)\n        {\n            tabs[i].overrideSorting = true;\n            tabs[i].sortingOrder = i == index ? 10 : 0;\n        }\n    }\n}\n",
+      "explanation": "sortingOrder decides which canvas draws on top within a sorting layer, higher values in front. Bind each tab button to BringToFront with its index as the int argument.",
+      "combine": [
+        "UnityEngine.Canvas.overrideSorting",
+        "UnityEngine.Canvas.sortingLayerID"
+      ]
+    },
+    "targetDisplay": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PrimaryDisplayOnly : WasmBehaviour\n{\n    public Canvas canvas;\n\n    void Start()\n    {\n        if (canvas.targetDisplay != 0)\n        {\n            Debug.LogWarning(canvas.name + \" targeted display \" + canvas.targetDisplay + \", resetting to 0\");\n            canvas.targetDisplay = 0;\n        }\n    }\n}\n",
+      "explanation": "targetDisplay picks which monitor an overlay canvas draws on. ChilloutVR renders to the primary display, so a canvas set to another index would be invisible; this resets it.",
+      "combine": [
+        "UnityEngine.Canvas.renderMode",
+        "UnityEngine.Canvas.renderingDisplaySize"
+      ]
+    },
+    "updateRectTransformForStandalone": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KeepManualCanvasSize : WasmBehaviour\n{\n    public Canvas canvas;\n\n    void Start()\n    {\n        // Stop the canvas from resizing its RectTransform to the screen.\n        canvas.updateRectTransformForStandalone = StandaloneRenderResize.Disabled;\n        Debug.Log(\"Standalone resize: \" + canvas.updateRectTransformForStandalone);\n    }\n}\n",
+      "explanation": "updateRectTransformForStandalone controls whether a screen space canvas rewrites its RectTransform to match the screen. Setting it to Disabled keeps a size you set from script; it is rarely needed on world space menus.",
+      "combine": [
+        "UnityEngine.StandaloneRenderResize",
+        "UnityEngine.RectTransform.sizeDelta"
+      ]
+    },
+    "vertexColorAlwaysGammaSpace": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GammaUiColors : WasmBehaviour\n{\n    public Canvas canvas;\n    public bool gammaColors = true;\n\n    void Start()\n    {\n        // Keep UI colors looking like the picker in a linear color space project.\n        canvas.vertexColorAlwaysGammaSpace = gammaColors;\n        Debug.Log(\"Gamma vertex colors: \" + canvas.vertexColorAlwaysGammaSpace);\n    }\n}\n",
+      "explanation": "vertexColorAlwaysGammaSpace makes the canvas pass UI vertex colors in gamma space. ChilloutVR renders in linear space, so turning this on keeps button tints matching the colors you picked in the editor.",
+      "combine": [
+        "UnityEngine.Canvas.additionalShaderChannels"
+      ]
+    },
+    "worldCamera": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AssignEventCamera : WasmBehaviour\n{\n    public Canvas canvas;\n    public Camera propCamera;\n\n    void Start()\n    {\n        if (canvas.worldCamera == null)\n        {\n            canvas.worldCamera = propCamera;\n            Debug.Log(canvas.name + \" event camera set to \" + propCamera.name);\n        }\n    }\n}\n",
+      "explanation": "worldCamera is the camera a Screen Space Camera canvas renders through, and the event camera for a world space canvas. Assign a camera from your own content, such as one on the prop that renders a screen texture.",
+      "combine": [
+        "UnityEngine.Canvas.renderMode",
+        "UnityEngine.Canvas.planeDistance",
+        "UnityEngine.Camera"
+      ]
+    }
+  }
+}

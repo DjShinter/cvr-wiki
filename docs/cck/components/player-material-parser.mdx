@@ -1,0 +1,49 @@
+---
+title: "Player Material Parser"
+description: "Deprecated component that wrote player positions to a material; the game now publishes them as global shader arrays."
+tags: [cck, components, rendering, deprecated]
+source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
+---
+
+TL;DR: Deprecated. The CCK class still holds a target material and property names, but the game's `PlayerMaterialParser` is an empty shell and player positions now arrive through global shader properties.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+
+## Fields (CCK)
+
+| Name                       | Type       | Default                       |
+|----------------------------|------------|-------------------------------|
+| `targetMaterial`           | `Material` |                               |
+| `playerRootPositions`      | `string`   | `_PlayerRootPositions`        |
+| `playerHipPositions`       | `string`   | `_PlayerHipPositions`         |
+| `playerHeadPositions`      | `string`   | `_PlayerHeadPositions`        |
+| `playerLeftHandPositions`  | `string`   | `_PlayerLeftHandPositions`    |
+| `playerRightHandPositions` | `string`   | `_PlayerRightHandPositions`   |
+| `playerChestPositions`     | `string`   | `_PlayerChestPositions`       |
+| `playerLeftFootPositions`  | `string`   | `_PlayerLeftFootPositions`    |
+| `playerRightFootPositions` | `string`   | `_PlayerRightFootPositions`   |
+
+## Behaviour
+
+The CCK marks the class `[CVRComponent(ComponentStatus.Deprecated)]` and hides it with `[AddComponentMenu("/")]`. The game-side class has no fields or logic, so the component does nothing at runtime. It stays whitelisted so old content still loads.
+
+## Replacement
+
+The game sets global `Vector4` arrays (255 entries each) that any shader can read:
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+float4 _CVR_PlayerHipPositions[255];
+float4 _CVR_PlayerHeadPositions[255];
+float4 _CVR_PlayerLeftHandPositions[255];
+float4 _CVR_PlayerRightHandPositions[255];
+float4 _CVR_PlayerChestPositions[255];
+float4 _CVR_PlayerLeftFootPositions[255];
+float4 _CVR_PlayerRightFootPositions[255];
+```
+
+Note the `_CVR_` prefix, which differs from the old default property names.
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.PlayerMaterialParser` and `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` in `Assembly-CSharp.dll`.

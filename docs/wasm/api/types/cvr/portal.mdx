@@ -1,0 +1,281 @@
+---
+title: "Portal"
+description: "CVR.Portal for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: A handle to an instance portal. World scripts receive one in `OnPortalCreated` and can read who dropped it, where it is, and move or turn it. It has 8 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and 6 members run.
+
+<ApiAvailability world="works" prop="works" avatar="limited" />
+
+## Example
+
+**Line up dropped portals** (world script). Every portal a player drops is moved into a row of eight slots starting at `rowStart`, so the plaza stays tidy. Scene portals are left alone.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalRow : WasmBehaviour
+{
+    public Transform rowStart;
+    public float spacing = 2.5f;
+    int count;
+
+    void OnPortalCreated(Portal portal)
+    {
+        if (portal.IsAnchored()) return;
+        portal.SetPosition(rowStart.position + rowStart.right * spacing * count);
+        portal.SetRotation(rowStart.rotation);
+        Debug.Log("Portal by " + portal.Spawner.GetUsername() + " placed in slot " + count);
+        count = (count + 1) % 8;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetPosition`](#getposition) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetRotation`](#getrotation) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`IsAnchored`](#isanchored) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`RootObject`](#rootobject) | property (read) | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`RootTransform`](#roottransform) | property (read) | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`SetPosition`](#setposition) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetRotation`](#setrotation) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Spawner`](#spawner) | property (read) | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+
+## Member examples
+
+### GetPosition
+
+`GetPosition()` returns where a portal stands. The world floats a beacon over the newest portal so people can find it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalBeacon : WasmBehaviour
+{
+    public Transform beacon;
+    Portal last;
+
+    void OnPortalCreated(Portal portal) => last = portal;
+
+    void Update()
+    {
+        if (last == null) { beacon.gameObject.SetActive(false); return; }
+        beacon.gameObject.SetActive(true);
+        beacon.position = last.GetPosition() + Vector3.up * 3f;
+    }
+
+    void OnPortalDestroyed(Portal portal) { if (portal == last) last = null; }
+}
+```
+
+Combine with [`Portal.GetRotation`](/wasm/api/types/cvr/portal#getrotation), [`Portal.Spawner`](/wasm/api/types/cvr/portal#spawner).
+
+### GetRotation
+
+`GetRotation()` returns the portal's facing. A floor arrow is placed in front of each new portal pointing the way through it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalArrow : WasmBehaviour
+{
+    public Transform arrow;
+
+    void OnPortalCreated(Portal portal)
+    {
+        Quaternion rot = portal.GetRotation();
+        arrow.position = portal.GetPosition() + rot * Vector3.forward * 1.5f;
+        arrow.rotation = rot;
+    }
+}
+```
+
+Combine with [`Portal.GetPosition`](/wasm/api/types/cvr/portal#getposition).
+
+### IsAnchored
+
+`IsAnchored()` is true for portals attached to a parent, which normally means portals placed in the world through the CCK. Use it to tell scene portals from dropped ones. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalCleaner : WasmBehaviour
+{
+    public float maxDistance = 30f;
+
+    void OnPortalCreated(Portal portal)
+    {
+        if (portal.IsAnchored()) return;
+        float d = Vector3.Distance(portal.GetPosition(), transform.position);
+        if (d > maxDistance)
+            Debug.Log("Portal dropped far from the hub by " + portal.Spawner.GetUsername());
+    }
+}
+```
+
+Combine with [`Portal.Spawner`](/wasm/api/types/cvr/portal#spawner), [`Portal.GetPosition`](/wasm/api/types/cvr/portal#getposition).
+
+### RootObject
+
+`RootObject` is the portal's root GameObject, useful for its name or for finding components on it. Portals dropped onto the stage are logged and moved off it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalHider : WasmBehaviour
+{
+    public Transform stage;
+    public float stageRadius = 6f;
+    public Transform offStageSpot;
+
+    void OnPortalCreated(Portal portal)
+    {
+        if (portal.IsAnchored()) return;
+        if (Vector3.Distance(portal.GetPosition(), stage.position) > stageRadius) return;
+        GameObject root = portal.RootObject;
+        Debug.Log("Portal on stage: " + root.name);
+        portal.SetPosition(offStageSpot.position);
+    }
+}
+```
+
+Combine with [`Portal.RootTransform`](/wasm/api/types/cvr/portal#roottransform), [`Portal.SetPosition`](/wasm/api/types/cvr/portal#setposition).
+
+### RootTransform
+
+`RootTransform` is the portal's root transform. A world keeps portals out of a radius around the spawn point by pushing close ones outward. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalScaler : WasmBehaviour
+{
+    public float minDistanceToSpawn = 5f;
+
+    void OnPortalCreated(Portal portal)
+    {
+        Transform root = portal.RootTransform;
+        float d = Vector3.Distance(root.position, transform.position);
+        if (d < minDistanceToSpawn)
+            portal.SetPosition(transform.position + (root.position - transform.position).normalized * minDistanceToSpawn);
+    }
+}
+```
+
+Combine with [`Portal.RootObject`](/wasm/api/types/cvr/portal#rootobject), [`Portal.SetPosition`](/wasm/api/types/cvr/portal#setposition).
+
+### SetPosition
+
+`SetPosition(Vector3)` moves a portal. This world moves every player dropped portal to a dock spot, while portals placed in the scene stay put. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalDock : WasmBehaviour
+{
+    public Transform dock;
+
+    void OnPortalCreated(Portal portal)
+    {
+        if (portal.IsAnchored()) return;
+        portal.SetPosition(dock.position);
+        portal.SetRotation(dock.rotation);
+    }
+}
+```
+
+Combine with [`Portal.SetRotation`](/wasm/api/types/cvr/portal#setrotation), [`Portal.IsAnchored`](/wasm/api/types/cvr/portal#isanchored).
+
+### SetRotation
+
+`SetRotation(Quaternion)` turns a portal. New portals are turned to face the plaza center so their labels are readable. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalTurner : WasmBehaviour
+{
+    public Transform lookTarget;
+
+    void OnPortalCreated(Portal portal)
+    {
+        Vector3 dir = lookTarget.position - portal.GetPosition();
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.01f) return;
+        portal.SetRotation(Quaternion.LookRotation(dir));
+    }
+}
+```
+
+Combine with [`Portal.SetPosition`](/wasm/api/types/cvr/portal#setposition), [`Portal.GetPosition`](/wasm/api/types/cvr/portal#getposition).
+
+### Spawner
+
+`Spawner` is the `Player` who dropped the portal. A world sign keeps a log of who opened portals. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalLog : WasmBehaviour
+{
+    public TMP_Text log;
+
+    void OnPortalCreated(Portal portal)
+    {
+        Player spawner = portal.Spawner;
+        string who = spawner == null ? "the world" : spawner.GetUsername();
+        log.text = "Portal opened by " + who + "\n" + log.text;
+    }
+}
+```
+
+Combine with [`Portal.IsAnchored`](/wasm/api/types/cvr/portal#isanchored), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername).
+
+## Combine with
+
+These are often used together with this type: [`Player`](/wasm/api/types/cvr/player), [`Prop`](/wasm/api/types/cvr/prop).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

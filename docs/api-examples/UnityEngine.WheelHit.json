@@ -1,0 +1,80 @@
+{
+  "type": "UnityEngine.WheelHit",
+  "summary": "Contact data for a grounded WheelCollider: point, normal, collider, force and slip. Get it with `wheel.GetGroundHit(out WheelHit hit)`.",
+  "example": {
+    "title": "Skid marks and surface detection",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkidDetector : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public ParticleSystem smoke;\n    public float skidSlip = 0.4f;\n\n    void Update()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit))\n        {\n            smoke.Stop();\n            return;\n        }\n        bool skidding = Mathf.Abs(hit.sidewaysSlip) > skidSlip || Mathf.Abs(hit.forwardSlip) > skidSlip;\n        smoke.transform.position = hit.point;\n        if (skidding && !smoke.isPlaying) smoke.Play();\n        if (!skidding && smoke.isPlaying) smoke.Stop();\n    }\n}\n",
+    "explanation": "Tire smoke plays at the contact point while the wheel slips sideways or spins forward beyond the threshold. `hit.collider` tells you which surface the wheel is on."
+  },
+  "combine": [
+    "UnityEngine.WheelCollider.GetGroundHit",
+    "UnityEngine.ParticleSystem"
+  ],
+  "members": {
+    "collider": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SurfaceGrip : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public PhysicMaterial ice;\n\n    void FixedUpdate()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) return;\n        bool onIce = hit.collider.sharedMaterial == ice;\n        WheelFrictionCurve side = wheel.sidewaysFriction;\n        side.stiffness = onIce ? 0.3f : 1f;\n        wheel.sidewaysFriction = side;\n    }\n}\n",
+      "explanation": "collider is what the wheel is touching. A kart loses grip when it drives onto a collider with the ice material.",
+      "combine": [
+        "UnityEngine.WheelCollider.sidewaysFriction"
+      ]
+    },
+    "force": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SuspensionLoad : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public TMPro.TMP_Text readout;\n\n    void FixedUpdate()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) return;\n        readout.text = hit.force.ToString(\"F0\") + \" N on this wheel\";\n    }\n}\n",
+      "explanation": "force is the suspension force pushing the wheel into the ground. It shows how load moves during cornering.",
+      "combine": [
+        "UnityEngine.WheelCollider.suspensionSpring"
+      ]
+    },
+    "forwardDir": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TractionPush : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public Rigidbody car;\n\n    void FixedUpdate()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) return;\n        Debug.DrawRay(hit.point, hit.forwardDir, Color.green);\n        if (Mathf.Abs(hit.forwardSlip) > 0.8f) car.AddForceAtPosition(-hit.forwardDir * 50f, hit.point);\n    }\n}\n",
+      "explanation": "forwardDir is the wheel's rolling direction along the ground. The script resists hard wheelspin by pushing back along it.",
+      "combine": [
+        "UnityEngine.WheelHit.forwardSlip"
+      ]
+    },
+    "forwardSlip": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Wheelspin : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public AudioSource screech;\n\n    void FixedUpdate()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) return;\n        bool spinning = Mathf.Abs(hit.forwardSlip) > 0.5f;\n        if (spinning && !screech.isPlaying) screech.Play();\n    }\n}\n",
+      "explanation": "forwardSlip is how much the tire slips along its rolling direction, from braking or wheelspin.",
+      "combine": [
+        "UnityEngine.WheelHit.sidewaysSlip"
+      ]
+    },
+    "normal": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlopeWarning : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public GameObject warning;\n\n    void FixedUpdate()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) return;\n        warning.SetActive(Vector3.Angle(hit.normal, Vector3.up) > 30f);\n    }\n}\n",
+      "explanation": "normal is the surface normal under the wheel. A warning shows when the cart is on a slope steeper than 30 degrees.",
+      "combine": [
+        "UnityEngine.WheelHit.point"
+      ]
+    },
+    "point": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TireDust : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public ParticleSystem dust;\n\n    void FixedUpdate()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) return;\n        dust.transform.position = hit.point;\n        dust.Emit(1);\n    }\n}\n",
+      "explanation": "point is where the tire touches the ground in world space. Dust particles are emitted from the contact point.",
+      "combine": [
+        "UnityEngine.ParticleSystem.Emit"
+      ]
+    },
+    "sidewaysDir": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DriftArrow : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public Transform arrow;\n\n    void FixedUpdate()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) return;\n        arrow.position = hit.point;\n        arrow.rotation = Quaternion.LookRotation(hit.sidewaysDir * Mathf.Sign(hit.sidewaysSlip), hit.normal);\n    }\n}\n",
+      "explanation": "sidewaysDir is the direction across the tire. An arrow points the way the wheel is sliding during a drift.",
+      "combine": [
+        "UnityEngine.WheelHit.sidewaysSlip"
+      ]
+    },
+    "sidewaysSlip": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DriftScore : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public TMPro.TMP_Text score;\n    private float points;\n\n    void FixedUpdate()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) return;\n        if (Mathf.Abs(hit.sidewaysSlip) > 0.3f) points += Time.fixedDeltaTime * 10f;\n        score.text = Mathf.FloorToInt(points).ToString();\n    }\n}\n",
+      "explanation": "sidewaysSlip is how much the tire slides sideways. A drift game adds score while it stays high.",
+      "combine": [
+        "UnityEngine.WheelHit.forwardSlip"
+      ]
+    }
+  }
+}

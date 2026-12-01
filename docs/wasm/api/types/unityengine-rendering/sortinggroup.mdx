@@ -1,0 +1,158 @@
+---
+title: "SortingGroup"
+description: "UnityEngine.Rendering.SortingGroup for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Rendering"]
+---
+
+TL;DR: Sorts a group of sprite and particle renderers as one unit. Scripts change its sorting layer and order to bring a whole group to the front. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.Rendering.SortingGroup](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/sortinggroup) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Bring a card stack to the front** (world script). A card game in a world raises the sorting order of the clicked stack so all its sprites draw above the other stacks.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class CardStack : WasmBehaviour
+{
+    public SortingGroup group;
+    private static int topOrder = 10;
+
+    [ExternallyVisible]
+    public void BringToFront()
+    {
+        topOrder++;
+        group.sortingOrder = topOrder;
+        group.sortingLayerName = "Cards";
+        Debug.Log($"Stack on layer {group.sortingLayerID} order {group.sortingOrder}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`sortAtRoot`](#sortatroot) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sortingLayerID`](#sortinglayerid) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sortingLayerName`](#sortinglayername) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sortingOrder`](#sortingorder) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### sortAtRoot
+
+`sortAtRoot` makes the group ignore any parent sorting group and sort with the root ones, so a popup can draw above its container. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class RootSort : WasmBehaviour
+{
+    public SortingGroup popup;
+
+    void Start()
+    {
+        popup.sortAtRoot = true;
+        popup.sortingOrder = 100;
+    }
+}
+```
+
+Combine with [`SortingGroup.sortingOrder`](/wasm/api/types/unityengine-rendering/sortinggroup#sortingorder), [`SortingGroup.sortingLayerName`](/wasm/api/types/unityengine-rendering/sortinggroup#sortinglayername). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/sortinggroup/sortatroot).
+
+### sortingLayerID
+
+`sortingLayerID` sets the group's layer by id, which you get from `SortingLayer.NameToID`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class LayerById : WasmBehaviour
+{
+    public SortingGroup group;
+
+    void Start()
+    {
+        group.sortingLayerID = SortingLayer.NameToID("Foreground");
+        Debug.Log("Group layer " + SortingLayer.IDToName(group.sortingLayerID));
+    }
+}
+```
+
+Combine with [`SortingLayer.NameToID`](/wasm/api/types/unityengine/sortinglayer#nametoid), [`SortingGroup.sortingLayerName`](/wasm/api/types/unityengine-rendering/sortinggroup#sortinglayername). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/sortinggroup/sortinglayerid).
+
+### sortingLayerName
+
+`sortingLayerName` sets the group's layer by name, moving a whole multi sprite character behind the scenery. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class LayerByName : WasmBehaviour
+{
+    public SortingGroup character;
+
+    [ExternallyVisible]
+    public void SetBehind(bool behind)
+    {
+        character.sortingLayerName = behind ? "Background" : "Default";
+    }
+}
+```
+
+Combine with [`SortingGroup.sortingLayerID`](/wasm/api/types/unityengine-rendering/sortinggroup#sortinglayerid), [`SortingGroup.sortingOrder`](/wasm/api/types/unityengine-rendering/sortinggroup#sortingorder). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/sortinggroup/sortinglayername).
+
+### sortingOrder
+
+`sortingOrder` orders groups within a layer. Deriving it from Y position gives classic top down depth sorting. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class YSort : WasmBehaviour
+{
+    public SortingGroup unit;
+
+    void LateUpdate()
+    {
+        unit.sortingOrder = -(int)(unit.transform.position.y * 100f);
+    }
+}
+```
+
+Combine with [`SortingGroup.sortingLayerName`](/wasm/api/types/unityengine-rendering/sortinggroup#sortinglayername), [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sortingorder). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/sortinggroup/sortingorder).
+
+## Combine with
+
+These are often used together with this type: [`SortingLayer`](/wasm/api/types/unityengine/sortinglayer), [`SpriteRenderer`](/wasm/api/types/unityengine/spriterenderer).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,426 @@
+---
+title: "Joint"
+description: "UnityEngine.Joint for ChilloutVR WASM scripts: 14 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The base class of 3D physics joints (hinge, spring, configurable, character). It holds the connected body, anchors, break limits and the force the joint is currently applying. It has 14 bound members and works in worlds and props. In avatars, 14 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Joint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Rope bridge plank that snaps under load** (prop script). Watches the force on each rope joint holding a plank, creaks when it nears the limit and detaches the rope once it goes over. Any 3D joint type works in the array.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SnappingPlank : WasmBehaviour
+{
+    public Joint[] ropes;
+    public float snapForce = 800f;
+    public AudioSource creak;
+
+    void Start()
+    {
+        foreach (Joint rope in ropes)
+        {
+            rope.enableCollision = false;
+            rope.breakForce = Mathf.Infinity;
+        }
+    }
+
+    void FixedUpdate()
+    {
+        foreach (Joint rope in ropes)
+        {
+            if (rope == null || rope.connectedBody == null) continue;
+            float load = rope.currentForce.magnitude;
+            if (load > snapForce * 0.7f && !creak.isPlaying) creak.Play();
+            if (load > snapForce) rope.connectedBody = null;
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`anchor`](#anchor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`autoConfigureConnectedAnchor`](#autoconfigureconnectedanchor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`axis`](#axis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`breakForce`](#breakforce) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`breakTorque`](#breaktorque) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`connectedAnchor`](#connectedanchor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`connectedArticulationBody`](#connectedarticulationbody) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`connectedBody`](#connectedbody) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`connectedMassScale`](#connectedmassscale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`currentForce`](#currentforce) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`currentTorque`](#currenttorque) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`enableCollision`](#enablecollision) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`enablePreprocessing`](#enablepreprocessing) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`massScale`](#massscale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### anchor
+
+The anchor point in the joint object's local space. Converting a world position with `InverseTransformPoint` puts the pivot exactly at a handle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HandleAnchor : WasmBehaviour
+{
+    public Joint joint;
+    public Transform handle;
+
+    void Start()
+    {
+        joint.anchor = joint.transform.InverseTransformPoint(handle.position);
+    }
+}
+```
+
+Combine with [`Joint.connectedAnchor`](/wasm/api/types/unityengine/joint#connectedanchor), [`Transform.InverseTransformPoint`](/wasm/api/types/unityengine/transform#inversetransformpoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/anchor).
+
+### autoConfigureConnectedAnchor
+
+When on, Unity computes the connected anchor to match the anchor. Turn it off before setting `connectedAnchor` yourself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ManualAnchor : WasmBehaviour
+{
+    public Joint joint;
+    public Vector3 hookPoint;
+
+    void Start()
+    {
+        joint.autoConfigureConnectedAnchor = false;
+        joint.connectedAnchor = hookPoint;
+    }
+}
+```
+
+Combine with [`Joint.connectedAnchor`](/wasm/api/types/unityengine/joint#connectedanchor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/autoconfigureconnectedanchor).
+
+### axis
+
+The main axis in local space. For a hinge it is the rotation axis, so up makes a door swing sideways. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorAxis : WasmBehaviour
+{
+    public Joint hinge;
+
+    void Start()
+    {
+        hinge.axis = Vector3.up;
+    }
+}
+```
+
+Combine with [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`Joint.anchor`](/wasm/api/types/unityengine/joint#anchor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/axis).
+
+### breakForce
+
+The force at which the joint breaks and is destroyed. `OnJointBreak` reports the force when it happens. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FragileShelf : WasmBehaviour
+{
+    public Joint shelf;
+    public float strength = 300f;
+
+    void Start()
+    {
+        shelf.breakForce = strength;
+    }
+
+    void OnJointBreak(float force)
+    {
+        Debug.Log($"Shelf broke at {force:F0} N");
+    }
+}
+```
+
+Combine with [`Joint.breakTorque`](/wasm/api/types/unityengine/joint#breaktorque), [`Joint.currentForce`](/wasm/api/types/unityengine/joint#currentforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/breakforce).
+
+### breakTorque
+
+The torque at which the joint breaks. With an infinite break force, the lid only snaps off when twisted. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TwistBreak : WasmBehaviour
+{
+    public Joint lid;
+
+    void Start()
+    {
+        lid.breakForce = Mathf.Infinity;
+        lid.breakTorque = 50f;
+    }
+}
+```
+
+Combine with [`Joint.breakForce`](/wasm/api/types/unityengine/joint#breakforce), [`Joint.currentTorque`](/wasm/api/types/unityengine/joint#currenttorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/breaktorque).
+
+### connectedAnchor
+
+The anchor point in the connected body's local space. Zero attaches the rope to the hook's origin. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HookOnto : WasmBehaviour
+{
+    public Joint rope;
+    public Rigidbody hook;
+
+    [ExternallyVisible]
+    public void Attach()
+    {
+        rope.autoConfigureConnectedAnchor = false;
+        rope.connectedBody = hook;
+        rope.connectedAnchor = Vector3.zero;
+    }
+}
+```
+
+Combine with [`Joint.autoConfigureConnectedAnchor`](/wasm/api/types/unityengine/joint#autoconfigureconnectedanchor), [`Joint.connectedBody`](/wasm/api/types/unityengine/joint#connectedbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/connectedanchor).
+
+### connectedArticulationBody
+
+Connects the joint to an ArticulationBody instead of a Rigidbody. Articulation bodies are only allowed in worlds. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ArmGrip : WasmBehaviour
+{
+    public Joint grip;
+    public ArticulationBody arm;
+
+    void Start()
+    {
+        grip.connectedArticulationBody = arm;
+        Debug.Log($"Connected to {grip.connectedArticulationBody.name}");
+    }
+}
+```
+
+Combine with [`Joint.connectedBody`](/wasm/api/types/unityengine/joint#connectedbody), [`ArticulationBody`](/wasm/api/types/unityengine/articulationbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/connectedarticulationbody).
+
+### connectedBody
+
+The Rigidbody the joint is attached to, or null to attach it to the world. Setting it on a collision makes a sticky claw. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GrabJoint : WasmBehaviour
+{
+    public Joint grabber;
+
+    void OnCollisionEnter(Collision c)
+    {
+        if (grabber.connectedBody == null && c.rigidbody != null) grabber.connectedBody = c.rigidbody;
+    }
+
+    [ExternallyVisible]
+    public void Release()
+    {
+        grabber.connectedBody = null;
+    }
+}
+```
+
+Combine with [`Joint.connectedAnchor`](/wasm/api/types/unityengine/joint#connectedanchor), [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/connectedbody).
+
+### connectedMassScale
+
+Scales the connected body's mass as the joint sees it, so a light train car can pull a heavy one without jitter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeavyCart : WasmBehaviour
+{
+    public Joint coupling;
+
+    void Start()
+    {
+        coupling.massScale = 1f;
+        coupling.connectedMassScale = 0.25f;
+    }
+}
+```
+
+Combine with [`Joint.massScale`](/wasm/api/types/unityengine/joint#massscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/connectedmassscale).
+
+### currentForce
+
+The force the joint applied in the last physics step. Dividing by gravity turns a spring scale into a weight readout. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ForceMeter : WasmBehaviour
+{
+    public Joint scale;
+    public TMP_Text readout;
+
+    void FixedUpdate()
+    {
+        readout.text = $"{scale.currentForce.magnitude / 9.81f:F1} kg";
+    }
+}
+```
+
+Combine with [`Joint.breakForce`](/wasm/api/types/unityengine/joint#breakforce), [`Joint.currentTorque`](/wasm/api/types/unityengine/joint#currenttorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/currentforce).
+
+### currentTorque
+
+The torque the joint applied in the last physics step, here playing a strain sound when an axle is overloaded. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TorqueWarning : WasmBehaviour
+{
+    public Joint axle;
+    public AudioSource strain;
+
+    void FixedUpdate()
+    {
+        if (axle.currentTorque.magnitude > 40f && !strain.isPlaying) strain.Play();
+    }
+}
+```
+
+Combine with [`Joint.breakTorque`](/wasm/api/types/unityengine/joint#breaktorque), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/currenttorque).
+
+### enableCollision
+
+Lets the two connected bodies collide with each other, which keeps chain links from passing through one another. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChainLinks : WasmBehaviour
+{
+    public Joint[] links;
+
+    void Start()
+    {
+        foreach (Joint link in links) link.enableCollision = true;
+    }
+}
+```
+
+Combine with [`Joint.connectedBody`](/wasm/api/types/unityengine/joint#connectedbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/enablecollision).
+
+### enablePreprocessing
+
+Turning preprocessing off can make joints with impossible constraints more stable, such as a ragdoll whose limits fight each other. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StableRagdoll : WasmBehaviour
+{
+    public Joint[] limbs;
+
+    void Start()
+    {
+        foreach (Joint limb in limbs) limb.enablePreprocessing = false;
+    }
+}
+```
+
+Combine with [`Joint.massScale`](/wasm/api/types/unityengine/joint#massscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/enablepreprocessing).
+
+### massScale
+
+Scales this body's mass as the joint sees it. A larger value makes the joint favour this body, reducing wobble when a light handle drags a heavy object. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightHandle : WasmBehaviour
+{
+    public Joint handle;
+
+    void Start()
+    {
+        handle.massScale = 4f;
+    }
+}
+```
+
+Combine with [`Joint.connectedMassScale`](/wasm/api/types/unityengine/joint#connectedmassscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint/massscale).
+
+## Combine with
+
+These are often used together with this type: [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`ConfigurableJoint`](/wasm/api/types/unityengine/configurablejoint), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,207 @@
+---
+title: "TMP_ColorGradient"
+description: "TMPro.TMP_ColorGradient for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: A TextMeshPro color gradient preset asset with four corner colors. Assign one to `colorGradientPreset` on a text to switch its whole look at once. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_ColorGradient](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_ColorGradient.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Team colored banner** (prop script). Swaps between two gradient presets from your project when the score changes and reuses the preset's `bottomLeft` color for the outline. Create the presets with Create, TextMeshPro, Color Gradient and drag them into the fields.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeamBanner : WasmBehaviour
+{
+    public TextMeshPro banner;
+    public TMP_ColorGradient redTeam;
+    public TMP_ColorGradient blueTeam;
+
+    [ExternallyVisible]
+    public void ShowRed() { Apply(redTeam, "RED LEADS"); }
+
+    [ExternallyVisible]
+    public void ShowBlue() { Apply(blueTeam, "BLUE LEADS"); }
+
+    private void Apply(TMP_ColorGradient preset, string message)
+    {
+        banner.text = message;
+        banner.enableVertexGradient = true;
+        banner.colorGradientPreset = preset;
+        banner.outlineColor = preset.bottomLeft;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`bottomLeft`](#bottomleft) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`bottomRight`](#bottomright) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`colorMode`](#colormode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`topLeft`](#topleft) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`topRight`](#topright) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### bottomLeft
+
+`bottomLeft` is the color of the bottom left corner of every character. Changing it on the preset affects every text using that preset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GradientBottomLeft : WasmBehaviour
+{
+    public TextMeshPro title;
+    public TMP_ColorGradient preset;
+    public Color accent = Color.cyan;
+
+    [ExternallyVisible]
+    public void Accent()
+    {
+        preset.bottomLeft = accent;
+        title.enableVertexGradient = true;
+        title.colorGradientPreset = preset;
+    }
+}
+```
+
+Combine with [`TMP_Text.colorGradientPreset`](/wasm/api/types/tmpro/tmp-text#colorgradientpreset), [`TMP_Text.enableVertexGradient`](/wasm/api/types/tmpro/tmp-text#enablevertexgradient). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_ColorGradient.html).
+
+### bottomRight
+
+`bottomRight` is the color of the bottom right corner of every character. Changing it on the preset affects every text using that preset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GradientBottomRight : WasmBehaviour
+{
+    public TextMeshPro title;
+    public TMP_ColorGradient preset;
+    public Color accent = Color.cyan;
+
+    [ExternallyVisible]
+    public void Accent()
+    {
+        preset.bottomRight = accent;
+        title.enableVertexGradient = true;
+        title.colorGradientPreset = preset;
+    }
+}
+```
+
+Combine with [`TMP_Text.colorGradientPreset`](/wasm/api/types/tmpro/tmp-text#colorgradientpreset), [`TMP_Text.enableVertexGradient`](/wasm/api/types/tmpro/tmp-text#enablevertexgradient). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_ColorGradient.html).
+
+### colorMode
+
+`colorMode` picks how the corner colors are used: single color, horizontal, vertical or four corner gradient. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GradientMode : WasmBehaviour
+{
+    public TextMeshPro title;
+    public TMP_ColorGradient preset;
+
+    [ExternallyVisible]
+    public void SetVertical()
+    {
+        preset.colorMode = ColorMode.VerticalGradient;
+        title.colorGradientPreset = preset;
+    }
+}
+```
+
+Combine with [`TMP_ColorGradient.topLeft`](/wasm/api/types/tmpro/tmp-colorgradient#topleft). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_ColorGradient.html).
+
+### topLeft
+
+`topLeft` is the color of the top left corner of every character. Changing it on the preset affects every text using that preset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GradientTopLeft : WasmBehaviour
+{
+    public TextMeshPro title;
+    public TMP_ColorGradient preset;
+    public Color accent = Color.cyan;
+
+    [ExternallyVisible]
+    public void Accent()
+    {
+        preset.topLeft = accent;
+        title.enableVertexGradient = true;
+        title.colorGradientPreset = preset;
+    }
+}
+```
+
+Combine with [`TMP_Text.colorGradientPreset`](/wasm/api/types/tmpro/tmp-text#colorgradientpreset), [`TMP_Text.enableVertexGradient`](/wasm/api/types/tmpro/tmp-text#enablevertexgradient). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_ColorGradient.html).
+
+### topRight
+
+`topRight` is the color of the top right corner of every character. Changing it on the preset affects every text using that preset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GradientTopRight : WasmBehaviour
+{
+    public TextMeshPro title;
+    public TMP_ColorGradient preset;
+    public Color accent = Color.cyan;
+
+    [ExternallyVisible]
+    public void Accent()
+    {
+        preset.topRight = accent;
+        title.enableVertexGradient = true;
+        title.colorGradientPreset = preset;
+    }
+}
+```
+
+Combine with [`TMP_Text.colorGradientPreset`](/wasm/api/types/tmpro/tmp-text#colorgradientpreset), [`TMP_Text.enableVertexGradient`](/wasm/api/types/tmpro/tmp-text#enablevertexgradient). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_ColorGradient.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Text.colorGradientPreset`](/wasm/api/types/tmpro/tmp-text#colorgradientpreset), [`TMP_Text.enableVertexGradient`](/wasm/api/types/tmpro/tmp-text#enablevertexgradient), [`TMP_Text.outlineColor`](/wasm/api/types/tmpro/tmp-text#outlinecolor).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

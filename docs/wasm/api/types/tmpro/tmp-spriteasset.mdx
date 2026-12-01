@@ -1,0 +1,256 @@
+---
+title: "TMP_SpriteAsset"
+description: "TMPro.TMP_SpriteAsset for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: A TextMeshPro sprite sheet that `<sprite>` tags draw from. Look a sprite up by name or unicode to build rich text that shows icons inline. It has 7 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+Unity reference: [TMPro.TMP_SpriteAsset](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Emote buttons for a chat board** (prop script). Each emote button passes a sprite name; the script finds its index in the sprite asset and appends a `<sprite index=N>` tag to the board. Assign the sprite asset and wire buttons to `PostEmote` with the sprite's name.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmoteBoard : WasmBehaviour
+{
+    public TextMeshPro board;
+    public TMP_SpriteAsset emotes;
+
+    [ExternallyVisible]
+    public void PostEmote(string emoteName)
+    {
+        int index = emotes.GetSpriteIndexFromName(emoteName);
+        if (index < 0)
+        {
+            Debug.Log("No sprite called " + emoteName + " in " + emotes.name);
+            return;
+        }
+        board.spriteAsset = emotes;
+        board.text += "<sprite index=" + index + ">";
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetSpriteIndexFromHashcode`](#getspriteindexfromhashcode) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetSpriteIndexFromName`](#getspriteindexfromname) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetSpriteIndexFromUnicode`](#getspriteindexfromunicode) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SearchForSpriteByHashCode`](#searchforspritebyhashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SearchForSpriteByUnicode`](#searchforspritebyunicode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`spriteSheet`](#spritesheet) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`version`](#version) | property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+
+## Member examples
+
+### GetSpriteIndexFromHashcode
+
+GetSpriteIndexFromHashcode looks a sprite up by the hash of its name, which is how TextMeshPro looks names up internally. It returns -1 when no sprite matches. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmoteByHash : WasmBehaviour
+{
+    public TextMeshPro board;
+    public TMP_SpriteAsset emotes;
+
+    [ExternallyVisible]
+    public void Post(string emoteName)
+    {
+        int hash = TMP_TextUtilities.GetSimpleHashCode(emoteName);
+        int index = emotes.GetSpriteIndexFromHashcode(hash);
+        if (index >= 0) board.text += "<sprite index=" + index + ">";
+    }
+}
+```
+
+Combine with [`TMP_SpriteAsset.GetSpriteIndexFromName`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromname), [`TMP_TextUtilities.GetSimpleHashCode`](/wasm/api/types/tmpro/tmp-textutilities#getsimplehashcode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html).
+
+### GetSpriteIndexFromName
+
+GetSpriteIndexFromName returns the index of a sprite by name, or -1. The index goes into a sprite tag on the board. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmoteByName : WasmBehaviour
+{
+    public TextMeshPro board;
+    public TMP_SpriteAsset emotes;
+
+    [ExternallyVisible]
+    public void Post(string emoteName)
+    {
+        int index = emotes.GetSpriteIndexFromName(emoteName);
+        if (index < 0) return;
+        board.spriteAsset = emotes;
+        board.text += $"<sprite index={index}>";
+    }
+}
+```
+
+Combine with [`TMP_SpriteAsset.GetSpriteIndexFromUnicode`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromunicode), [`TMP_Text.spriteAsset`](/wasm/api/types/tmpro/tmp-text#spriteasset). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html).
+
+### GetSpriteIndexFromUnicode
+
+GetSpriteIndexFromUnicode finds the sprite assigned to a Unicode code point, here the heart symbol. Sprites need a unicode value set in the sprite asset for this to work. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmojiReplace : WasmBehaviour
+{
+    public TextMeshPro board;
+    public TMP_SpriteAsset emotes;
+
+    [ExternallyVisible]
+    public void PostHeart()
+    {
+        int index = emotes.GetSpriteIndexFromUnicode(0x2764);
+        if (index >= 0) board.text += $"<sprite index={index}>";
+    }
+}
+```
+
+Combine with [`TMP_SpriteAsset.SearchForSpriteByUnicode`](/wasm/api/types/tmpro/tmp-spriteasset#searchforspritebyunicode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html).
+
+### SearchForSpriteByHashCode
+
+SearchForSpriteByHashCode also searches the asset's fallback sprite assets and returns the asset that contains the sprite, so the board switches to that asset before adding the tag. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmoteWithFallbacks : WasmBehaviour
+{
+    public TextMeshPro board;
+    public TMP_SpriteAsset emotes;
+
+    [ExternallyVisible]
+    public void Post(string emoteName)
+    {
+        int hash = TMP_TextUtilities.GetSimpleHashCode(emoteName);
+        TMP_SpriteAsset found = TMP_SpriteAsset.SearchForSpriteByHashCode(emotes, hash, true, out int index);
+        if (found == null) return;
+        board.spriteAsset = found;
+        board.text += $"<sprite index={index}>";
+    }
+}
+```
+
+Combine with [`TMP_SpriteAsset.GetSpriteIndexFromHashcode`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromhashcode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html).
+
+### SearchForSpriteByUnicode
+
+SearchForSpriteByUnicode searches by code point through the asset and its fallbacks. Naming the found asset in the sprite tag works even if it is not the board's own sprite asset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnicodeWithFallbacks : WasmBehaviour
+{
+    public TextMeshPro board;
+    public TMP_SpriteAsset emotes;
+
+    [ExternallyVisible]
+    public void PostStar()
+    {
+        TMP_SpriteAsset found = TMP_SpriteAsset.SearchForSpriteByUnicode(emotes, 0x2B50, true, out int index);
+        if (found != null) board.text += $"<sprite=\"{found.name}\" index={index}>";
+    }
+}
+```
+
+Combine with [`TMP_SpriteAsset.GetSpriteIndexFromUnicode`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromunicode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html).
+
+### spriteSheet
+
+spriteSheet is the texture that holds all sprites of the asset. Showing it on a quad gives players a cheat sheet of available emotes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmotePreview : WasmBehaviour
+{
+    public TextMeshPro board;
+    public TMP_SpriteAsset emotes;
+
+    void Start()
+    {
+        Renderer preview = GetComponent<Renderer>();
+        if (preview != null) preview.material.mainTexture = emotes.spriteSheet;
+    }
+}
+```
+
+Combine with [`TMP_SpriteAsset.GetSpriteIndexFromName`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromname). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html).
+
+### version
+
+`version` is not bound in the current game build, so the call does nothing and returns a default value. For logs about an old sprite asset, report its name and `spriteSheet` instead. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpriteAssetVersion : WasmBehaviour
+{
+    public TextMeshPro board;
+    public TMP_SpriteAsset emotes;
+
+    void Start()
+    {
+        Debug.Log($"{emotes.name} uses sprite sheet {emotes.spriteSheet.name}");
+    }
+}
+```
+
+Combine with [`TMP_SpriteAsset.spriteSheet`](/wasm/api/types/tmpro/tmp-spriteasset#spritesheet). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Text.spriteAsset`](/wasm/api/types/tmpro/tmp-text#spriteasset), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text), [`TMP_SpriteAsset.GetSpriteIndexFromUnicode`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromunicode).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

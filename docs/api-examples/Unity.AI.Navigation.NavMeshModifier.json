@@ -1,0 +1,71 @@
+{
+  "type": "Unity.AI.Navigation.NavMeshModifier",
+  "summary": "A component that changes how its object (and optionally its children) is treated when a `NavMeshSurface` is baked: ignore it, or give it a different area type. Changes take effect on the next bake.",
+  "example": {
+    "title": "Garden bed that becomes walkable when covered",
+    "target": "world",
+    "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class CoverableGardenBed : WasmBehaviour\n{\n    public NavMeshModifier bed;\n    public NavMeshSurface surface;\n    public GameObject cover;\n\n    [ExternallyVisible]\n    public void ToggleCover()\n    {\n        bool covered = !cover.activeSelf;\n        cover.SetActive(covered);\n\n        bed.applyToChildren = true;\n        bed.overrideArea = true;\n        bed.area = covered ? 0 : NavMesh.GetAreaFromName(\"Not Walkable\");\n        surface.BuildNavMesh();\n        Debug.Log(\"Garden bed area is now \" + bed.area);\n    }\n}\n",
+    "explanation": "Switches the bed's area override between Walkable (area 0) and Not Walkable, then rebakes the surface so NPCs path over it only while the cover is on. `BuildNavMesh` only runs in worlds and a bake is expensive, so trigger it from rare events."
+  },
+  "combine": [
+    "Unity.AI.Navigation.NavMeshSurface.BuildNavMesh",
+    "UnityEngine.AI.NavMesh.GetAreaFromName",
+    "Unity.AI.Navigation.NavMeshModifierVolume"
+  ],
+  "members": {
+    "applyToChildren": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class WholeHouseArea : WasmBehaviour\n{\n    public NavMeshModifier modifier;\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        modifier.applyToChildren = true;\n        modifier.overrideArea = true;\n        modifier.area = NavMesh.GetAreaFromName(\"Indoor\");\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`applyToChildren` spreads the modifier's settings to every child object, so one modifier on a house root marks all its floors as Indoor.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshModifier.overrideArea",
+        "Unity.AI.Navigation.NavMeshSurface.BuildNavMesh"
+      ]
+    },
+    "area": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class MudPatch : WasmBehaviour\n{\n    public NavMeshModifier modifier;\n    public NavMeshSurface surface;\n\n    [ExternallyVisible]\n    public void SetMuddy(bool muddy)\n    {\n        modifier.overrideArea = true;\n        modifier.area = muddy ? NavMesh.GetAreaFromName(\"Mud\") : 0;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`area` is the NavMesh area index applied when `overrideArea` is on. A rain event turns a field into a costly Mud area so NPCs prefer the path. Add the Mud area in the Navigation settings.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshModifier.overrideArea",
+        "UnityEngine.AI.NavMesh.GetAreaFromName"
+      ]
+    },
+    "generateLinks": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class JumpableLedge : WasmBehaviour\n{\n    public NavMeshModifier modifier;\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        modifier.overrideGenerateLinks = true;\n        modifier.generateLinks = true;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`generateLinks` lets the bake create off mesh links from this object when `overrideGenerateLinks` is on, so agents can drop off a ledge.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshModifier.overrideGenerateLinks",
+        "Unity.AI.Navigation.NavMeshLink"
+      ]
+    },
+    "ignoreFromBuild": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class HideFromBake : WasmBehaviour\n{\n    public NavMeshModifier modifier;\n    public NavMeshSurface surface;\n\n    [ExternallyVisible]\n    public void SetIgnored(bool ignore)\n    {\n        modifier.ignoreFromBuild = ignore;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`ignoreFromBuild` leaves the object out of the bake entirely, as if it was not there. A removable bridge stops being walkable once ignored and rebaked.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshModifier.overrideArea",
+        "Unity.AI.Navigation.NavMeshSurface.BuildNavMesh"
+      ]
+    },
+    "overrideArea": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class AreaOverrideToggle : WasmBehaviour\n{\n    public NavMeshModifier modifier;\n    public NavMeshSurface surface;\n\n    [ExternallyVisible]\n    public void ToggleOverride()\n    {\n        modifier.overrideArea = !modifier.overrideArea;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`overrideArea` decides whether `area` replaces the area the surface would assign by default.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshModifier.area",
+        "Unity.AI.Navigation.NavMeshModifier.applyToChildren"
+      ]
+    },
+    "overrideGenerateLinks": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class NoLinksHere : WasmBehaviour\n{\n    public NavMeshModifier modifier;\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        modifier.overrideGenerateLinks = true;\n        modifier.generateLinks = false;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`overrideGenerateLinks` makes `generateLinks` take effect for this object. Here it prevents link generation from a dangerous cliff edge.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshModifier.generateLinks",
+        "Unity.AI.Navigation.NavMeshSurface"
+      ]
+    }
+  }
+}

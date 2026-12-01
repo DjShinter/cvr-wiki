@@ -1,0 +1,42 @@
+{
+  "type": "UnityEngine.JointSuspension2D",
+  "summary": "The spring frequency, damping and travel angle of a `WheelJoint2D`'s suspension. It is a struct: copy, change and assign it back. World content only.",
+  "example": {
+    "title": "Soft and sport suspension modes",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SuspensionMode : WasmBehaviour\n{\n    public WheelJoint2D[] wheels;\n\n    [ExternallyVisible]\n    public void SetSport(bool sport)\n    {\n        foreach (WheelJoint2D wheel in wheels)\n        {\n            JointSuspension2D s = wheel.suspension;\n            s.frequency = sport ? 8f : 3f;\n            s.dampingRatio = sport ? 0.9f : 0.4f;\n            s.angle = 90f;\n            wheel.suspension = s;\n        }\n    }\n}\n",
+    "explanation": "Toggles a 2D car between bouncy soft suspension and a stiff sport setting by changing each wheel's suspension frequency and damping. An angle of 90 degrees makes the springs travel straight up and down."
+  },
+  "combine": [
+    "UnityEngine.WheelJoint2D",
+    "UnityEngine.JointMotor2D",
+    "UnityEngine.Rigidbody2D"
+  ],
+  "members": {
+    "angle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TiltedSuspension : WasmBehaviour\n{\n    public WheelJoint2D[] wheels;\n\n    [ExternallyVisible]\n    public void Apply(float degrees)\n    {\n        foreach (WheelJoint2D wheel in wheels)\n        {\n            JointSuspension2D s = wheel.suspension;\n            s.angle = Mathf.Clamp(degrees, 0f, 180f);\n            wheel.suspension = s;\n        }\n    }\n}\n",
+      "explanation": "angle is the direction the suspension moves in, in degrees in world space; 90 means straight up and down.",
+      "combine": [
+        "UnityEngine.JointSuspension2D.frequency",
+        "UnityEngine.WheelJoint2D.suspension"
+      ]
+    },
+    "dampingRatio": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BumpDamper : WasmBehaviour\n{\n    public WheelJoint2D[] wheels;\n\n    [ExternallyVisible]\n    public void Apply(float ratio)\n    {\n        foreach (WheelJoint2D wheel in wheels)\n        {\n            JointSuspension2D s = wheel.suspension;\n            s.dampingRatio = Mathf.Clamp01(ratio);\n            wheel.suspension = s;\n        }\n    }\n}\n",
+      "explanation": "dampingRatio controls how quickly the suspension stops bouncing, from 0 (keeps bouncing) to 1 (no overshoot).",
+      "combine": [
+        "UnityEngine.JointSuspension2D.frequency"
+      ]
+    },
+    "frequency": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StiffSprings : WasmBehaviour\n{\n    public WheelJoint2D[] wheels;\n\n    [ExternallyVisible]\n    public void Apply(float hertz)\n    {\n        foreach (WheelJoint2D wheel in wheels)\n        {\n            JointSuspension2D s = wheel.suspension;\n            s.frequency = Mathf.Max(0.5f, hertz);\n            wheel.suspension = s;\n        }\n    }\n}\n",
+      "explanation": "frequency is the spring stiffness as an oscillation frequency in hertz. Higher values give a firmer ride.",
+      "combine": [
+        "UnityEngine.JointSuspension2D.dampingRatio"
+      ]
+    }
+  }
+}

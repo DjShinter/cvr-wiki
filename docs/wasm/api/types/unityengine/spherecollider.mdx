@@ -1,0 +1,126 @@
+---
+title: "SphereCollider"
+description: "UnityEngine.SphereCollider for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A sphere shaped collider. Scripts read and change its radius and center for balls, pickup ranges and expanding trigger areas in props and worlds. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.SphereCollider](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spherecollider) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**A balloon prop that inflates when clicked** (prop script). Each Inflate call grows the balloon mesh and its SphereCollider together until it pops and resets. Wire a button or interactable to Inflate and assign the balloon transform and collider.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Balloon : WasmBehaviour
+{
+    public SphereCollider body;
+    public Transform mesh;
+    public AudioSource popSound;
+    public float startRadius = 0.1f;
+    public float popRadius = 0.6f;
+
+    void Start() { SetRadius(startRadius); }
+
+    [ExternallyVisible]
+    public void Inflate()
+    {
+        float r = body.radius + 0.05f;
+        if (r >= popRadius) { popSound.Play(); r = startRadius; }
+        SetRadius(r);
+    }
+
+    private void SetRadius(float r)
+    {
+        body.radius = r;
+        mesh.localScale = Vector3.one * r * 2f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`center`](#center) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`radius`](#radius) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### center
+
+center offsets the sphere in local space. This wheel prop slides its sphere collider to the bottom of a hub and moves the Rigidbody center of mass to the same spot so it rolls without wobbling. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WheelSetup : WasmBehaviour
+{
+    public SphereCollider wheel;
+    public Rigidbody body;
+    public float hubDrop = 0.15f;
+
+    void Start()
+    {
+        wheel.center = new Vector3(0f, -hubDrop, 0f);
+        body.centerOfMass = wheel.center;
+        Debug.Log($"Wheel center {wheel.center}, radius {wheel.radius}");
+    }
+}
+```
+
+Combine with [`SphereCollider.radius`](/wasm/api/types/unityengine/spherecollider#radius), [`Rigidbody.centerOfMass`](/wasm/api/types/unityengine/rigidbody#centerofmass). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spherecollider/center).
+
+### radius
+
+radius sets the sphere size in local units. A world campfire grows its warmth trigger while the fire burns brighter and shrinks it as it dies down, and greets players who walk into range. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class CampfireWarmth : WasmBehaviour
+{
+    public SphereCollider warmth;
+    public Light fireLight;
+    public float maxRadius = 5f;
+
+    void Update()
+    {
+        float flicker = 0.8f + Mathf.PerlinNoise(Time.time, 0f) * 0.4f;
+        fireLight.intensity = flicker * 2f;
+        warmth.radius = maxRadius * flicker * 0.5f;
+    }
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        Debug.Log($"{player.GetUsername()} is warming up ({warmth.radius:F1} m)");
+    }
+}
+```
+
+Combine with [`SphereCollider.center`](/wasm/api/types/unityengine/spherecollider#center), [`Collider.isTrigger`](/wasm/api/types/unityengine/collider#istrigger), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spherecollider/radius).
+
+## Combine with
+
+These are often used together with this type: [`Collider`](/wasm/api/types/unityengine/collider), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`Physics.OverlapSphere`](/wasm/api/types/unityengine/physics#overlapsphere).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

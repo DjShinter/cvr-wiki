@@ -1,0 +1,304 @@
+---
+title: "LayoutUtility"
+description: "UnityEngine.UI.LayoutUtility for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Static helpers that report the min, preferred and flexible size a layout would give a RectTransform. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.LayoutUtility](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Size a bubble to its text** (world script). The speech bubble reads the preferred size of its text, caps the width and adds 10 pixels of padding on each side.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SpeechBubble : WasmBehaviour
+{
+    public RectTransform bubble;
+    public RectTransform textRect;
+    public float maxWidth = 400f;
+
+    [ExternallyVisible]
+    public void Fit()
+    {
+        float width = Mathf.Min(LayoutUtility.GetPreferredWidth(textRect), maxWidth);
+        float height = LayoutUtility.GetPreferredHeight(textRect);
+        bubble.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width + 20f);
+        bubble.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height + 20f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetFlexibleHeight`](#getflexibleheight) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetFlexibleSize`](#getflexiblesize) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetFlexibleWidth`](#getflexiblewidth) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMinHeight`](#getminheight) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMinSize`](#getminsize) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMinWidth`](#getminwidth) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPreferredHeight`](#getpreferredheight) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPreferredSize`](#getpreferredsize) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPreferredWidth`](#getpreferredwidth) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### GetFlexibleHeight
+
+GetFlexibleHeight returns how much extra vertical space the element wants to take, from its layout components. Zero means it does not stretch. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FlexHeightCheck : WasmBehaviour
+{
+    public RectTransform panel;
+    public RectTransform content;
+
+    [ExternallyVisible]
+    public void Fit()
+    {
+        float flex = LayoutUtility.GetFlexibleHeight(content);
+        Debug.Log(flex > 0f ? "Content grows to fill height" : "Content keeps its height");
+    }
+}
+```
+
+Combine with [`LayoutUtility.GetFlexibleWidth`](/wasm/api/types/unityengine-ui/layoututility#getflexiblewidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html).
+
+### GetFlexibleSize
+
+GetFlexibleSize is the axis based form: 0 for horizontal and 1 for vertical. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FlexAxisCheck : WasmBehaviour
+{
+    public RectTransform panel;
+    public RectTransform content;
+
+    [ExternallyVisible]
+    public void Fit()
+    {
+        for (int axis = 0; axis < 2; axis++)
+            Debug.Log($"Axis {axis} flexible {LayoutUtility.GetFlexibleSize(content, axis)}");
+    }
+}
+```
+
+Combine with [`LayoutUtility.GetFlexibleWidth`](/wasm/api/types/unityengine-ui/layoututility#getflexiblewidth), [`LayoutUtility.GetFlexibleHeight`](/wasm/api/types/unityengine-ui/layoututility#getflexibleheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html).
+
+### GetFlexibleWidth
+
+GetFlexibleWidth tells whether the element wants extra horizontal space. If not, the panel is set to the content's preferred width. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FlexWidthCheck : WasmBehaviour
+{
+    public RectTransform panel;
+    public RectTransform content;
+
+    [ExternallyVisible]
+    public void Fit()
+    {
+        if (LayoutUtility.GetFlexibleWidth(content) <= 0f) panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, LayoutUtility.GetPreferredWidth(content));
+    }
+}
+```
+
+Combine with [`LayoutUtility.GetPreferredWidth`](/wasm/api/types/unityengine-ui/layoututility#getpreferredwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html).
+
+### GetMinHeight
+
+GetMinHeight is the smallest height the element can have. The panel never shrinks below it or below 40 units. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MinHeightPanel : WasmBehaviour
+{
+    public RectTransform panel;
+    public RectTransform content;
+
+    [ExternallyVisible]
+    public void Fit()
+    {
+        float h = Mathf.Max(LayoutUtility.GetMinHeight(content), 40f);
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, h);
+    }
+}
+```
+
+Combine with [`LayoutUtility.GetPreferredHeight`](/wasm/api/types/unityengine-ui/layoututility#getpreferredheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html).
+
+### GetMinSize
+
+GetMinSize returns the minimum size along an axis (0 horizontal, 1 vertical). The panel shrinks to the smallest size its content allows. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MinSizePanel : WasmBehaviour
+{
+    public RectTransform panel;
+    public RectTransform content;
+
+    [ExternallyVisible]
+    public void Fit()
+    {
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, LayoutUtility.GetMinSize(content, 0));
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, LayoutUtility.GetMinSize(content, 1));
+    }
+}
+```
+
+Combine with [`LayoutUtility.GetMinWidth`](/wasm/api/types/unityengine-ui/layoututility#getminwidth), [`LayoutUtility.GetMinHeight`](/wasm/api/types/unityengine-ui/layoututility#getminheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html).
+
+### GetMinWidth
+
+GetMinWidth is the smallest width the element can have. A button gets that width plus padding. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MinWidthButton : WasmBehaviour
+{
+    public RectTransform panel;
+    public RectTransform content;
+
+    [ExternallyVisible]
+    public void Fit()
+    {
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, LayoutUtility.GetMinWidth(content) + 16f);
+    }
+}
+```
+
+Combine with [`LayoutUtility.GetMinHeight`](/wasm/api/types/unityengine-ui/layoututility#getminheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html).
+
+### GetPreferredHeight
+
+GetPreferredHeight is the height the element would like, such as the height a text block needs for all its lines. The panel grows to fit the text. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AutoHeightPanel : WasmBehaviour
+{
+    public RectTransform panel;
+    public RectTransform content;
+
+    [ExternallyVisible]
+    public void Fit()
+    {
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, LayoutUtility.GetPreferredHeight(content) + 20f);
+    }
+}
+```
+
+Combine with [`LayoutUtility.GetPreferredWidth`](/wasm/api/types/unityengine-ui/layoututility#getpreferredwidth), [`RectTransform.SetSizeWithCurrentAnchors`](/wasm/api/types/unityengine/recttransform#setsizewithcurrentanchors). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html).
+
+### GetPreferredSize
+
+GetPreferredSize is the axis based form of the preferred width and height. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AutoSizePanel : WasmBehaviour
+{
+    public RectTransform panel;
+    public RectTransform content;
+
+    [ExternallyVisible]
+    public void Fit()
+    {
+        float w = LayoutUtility.GetPreferredSize(content, 0);
+        float h = LayoutUtility.GetPreferredSize(content, 1);
+        panel.sizeDelta = new Vector2(w + 20f, h + 20f);
+    }
+}
+```
+
+Combine with [`LayoutUtility.GetPreferredWidth`](/wasm/api/types/unityengine-ui/layoututility#getpreferredwidth), [`LayoutUtility.GetPreferredHeight`](/wasm/api/types/unityengine-ui/layoututility#getpreferredheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html).
+
+### GetPreferredWidth
+
+GetPreferredWidth is the width the content would like. A tooltip grows with its text up to 300 units. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TooltipWidth : WasmBehaviour
+{
+    public RectTransform panel;
+    public RectTransform content;
+
+    [ExternallyVisible]
+    public void Fit()
+    {
+        float w = Mathf.Min(LayoutUtility.GetPreferredWidth(content), 300f);
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, w + 12f);
+    }
+}
+```
+
+Combine with [`LayoutUtility.GetPreferredHeight`](/wasm/api/types/unityengine-ui/layoututility#getpreferredheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutUtility.html).
+
+## Combine with
+
+These are often used together with this type: [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder), [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`RectTransform`](/wasm/api/types/unityengine/recttransform).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

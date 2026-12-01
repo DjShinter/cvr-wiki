@@ -1,0 +1,308 @@
+---
+title: "ParticleSystem.EmissionModule"
+description: "UnityEngine.ParticleSystem.EmissionModule for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Controls how many particles a system spawns: a rate over time, a rate over distance, and bursts. Get it from `particleSystem.emission`. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.EmissionModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Fountain that follows a slider** (prop script). Wire a UI slider onValueChanged to `SetFlow`. The slider value scales `rateOverTime`, and emission switches off completely near zero.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FountainFlow : WasmBehaviour
+{
+    public ParticleSystem water;
+    public float maxRate = 200f;
+
+    [ExternallyVisible]
+    public void SetFlow(float amount)
+    {
+        ParticleSystem.EmissionModule emission = water.emission;
+        emission.enabled = amount > 0.01f;
+        emission.rateOverTime = new ParticleSystem.MinMaxCurve(amount * maxRate);
+        emission.rateOverDistanceMultiplier = 0f;
+        Debug.Log($"Fountain at {emission.rateOverTime.constant} particles per second");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`burstCount`](#burstcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetBurst`](#getburst) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rateOverDistance`](#rateoverdistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rateOverDistanceMultiplier`](#rateoverdistancemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rateOverTime`](#rateovertime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rateOverTimeMultiplier`](#rateovertimemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetBurst`](#setburst) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetBursts`](#setbursts) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### burstCount
+
+`burstCount` reads and sets the number of bursts. Setting it to zero removes every burst, leaving only the continuous rate. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClearBursts : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.EmissionModule emission = effect.emission;
+        Debug.Log($"Removing {emission.burstCount} bursts");
+        emission.burstCount = 0;
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmissionModule.GetBurst`](/wasm/api/types/unityengine/particlesystem-emissionmodule#getburst), [`ParticleSystem.EmissionModule.rateOverTime`](/wasm/api/types/unityengine/particlesystem-emissionmodule#rateovertime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+`enabled` stops new particles without killing the ones alive, so smoke fades naturally when the machine turns off. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmokeSwitch : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public AudioSource hiss;
+
+    [ExternallyVisible]
+    public void SetOn(bool on)
+    {
+        ParticleSystem.EmissionModule emission = effect.emission;
+        emission.enabled = on;
+        if (on) hiss.Play(); else hiss.Stop();
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmissionModule.rateOverTime`](/wasm/api/types/unityengine/particlesystem-emissionmodule#rateovertime), [`AudioSource`](/wasm/api/types/unityengine/audiosource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetBurst
+
+`GetBurst` returns one configured burst by index. Looping up to `burstCount` lists when each firework burst fires and how big it is. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BurstReport : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.EmissionModule emission = effect.emission;
+        for (int i = 0; i < emission.burstCount; i++)
+        {
+            ParticleSystem.Burst burst = emission.GetBurst(i);
+            Debug.Log($"Burst {i} at {burst.time}s, {burst.minCount} to {burst.maxCount} particles");
+        }
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmissionModule.burstCount`](/wasm/api/types/unityengine/particlesystem-emissionmodule#burstcount), [`ParticleSystem.EmissionModule.SetBurst`](/wasm/api/types/unityengine/particlesystem-emissionmodule#setburst), [`ParticleSystem.Burst`](/wasm/api/types/unityengine/particlesystem-burst). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rateOverDistance
+
+`rateOverDistance` emits per metre the emitter travels, so dust only trails the car while it moves. The world space simulation keeps the trail behind. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TireTracks : WasmBehaviour
+{
+    public ParticleSystem dust;
+    public Rigidbody car;
+
+    void Update()
+    {
+        ParticleSystem.EmissionModule emission = dust.emission;
+        bool fast = car.GetPointVelocity(car.worldCenterOfMass).magnitude > 2f;
+        emission.rateOverDistance = new ParticleSystem.MinMaxCurve(fast ? 8f : 0f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmissionModule.rateOverDistanceMultiplier`](/wasm/api/types/unityengine/particlesystem-emissionmodule#rateoverdistancemultiplier), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rateOverDistanceMultiplier
+
+`rateOverDistanceMultiplier` scales the distance rate curve, so a slider can make a sparkle trail on a wand thicker or thinner. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrailDensity : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetDensity(float density)
+    {
+        ParticleSystem.EmissionModule emission = effect.emission;
+        emission.rateOverDistanceMultiplier = Mathf.Clamp(density, 0f, 20f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmissionModule.rateOverDistance`](/wasm/api/types/unityengine/particlesystem-emissionmodule#rateoverdistance), [`Slider`](/wasm/api/types/unityengine-ui/slider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rateOverTime
+
+`rateOverTime` is the continuous rate in particles per second. A weather button switches between drizzle and a downpour. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RainIntensity : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetHeavy(bool heavy)
+    {
+        ParticleSystem.EmissionModule emission = effect.emission;
+        emission.rateOverTime = new ParticleSystem.MinMaxCurve(heavy ? 800f : 100f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmissionModule.rateOverTimeMultiplier`](/wasm/api/types/unityengine/particlesystem-emissionmodule#rateovertimemultiplier), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rateOverTimeMultiplier
+
+`rateOverTimeMultiplier` scales the time rate curve; driving it from a slider gives a jet engine flame that follows the throttle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThrottleFlame : WasmBehaviour
+{
+    public ParticleSystem flame;
+    public UnityEngine.UI.Slider throttle;
+
+    void Update()
+    {
+        ParticleSystem.EmissionModule emission = flame.emission;
+        emission.rateOverTimeMultiplier = throttle.value * 150f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmissionModule.rateOverTime`](/wasm/api/types/unityengine/particlesystem-emissionmodule#rateovertime), [`Slider.value`](/wasm/api/types/unityengine-ui/slider#value). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetBurst
+
+`SetBurst` writes one burst back by index. The finale burst is read, made bigger and stored again. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BiggerFinale : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public short finaleCount = 200;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.EmissionModule emission = effect.emission;
+        int last = emission.burstCount - 1;
+        if (last < 0) return;
+        ParticleSystem.Burst burst = emission.GetBurst(last);
+        burst.minCount = finaleCount;
+        burst.maxCount = finaleCount;
+        emission.SetBurst(last, burst);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmissionModule.GetBurst`](/wasm/api/types/unityengine/particlesystem-emissionmodule#getburst), [`ParticleSystem.Burst`](/wasm/api/types/unityengine/particlesystem-burst). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetBursts
+
+`SetBursts` replaces all bursts at once. The pattern fires 30, then 60, then three repeats of 10 to 20 particles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FireworkPattern : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.EmissionModule emission = effect.emission;
+        ParticleSystem.Burst[] pattern =
+        {
+            new ParticleSystem.Burst(0f, 30),
+            new ParticleSystem.Burst(0.5f, 60),
+            new ParticleSystem.Burst(1f, 10, 20, 3, 0.2f),
+        };
+        emission.SetBursts(pattern);
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmissionModule.SetBurst`](/wasm/api/types/unityengine/particlesystem-emissionmodule#setburst), [`ParticleSystem.Burst`](/wasm/api/types/unityengine/particlesystem-burst). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.Burst`](/wasm/api/types/unityengine/particlesystem-burst), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`Slider`](/wasm/api/types/unityengine-ui/slider).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

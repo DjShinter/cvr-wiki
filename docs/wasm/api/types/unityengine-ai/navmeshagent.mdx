@@ -1,0 +1,1726 @@
+---
+title: "NavMeshAgent"
+description: "UnityEngine.AI.NavMeshAgent for ChilloutVR WASM scripts: 48 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.AI"]
+---
+
+TL;DR: Moves a character over the baked NavMesh, steering around walls and other agents. In ChilloutVR scripts it drives pets, NPCs, patrol guards and chasers in worlds and props; every member works in both, provided the agent belongs to your own content. It has 48 bound members and works in worlds and props. In avatars, 48 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.AI.NavMeshAgent](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**A pet that follows whoever spawned the prop** (prop script). Twice a second the pet looks up the player who spawned the prop and walks to them, stopping a little short. Bake a NavMesh in the world, put a NavMeshAgent on the pet and drag it into the agent field.
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class PetFollower : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public float followDistance = 1.5f;
+    private float nextRepath;
+
+    void Start()
+    {
+        agent.stoppingDistance = followDistance;
+    }
+
+    void Update()
+    {
+        if (Time.time < nextRepath || !agent.isOnNavMesh) return;
+        nextRepath = Time.time + 0.5f;
+
+        Prop prop = Prop.GetCurrentProp();
+        Player owner = prop != null ? prop.GetSpawner() : null;
+        if (owner == null) return;
+
+        agent.SetDestination(owner.GetGameObject().transform.position);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`acceleration`](#acceleration) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ActivateCurrentOffMeshLink`](#activatecurrentoffmeshlink) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`agentTypeID`](#agenttypeid) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`angularSpeed`](#angularspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`areaMask`](#areamask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`autoBraking`](#autobraking) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`autoRepath`](#autorepath) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`autoTraverseOffMeshLink`](#autotraverseoffmeshlink) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`avoidancePriority`](#avoidancepriority) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`baseOffset`](#baseoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`CalculatePath`](#calculatepath) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`CompleteOffMeshLink`](#completeoffmeshlink) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`currentOffMeshLinkData`](#currentoffmeshlinkdata) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`desiredVelocity`](#desiredvelocity) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`destination`](#destination) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`FindClosestEdge`](#findclosestedge) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetAreaCost`](#getareacost) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`hasPath`](#haspath) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`height`](#height) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`isOnNavMesh`](#isonnavmesh) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isOnOffMeshLink`](#isonoffmeshlink) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isPathStale`](#ispathstale) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isStopped`](#isstopped) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Move`](#move) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`navMeshOwner`](#navmeshowner) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`nextOffMeshLinkData`](#nextoffmeshlinkdata) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`nextPosition`](#nextposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`obstacleAvoidanceType`](#obstacleavoidancetype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`path`](#path) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`pathEndPosition`](#pathendposition) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`pathPending`](#pathpending) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`pathStatus`](#pathstatus) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`radius`](#radius) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Raycast`](#raycast) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`remainingDistance`](#remainingdistance) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ResetPath`](#resetpath) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SamplePathPosition`](#samplepathposition) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetAreaCost`](#setareacost) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetDestination`](#setdestination) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetPath`](#setpath) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`speed`](#speed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`steeringTarget`](#steeringtarget) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`stoppingDistance`](#stoppingdistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`updatePosition`](#updateposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`updateRotation`](#updaterotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`updateUpAxis`](#updateupaxis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`velocity`](#velocity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Warp`](#warp) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### acceleration
+
+`acceleration` is how fast the agent reaches its top speed and how hard it brakes. A sprint button raises both speed and acceleration for a few seconds, then puts them back. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class SprintBoost : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    private float baseSpeed, baseAccel, boostEnd;
+
+    void Start()
+    {
+        baseSpeed = agent.speed;
+        baseAccel = agent.acceleration;
+    }
+
+    [ExternallyVisible]
+    public void Sprint()
+    {
+        agent.speed = baseSpeed * 2f;
+        agent.acceleration = baseAccel * 3f;
+        boostEnd = Time.time + 3f;
+    }
+
+    void Update()
+    {
+        if (boostEnd > 0f && Time.time > boostEnd)
+        {
+            agent.speed = baseSpeed;
+            agent.acceleration = baseAccel;
+            boostEnd = 0f;
+        }
+    }
+}
+```
+
+Combine with [`NavMeshAgent.speed`](/wasm/api/types/unityengine-ai/navmeshagent#speed), [`NavMeshAgent.angularSpeed`](/wasm/api/types/unityengine-ai/navmeshagent#angularspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/acceleration).
+
+### ActivateCurrentOffMeshLink
+
+`ActivateCurrentOffMeshLink(false)` closes the link the agent is standing on so no other agent will plan through it. This drawbridge guard closes the bridge behind itself once it reaches the link and opens it again from a lever. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class DrawbridgeGuard : WasmBehaviour
+{
+    public NavMeshAgent guard;
+    public Animator bridge;
+    private bool closed;
+
+    void Update()
+    {
+        if (closed || !guard.isOnOffMeshLink) return;
+        guard.ActivateCurrentOffMeshLink(false);
+        bridge.SetBool("Raised", true);
+        closed = true;
+    }
+
+    [ExternallyVisible]
+    public void LowerBridge()
+    {
+        bridge.SetBool("Raised", false);
+        closed = false;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.isOnOffMeshLink`](/wasm/api/types/unityengine-ai/navmeshagent#isonoffmeshlink), [`NavMeshAgent.currentOffMeshLinkData`](/wasm/api/types/unityengine-ai/navmeshagent#currentoffmeshlinkdata), [`OffMeshLinkData.activated`](/wasm/api/types/unityengine-ai/offmeshlinkdata#activated). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/activatecurrentoffmeshlink).
+
+### agentTypeID
+
+`agentTypeID` picks which baked agent type (size and climb settings) the agent uses. A mount switches to the larger "Horse" type when a rider gets on, if the world baked one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class MountSize : WasmBehaviour
+{
+    public NavMeshAgent mount;
+
+    [ExternallyVisible]
+    public void RiderMounted()
+    {
+        for (int i = 0; i < NavMesh.GetSettingsCount(); i++)
+        {
+            int id = NavMesh.GetSettingsByIndex(i).agentTypeID;
+            if (NavMesh.GetSettingsNameFromID(id) == "Horse")
+            {
+                mount.agentTypeID = id;
+                return;
+            }
+        }
+        Debug.Log("No Horse agent type, staying on " + mount.agentTypeID);
+    }
+}
+```
+
+Combine with [`NavMesh.GetSettingsNameFromID`](/wasm/api/types/unityengine-ai/navmesh#getsettingsnamefromid), [`NavMesh.GetSettingsByID`](/wasm/api/types/unityengine-ai/navmesh#getsettingsbyid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/agenttypeid).
+
+### angularSpeed
+
+`angularSpeed` caps how many degrees per second the agent turns while following a path. The turtle turns slowly normally and snappily when it is panicking. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class TurtleTurning : WasmBehaviour
+{
+    public NavMeshAgent turtle;
+    public float calmTurn = 60f;
+    public float panicTurn = 540f;
+
+    void Start()
+    {
+        turtle.angularSpeed = calmTurn;
+    }
+
+    [ExternallyVisible]
+    public void Panic()
+    {
+        turtle.angularSpeed = panicTurn;
+        turtle.SetDestination(transform.position - transform.forward * 5f);
+    }
+
+    [ExternallyVisible]
+    public void Calm() { turtle.angularSpeed = calmTurn; }
+}
+```
+
+Combine with [`NavMeshAgent.updateRotation`](/wasm/api/types/unityengine-ai/navmeshagent#updaterotation), [`NavMeshAgent.velocity`](/wasm/api/types/unityengine-ai/navmeshagent#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/angularspeed).
+
+### areaMask
+
+`areaMask` is a bit mask of the NavMesh areas the agent may walk on at all. This guard dog is kept out of the "Garden" area until its owner unlocks it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class GardenFence : WasmBehaviour
+{
+    public NavMeshAgent dog;
+    private int gardenBit;
+
+    void Start()
+    {
+        int garden = NavMesh.GetAreaFromName("Garden");
+        if (garden < 0) return;
+        gardenBit = 1 << garden;
+        dog.areaMask &= ~gardenBit;
+    }
+
+    [ExternallyVisible]
+    public void AllowGarden()
+    {
+        dog.areaMask |= gardenBit;
+    }
+}
+```
+
+Combine with [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname), [`NavMeshAgent.SetAreaCost`](/wasm/api/types/unityengine-ai/navmeshagent#setareacost). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/areamask).
+
+### autoBraking
+
+`autoBraking` makes the agent slow down before the destination. A patrol drone turns it off so it flies through each waypoint without stopping, and switches to the next one early. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class PatrolLoop : WasmBehaviour
+{
+    public NavMeshAgent drone;
+    public Transform[] waypoints;
+    private int index;
+
+    void Start()
+    {
+        drone.autoBraking = false;
+        drone.SetDestination(waypoints[0].position);
+    }
+
+    void Update()
+    {
+        if (drone.pathPending || drone.remainingDistance > 1f) return;
+        index = (index + 1) % waypoints.Length;
+        drone.SetDestination(waypoints[index].position);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.remainingDistance`](/wasm/api/types/unityengine-ai/navmeshagent#remainingdistance), [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/autobraking).
+
+### autoRepath
+
+`autoRepath` lets the agent plan again by itself when its path becomes invalid, for example when a carving obstacle moves in the way. The toggle here is exposed so you can compare both behaviours with a door that closes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using TMPro;
+
+public partial class RepathToggle : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public TextMeshProUGUI label;
+
+    void Start()
+    {
+        agent.autoRepath = true;
+        label.text = "Auto repath: on";
+    }
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        agent.autoRepath = !agent.autoRepath;
+        label.text = "Auto repath: " + (agent.autoRepath ? "on" : "off");
+    }
+}
+```
+
+Combine with [`NavMeshAgent.isPathStale`](/wasm/api/types/unityengine-ai/navmeshagent#ispathstale), [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/autorepath).
+
+### autoTraverseOffMeshLink
+
+Turning off `autoTraverseOffMeshLink` makes the agent wait at each link instead of sliding across. The frog stops at a gap, plays its jump animation and crosses with a short lerp. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class FrogJump : WasmBehaviour
+{
+    public NavMeshAgent frog;
+    private float t;
+
+    void Start()
+    {
+        frog.autoTraverseOffMeshLink = false;
+    }
+
+    void Update()
+    {
+        if (!frog.isOnOffMeshLink) { t = 0f; return; }
+        OffMeshLinkData link = frog.currentOffMeshLinkData;
+        t += Time.deltaTime * 2f;
+        Vector3 pos = Vector3.Lerp(link.startPos, link.endPos, t);
+        pos.y += Mathf.Sin(t * Mathf.PI) * 0.8f;
+        transform.position = pos;
+        if (t >= 1f) frog.CompleteOffMeshLink();
+    }
+}
+```
+
+Combine with [`NavMeshAgent.isOnOffMeshLink`](/wasm/api/types/unityengine-ai/navmeshagent#isonoffmeshlink), [`NavMeshAgent.CompleteOffMeshLink`](/wasm/api/types/unityengine-ai/navmeshagent#completeoffmeshlink). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/autotraverseoffmeshlink).
+
+### avoidancePriority
+
+`avoidancePriority` decides who gives way when agents meet: lower numbers have priority, from 0 to 99. The leader of a crowd of NPCs gets 0 and the followers yield to it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class CrowdLeader : WasmBehaviour
+{
+    public NavMeshAgent leader;
+    public NavMeshAgent[] followers;
+
+    void Start()
+    {
+        leader.avoidancePriority = 0;
+        for (int i = 0; i < followers.Length; i++)
+        {
+            followers[i].avoidancePriority = 50 + i;
+        }
+    }
+
+    void Update()
+    {
+        if (Time.frameCount % 20 != 0) return;
+        foreach (NavMeshAgent f in followers) f.SetDestination(leader.transform.position);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.obstacleAvoidanceType`](/wasm/api/types/unityengine-ai/navmeshagent#obstacleavoidancetype), [`NavMeshAgent.radius`](/wasm/api/types/unityengine-ai/navmeshagent#radius). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/avoidancepriority).
+
+### baseOffset
+
+`baseOffset` lifts the visual body above the point the agent stands on. A hovering ghost pet bobs up and down by animating the offset while it follows the path. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class HoverBob : WasmBehaviour
+{
+    public NavMeshAgent ghost;
+    public float hoverHeight = 0.6f;
+    public float bobAmount = 0.15f;
+
+    void Update()
+    {
+        ghost.baseOffset = hoverHeight + Mathf.Sin(Time.time * 2f) * bobAmount;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.height`](/wasm/api/types/unityengine-ai/navmeshagent#height), [`NavMeshAgent.updatePosition`](/wasm/api/types/unityengine-ai/navmeshagent#updateposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/baseoffset).
+
+### CalculatePath
+
+`CalculatePath` plans a route without moving the agent. The robot dog checks whether its owner is actually reachable and sits down instead of walking into a wall when the path is not complete. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class ReachableCheck : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Animator anim;
+    private NavMeshPath path;
+
+    void Start()
+    {
+        path = new NavMeshPath();
+    }
+
+    [ExternallyVisible]
+    public void ComeHere()
+    {
+        Player owner = Prop.GetCurrentProp().GetSpawner();
+        Vector3 target = owner.GetGameObject().transform.position;
+        bool ok = agent.CalculatePath(target, path) && path.status == NavMeshPathStatus.PathComplete;
+        anim.SetBool("Sit", !ok);
+        if (ok) agent.SetPath(path);
+    }
+}
+```
+
+Combine with [`NavMeshPath`](/wasm/api/types/unityengine-ai/navmeshpath), [`NavMeshPath.status`](/wasm/api/types/unityengine-ai/navmeshpath#status), [`NavMeshAgent.SetPath`](/wasm/api/types/unityengine-ai/navmeshagent#setpath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/calculatepath).
+
+### CompleteOffMeshLink
+
+With automatic traversal turned off the agent stops at each link. This cat plays a hop animation, teleports to the far end and calls `CompleteOffMeshLink` so it resumes walking. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class CatHop : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Animator anim;
+    private float hopEnd;
+
+    void Start()
+    {
+        agent.autoTraverseOffMeshLink = false;
+    }
+
+    void Update()
+    {
+        if (!agent.isOnOffMeshLink) return;
+        if (hopEnd == 0f) { anim.SetTrigger("Hop"); hopEnd = Time.time + 0.4f; }
+        if (Time.time < hopEnd) return;
+        agent.Warp(agent.currentOffMeshLinkData.endPos);
+        agent.CompleteOffMeshLink();
+        hopEnd = 0f;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.autoTraverseOffMeshLink`](/wasm/api/types/unityengine-ai/navmeshagent#autotraverseoffmeshlink), [`NavMeshAgent.currentOffMeshLinkData`](/wasm/api/types/unityengine-ai/navmeshagent#currentoffmeshlinkdata), [`NavMeshAgent.Warp`](/wasm/api/types/unityengine-ai/navmeshagent#warp). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/completeoffmeshlink).
+
+### currentOffMeshLinkData
+
+`currentOffMeshLinkData` describes the link the agent is on right now. The NPC picks a drop animation or a jump animation from the link type before crossing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class LinkAnimator : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Animator anim;
+    private bool started;
+
+    void Update()
+    {
+        if (!agent.isOnOffMeshLink) { started = false; return; }
+        if (started) return;
+        started = true;
+
+        OffMeshLinkData link = agent.currentOffMeshLinkData;
+        if (link.linkType == OffMeshLinkType.LinkTypeDropDown) anim.SetTrigger("Drop");
+        else anim.SetTrigger("Jump");
+    }
+}
+```
+
+Combine with [`OffMeshLinkData.linkType`](/wasm/api/types/unityengine-ai/offmeshlinkdata#linktype), [`OffMeshLinkData.endPos`](/wasm/api/types/unityengine-ai/offmeshlinkdata#endpos), [`NavMeshAgent.CompleteOffMeshLink`](/wasm/api/types/unityengine-ai/navmeshagent#completeoffmeshlink). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/currentoffmeshlinkdata).
+
+### desiredVelocity
+
+`desiredVelocity` is where the agent wants to go, including avoidance, before acceleration limits apply. This pet with a Rigidbody body ignores the agent's own movement and pushes the body along the desired velocity instead. The body's current speed comes from `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class PhysicsPet : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Rigidbody body;
+
+    void Start()
+    {
+        agent.updatePosition = false;
+    }
+
+    void FixedUpdate()
+    {
+        Vector3 wanted = agent.desiredVelocity;
+        Vector3 current = body.GetPointVelocity(body.worldCenterOfMass);
+        body.AddForce((wanted - current) * 5f, ForceMode.Acceleration);
+        agent.nextPosition = body.position;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.velocity`](/wasm/api/types/unityengine-ai/navmeshagent#velocity), [`NavMeshAgent.updatePosition`](/wasm/api/types/unityengine-ai/navmeshagent#updateposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/desiredvelocity).
+
+### destination
+
+`destination` can be read to see where the agent is headed or set as an alternative to `SetDestination`. A marker object is moved to the current destination so players can see where the pet is going. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class DestinationMarker : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Transform marker;
+    public Transform ball;
+
+    [ExternallyVisible]
+    public void FetchBall()
+    {
+        agent.destination = ball.position;
+    }
+
+    void Update()
+    {
+        marker.gameObject.SetActive(agent.hasPath);
+        marker.position = agent.destination;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination), [`NavMeshAgent.pathEndPosition`](/wasm/api/types/unityengine-ai/navmeshagent#pathendposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/destination).
+
+### FindClosestEdge
+
+`FindClosestEdge` reports the nearest NavMesh boundary around the agent. A hiding NPC uses it to press up against cover: when the edge is close it turns its back to the wall and crouches. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class CoverHugger : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Animator anim;
+
+    void Update()
+    {
+        if (agent.pathPending || agent.remainingDistance > 0.2f) return;
+        NavMeshHit edge;
+        bool nearWall = agent.FindClosestEdge(out edge) && edge.distance < 0.6f;
+        anim.SetBool("Crouch", nearWall);
+        if (nearWall)
+        {
+            transform.rotation = Quaternion.LookRotation(edge.normal);
+        }
+    }
+}
+```
+
+Combine with [`NavMeshHit.distance`](/wasm/api/types/unityengine-ai/navmeshhit#distance), [`NavMeshHit.normal`](/wasm/api/types/unityengine-ai/navmeshhit#normal), [`NavMesh.FindClosestEdge`](/wasm/api/types/unityengine-ai/navmesh#findclosestedge). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/findclosestedge).
+
+### GetAreaCost
+
+`GetAreaCost` reads how expensive one area is for this agent. A UI label shows the current cost of the Water area so you can see the effect of the toggle that changes it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using TMPro;
+
+public partial class AreaCostLabel : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public TextMeshProUGUI label;
+    private int water;
+
+    void Start()
+    {
+        water = NavMesh.GetAreaFromName("Water");
+    }
+
+    void Update()
+    {
+        if (water < 0) return;
+        float cost = agent.GetAreaCost(water);
+        label.text = "Water cost: " + cost.ToString("0.0");
+    }
+}
+```
+
+Combine with [`NavMeshAgent.SetAreaCost`](/wasm/api/types/unityengine-ai/navmeshagent#setareacost), [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/getareacost).
+
+### hasPath
+
+`hasPath` is true while the agent has a route to follow. The pet plays its walking animation only while it has a path and idles otherwise. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class WalkAnimation : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Animator anim;
+
+    void Update()
+    {
+        bool walking = agent.hasPath && agent.remainingDistance > agent.stoppingDistance;
+        anim.SetBool("Walking", walking);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.pathPending`](/wasm/api/types/unityengine-ai/navmeshagent#pathpending), [`NavMeshAgent.remainingDistance`](/wasm/api/types/unityengine-ai/navmeshagent#remainingdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/haspath).
+
+### height
+
+`height` is the agent's height used for avoidance between agents. A growing slime pet scales its transform and keeps the agent height and radius in step with it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class GrowingSlime : WasmBehaviour
+{
+    public NavMeshAgent slime;
+    public float baseHeight = 0.5f;
+    public float baseRadius = 0.3f;
+    private float size = 1f;
+
+    [ExternallyVisible]
+    public void Feed()
+    {
+        size = Mathf.Min(size + 0.25f, 3f);
+        transform.localScale = Vector3.one * size;
+        slime.height = baseHeight * size;
+        slime.radius = baseRadius * size;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.radius`](/wasm/api/types/unityengine-ai/navmeshagent#radius), [`NavMeshAgent.baseOffset`](/wasm/api/types/unityengine-ai/navmeshagent#baseoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/height).
+
+### isOnNavMesh
+
+`isOnNavMesh` is false when the agent was placed somewhere without NavMesh, and most agent calls fail then. A spawned prop pet checks it on start and warps to the nearest NavMesh point, or hides itself if the world has none. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class PetPlacement : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public GameObject petModel;
+
+    void Start()
+    {
+        if (agent.isOnNavMesh) return;
+
+        NavMeshHit hit;
+        if (NavMesh.SamplePosition(transform.position, out hit, 5f, -1))
+        {
+            agent.Warp(hit.position);
+        }
+        else
+        {
+            petModel.SetActive(false);
+            Debug.Log("This world has no NavMesh near the prop");
+        }
+    }
+}
+```
+
+Combine with [`NavMesh.SamplePosition`](/wasm/api/types/unityengine-ai/navmesh#sampleposition), [`NavMeshAgent.Warp`](/wasm/api/types/unityengine-ai/navmeshagent#warp). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/isonnavmesh).
+
+### isOnOffMeshLink
+
+`isOnOffMeshLink` tells you the agent is crossing a link such as a jump or a drop. The pet plays a flap sound once when it starts crossing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class LinkSound : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public AudioSource flap;
+    private bool wasOnLink;
+
+    void Update()
+    {
+        bool onLink = agent.isOnOffMeshLink;
+        if (onLink && !wasOnLink) flap.Play();
+        wasOnLink = onLink;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.currentOffMeshLinkData`](/wasm/api/types/unityengine-ai/navmeshagent#currentoffmeshlinkdata), [`NavMeshAgent.autoTraverseOffMeshLink`](/wasm/api/types/unityengine-ai/navmeshagent#autotraverseoffmeshlink). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/isonoffmeshlink).
+
+### isPathStale
+
+`isPathStale` turns true when the NavMesh under the current path changed. With automatic repathing off, the agent requests a fresh path itself and logs it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class StalePathFix : WasmBehaviour
+{
+    public NavMeshAgent agent;
+
+    void Start()
+    {
+        agent.autoRepath = false;
+    }
+
+    void Update()
+    {
+        if (!agent.isPathStale) return;
+        Debug.Log("Path went stale, planning again");
+        agent.SetDestination(agent.destination);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.autoRepath`](/wasm/api/types/unityengine-ai/navmeshagent#autorepath), [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/ispathstale).
+
+### isStopped
+
+`isStopped` pauses movement but keeps the path, so the agent resumes where it left off. A red light green light game freezes every runner when the light is red; the toggle is networked so all clients agree. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class RedLight : WasmBehaviour
+{
+    public NavMeshAgent[] runners;
+
+    void Start() { Networking.OnReceiveMessage += OnMessage; }
+    void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+    [ExternallyVisible]
+    public void ToggleLight()
+    {
+        bool red = !runners[0].isStopped;
+        Apply(red);
+        using var w = new BufferWriter(4);
+        w.Write(red);
+        Networking.SendMessage(w, null, SendType.Reliable);
+    }
+
+    private void OnMessage(Player sender, Span<byte> msg)
+    {
+        var r = new BufferReader(msg);
+        r.Read(out bool red);
+        Apply(red);
+    }
+
+    private void Apply(bool red)
+    {
+        foreach (NavMeshAgent a in runners) a.isStopped = red;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.ResetPath`](/wasm/api/types/unityengine-ai/navmeshagent#resetpath), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/isstopped).
+
+### Move
+
+`Move` shifts the agent by an offset while keeping it on the NavMesh, so it slides along walls instead of passing through. This pet gets pushed away from its owner by a small amount every frame when they get too close. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class PersonalSpace : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public float minDistance = 0.8f;
+
+    void Update()
+    {
+        Player owner = Prop.GetCurrentProp().GetSpawner();
+        if (owner == null || !agent.isOnNavMesh) return;
+
+        Vector3 away = transform.position - owner.GetGameObject().transform.position;
+        away.y = 0f;
+        if (away.magnitude > minDistance) return;
+
+        agent.ResetPath();
+        agent.Move(away.normalized * agent.speed * Time.deltaTime);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.speed`](/wasm/api/types/unityengine-ai/navmeshagent#speed), [`NavMeshAgent.ResetPath`](/wasm/api/types/unityengine-ai/navmeshagent#resetpath), [`NavMeshAgent.isOnNavMesh`](/wasm/api/types/unityengine-ai/navmeshagent#isonnavmesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/move).
+
+### navMeshOwner
+
+`navMeshOwner` is the object that added the NavMesh the agent stands on, usually a NavMeshSurface. The pet logs which surface it is on, which helps when a world has several floors baked separately. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class SurfaceReporter : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    private UnityEngine.Object lastOwner;
+
+    void Update()
+    {
+        if (!agent.isOnNavMesh) return;
+        UnityEngine.Object owner = agent.navMeshOwner;
+        if (owner == lastOwner) return;
+        lastOwner = owner;
+        Debug.Log("Now walking on " + (owner != null ? owner.name : "the scene NavMesh"));
+    }
+}
+```
+
+Combine with [`NavMeshAgent.isOnNavMesh`](/wasm/api/types/unityengine-ai/navmeshagent#isonnavmesh), [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/navmeshowner).
+
+### nextOffMeshLinkData
+
+`nextOffMeshLinkData` describes the next link on the path before the agent reaches it. The pet starts its crouch animation a little before a jump so the takeoff looks natural. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class JumpWindup : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Animator anim;
+
+    void Update()
+    {
+        OffMeshLinkData next = agent.nextOffMeshLinkData;
+        bool soon = next.valid && Vector3.Distance(transform.position, next.startPos) < 1f;
+        anim.SetBool("Crouch", soon);
+    }
+}
+```
+
+Combine with [`OffMeshLinkData.valid`](/wasm/api/types/unityengine-ai/offmeshlinkdata#valid), [`OffMeshLinkData.startPos`](/wasm/api/types/unityengine-ai/offmeshlinkdata#startpos), [`NavMeshAgent.remainingDistance`](/wasm/api/types/unityengine-ai/navmeshagent#remainingdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/nextoffmeshlinkdata).
+
+### nextPosition
+
+`nextPosition` is where the simulated agent is, which can differ from the transform when `updatePosition` is off. This dog moves its body itself with smoothing and lets the agent simulation lead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class SmoothedDog : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public float smoothing = 8f;
+
+    void Start()
+    {
+        agent.updatePosition = false;
+    }
+
+    void Update()
+    {
+        Vector3 sim = agent.nextPosition;
+        transform.position = Vector3.Lerp(transform.position, sim, Time.deltaTime * smoothing);
+        if (Vector3.Distance(transform.position, sim) > 2f) agent.nextPosition = transform.position;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.updatePosition`](/wasm/api/types/unityengine-ai/navmeshagent#updateposition), [`NavMeshAgent.desiredVelocity`](/wasm/api/types/unityengine-ai/navmeshagent#desiredvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/nextposition).
+
+### obstacleAvoidanceType
+
+`obstacleAvoidanceType` trades avoidance quality for CPU time. A world with many NPCs drops them to low quality avoidance when the instance gets crowded. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class CrowdQuality : WasmBehaviour
+{
+    public NavMeshAgent[] npcs;
+
+    void OnPlayerJoined(Player player) { Apply(); }
+    void OnPlayerLeft(Player player) { Apply(); }
+
+    private void Apply()
+    {
+        bool busy = Player.GetAllPlayers().Length > 12;
+        ObstacleAvoidanceType q = busy
+            ? ObstacleAvoidanceType.LowQualityObstacleAvoidance
+            : ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+        foreach (NavMeshAgent npc in npcs) npc.obstacleAvoidanceType = q;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.avoidancePriority`](/wasm/api/types/unityengine-ai/navmeshagent#avoidancepriority), [`Player.GetAllPlayers`](/wasm/api/types/cvr/player#getallplayers). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/obstacleavoidancetype).
+
+### path
+
+`path` returns a copy of the current route. A LineRenderer draws its corners so players can see where the pet plans to walk. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class PathPreview : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public LineRenderer line;
+
+    void Update()
+    {
+        if (!agent.hasPath)
+        {
+            line.positionCount = 0;
+            return;
+        }
+        Vector3[] corners = agent.path.corners;
+        line.positionCount = corners.Length;
+        line.SetPositions(corners);
+    }
+}
+```
+
+Combine with [`NavMeshPath.corners`](/wasm/api/types/unityengine-ai/navmeshpath#corners), [`LineRenderer`](/wasm/api/types/unityengine/linerenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/path).
+
+### pathEndPosition
+
+`pathEndPosition` is the last point of the planned route. When the destination is unreachable this is where the agent will actually stop, so the pet shows a question mark when it differs from the destination. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class UnreachableHint : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public GameObject questionMark;
+
+    void Update()
+    {
+        if (agent.pathPending || !agent.hasPath) return;
+        float gap = Vector3.Distance(agent.pathEndPosition, agent.destination);
+        questionMark.SetActive(gap > 0.5f);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.pathStatus`](/wasm/api/types/unityengine-ai/navmeshagent#pathstatus), [`NavMeshAgent.destination`](/wasm/api/types/unityengine-ai/navmeshagent#destination). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/pathendposition).
+
+### pathPending
+
+Path requests can take a frame or more, and `remainingDistance` is meaningless until they finish. This fetch script waits for `pathPending` to clear before it decides the pet has arrived with the ball. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class FetchArrival : WasmBehaviour
+{
+    public NavMeshAgent pet;
+    public Transform ball;
+    public Animator anim;
+    private bool fetching;
+
+    [ExternallyVisible]
+    public void Fetch()
+    {
+        pet.SetDestination(ball.position);
+        fetching = true;
+    }
+
+    void Update()
+    {
+        if (!fetching || pet.pathPending) return;
+        if (pet.remainingDistance > 0.3f) return;
+        anim.SetTrigger("PickUp");
+        fetching = false;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.remainingDistance`](/wasm/api/types/unityengine-ai/navmeshagent#remainingdistance), [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/pathpending).
+
+### pathStatus
+
+`pathStatus` says whether the current path is complete, partial or invalid. The pet gives up and whines when it can only get partway to its owner. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class PartialPathWhine : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public AudioSource whine;
+    private NavMeshPathStatus last;
+
+    void Update()
+    {
+        if (agent.pathPending) return;
+        NavMeshPathStatus status = agent.pathStatus;
+        if (status == last) return;
+        last = status;
+        if (status != NavMeshPathStatus.PathComplete) whine.Play();
+    }
+}
+```
+
+Combine with [`NavMeshAgent.pathEndPosition`](/wasm/api/types/unityengine-ai/navmeshagent#pathendposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/pathstatus).
+
+### radius
+
+`radius` sets how much room the agent keeps from other agents. A shy pet widens its personal space while a player is very close and shrinks it again later. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class ShyPet : WasmBehaviour
+{
+    public NavMeshAgent pet;
+    public float normalRadius = 0.3f;
+    public float shyRadius = 1.2f;
+
+    void Update()
+    {
+        bool crowded = false;
+        foreach (Player p in Player.GetRemotePlayers())
+        {
+            if (Vector3.Distance(p.GetGameObject().transform.position, transform.position) < 1.5f) crowded = true;
+        }
+        pet.radius = crowded ? shyRadius : normalRadius;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.height`](/wasm/api/types/unityengine-ai/navmeshagent#height), [`NavMeshAgent.avoidancePriority`](/wasm/api/types/unityengine-ai/navmeshagent#avoidancepriority). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/radius).
+
+### Raycast
+
+`Raycast` traces along the NavMesh surface from the agent toward a point and stops at the first boundary. The guard uses it as a cheap line of sight check and only chases a player it can walk straight to. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class GuardSight : WasmBehaviour
+{
+    public NavMeshAgent guard;
+    public float viewRange = 12f;
+
+    void Update()
+    {
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            Vector3 pos = p.GetGameObject().transform.position;
+            if (Vector3.Distance(pos, transform.position) > viewRange) continue;
+
+            NavMeshHit hit;
+            if (!guard.Raycast(pos, out hit))
+            {
+                guard.SetDestination(pos);
+                return;
+            }
+        }
+    }
+}
+```
+
+Combine with [`NavMeshHit.hit`](/wasm/api/types/unityengine-ai/navmeshhit#hit), [`NavMesh.Raycast`](/wasm/api/types/unityengine-ai/navmesh#raycast), [`Player.GetAllPlayers`](/wasm/api/types/cvr/player#getallplayers). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/raycast).
+
+### remainingDistance
+
+`remainingDistance` is the distance left along the path. A delivery robot shows it on a little screen and beeps on arrival. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using TMPro;
+
+public partial class DeliveryRobot : WasmBehaviour
+{
+    public NavMeshAgent robot;
+    public TextMeshProUGUI screen;
+    public AudioSource beep;
+    private bool delivering = true;
+
+    void Update()
+    {
+        if (!delivering || robot.pathPending) return;
+        float left = robot.remainingDistance;
+        screen.text = left.ToString("0.0") + " m";
+        if (left <= robot.stoppingDistance)
+        {
+            beep.Play();
+            screen.text = "Arrived";
+            delivering = false;
+        }
+    }
+}
+```
+
+Combine with [`NavMeshAgent.pathPending`](/wasm/api/types/unityengine-ai/navmeshagent#pathpending), [`NavMeshAgent.stoppingDistance`](/wasm/api/types/unityengine-ai/navmeshagent#stoppingdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/remainingdistance).
+
+### ResetPath
+
+`ResetPath` drops the current route and the agent stops steering. A Stay button tells the pet to stop where it is, and Follow lets it go back to the owner. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class PetCommands : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    private bool staying;
+
+    [ExternallyVisible]
+    public void Stay()
+    {
+        staying = true;
+        agent.ResetPath();
+    }
+
+    [ExternallyVisible]
+    public void Follow() { staying = false; }
+
+    void Update()
+    {
+        if (staying || Time.frameCount % 30 != 0) return;
+        Player owner = Prop.GetCurrentProp().GetSpawner();
+        if (owner != null) agent.SetDestination(owner.GetGameObject().transform.position);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination), [`NavMeshAgent.hasPath`](/wasm/api/types/unityengine-ai/navmeshagent#haspath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/resetpath).
+
+### SamplePathPosition
+
+`SamplePathPosition` walks a distance along the planned path and stops when it hits one of the given areas. The NPC slows down before it reaches a Mud area instead of after. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class SlowBeforeMud : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public float walkSpeed = 3.5f;
+    public float mudSpeed = 1.2f;
+    private int mudMask;
+
+    void Start()
+    {
+        mudMask = 1 << NavMesh.GetAreaFromName("Mud");
+    }
+
+    void Update()
+    {
+        if (!agent.hasPath) return;
+        NavMeshHit hit;
+        bool mudAhead = agent.SamplePathPosition(mudMask, 2f, out hit);
+        agent.speed = mudAhead ? mudSpeed : walkSpeed;
+    }
+}
+```
+
+Combine with [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname), [`NavMeshAgent.speed`](/wasm/api/types/unityengine-ai/navmeshagent#speed), [`NavMeshHit.mask`](/wasm/api/types/unityengine-ai/navmeshhit#mask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/samplepathposition).
+
+### SetAreaCost
+
+`SetAreaCost` changes how much one agent dislikes an area, without touching other agents. Feeding the duck makes it brave enough to cross the pond, so its Water cost drops from 20 to 1. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class BraveDuck : WasmBehaviour
+{
+    public NavMeshAgent duck;
+    private int water;
+
+    void Start()
+    {
+        water = NavMesh.GetAreaFromName("Water");
+        if (water >= 0) duck.SetAreaCost(water, 20f);
+    }
+
+    [ExternallyVisible]
+    public void Feed()
+    {
+        if (water < 0) return;
+        duck.SetAreaCost(water, 1f);
+        Debug.Log("Duck now swims, cost " + duck.GetAreaCost(water));
+    }
+}
+```
+
+Combine with [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname), [`NavMeshAgent.GetAreaCost`](/wasm/api/types/unityengine-ai/navmeshagent#getareacost), [`NavMesh.SetAreaCost`](/wasm/api/types/unityengine-ai/navmesh#setareacost). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/setareacost).
+
+### SetDestination
+
+`SetDestination` starts pathfinding toward a point. Only the instance owner picks a target for this world zombie, so every client's copy does not chase a different player; the owner sends its position to everyone else. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class OwnerChaser : WasmBehaviour
+{
+    public NavMeshAgent zombie;
+    private float nextThink;
+
+    void Update()
+    {
+        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject || Time.time < nextThink) return;
+        nextThink = Time.time + 0.5f;
+
+        Player closest = null;
+        float best = float.MaxValue;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            float d = Vector3.Distance(p.GetGameObject().transform.position, transform.position);
+            if (d < best) { best = d; closest = p; }
+        }
+        if (closest != null) zombie.SetDestination(closest.GetGameObject().transform.position);
+
+        using var w = new BufferWriter(16);
+        w.Write(transform.position);
+        Networking.SendMessage(w);
+    }
+}
+```
+
+Combine with [`Networking.GetInstanceOwner`](/wasm/api/types/cvr/networking#getinstanceowner), [`Player.GetAllPlayers`](/wasm/api/types/cvr/player#getallplayers), [`NavMeshAgent.Warp`](/wasm/api/types/unityengine-ai/navmeshagent#warp). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/setdestination).
+
+### SetPath
+
+`SetPath` hands the agent a route you planned yourself. Here the tour guide path is calculated once with `NavMesh.CalculatePath` from the first stop to the second and reused each time the tour starts. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class TourGuide : WasmBehaviour
+{
+    public NavMeshAgent guide;
+    public Transform start;
+    public Transform end;
+    private NavMeshPath route;
+
+    void Start()
+    {
+        route = new NavMeshPath();
+        NavMesh.CalculatePath(start.position, end.position, -1, route);
+    }
+
+    [ExternallyVisible]
+    public void BeginTour()
+    {
+        guide.Warp(start.position);
+        if (!guide.SetPath(route)) Debug.Log("Tour route is not valid");
+    }
+}
+```
+
+Combine with [`NavMesh.CalculatePath`](/wasm/api/types/unityengine-ai/navmesh#calculatepath), [`NavMeshPath`](/wasm/api/types/unityengine-ai/navmeshpath), [`NavMeshQueryFilter`](/wasm/api/types/unityengine-ai/navmeshqueryfilter). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/setpath).
+
+### speed
+
+`speed` is the agent's top speed. The pet walks when its owner is nearby and runs when it has fallen far behind. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class PaceToOwner : WasmBehaviour
+{
+    public NavMeshAgent pet;
+    public float walkSpeed = 2f;
+    public float runSpeed = 6f;
+
+    void Update()
+    {
+        Player owner = Prop.GetCurrentProp().GetSpawner();
+        if (owner == null) return;
+        Vector3 pos = owner.GetGameObject().transform.position;
+        float distance = Vector3.Distance(pos, transform.position);
+        pet.speed = distance > 6f ? runSpeed : walkSpeed;
+        if (Time.frameCount % 30 == 0) pet.SetDestination(pos);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.acceleration`](/wasm/api/types/unityengine-ai/navmeshagent#acceleration), [`NavMeshAgent.remainingDistance`](/wasm/api/types/unityengine-ai/navmeshagent#remainingdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/speed).
+
+### steeringTarget
+
+`steeringTarget` is the next corner the agent is heading for. The pet's head bone looks at that corner, so it glances around turns before it takes them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class HeadLook : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Transform head;
+
+    void LateUpdate()
+    {
+        if (!agent.hasPath) return;
+        Vector3 look = agent.steeringTarget + Vector3.up * 0.5f - head.position;
+        if (look.sqrMagnitude < 0.01f) return;
+        Quaternion target = Quaternion.LookRotation(look);
+        head.rotation = Quaternion.Slerp(head.rotation, target, Time.deltaTime * 6f);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.updateRotation`](/wasm/api/types/unityengine-ai/navmeshagent#updaterotation), [`NavMeshAgent.path`](/wasm/api/types/unityengine-ai/navmeshagent#path). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/steeringtarget).
+
+### stoppingDistance
+
+`stoppingDistance` is how close the agent gets before it stops. A shopkeeper NPC comes right up to a player who rings the bell, then backs off to a polite distance afterwards. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class Shopkeeper : WasmBehaviour
+{
+    public NavMeshAgent keeper;
+
+    [ExternallyVisible]
+    public void RingBell()
+    {
+        keeper.stoppingDistance = 0.8f;
+        keeper.SetDestination(LocalPlayer.PlayerObject.GetGameObject().transform.position);
+    }
+
+    [ExternallyVisible]
+    public void Thanks()
+    {
+        keeper.stoppingDistance = 3f;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.remainingDistance`](/wasm/api/types/unityengine-ai/navmeshagent#remainingdistance), [`NavMeshAgent.autoBraking`](/wasm/api/types/unityengine-ai/navmeshagent#autobraking). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/stoppingdistance).
+
+### updatePosition
+
+With `updatePosition` off, the agent still plans and simulates but leaves the transform alone. This lets root motion from the Animator move the character while the agent only steers. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class RootMotionAgent : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Animator anim;
+
+    void Start()
+    {
+        agent.updatePosition = false;
+    }
+
+    void Update()
+    {
+        Vector3 local = transform.InverseTransformDirection(agent.desiredVelocity);
+        anim.SetFloat("Forward", local.z);
+        anim.SetFloat("Turn", local.x);
+        agent.nextPosition = transform.position;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.nextPosition`](/wasm/api/types/unityengine-ai/navmeshagent#nextposition), [`Animator`](/wasm/api/types/unityengine/animator). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/updateposition).
+
+### updateRotation
+
+`updateRotation` controls whether the agent turns the transform to face where it walks. A guard that sidesteps while watching a player turns it off and faces the player itself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class WatchfulGuard : WasmBehaviour
+{
+    public NavMeshAgent guard;
+
+    void Start()
+    {
+        guard.updateRotation = false;
+    }
+
+    void Update()
+    {
+        Player me = LocalPlayer.PlayerObject;
+        if (me == null) return;
+        Vector3 toPlayer = me.GetGameObject().transform.position - transform.position;
+        toPlayer.y = 0f;
+        if (toPlayer.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(toPlayer);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.steeringTarget`](/wasm/api/types/unityengine-ai/navmeshagent#steeringtarget), [`NavMeshAgent.angularSpeed`](/wasm/api/types/unityengine-ai/navmeshagent#angularspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/updaterotation).
+
+### updateUpAxis
+
+`updateUpAxis` keeps the agent's up axis aligned with the world. A spider pet that tilts to match slopes turns it off and aligns its body to the ground normal from a raycast. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class SlopeSpider : WasmBehaviour
+{
+    public NavMeshAgent spider;
+    public Transform body;
+
+    void Start()
+    {
+        spider.updateUpAxis = false;
+    }
+
+    void Update()
+    {
+        RaycastHit hit;
+        if (!Physics.Raycast(transform.position + Vector3.up * 0.5f, Vector3.down, out hit, 2f)) return;
+        Quaternion tilt = Quaternion.FromToRotation(Vector3.up, hit.normal) * transform.rotation;
+        body.rotation = Quaternion.Slerp(body.rotation, tilt, Time.deltaTime * 8f);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.updateRotation`](/wasm/api/types/unityengine-ai/navmeshagent#updaterotation), [`NavMeshAgent.nextPosition`](/wasm/api/types/unityengine-ai/navmeshagent#nextposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/updateupaxis).
+
+### velocity
+
+`velocity` is the agent's current movement. The blend tree on the pet uses its magnitude to fade between idle, walk and run animations. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class BlendBySpeed : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public Animator anim;
+
+    void Update()
+    {
+        float speed = agent.velocity.magnitude;
+        anim.SetFloat("Speed", speed / Mathf.Max(agent.speed, 0.01f));
+    }
+
+    [ExternallyVisible]
+    public void Stop()
+    {
+        agent.velocity = Vector3.zero;
+        agent.ResetPath();
+    }
+}
+```
+
+Combine with [`NavMeshAgent.speed`](/wasm/api/types/unityengine-ai/navmeshagent#speed), [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/velocity).
+
+### Warp
+
+`Warp` teleports the agent without walking. When the pet falls too far behind its owner it snaps next to them, using `NavMesh.SamplePosition` to land on a valid NavMesh point. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+using CVR;
+
+public partial class PetCatchUp : WasmBehaviour
+{
+    public NavMeshAgent agent;
+    public float maxLag = 15f;
+
+    void Update()
+    {
+        Player owner = Prop.GetCurrentProp().GetSpawner();
+        if (owner == null) return;
+        Vector3 ownerPos = owner.GetGameObject().transform.position;
+        if (Vector3.Distance(ownerPos, transform.position) < maxLag) return;
+
+        NavMeshHit hit;
+        if (NavMesh.SamplePosition(ownerPos + Vector3.back, out hit, 3f, -1))
+        {
+            agent.Warp(hit.position);
+        }
+    }
+}
+```
+
+Combine with [`NavMesh.SamplePosition`](/wasm/api/types/unityengine-ai/navmesh#sampleposition), [`NavMeshAgent.isOnNavMesh`](/wasm/api/types/unityengine-ai/navmeshagent#isonnavmesh), [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshagent/warp).
+
+## Combine with
+
+These are often used together with this type: [`NavMesh`](/wasm/api/types/unityengine-ai/navmesh), [`NavMeshPath`](/wasm/api/types/unityengine-ai/navmeshpath), [`NavMeshHit`](/wasm/api/types/unityengine-ai/navmeshhit), [`Player`](/wasm/api/types/cvr/player), [`LocalPlayer`](/wasm/api/types/cvr/localplayer), [`Networking`](/wasm/api/types/cvr/networking).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

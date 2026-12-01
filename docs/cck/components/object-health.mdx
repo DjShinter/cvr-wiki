@@ -1,0 +1,93 @@
+---
+title: "Object Health"
+description: "Gives a GameObject health, armor, and shield so it can take damage from Damage components, with regeneration, respawn behaviour, and damage numbers."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
+---
+
+TL;DR: Makes any object damageable, for targets, crates, or destructible props. It takes damage from [Damage](damage) components, regenerates, and goes down at zero health, then is destroyed or respawns depending on **Down Behavior**.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+`ObjectHealth` extends the CCK base class `Health` (`ABI.CCK.Scripts.Health`), which the [Combat System](combat-system) also uses. The pool, regeneration, and UI fields below come from `Health`.
+
+## Health, armor, and shield
+
+| Name                       | Default | Description                                         |
+|----------------------------|---------|-----------------------------------------------------|
+| `referenceID`              | new GUID | Generated in `Reset()`. At load the game replaces it with its own per-instance ID. |
+| `healthBaseAmount`         | `100`   | Health at start and after respawn.                  |
+| `healthMaxAmount`          | `100`   | Maximum health.                                     |
+| `healthRegenerationDelay`  | `0`     | Seconds after the last damage before regeneration starts. |
+| `healthRegenerationRate`   | `0`     | Health per second. `0` disables regeneration.      |
+| `healthRegenerationCap`    | `0`     | Regeneration stops at this value.                   |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | Same as health, for armor.                    |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Armor regeneration. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Same as health, for shield.                 |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Shield regeneration. |
+
+All values are `float`. Regeneration only runs while the object is not down.
+
+## Damage numbers (UI)
+
+Added in CCK 4.0.2.
+
+| Name                  | Type        | Default | Description                                                         |
+|-----------------------|-------------|---------|---------------------------------------------------------------------|
+| `enableDamageNumbers` | `bool`      | `false` | Show a floating number at the hit point whenever damage is dealt.   |
+| `customDamageNumbers` | `bool`      | `false` | Spawn a per-object damage number particle system that uses the sheet and colors below. |
+| `damageNumberSheet`   | `Texture2D` | none    | Digit sprite sheet. The CCK ships examples as `numbers.png` and `numbers_alternative.png` in `Assets/CVR.CCK/Assets/Textures/`. |
+| `damageColor`         | `Color`     | red     | Color for damage.                                                   |
+| `healingColor`        | `Color`     | green   | Color for healing (negative damage).                                |
+
+## Down behaviour
+
+| Name                    | Type                     | Default   | Description                                         |
+|-------------------------|--------------------------|-----------|-----------------------------------------------------|
+| `downBehavior`          | `DownBehavior`           | `Destroy` | What happens after health reaches zero.             |
+| `respawnTime`           | `float`                  | `10`      | Seconds before respawn with `RespawnAfterTime`.     |
+| `respawnPoint`          | `Transform`              | none      | Where the object moves on respawn. If empty, it stays in place. |
+| `connectedGameInstance` | `GameInstanceController` | none      | Needed for the round and game based options.        |
+
+| `DownBehavior`             | Effect                                                           |
+|----------------------------|------------------------------------------------------------------|
+| `Destroy` (0)              | Destroys the GameObject when `Respawn()` runs. Nothing calls it automatically in this mode, so call `Respawn()` yourself, for example from `downEvent`. |
+| `RespawnAfterTime` (1)     | Respawns `respawnTime` seconds after going down.                 |
+| `RespawnOnRoundStart` (2)  | Respawns when the connected controller starts a round.          |
+| `RespawnOnRoundEnd` (3)    | Respawns when a round ends.                                      |
+| `RespawnOnGameStart` (4)   | Respawns when a game starts.                                     |
+| `RespawnOnGameEnd` (5)     | Respawns when a game ends.                                       |
+| `Manual` (6)               | Only respawns when you call `Respawn()`.                         |
+
+:::note
+In the game, going down only sets the down state and fires `downEvent`. `Respawn()` resets health, armor, and shield to their base values, then destroys the GameObject for `Destroy`, moves it to `respawnPoint` for the timed and round or game options, or does neither for `Manual`, and fires `respawnEvent`.
+:::
+
+## Events
+
+| Name           | When                                   |
+|----------------|----------------------------------------|
+| `downEvent`    | Health reached zero.                   |
+| `respawnEvent` | The object respawned.                  |
+
+`damageReceivedEvent` exists on `Health` but is hidden in the inspector. The game invokes it whenever positive damage lands. All three events go through the content filter's UnityEvent checks.
+
+## Methods
+
+| Name        | Description                                          |
+|-------------|------------------------------------------------------|
+| `Respawn()` | Respawns the object as described above. Call it from a [CVR Interactable](cvr-interactable) or a UnityEvent. |
+
+## Notes
+
+The object needs a collider (trigger contact or particle collision) for `Damage` to reach it. The game indexes the object's own `Collider` so raycast hits from a [CVR Damage Raycaster](cvr-damage-raycaster) can find it.
+
+Damage is applied locally on each client.
+
+## Related
+
+See [Combat System](combat-system), [Damage](damage) and [Game Instance Controller](game-instance-controller).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.ObjectHealth` and `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.

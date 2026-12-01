@@ -1,0 +1,162 @@
+---
+title: "ParticleSystem.InheritVelocityModule"
+description: "UnityEngine.ParticleSystem.InheritVelocityModule for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Makes new particles take on some of the emitter velocity, so exhaust and trails follow a moving prop. Get it from `particleSystem.inheritVelocity`. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.InheritVelocityModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Exhaust that drags behind a thrown prop** (prop script). In world space, particles from a fast moving prop would otherwise stay put. `Initial` mode gives each particle 40 percent of the emitter speed at the moment it is born.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ExhaustInherit : WasmBehaviour
+{
+    public ParticleSystem exhaust;
+    [Range(0f, 1f)] public float follow = 0.4f;
+
+    void Start()
+    {
+        ParticleSystem.MainModule main = exhaust.main;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+        ParticleSystem.InheritVelocityModule inherit = exhaust.inheritVelocity;
+        inherit.enabled = true;
+        inherit.mode = ParticleSystemInheritVelocityMode.Initial;
+        inherit.curve = new ParticleSystem.MinMaxCurve(follow);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`curve`](#curve) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`curveMultiplier`](#curvemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`mode`](#mode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### curve
+
+curve is how much of the emitter's velocity particles take on, here a random amount between 20 and 60 percent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Trail : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.InheritVelocityModule inherit = ps.inheritVelocity;
+        inherit.enabled = true;
+        inherit.curve = new ParticleSystem.MinMaxCurve(0.2f, 0.6f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### curveMultiplier
+
+curveMultiplier scales the curve. A slider sets how strongly exhaust follows the moving vehicle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FollowAmount : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    [ExternallyVisible]
+    public void SetFollow(float amount)
+    {
+        ParticleSystem.InheritVelocityModule inherit = ps.inheritVelocity;
+        inherit.curveMultiplier = Mathf.Clamp01(amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.InheritVelocityModule.curve`](/wasm/api/types/unityengine/particlesystem-inheritvelocitymodule#curve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+enabled turns the module on or off. Particles only inherit velocity in world simulation space. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class InheritToggle : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    [ExternallyVisible]
+    public void SetInherit(bool on)
+    {
+        ParticleSystem.InheritVelocityModule inherit = ps.inheritVelocity;
+        inherit.enabled = on;
+    }
+}
+```
+
+Combine with [`ParticleSystem.inheritVelocity`](/wasm/api/types/unityengine/particlesystem#inheritvelocity), [`ParticleSystem.MainModule.simulationSpace`](/wasm/api/types/unityengine/particlesystem-mainmodule#simulationspace). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### mode
+
+mode chooses Initial, which applies the emitter velocity once at birth, or Current, which keeps applying it so particles stick to a moving emitter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CurrentMode : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.InheritVelocityModule inherit = ps.inheritVelocity;
+        inherit.enabled = true;
+        inherit.mode = ParticleSystemInheritVelocityMode.Current;
+    }
+}
+```
+
+[Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

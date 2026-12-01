@@ -1,0 +1,193 @@
+---
+title: "MaskUtilities"
+description: "UnityEngine.UI.MaskUtilities for ChilloutVR WASM scripts: 6 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Static helpers used by masks: stencil depth, root sort canvas and descendant checks. Rarely needed, but useful when debugging nested masks. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.MaskUtilities](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskUtilities.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Debug nested UI masks** (world script). The script logs how many masks stack above an element and whether it sits inside a scroll view. More than eight nested stencil masks break masking.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskDebug : WasmBehaviour
+{
+    public Transform element;
+    public Transform scrollView;
+    public Mask mask;
+
+    void Start()
+    {
+        Transform root = MaskUtilities.FindRootSortOverrideCanvas(element);
+        int depth = MaskUtilities.GetStencilDepth(element, root);
+        bool inside = MaskUtilities.IsDescendantOrSelf(scrollView, element);
+        Debug.Log($"Stencil depth {depth}, inside scroll view {inside}");
+        MaskUtilities.NotifyStencilStateChanged(mask);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskUtilities.html) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`FindRootSortOverrideCanvas`](#findrootsortoverridecanvas) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetStencilDepth`](#getstencildepth) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`IsDescendantOrSelf`](#isdescendantorself) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Notify2DMaskStateChanged`](#notify2dmaskstatechanged) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`NotifyStencilStateChanged`](#notifystencilstatechanged) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### FindRootSortOverrideCanvas
+
+`FindRootSortOverrideCanvas` walks up to the nearest canvas that overrides sorting, or the root canvas. That canvas decides draw order for the item. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SortingRoot : WasmBehaviour
+{
+    public Transform item;
+
+    void Start()
+    {
+        Transform root = MaskUtilities.FindRootSortOverrideCanvas(item);
+        Canvas canvas = root.GetComponent<Canvas>();
+        Debug.Log(item.name + " sorts with " + root.name + (canvas != null ? " (order " + canvas.sortingOrder + ")" : ""));
+    }
+}
+```
+
+Combine with [`MaskUtilities.GetStencilDepth`](/wasm/api/types/unityengine-ui/maskutilities#getstencildepth), [`Canvas.sortingOrder`](/wasm/api/types/unityengine/canvas#sortingorder). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskUtilities.html).
+
+### GetStencilDepth
+
+`GetStencilDepth` counts the stencil masks between an element and a stop transform. Above eight nested masks the stencil buffer runs out. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskDepthWarning : WasmBehaviour
+{
+    public Transform[] elements;
+
+    void Start()
+    {
+        foreach (Transform e in elements)
+        {
+            int depth = MaskUtilities.GetStencilDepth(e, MaskUtilities.FindRootSortOverrideCanvas(e));
+            if (depth >= 8) Debug.LogWarning(e.name + " is under " + depth + " masks; masking will break");
+        }
+    }
+}
+```
+
+Combine with [`MaskUtilities.FindRootSortOverrideCanvas`](/wasm/api/types/unityengine-ui/maskutilities#findrootsortoverridecanvas), [`Mask`](/wasm/api/types/unityengine-ui/mask). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskUtilities.html).
+
+### IsDescendantOrSelf
+
+`IsDescendantOrSelf` returns true when the child is the father transform or somewhere below it. The script finds menu items that were placed outside the masked scroll view. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ScrollContentCheck : WasmBehaviour
+{
+    public Transform scrollContent;
+    public Transform[] items;
+
+    void Start()
+    {
+        foreach (Transform item in items)
+            if (!MaskUtilities.IsDescendantOrSelf(scrollContent, item))
+                Debug.LogWarning(item.name + " is outside the scroll view and will not be clipped");
+    }
+}
+```
+
+Combine with [`MaskUtilities.GetStencilDepth`](/wasm/api/types/unityengine-ui/maskutilities#getstencildepth), [`Transform.IsChildOf`](/wasm/api/types/unityengine/transform#ischildof). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskUtilities.html).
+
+### Notify2DMaskStateChanged
+
+`Notify2DMaskStateChanged` tells children of a RectMask2D that clipping changed so they recalculate. Pass a mask that belongs to your own content. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RectMaskToggle : WasmBehaviour
+{
+    public RectMask2D clip;
+
+    [ExternallyVisible]
+    public void SetClipping(bool on)
+    {
+        clip.enabled = on;
+        MaskUtilities.Notify2DMaskStateChanged(clip);
+    }
+}
+```
+
+Combine with [`MaskUtilities.NotifyStencilStateChanged`](/wasm/api/types/unityengine-ui/maskutilities#notifystencilstatechanged), [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskUtilities.html).
+
+### NotifyStencilStateChanged
+
+`NotifyStencilStateChanged` makes the graphics under a stencil Mask rebuild their materials after the mask changes. The mask must belong to your own content. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class StencilMaskToggle : WasmBehaviour
+{
+    public Mask mask;
+
+    [ExternallyVisible]
+    public void SetMasked(bool on)
+    {
+        mask.enabled = on;
+        MaskUtilities.NotifyStencilStateChanged(mask);
+    }
+}
+```
+
+Combine with [`MaskUtilities.Notify2DMaskStateChanged`](/wasm/api/types/unityengine-ui/maskutilities#notify2dmaskstatechanged), [`Mask`](/wasm/api/types/unityengine-ui/mask). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskUtilities.html).
+
+## Combine with
+
+These are often used together with this type: [`Mask`](/wasm/api/types/unityengine-ui/mask), [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

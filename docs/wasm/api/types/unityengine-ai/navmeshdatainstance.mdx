@@ -1,0 +1,161 @@
+---
+title: "NavMeshDataInstance"
+description: "UnityEngine.AI.NavMeshDataInstance for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.AI"]
+---
+
+TL;DR: The handle `NavMesh.AddNavMeshData` returns for NavMesh data you added to the live NavMesh. Keep it and call `Remove` to take that data out again. Adding and removing data are world only. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AI.NavMeshDataInstance](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdatainstance) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Open the upper floor for NPCs** (world script). Adds a separately baked floor to the NavMesh when the stairs gate opens and removes it with the stored `NavMeshDataInstance` when it closes. Disable the surface component on that floor so it does not add its data on its own.
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class UpperFloorNav : WasmBehaviour
+{
+    public NavMeshSurface upperFloor;
+    public Transform floorRoot;
+    private NavMeshDataInstance instance;
+
+    [ExternallyVisible]
+    public void OpenUpperFloor()
+    {
+        if (instance.valid) return;
+        instance = NavMesh.AddNavMeshData(upperFloor.navMeshData, floorRoot.position, floorRoot.rotation);
+        Debug.Log("Upper floor added, owner " + instance.owner);
+    }
+
+    [ExternallyVisible]
+    public void CloseUpperFloor()
+    {
+        if (!instance.valid) return;
+        instance.Remove();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`owner`](#owner) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+| [`Remove`](#remove) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`valid`](#valid) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### owner
+
+An object recorded as the owner of the data, which shows up as `navMeshOwner` on agents standing on it. Setting it to the script makes it clear which component manages the data. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class OwnedData : WasmBehaviour
+{
+    public NavMeshSurface room;
+    private NavMeshDataInstance instance;
+
+    void Start()
+    {
+        instance = NavMesh.AddNavMeshData(room.navMeshData);
+        instance.owner = this;
+        Debug.Log($"Navmesh owned by {instance.owner}");
+    }
+
+    void OnDestroy()
+    {
+        if (instance.valid) instance.Remove();
+    }
+}
+```
+
+Combine with [`NavMeshAgent.navMeshOwner`](/wasm/api/types/unityengine-ai/navmeshagent#navmeshowner), [`NavMeshDataInstance.Remove`](/wasm/api/types/unityengine-ai/navmeshdatainstance#remove). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdatainstance/owner).
+
+### Remove
+
+Removes the navmesh data that `NavMesh.AddNavMeshData` added. Check `valid` first so a second press does nothing. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class TemporaryFloor : WasmBehaviour
+{
+    public NavMeshSurface bridge;
+    private NavMeshDataInstance instance;
+
+    [ExternallyVisible]
+    public void Raise()
+    {
+        if (!instance.valid) instance = NavMesh.AddNavMeshData(bridge.navMeshData);
+    }
+
+    [ExternallyVisible]
+    public void Lower()
+    {
+        if (instance.valid) instance.Remove();
+    }
+}
+```
+
+Combine with [`NavMeshDataInstance.valid`](/wasm/api/types/unityengine-ai/navmeshdatainstance#valid), [`NavMesh.AddNavMeshData`](/wasm/api/types/unityengine-ai/navmesh#addnavmeshdata). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdatainstance/remove).
+
+### valid
+
+True while the data is loaded in the navmesh. A default instance or one that was removed reports false. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class DataStatus : WasmBehaviour
+{
+    public NavMeshSurface area;
+    public TMP_Text label;
+    private NavMeshDataInstance instance;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        if (instance.valid) instance.Remove();
+        else instance = NavMesh.AddNavMeshData(area.navMeshData);
+        label.text = instance.valid ? "Area open" : "Area closed";
+    }
+}
+```
+
+Combine with [`NavMeshDataInstance.Remove`](/wasm/api/types/unityengine-ai/navmeshdatainstance#remove). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdatainstance/valid).
+
+## Combine with
+
+These are often used together with this type: [`NavMesh.AddNavMeshData`](/wasm/api/types/unityengine-ai/navmesh#addnavmeshdata), [`NavMeshData`](/wasm/api/types/unityengine-ai/navmeshdata), [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

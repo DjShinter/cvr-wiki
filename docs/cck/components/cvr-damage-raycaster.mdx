@@ -1,0 +1,41 @@
+---
+title: "CVR Damage Raycaster"
+description: "Raycast-based damage emitter for the Combat System that shoots one ray per spawned particle."
+source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
+---
+
+TL;DR: Casts one ray for every new particle from the attached particle system and applies the attached [Damage](damage) to whatever it hits. With it, any particle system can act as a hitscan gun, cone or burst.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+The component requires a [Damage](damage) component and a [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) on the same GameObject (`[RequireComponent]`).
+
+## Fields
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| `onlyCoverFromEmitter` | `bool` | `false` | On: each ray is only as long as the distance it would take to reach the particle. Off: rays are unlimited. Use it for cone patterns that should stop at the particle's reach. |
+
+## Behaviour
+
+Each `Update`:
+
+1. It reads the particles and finds the ones added since the last frame, identified by `randomSeed`.
+2. For each new particle, the ray points along the particle's normalized `totalVelocity`, or along the emitter's forward axis when the particle has no velocity.
+3. It picks the ray origin from the shape module. Sphere, Hemisphere and Circle shapes cast from the emitter's position. Other shapes cast from where the particle's velocity line crosses the emitter's forward plane; if the line doesn't cross that plane, it falls back to the emitter's position.
+4. It runs `Physics.Raycast` against the particle system's collision mask (`collision.collidesWith`) and ignores triggers.
+5. If the ray hits the local player, damage goes to the [Combat System](combat-system). If it hits a collider registered by an [Object Health](object-health), damage goes to that component.
+
+With runtime gizmos enabled for this type, the game draws the cast rays for debugging.
+
+### Rate limiting
+
+An internal `raycastBuffer` goes up by 1 per cast and drains by `20 * deltaTime` each frame. New particles are skipped while it is at 20 or above, which caps casts on frames where many particles spawn at once.
+
+## Related
+
+See [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) and [Object Health](object-health).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRDamageRaycaster` in `Assembly-CSharp.dll`.

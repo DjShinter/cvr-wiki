@@ -1,0 +1,176 @@
+---
+title: "CVR Interactable"
+description: "General-purpose trigger-and-action component driving grabs, collisions, hover, input, timers, cron, UI pointer, state machine, APF, and variable-buffer events."
+tags: [cck, components, interaction, worlds, props]
+source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
+---
+
+TL;DR: A list of triggers, each with one or more actions. When a trigger fires (click, grab, collision, timer, input, variable change, ...) its actions run: toggle objects, set animator parameters, teleport, sit, call methods, change variable buffers, and more.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+The component implements `IStateMachineCallbackReceiver`, so animator states can fire it through a `StateMachineCallbackSender` behaviour.
+
+## Top-level fields
+
+| Name          | Type                          | Description |
+|---------------|-------------------------------|-------------|
+| `tooltip`     | `string`                      | Text shown when a player hovers the interactable. |
+| `version`     | `int`                         | Data version. New components start at `LATEST_VERSION` (`1`). |
+| `actions`     | `List<CVRInteractableAction>` | The triggers. Each entry is one trigger plus its operations (actions). |
+| `onEnterSeat` | `UnityEvent`                  | Fired when a player sits through a **Sit At Position** action. |
+| `onExitSeat`  | `UnityEvent`                  | Fired when they leave that seat. |
+
+### Version upgrade
+
+Version `0` interactables that sit on a UI element (a `RectTransform` and no `Collider`) are upgraded at load: **On Interact Down/Up** become **On Unity UI Pointer Down/Up**, and **On Pointer Enter/Exit** become **On Unity UI Pointer Enter/Exit**. The inspector shows a legacy UI warning with an **Auto Fix** button for these.
+
+## Methods
+
+| Method | Description |
+|--------|-------------|
+| `CustomTrigger()` | Fires every **On Custom Trigger** entry. |
+| `CustomTriggerAtIndex(int)` | Fires one entry by its index in `actions`. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Cancels pending delayed executions. |
+| `AnimEventCustomTrigger(AnimationEvent)` | Animation event entry point that routes to `CustomTrigger`. |
+
+Runtime read-only state: `IsLookedAt`, `IsHeld`, `IsAttached`, `IsSitting`. The object counts as interactable (shows the interact prompt) when any trigger is **On Interact Down/Up** or **On Input Down/Up**.
+
+## Trigger settings
+
+Every trigger has these, except the APF triggers, which take a **Key** instead.
+
+| Setting | Field | Description |
+|---------|-------|-------------|
+| Trigger Type | `actionType` | Which event fires the trigger. Default **On Interact Down**. |
+| Broadcast Type | `execType` | How execution is networked (worlds only). Default **Local Not Networked**. |
+| Network ID | `guid` | Shown for networked broadcast types. Identifies the trigger on the network. |
+| Delay (Seconds) | `delay` | Wait before the operations run. |
+
+### Broadcast types
+
+| Type | Value | Behaviour |
+|------|-------|-----------|
+| `LocalNotNetworked` | 1 | Runs only for the player who triggered it. |
+| `GlobalNetworked` | 2 | Runs for everyone in the instance. |
+| `GlobalInstanceOwnerOnly` | 3 | Like Global Networked, but only the instance owner can trigger it. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Like Global Networked, but only instance moderators can trigger it. |
+| `GlobalNetworkedBuffered` | 4 | Buffered variant of `GlobalNetworked`. |
+| `GlobalInstanceOwnerOnlyBuffered` | 5 | Buffered variant of `GlobalInstanceOwnerOnly`. |
+| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Buffered variant of the moderator type. |
+
+Buffered types sync to late joiners; the server keeps the execution count.
+
+## Triggers
+
+| Trigger | Fires when | Extra settings |
+|---------|------------|----------------|
+| On Interact Down / Up | A player points at the object and presses or releases interact. | Distance |
+| On Hover Enter / Exit | A player starts or stops hovering the object. Formerly On Gaze Enter / Exit. | Distance |
+| On Pickup Grab / Drop | The object (a pickup) is grabbed or dropped. | |
+| On Pickup Use Down / Up | The use button is pressed or released while holding the pickup. | |
+| On Trigger Enter / Exit | A trigger collider enters or leaves this collider. | Layer Mask |
+| On Collider Enter / Exit | A non-trigger collider enters or leaves this collider. | Layer Mask |
+| On Player Trigger Enter / Exit | A player enters or leaves this trigger collider. | Local Player, Remote Player (at least one) |
+| On Player Collider Enter / Exit | A player starts or stops touching this collider. | Local Player, Remote Player |
+| On Enable / On Disable | The GameObject is enabled or disabled. | |
+| On Timer | A timer elapses. | Invoke Rate (Seconds); Timer Mode: Single, Repeat, Deactivate Self |
+| On Particle Hit | A particle collides with this collider. The particle system needs collision enabled and set to World. | Specific Particle Systems (empty allows any) |
+| On Variable Buffer Update | A [CVR Variable Buffer](cvr-variable-buffer) changes. | Value (the buffer) |
+| On Variable Buffer Comparison | A buffer changes and the comparison is true. | Type, Value 1, Comparator, Value 2 |
+| On Cron | A cron schedule matches. See [cron syntax](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
+| On Pointer Enter / Exit | A [CVR Pointer](cvr-pointer) enters or leaves the trigger. Works with manual pointers and the auto-generated avatar pointers. | Allowed Pointers, Allowed Types |
+| On World Trigger | Not implemented; the inspector warns about this. | Trigger Index |
+| On Custom Trigger | `CustomTrigger` is called (UnityEvent, animation event, script). | |
+| On Input Down / Up | A configured key or input is pressed or released. | Interaction Filter, Interaction Input, Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | An **Update APF** action elsewhere sends the same key. | Key |
+| On Became Visible / Invisible | The Renderer on this GameObject becomes visible or invisible to any camera. Requires a Renderer. | |
+| On State Machine Enter / Exit | A `StateMachineCallbackSender` on an animator state above this object reports enter or exit. | State Tag (empty matches any state) |
+| On Unity UI Pointer Down / Up / Enter / Exit | Unity UI pointer events on this UI element. | |
+
+### Variable buffer comparison
+
+**Type** is `Buffer -> Static` (Value 2 is a float) or `Buffer -> Buffer` (Value 2 is another buffer). **Comparator** is one of `==`, `>=`, `>`, `<`, `<=`, `!=`. The comparison runs whenever Value 1 changes.
+
+### Input triggers
+
+| Setting | Values |
+|---------|--------|
+| Interaction Filter | `Global` (always), `Hovering` (only while hovering the object; `Looking` in the game's enum), `Attached`, `Held`, `Sitting` (seated on this interactable). |
+| Interaction Input | Keys `A` to `Z`, `Alpha0` to `Alpha9` (default `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space`, and the abstract inputs `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick`, `InputRightClick`. |
+| Interaction Input Modifier | Flags: `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift`, `RightAlt`. |
+
+## Actions
+
+Each trigger runs a list of operations. Most operations act on a **Targets** list of GameObjects.
+
+### Objects and components
+
+| Action | Settings | Effect |
+|--------|----------|--------|
+| Set Game Object Active | Set GameObject State: Enable, Disable, Toggle | Sets the active state of the targets. |
+| Set Component Active | Component Type, Set Component State | Enables, disables or toggles a component type on the targets. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Instantiates scene objects or prefabs as children of the parent (scene origin if empty). Worlds only. |
+| Teleport Object | Target Location | Moves the targets to the location's position and rotation. |
+| Delete Game Object | Target, To Destroy: Target or Children | Destroys the target or its children. |
+
+### Player
+
+| Action | Settings | Effect |
+|--------|----------|--------|
+| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleports the player to the location's position and rotation. |
+| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Makes the player sit. The sitting location is the animation's origin; the exit location is where the player goes on leaving. Lock Controls hands their driving input to a [CVR Movement Driver](cvr-movement-driver) or wheel hub controller above the seat. |
+
+### Animator
+
+All animator actions use the first Animator on each target and a **Parameter Name**.
+
+| Action | Settings | Effect |
+|--------|----------|--------|
+| Set Animator Float / Bool / Int Value | Value | Sets the parameter. |
+| Set Animator Trigger | | Sets a trigger parameter. Use Set Animator Bool Value to clear it again. |
+| Toggle Animator Bool Value | | Flips a bool. |
+| Set Animator Float / Int Random | Min Value, Max Value | Random value in the range. |
+| Set Animator Bool Random | True Chance (0.0 to 1.0) | Random bool. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Copies a variable buffer's value. |
+| Set Animator Bool / Int / Float By APF | | Sets the parameter from the APF value that fired the trigger. |
+
+### Variables, APF and properties
+
+| Action | Settings | Effect |
+|--------|----------|--------|
+| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 or Min/Max, Result | Computes `Value 1 op Value 2` into the Result buffer. Operators: `+`, `-`, `*`, `÷`, `mod`, `pow`, `log`. |
+| Set Variable Buffer By APF | Variable Buffer | Stores the incoming APF value in a buffer. |
+| Update APF Trigger | Key | Fires every On APF Trigger listening to the key. |
+| Update APF Bool / Int / Float | Key, Set via (Static or Variable Buffer), Value | Sends a value to the matching On APF ... Change triggers. |
+| Update APF String | Key, Set via (Static or Property), Value or Target + Component + Property | Sends a string, either fixed or read from a component property. |
+| Set Property By APF | Target, Component, Property | Writes the incoming APF value into a component property. |
+| Set Property By Value | Variable Buffer, Target, Component, Property | Writes a buffer's value into a public property or field of a component. Fields marked hidden for this action (such as the animatable fields of [CVR Global Material Property Updater](cvr-global-material-property-updater)) aren't listed. |
+| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Changes a synced value on the parent [CVR Spawnable](cvr-spawnable). |
+
+### Audio, calls and pages
+
+| Action | Settings | Effect |
+|--------|----------|--------|
+| Play Audio / Stop Audio | Audio Source | Plays or stops the audio source. |
+| Method Call | Custom Event | Invokes a UnityEvent. Calls are filtered: targets outside the event whitelist or inside prefabs don't run. |
+| Lua Function Call | Lua Behaviour, Global Function Name | Calls a global function in a [CVR Lua Client Behaviour](cvr-lua-client-behaviour) script. |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | Opens the detail page for that ID. Shares a 3 second global cooldown. |
+
+The game still has a Display Instance Detail Page operation, but the CCK no longer offers it.
+
+## Props versus worlds
+
+The CCK marks each trigger and action as allowed in worlds, props, or both, and the inspector flags invalid choices. When a prop loads, the game also filters it.
+
+Only these triggers are kept: On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, the five APF triggers, and On State Machine Enter/Exit. Everything else (collisions, timers, hover, pointers, Unity UI pointer events, ...) is removed.
+
+Every trigger's broadcast type is forced to **Local Not Networked**, and Spawn Object actions are removed.
+
+## Related
+
+See [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) and [CVR Pickup Object](cvr-pickup-object).
+
+## Source
+
+`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` and `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` in `Assembly-CSharp.dll`. The inspector is `ABI.CCK.Components.CCK_CVRInteractableEditor` in `Assembly-CSharp-Editor.dll`.

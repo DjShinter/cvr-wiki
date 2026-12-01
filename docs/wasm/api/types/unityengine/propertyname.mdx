@@ -1,0 +1,154 @@
+---
+title: "PropertyName"
+description: "UnityEngine.PropertyName for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A hashed name used by playables and timelines to identify exposed references. Scripts mostly build one from a string and compare it. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.PropertyName](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/propertyname) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Compare exposed reference names** (prop script). Names are hashed, so equal strings give equal `PropertyName` values and comparisons are cheap. `IsNullOrEmpty` checks for an unset name.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ExposedNameCheck : WasmBehaviour
+{
+    public string referenceName = "MainCamera";
+
+    void Start()
+    {
+        PropertyName wanted = new PropertyName(referenceName);
+        PropertyName empty = new PropertyName("");
+        Debug.Log($"Empty name: {PropertyName.IsNullOrEmpty(empty)}");
+        Debug.Log($"Same as MainCamera: {wanted.Equals(new PropertyName("MainCamera"))}, {wanted}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/propertyname) | constructor (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsNullOrEmpty`](#isnullorempty) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ToString`](#tostring) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### Equals
+
+Compares two names by their id, which is cheaper than comparing strings once both are created. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SameKey : WasmBehaviour
+{
+    public string a = "Door";
+    public string b = "Door";
+
+    void Start()
+    {
+        PropertyName ka = new PropertyName(a);
+        PropertyName kb = new PropertyName(b);
+        Debug.Log($"Same key: {ka.Equals(kb)}");
+    }
+}
+```
+
+Combine with [`PropertyName.GetHashCode`](/wasm/api/types/unityengine/propertyname#gethashcode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/propertyname/equals).
+
+### GetHashCode
+
+The hash of the name, equal for equal names, so it works as a dictionary key. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeyHash : WasmBehaviour
+{
+    public string key = "Lever";
+
+    void Start()
+    {
+        PropertyName name = new PropertyName(key);
+        Debug.Log($"{key} hashes to {name.GetHashCode()}");
+    }
+}
+```
+
+Combine with [`PropertyName.Equals`](/wasm/api/types/unityengine/propertyname#equals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/propertyname/gethashcode).
+
+### IsNullOrEmpty
+
+True for a name built from an empty string, a quick check for an inspector field that was left blank. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmptyKey : WasmBehaviour
+{
+    public string key;
+
+    void Start()
+    {
+        if (PropertyName.IsNullOrEmpty(new PropertyName(key ?? "")))
+            Debug.Log("No key set in the inspector");
+    }
+}
+```
+
+Combine with [`PropertyName.ToString`](/wasm/api/types/unityengine/propertyname#tostring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/propertyname/isnullorempty).
+
+### ToString
+
+Returns a text form of the name for logging. In players it may show the id rather than the original string. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeyText : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start()
+    {
+        PropertyName name = new PropertyName("Spawn");
+        label.text = name.ToString();
+    }
+}
+```
+
+Combine with [`PropertyName.IsNullOrEmpty`](/wasm/api/types/unityengine/propertyname#isnullorempty). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/propertyname/tostring).
+
+## Combine with
+
+These are often used together with this type: [`PlayableDirector`](/wasm/api/types/unityengine-playables/playabledirector).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

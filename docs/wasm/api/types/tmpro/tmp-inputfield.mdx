@@ -1,0 +1,1916 @@
+---
+title: "TMP_InputField"
+description: "TMPro.TMP_InputField for ChilloutVR WASM scripts: 52 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: The TextMeshPro text entry field for uGUI canvases. Wire its On End Edit or On Value Changed UnityEvent to an `[ExternallyVisible]` method that takes a string, then show, check or network what the player typed. It has 52 bound members and works in worlds and props. In avatars, 52 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [TMPro.TMP_InputField](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Networked sign board** (prop script). A prop sign with a TMP input field on a canvas. When a player finishes typing, the text is shown on a 3D TextMeshPro sign and sent reliably to everyone else. Wire the input field's On End Edit event to `OnSubmit` with the dynamic string option; the method must be public and carry `[ExternallyVisible]`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class SignBoard : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.characterLimit = 40;
+        sign.text = "Write something";
+        Networking.OnReceiveMessage += (sender, message) =>
+        {
+            new BufferReader(message).Read(out string text);
+            sign.text = text;
+        };
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+        var writer = new BufferWriter();
+        writer.Write(value);
+        Networking.SendMessage(writer, null, SendType.Reliable);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`ActivateInputField`](#activateinputfield) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`asteriskChar`](#asteriskchar) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`caretBlinkRate`](#caretblinkrate) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`caretColor`](#caretcolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`caretPosition`](#caretposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`caretWidth`](#caretwidth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`characterLimit`](#characterlimit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`characterValidation`](#charactervalidation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`contentType`](#contenttype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`customCaretColor`](#customcaretcolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`DeactivateInputField`](#deactivateinputfield) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`flexibleHeight`](#flexibleheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`flexibleWidth`](#flexiblewidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`fontAsset`](#fontasset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ForceLabelUpdate`](#forcelabelupdate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`inputType`](#inputtype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`inputValidator`](#inputvalidator) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`isFocused`](#isfocused) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isRichTextEditingAllowed`](#isrichtexteditingallowed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`layoutPriority`](#layoutpriority) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`lineLimit`](#linelimit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`lineType`](#linetype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`minHeight`](#minheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`minWidth`](#minwidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`MoveTextEnd`](#movetextend) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`MoveTextStart`](#movetextstart) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`MoveToEndOfLine`](#movetoendofline) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`MoveToStartOfLine`](#movetostartofline) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`multiLine`](#multiline) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`onFocusSelectAll`](#onfocusselectall) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`placeholder`](#placeholder) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`pointSize`](#pointsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`preferredHeight`](#preferredheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`preferredWidth`](#preferredwidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`readOnly`](#readonly) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ReleaseSelection`](#releaseselection) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`resetOnDeActivation`](#resetondeactivation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`restoreOriginalTextOnEscape`](#restoreoriginaltextonescape) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`richText`](#richtext) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`scrollSensitivity`](#scrollsensitivity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`selectionAnchorPosition`](#selectionanchorposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`selectionColor`](#selectioncolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`selectionFocusPosition`](#selectionfocusposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`selectionStringAnchorPosition`](#selectionstringanchorposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`selectionStringFocusPosition`](#selectionstringfocusposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetTextWithoutNotify`](#settextwithoutnotify) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`stringPosition`](#stringposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`text`](#text) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`textComponent`](#textcomponent) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`textViewport`](#textviewport) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`verticalScrollbar`](#verticalscrollbar) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wasCanceled`](#wascanceled) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### ActivateInputField
+
+`ActivateInputField` focuses the field so typing goes into it straight away. An Edit button calls it, which on desktop opens text entry and in VR opens the keyboard. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FocusOnOpen : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.text = "";
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void BeginEdit()
+    {
+        input.ActivateInputField();
+    }
+}
+```
+
+Combine with [`TMP_InputField.DeactivateInputField`](/wasm/api/types/tmpro/tmp-inputfield#deactivateinputfield), [`TMP_InputField.isFocused`](/wasm/api/types/tmpro/tmp-inputfield#isfocused). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### asteriskChar
+
+`asteriskChar` is the character shown for each hidden digit in Password and Pin fields. A world door keypad hides the code with hashes and checks it on submit. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PinPad : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    public GameObject door;
+    public string code = "1234";
+
+    void Start()
+    {
+        input.contentType = TMP_InputField.ContentType.Pin;
+        input.asteriskChar = '#';
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        door.SetActive(value != code);
+        input.text = "";
+    }
+}
+```
+
+Combine with [`TMP_InputField.contentType`](/wasm/api/types/tmpro/tmp-inputfield#contenttype), [`TMP_InputField.inputType`](/wasm/api/types/tmpro/tmp-inputfield#inputtype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### caretBlinkRate
+
+`caretBlinkRate` is blinks per second; 0 keeps the caret solid, which reads better in VR. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SlowCaret : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.caretBlinkRate = 0.5f;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.caretWidth`](/wasm/api/types/tmpro/tmp-inputfield#caretwidth), [`TMP_InputField.caretColor`](/wasm/api/types/tmpro/tmp-inputfield#caretcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### caretColor
+
+`caretColor` tints the caret, but only when `customCaretColor` is true; otherwise it follows the text color. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RedCaret : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.customCaretColor = true;
+        input.caretColor = Color.red;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.customCaretColor`](/wasm/api/types/tmpro/tmp-inputfield#customcaretcolor), [`TMP_InputField.selectionColor`](/wasm/api/types/tmpro/tmp-inputfield#selectioncolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### caretPosition
+
+`caretPosition` is where typing goes. An insert button splices text in at the caret and moves the caret past it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InsertEmoji : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.text = sign.text;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void InsertSmiley()
+    {
+        int at = Mathf.Clamp(input.caretPosition, 0, input.text.Length);
+        input.text = input.text.Insert(at, ":)");
+        input.caretPosition = at + 2;
+    }
+}
+```
+
+Combine with [`TMP_InputField.stringPosition`](/wasm/api/types/tmpro/tmp-inputfield#stringposition), [`TMP_InputField.text`](/wasm/api/types/tmpro/tmp-inputfield#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### caretWidth
+
+`caretWidth` is the caret thickness in pixels. A wider caret is easier to see on a distant world space canvas. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class WideCaret : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.caretWidth = 4;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.caretBlinkRate`](/wasm/api/types/tmpro/tmp-inputfield#caretblinkrate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### characterLimit
+
+`characterLimit` caps how many characters can be typed (0 means no limit). On Value Changed shows how many are left on the sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CountdownLimit : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.characterLimit = 32;
+    }
+
+    // Wire TMP_InputField.onValueChanged (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnTyping(string value)
+    {
+        sign.text = (input.characterLimit - value.Length) + " left";
+    }
+}
+```
+
+Combine with [`TMP_InputField.text`](/wasm/api/types/tmpro/tmp-inputfield#text), [`TMP_InputField.lineLimit`](/wasm/api/types/tmpro/tmp-inputfield#linelimit). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### characterValidation
+
+`characterValidation` filters each typed character, for example `Digit`, `Integer`, `Decimal`, `Alphanumeric` or `Name`. Alphanumeric keeps a sign free of symbols. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LettersOnly : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.characterValidation = TMP_InputField.CharacterValidation.Alphanumeric;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.contentType`](/wasm/api/types/tmpro/tmp-inputfield#contenttype), [`TMP_InputField.inputValidator`](/wasm/api/types/tmpro/tmp-inputfield#inputvalidator). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### contentType
+
+`contentType` sets validation, keyboard and line type in one go. `IntegerNumber` makes the field accept whole numbers, which the handler parses into a lap target. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class NumberEntry : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.contentType = TMP_InputField.ContentType.IntegerNumber;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        if (int.TryParse(value, out int laps)) sign.text = laps + " laps";
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.characterValidation`](/wasm/api/types/tmpro/tmp-inputfield#charactervalidation), [`TMP_InputField.inputType`](/wasm/api/types/tmpro/tmp-inputfield#inputtype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### customCaretColor
+
+`customCaretColor` decides whether `caretColor` is used. Turned off, the caret matches the text color automatically. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CaretFollowsText : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.customCaretColor = false;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.caretColor`](/wasm/api/types/tmpro/tmp-inputfield#caretcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### DeactivateInputField
+
+`DeactivateInputField` takes focus away from the field; pass true to also clear the selection. A Cancel button uses it to stop editing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CancelEdit : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.text = "";
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void Cancel()
+    {
+        input.DeactivateInputField(true);
+        input.text = sign.text;
+    }
+}
+```
+
+Combine with [`TMP_InputField.ActivateInputField`](/wasm/api/types/tmpro/tmp-inputfield#activateinputfield), [`TMP_InputField.ReleaseSelection`](/wasm/api/types/tmpro/tmp-inputfield#releaseselection). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### flexibleHeight
+
+`flexibleHeight` is how much spare height the field asks a layout group for. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InFlexH : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        Debug.Log("flexibleHeight " + input.flexibleHeight);
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### flexibleWidth
+
+`flexibleWidth` is how much spare width the field asks a layout group for. Use a LayoutElement to change it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InFlexW : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        Debug.Log("flexibleWidth " + input.flexibleWidth);
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### fontAsset
+
+`fontAsset` sets the font of the field's text and placeholder. Copying it from the sign keeps both in the same style. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MatchFont : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.fontAsset = sign.font;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`TMP_InputField.pointSize`](/wasm/api/types/tmpro/tmp-inputfield#pointsize). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### ForceLabelUpdate
+
+`ForceLabelUpdate` redraws the field's text component right away after you change settings from code, such as text or content type. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RefreshLabel : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.text = "Hello";
+        // Rebuild the visible label now instead of next frame.
+        input.ForceLabelUpdate();
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.textComponent`](/wasm/api/types/tmpro/tmp-inputfield#textcomponent). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### inputType
+
+`inputType` set to `Password` hides what is typed behind asterisks, useful for a quiz answer box on a prop that should not spoil the answer. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class HiddenAnswer : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    public string answer = "penguin";
+
+    void Start()
+    {
+        input.inputType = TMP_InputField.InputType.Password;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value.ToLower() == answer ? "Correct!" : "Try again";
+        input.text = "";
+    }
+}
+```
+
+Combine with [`TMP_InputField.asteriskChar`](/wasm/api/types/tmpro/tmp-inputfield#asteriskchar), [`TMP_InputField.contentType`](/wasm/api/types/tmpro/tmp-inputfield#contenttype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### inputValidator
+
+`inputValidator` plugs in a TMP_InputValidator asset when `characterValidation` is `CustomValidator`. The validator asset itself is authored in the editor. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CustomValidator : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    public TMP_InputValidator validator;
+
+    void Start()
+    {
+        if (validator != null)
+        {
+            input.characterValidation = TMP_InputField.CharacterValidation.CustomValidator;
+            input.inputValidator = validator;
+        }
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.characterValidation`](/wasm/api/types/tmpro/tmp-inputfield#charactervalidation). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### isFocused
+
+`isFocused` is true while the field is being edited. `Update` shows a typing indicator on the 3D sign while someone writes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class TypingIndicator : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        sign.text = "";
+    }
+
+    void Update()
+    {
+        if (input.isFocused) sign.text = "typing...";
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.ActivateInputField`](/wasm/api/types/tmpro/tmp-inputfield#activateinputfield). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### isRichTextEditingAllowed
+
+`isRichTextEditingAllowed` lets players type rich text tags such as `<b>` and see them applied. Leave it off on public signs to keep tags out. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class AllowTags : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.richText = true;
+        input.isRichTextEditingAllowed = true;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.richText`](/wasm/api/types/tmpro/tmp-inputfield#richtext). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### layoutPriority
+
+`layoutPriority` decides which layout source wins when several components on the object report sizes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InLayoutPrio : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        Debug.Log("layoutPriority " + input.layoutPriority);
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### lineLimit
+
+`lineLimit` caps the number of lines in a multi line field, so a sign cannot overflow its frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ThreeLines : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.lineType = TMP_InputField.LineType.MultiLineNewline;
+        input.lineLimit = 3;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.lineType`](/wasm/api/types/tmpro/tmp-inputfield#linetype), [`TMP_InputField.characterLimit`](/wasm/api/types/tmpro/tmp-inputfield#characterlimit). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### lineType
+
+`lineType` decides what Enter does: submit a single line, submit a multi line field, or insert a newline. `MultiLineNewline` suits a note board. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MultiLineNote : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.lineType = TMP_InputField.LineType.MultiLineNewline;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.multiLine`](/wasm/api/types/tmpro/tmp-inputfield#multiline), [`TMP_InputField.lineLimit`](/wasm/api/types/tmpro/tmp-inputfield#linelimit). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### minHeight
+
+`minHeight` is the minimum height reported to a layout group, read only. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InMinH : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        Debug.Log("minHeight " + input.minHeight);
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.preferredHeight`](/wasm/api/types/tmpro/tmp-inputfield#preferredheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### minWidth
+
+`minWidth` is the minimum width reported to a layout group. It is read only and mostly useful for debugging layouts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InMinW : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        Debug.Log("minWidth " + input.minWidth);
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.preferredWidth`](/wasm/api/types/tmpro/tmp-inputfield#preferredwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### MoveTextEnd
+
+`MoveTextEnd` puts the caret after the last character; pass true to select while moving. Here an Edit button focuses the field and jumps to the end to keep typing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CaretToEnd : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.text = sign.text;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ContinueEditing()
+    {
+        input.ActivateInputField();
+        input.MoveTextEnd(false);
+    }
+}
+```
+
+Combine with [`TMP_InputField.MoveTextStart`](/wasm/api/types/tmpro/tmp-inputfield#movetextstart), [`TMP_InputField.ActivateInputField`](/wasm/api/types/tmpro/tmp-inputfield#activateinputfield). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### MoveTextStart
+
+`MoveTextStart` moves the caret to the start. With `shift` set to true it extends the selection, so after `MoveTextEnd` it selects everything. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SelectAllFromEnd : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.text = sign.text;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void SelectAll()
+    {
+        input.ActivateInputField();
+        input.MoveTextEnd(false);
+        input.MoveTextStart(true);
+    }
+}
+```
+
+Combine with [`TMP_InputField.MoveTextEnd`](/wasm/api/types/tmpro/tmp-inputfield#movetextend). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### MoveToEndOfLine
+
+`MoveToEndOfLine` moves the caret to the end of the current line in a multi line field. The flags work like holding Shift or Ctrl. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LineEnd : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.lineType = TMP_InputField.LineType.MultiLineNewline;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void EndOfLine()
+    {
+        input.MoveToEndOfLine(false, false);
+    }
+}
+```
+
+Combine with [`TMP_InputField.MoveToStartOfLine`](/wasm/api/types/tmpro/tmp-inputfield#movetostartofline), [`TMP_InputField.lineType`](/wasm/api/types/tmpro/tmp-inputfield#linetype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### MoveToStartOfLine
+
+`MoveToStartOfLine` moves the caret to the start of the current line. A Home button on a VR friendly keypad can use it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LineStart : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.lineType = TMP_InputField.LineType.MultiLineNewline;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void StartOfLine()
+    {
+        input.MoveToStartOfLine(false, false);
+    }
+}
+```
+
+Combine with [`TMP_InputField.MoveToEndOfLine`](/wasm/api/types/tmpro/tmp-inputfield#movetoendofline). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### multiLine
+
+`multiLine` is read only and true when `lineType` is not `SingleLine`. Use it to adapt labels or layout to the field's mode. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LineModeLabel : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        sign.text = input.multiLine ? "Notes" : "Title";
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.lineType`](/wasm/api/types/tmpro/tmp-inputfield#linetype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### onFocusSelectAll
+
+With `onFocusSelectAll` on, focusing the field selects all text, so typing replaces the previous message instead of appending. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SelectOnFocus : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.onFocusSelectAll = true;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.ReleaseSelection`](/wasm/api/types/tmpro/tmp-inputfield#releaseselection). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### placeholder
+
+`placeholder` is the Graphic shown while the field is empty. Cast it to TMP_Text to change the hint text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PlaceholderPrompt : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        var hint = (TMP_Text)input.placeholder;
+        hint.text = "Sign the guestbook";
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text), [`TMP_InputField.textComponent`](/wasm/api/types/tmpro/tmp-inputfield#textcomponent). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### pointSize
+
+`pointSize` sets the font size of the field's text and placeholder together. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class BigInput : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.pointSize = 48f;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.fontAsset`](/wasm/api/types/tmpro/tmp-inputfield#fontasset). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### preferredHeight
+
+`preferredHeight` is the height the field asks a layout group for, which grows with multi line text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InPrefH : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        Debug.Log("preferredHeight " + input.preferredHeight);
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.preferredWidth`](/wasm/api/types/tmpro/tmp-inputfield#preferredwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### preferredWidth
+
+`preferredWidth` is the width the field asks a layout group for, based on its text. Read it when building auto sizing forms. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InPrefW : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        Debug.Log("preferredWidth " + input.preferredWidth);
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.preferredHeight`](/wasm/api/types/tmpro/tmp-inputfield#preferredheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### readOnly
+
+`readOnly` keeps text selectable but stops editing. A Lock button freezes the sign once it is done. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LockSign : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.readOnly = false;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ToggleLock()
+    {
+        input.readOnly = !input.readOnly;
+        sign.color = input.readOnly ? Color.gray : Color.white;
+    }
+}
+```
+
+Combine with [`TMP_InputField.text`](/wasm/api/types/tmpro/tmp-inputfield#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### ReleaseSelection
+
+`ReleaseSelection` clears the highlighted selection without moving focus, so the next keypress does not replace the selected text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class DropSelection : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.onFocusSelectAll = true;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void Deselect()
+    {
+        input.ReleaseSelection();
+    }
+}
+```
+
+Combine with [`TMP_InputField.onFocusSelectAll`](/wasm/api/types/tmpro/tmp-inputfield#onfocusselectall), [`TMP_InputField.selectionAnchorPosition`](/wasm/api/types/tmpro/tmp-inputfield#selectionanchorposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### resetOnDeActivation
+
+`resetOnDeActivation` controls whether caret and selection reset when the field loses focus. Off keeps the caret where it was for the next edit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class KeepCaret : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.resetOnDeActivation = false;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.caretPosition`](/wasm/api/types/tmpro/tmp-inputfield#caretposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### restoreOriginalTextOnEscape
+
+With `restoreOriginalTextOnEscape` on, pressing Escape undoes the edit; `wasCanceled` then tells the handler to ignore it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class EscapeRestores : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.restoreOriginalTextOnEscape = true;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.wasCanceled`](/wasm/api/types/tmpro/tmp-inputfield#wascanceled). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### richText
+
+`richText` decides whether the field renders tags. Turning it off here and on the sign shows typed tags as plain text, so nobody can make huge text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PlainSign : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.richText = false;
+        sign.richText = false;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_Text.richText`](/wasm/api/types/tmpro/tmp-text#richtext), [`TMP_InputField.isRichTextEditingAllowed`](/wasm/api/types/tmpro/tmp-inputfield#isrichtexteditingallowed). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### scrollSensitivity
+
+`scrollSensitivity` scales mouse wheel scrolling inside a multi line field. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FastScroll : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.scrollSensitivity = 3f;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.verticalScrollbar`](/wasm/api/types/tmpro/tmp-inputfield#verticalscrollbar). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### selectionAnchorPosition
+
+`selectionAnchorPosition` is where the selection starts and `selectionFocusPosition` where it ends, in visible characters. Setting both selects the first word. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SelectWord : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.text = "Hello world";
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void SelectFirstWord()
+    {
+        input.ActivateInputField();
+        input.selectionAnchorPosition = 0;
+        input.selectionFocusPosition = 5;
+    }
+}
+```
+
+Combine with [`TMP_InputField.selectionFocusPosition`](/wasm/api/types/tmpro/tmp-inputfield#selectionfocusposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### selectionColor
+
+`selectionColor` is the highlight behind selected text. Keep some transparency so the text stays readable. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SelectionTint : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.selectionColor = new Color(1f, 0.8f, 0f, 0.5f);
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.caretColor`](/wasm/api/types/tmpro/tmp-inputfield#caretcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### selectionFocusPosition
+
+`selectionFocusPosition` is the moving end of the selection. Comparing it with the anchor gives how many characters are selected. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SelectedLength : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.text = "Hello world";
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowSelection()
+    {
+        int n = Mathf.Abs(input.selectionFocusPosition - input.selectionAnchorPosition);
+        sign.text = n + " characters selected";
+    }
+}
+```
+
+Combine with [`TMP_InputField.selectionAnchorPosition`](/wasm/api/types/tmpro/tmp-inputfield#selectionanchorposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### selectionStringAnchorPosition
+
+`selectionStringAnchorPosition` and `selectionStringFocusPosition` are the selection ends as indices into the raw string, which you need for `Substring` and `Remove`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CutSelection : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.richText = false;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void Cut()
+    {
+        int a = Mathf.Min(input.selectionStringAnchorPosition, input.selectionStringFocusPosition);
+        int b = Mathf.Max(input.selectionStringAnchorPosition, input.selectionStringFocusPosition);
+        sign.text = input.text.Substring(a, b - a);
+        input.text = input.text.Remove(a, b - a);
+    }
+}
+```
+
+Combine with [`TMP_InputField.selectionStringFocusPosition`](/wasm/api/types/tmpro/tmp-inputfield#selectionstringfocusposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### selectionStringFocusPosition
+
+`selectionStringFocusPosition` is the string index of the moving selection end. This button copies the selected text onto the sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CopySelection : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.richText = false;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void Copy()
+    {
+        int a = Mathf.Min(input.selectionStringAnchorPosition, input.selectionStringFocusPosition);
+        int len = Mathf.Abs(input.selectionStringFocusPosition - input.selectionStringAnchorPosition);
+        sign.text = input.text.Substring(a, len);
+    }
+}
+```
+
+Combine with [`TMP_InputField.selectionStringAnchorPosition`](/wasm/api/types/tmpro/tmp-inputfield#selectionstringanchorposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### SetTextWithoutNotify
+
+`SetTextWithoutNotify` fills the field without invoking its change events. `Start` pre fills it with the current sign text so editing starts from what is there. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PrefillField : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.SetTextWithoutNotify(sign.text);
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.text`](/wasm/api/types/tmpro/tmp-inputfield#text), [`Networking`](/wasm/api/types/cvr/networking). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### stringPosition
+
+`stringPosition` is the caret index in the raw string including rich text tags, while `caretPosition` counts visible characters. Use it when inserting into rich text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InsertAtString : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.richText = true;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void InsertBang()
+    {
+        int at = Mathf.Clamp(input.stringPosition, 0, input.text.Length);
+        input.text = input.text.Insert(at, "<b>!</b>");
+    }
+}
+```
+
+Combine with [`TMP_InputField.caretPosition`](/wasm/api/types/tmpro/tmp-inputfield#caretposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### text
+
+`text` gets or sets the field's contents and fires On Value Changed when set. This example shows the submitted value on the sign and empties the field ready for the next message. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ClearAfterSubmit : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.text = "";
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = input.text;
+        input.text = "";
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.SetTextWithoutNotify`](/wasm/api/types/tmpro/tmp-inputfield#settextwithoutnotify), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### textComponent
+
+`textComponent` is the TMP_Text that shows what was typed. Style it directly, here with a cyan color. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InputTextColor : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.textComponent.color = Color.cyan;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.placeholder`](/wasm/api/types/tmpro/tmp-inputfield#placeholder), [`TMP_Text.color`](/wasm/api/types/tmpro/tmp-text#color). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### textViewport
+
+`textViewport` is the RectTransform that clips the text while it scrolls. Read its rect to size the field around it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ViewportWidth : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        Debug.Log("Visible width " + input.textViewport.rect.width);
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.textComponent`](/wasm/api/types/tmpro/tmp-inputfield#textcomponent). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### verticalScrollbar
+
+`verticalScrollbar` links a Scrollbar to a multi line field. A Top button sets its value to scroll back up. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class NoteScrollbar : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.lineType = TMP_InputField.LineType.MultiLineNewline;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ScrollToTop()
+    {
+        if (input.verticalScrollbar != null) input.verticalScrollbar.value = 0f;
+    }
+}
+```
+
+Combine with [`Scrollbar`](/wasm/api/types/unityengine-ui/scrollbar), [`TMP_InputField.scrollSensitivity`](/wasm/api/types/tmpro/tmp-inputfield#scrollsensitivity). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+### wasCanceled
+
+`wasCanceled` is true when editing ended with Escape. Check it in the On End Edit handler so a cancelled edit does not update the sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class IgnoreCancel : WasmBehaviour
+{
+    public TMP_InputField input;
+    public TextMeshPro sign;
+    public AudioSource submitSound;
+
+    void Start()
+    {
+        input.restoreOriginalTextOnEscape = true;
+    }
+
+    // Wire TMP_InputField.onEndEdit (dynamic string) to this method.
+    [ExternallyVisible]
+    public void OnSubmit(string value)
+    {
+        if (input.wasCanceled) return;
+        sign.text = value;
+        submitSound.Play();
+    }
+}
+```
+
+Combine with [`TMP_InputField.restoreOriginalTextOnEscape`](/wasm/api/types/tmpro/tmp-inputfield#restoreoriginaltextonescape). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_InputField.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro), [`Networking`](/wasm/api/types/cvr/networking).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

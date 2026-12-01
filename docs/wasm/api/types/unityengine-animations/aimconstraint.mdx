@@ -1,0 +1,546 @@
+---
+title: "AimConstraint"
+description: "UnityEngine.Animations.AimConstraint for ChilloutVR WASM scripts: 17 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Animations"]
+---
+
+TL;DR: A constraint that rotates its object so one axis points at a weighted set of source transforms. Good for turrets, spotlights and eyes that follow a target. It has 17 bound members and works in worlds and props. In avatars, 17 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.Animations.AimConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Spotlight that aims at the nearest player** (world script). Points the spotlight's forward axis at a proxy transform with one constraint source, and moves that proxy to the chest height of the closest player every frame. The constraint does the rotation, so the script only moves one point.
+
+```csharp
+using CVR;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class FollowSpot : WasmBehaviour
+{
+    public AimConstraint aim;
+    public Transform targetProxy;
+
+    void Start()
+    {
+        ConstraintSource source = new ConstraintSource();
+        source.sourceTransform = targetProxy;
+        source.weight = 1f;
+        aim.SetSources(new List<ConstraintSource> { source });
+        aim.aimVector = Vector3.forward;
+        aim.upVector = Vector3.up;
+        aim.worldUpType = AimConstraint.WorldUpType.SceneUp;
+        aim.constraintActive = true;
+    }
+
+    void Update()
+    {
+        float best = float.MaxValue;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            Vector3 pos = p.GetGameObject().transform.position;
+            float d = Vector3.Distance(pos, transform.position);
+            if (d < best) { best = d; targetProxy.position = pos + Vector3.up * 1.2f; }
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddSource`](#addsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`aimVector`](#aimvector) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`constraintActive`](#constraintactive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetSource`](#getsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`locked`](#locked) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RemoveSource`](#removesource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`rotationAtRest`](#rotationatrest) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationAxis`](#rotationaxis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationOffset`](#rotationoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetSource`](#setsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSources`](#setsources) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sourceCount`](#sourcecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`upVector`](#upvector) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`weight`](#weight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`worldUpObject`](#worldupobject) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`worldUpType`](#worlduptype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`worldUpVector`](#worldupvector) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddSource
+
+`AddSource` appends a source and returns its index. The new target takes part in the aim with full weight as soon as the constraint is active. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class AddLookTarget : WasmBehaviour
+{
+    public AimConstraint aim;
+    public Transform target;
+
+    [ExternallyVisible]
+    public void Follow()
+    {
+        ConstraintSource source = new ConstraintSource();
+        source.sourceTransform = target;
+        source.weight = 1f;
+        aim.AddSource(source);
+        aim.constraintActive = true;
+    }
+}
+```
+
+Combine with [`AimConstraint.RemoveSource`](/wasm/api/types/unityengine-animations/aimconstraint#removesource), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/addsource).
+
+### aimVector
+
+`aimVector` is the local axis that points at the target. Models whose barrel points up need Vector3.up instead of the default forward axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class BackwardsTurret : WasmBehaviour
+{
+    public AimConstraint turret;
+    public bool modelFacesUp;
+
+    void Start()
+    {
+        turret.aimVector = modelFacesUp ? Vector3.up : Vector3.forward;
+    }
+}
+```
+
+Combine with [`AimConstraint.upVector`](/wasm/api/types/unityengine-animations/aimconstraint#upvector), [`AimConstraint.rotationOffset`](/wasm/api/types/unityengine-animations/aimconstraint#rotationoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/aimvector).
+
+### constraintActive
+
+`constraintActive` switches the constraint on and off. While off, the object keeps whatever transform it had, and animations or scripts can move it freely. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class ToggleTracking : WasmBehaviour
+{
+    public AimConstraint aim;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        aim.constraintActive = !aim.constraintActive;
+    }
+}
+```
+
+Combine with [`AimConstraint.weight`](/wasm/api/types/unityengine-animations/aimconstraint#weight), [`AimConstraint.locked`](/wasm/api/types/unityengine-animations/aimconstraint#locked). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/constraintactive).
+
+### GetSource
+
+`GetSource` returns a copy of one source. Change the copy and pass it to `SetSource` to apply it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class StrongestTarget : WasmBehaviour
+{
+    public AimConstraint aim;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        for (int i = 0; i < aim.sourceCount; i++)
+        {
+            ConstraintSource s = aim.GetSource(i);
+            Debug.Log($"Source {i}: {s.sourceTransform.name} weight {s.weight}");
+        }
+    }
+}
+```
+
+Combine with [`AimConstraint.SetSource`](/wasm/api/types/unityengine-animations/aimconstraint#setsource), [`AimConstraint.sourceCount`](/wasm/api/types/unityengine-animations/aimconstraint#sourcecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/getsource).
+
+### locked
+
+Activating while unlocked lets Unity compute the offset from the current pose; locking afterwards keeps that offset fixed and stops the at rest values being edited. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class LockAimOffset : WasmBehaviour
+{
+    public AimConstraint aim;
+
+    [ExternallyVisible]
+    public void Activate()
+    {
+        aim.locked = false;
+        aim.constraintActive = true;
+        aim.locked = true;
+    }
+}
+```
+
+Combine with [`AimConstraint.constraintActive`](/wasm/api/types/unityengine-animations/aimconstraint#constraintactive), [`AimConstraint.rotationOffset`](/wasm/api/types/unityengine-animations/aimconstraint#rotationoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/locked).
+
+### RemoveSource
+
+`RemoveSource` deletes the source at an index. When the last one is gone the constraint is switched off so the object keeps its own transform. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class DropLastTarget : WasmBehaviour
+{
+    public AimConstraint aim;
+
+    [ExternallyVisible]
+    public void RemoveLast()
+    {
+        if (aim.sourceCount == 0) return;
+        aim.RemoveSource(aim.sourceCount - 1);
+        if (aim.sourceCount == 0) aim.constraintActive = false;
+    }
+}
+```
+
+Combine with [`AimConstraint.AddSource`](/wasm/api/types/unityengine-animations/aimconstraint#addsource), [`AimConstraint.constraintActive`](/wasm/api/types/unityengine-animations/aimconstraint#constraintactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/removesource).
+
+### rotationAtRest
+
+`rotationAtRest` is the rotation used while the constraint is inactive or has zero weight. The head tilts down when tracking stops. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class RestPose : WasmBehaviour
+{
+    public AimConstraint head;
+
+    [ExternallyVisible]
+    public void Sleep()
+    {
+        head.rotationAtRest = new Vector3(20f, 0f, 0f);
+        head.constraintActive = false;
+    }
+}
+```
+
+Combine with [`AimConstraint.constraintActive`](/wasm/api/types/unityengine-animations/aimconstraint#constraintactive), [`AimConstraint.rotationOffset`](/wasm/api/types/unityengine-animations/aimconstraint#rotationoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/rotationatrest).
+
+### rotationAxis
+
+`rotationAxis` limits which axes the constraint may turn. Y only keeps a statue upright while it turns to follow you. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class YawOnly : WasmBehaviour
+{
+    public AimConstraint statue;
+
+    void Start()
+    {
+        statue.rotationAxis = Axis.Y;
+    }
+}
+```
+
+Combine with [`AimConstraint.worldUpType`](/wasm/api/types/unityengine-animations/aimconstraint#worlduptype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/rotationaxis).
+
+### rotationOffset
+
+`rotationOffset` is added after aiming. A slight tilt makes a spotlight aim a little ahead of its target. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class AimOffset : WasmBehaviour
+{
+    public AimConstraint spotlight;
+    public float tilt = 5f;
+
+    void Start()
+    {
+        spotlight.rotationOffset = new Vector3(tilt, 0f, 0f);
+    }
+}
+```
+
+Combine with [`AimConstraint.locked`](/wasm/api/types/unityengine-animations/aimconstraint#locked), [`AimConstraint.aimVector`](/wasm/api/types/unityengine-animations/aimconstraint#aimvector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/rotationoffset).
+
+### SetSource
+
+Sources are copies, so weights only change after `SetSource` writes them back. Blending the two weights cross fades between two sources. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class FadeBetweenTargets : WasmBehaviour
+{
+    public AimConstraint aim;
+    [Range(0f, 1f)] public float blend;
+
+    void Update()
+    {
+        if (aim.sourceCount < 2) return;
+        ConstraintSource a = aim.GetSource(0);
+        ConstraintSource b = aim.GetSource(1);
+        a.weight = 1f - blend;
+        b.weight = blend;
+        aim.SetSource(0, a);
+        aim.SetSource(1, b);
+    }
+}
+```
+
+Combine with [`AimConstraint.GetSource`](/wasm/api/types/unityengine-animations/aimconstraint#getsource), [`ConstraintSource.weight`](/wasm/api/types/unityengine-animations/constraintsource#weight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/setsource).
+
+### SetSources
+
+`SetSources` replaces every source at once. Equal weights make the result the average of all targets. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class RetargetAll : WasmBehaviour
+{
+    public AimConstraint aim;
+    public Transform[] targets;
+
+    [ExternallyVisible]
+    public void UseTargets()
+    {
+        var list = new System.Collections.Generic.List<ConstraintSource>();
+        foreach (Transform t in targets)
+        {
+            ConstraintSource s = new ConstraintSource();
+            s.sourceTransform = t;
+            s.weight = 1f / targets.Length;
+            list.Add(s);
+        }
+        aim.SetSources(list);
+    }
+}
+```
+
+Combine with [`AimConstraint.AddSource`](/wasm/api/types/unityengine-animations/aimconstraint#addsource), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/setsources).
+
+### sourceCount
+
+`sourceCount` is the number of sources. Loop up to it when reading or changing sources by index. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class TargetCounter : WasmBehaviour
+{
+    public AimConstraint aim;
+    public TMPro.TMP_Text label;
+
+    void Update()
+    {
+        label.text = aim.sourceCount == 0 ? "No targets" : $"Tracking {aim.sourceCount}";
+    }
+}
+```
+
+Combine with [`AimConstraint.GetSource`](/wasm/api/types/unityengine-animations/aimconstraint#getsource), [`AimConstraint.AddSource`](/wasm/api/types/unityengine-animations/aimconstraint#addsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/sourcecount).
+
+### upVector
+
+`upVector` is the local axis kept aligned with the world up direction, which stops the aimed object from rolling. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class UpAxisFix : WasmBehaviour
+{
+    public AimConstraint camRig;
+
+    void Start()
+    {
+        camRig.upVector = Vector3.up;
+        camRig.worldUpType = AimConstraint.WorldUpType.SceneUp;
+    }
+}
+```
+
+Combine with [`AimConstraint.worldUpType`](/wasm/api/types/unityengine-animations/aimconstraint#worlduptype), [`AimConstraint.worldUpVector`](/wasm/api/types/unityengine-animations/aimconstraint#worldupvector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/upvector).
+
+### weight
+
+`weight` blends the whole constraint with the object's own transform. Easing it avoids a sudden snap when the constraint turns on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class EaseInTracking : WasmBehaviour
+{
+    public AimConstraint aim;
+    public float speed = 2f;
+    private float goal;
+
+    [ExternallyVisible]
+    public void SetOn(bool on) { goal = on ? 1f : 0f; }
+
+    void Update()
+    {
+        aim.weight = Mathf.MoveTowards(aim.weight, goal, speed * Time.deltaTime);
+    }
+}
+```
+
+Combine with [`AimConstraint.constraintActive`](/wasm/api/types/unityengine-animations/aimconstraint#constraintactive), [`ConstraintSource.weight`](/wasm/api/types/unityengine-animations/constraintsource#weight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/weight).
+
+### worldUpObject
+
+With ObjectUp, `worldUpObject` defines the up direction. A pointer on a tilting ship stays upright relative to the deck. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class UpFromObject : WasmBehaviour
+{
+    public AimConstraint pointer;
+    public Transform ship;
+
+    void Start()
+    {
+        pointer.worldUpType = AimConstraint.WorldUpType.ObjectUp;
+        pointer.worldUpObject = ship;
+    }
+}
+```
+
+Combine with [`AimConstraint.worldUpType`](/wasm/api/types/unityengine-animations/aimconstraint#worlduptype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/worldupobject).
+
+### worldUpType
+
+`worldUpType` picks how the up direction is computed: scene up, an object, a vector, or None for free rolling. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class UpModes : WasmBehaviour
+{
+    public AimConstraint eye;
+
+    [ExternallyVisible]
+    public void UseNoRoll(bool on)
+    {
+        eye.worldUpType = on ? AimConstraint.WorldUpType.SceneUp : AimConstraint.WorldUpType.None;
+    }
+}
+```
+
+Combine with [`AimConstraint.worldUpObject`](/wasm/api/types/unityengine-animations/aimconstraint#worldupobject), [`AimConstraint.worldUpVector`](/wasm/api/types/unityengine-animations/aimconstraint#worldupvector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/worlduptype).
+
+### worldUpVector
+
+With the Vector up type, `worldUpVector` is the world space up direction. A slight tilt gives a compass arrow a banking look. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class TiltedUp : WasmBehaviour
+{
+    public AimConstraint arrow;
+
+    void Start()
+    {
+        arrow.worldUpType = AimConstraint.WorldUpType.Vector;
+        arrow.worldUpVector = new Vector3(0f, 1f, 0.3f).normalized;
+    }
+}
+```
+
+Combine with [`AimConstraint.worldUpType`](/wasm/api/types/unityengine-animations/aimconstraint#worlduptype), [`AimConstraint.upVector`](/wasm/api/types/unityengine-animations/aimconstraint#upvector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/aimconstraint/worldupvector).
+
+## Combine with
+
+These are often used together with this type: [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`Player.GetAllPlayers`](/wasm/api/types/cvr/player#getallplayers), [`LookAtConstraint`](/wasm/api/types/unityengine-animations/lookatconstraint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

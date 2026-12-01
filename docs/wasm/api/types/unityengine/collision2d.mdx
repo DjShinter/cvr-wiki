@@ -1,0 +1,361 @@
+---
+title: "Collision2D"
+description: "UnityEngine.Collision2D for ChilloutVR WASM scripts: 13 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Details of a 2D physics contact passed to `OnCollisionEnter2D` and its siblings: both colliders and bodies, relative velocity and contact points. Only reachable on world content, where 2D physics is kept. It has 13 bound members and works in worlds and props. In avatars, 13 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Collision2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Brick that cracks then breaks** (world script). A breakout brick that ignores slow touches, shows a cracked sprite on the first real hit from a moving body and disappears on the second.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Brick2D : WasmBehaviour
+{
+    public int hitsToBreak = 2;
+    public SpriteRenderer sprite;
+    public Sprite crackedSprite;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (collision.rigidbody == null) return;
+        if (collision.relativeVelocity.magnitude < 1f) return;
+
+        hitsToBreak--;
+        if (hitsToBreak <= 0)
+        {
+            gameObject.SetActive(false);
+            return;
+        }
+        sprite.sprite = crackedSprite;
+        Debug.Log(collision.contactCount + " contacts from " + collision.gameObject.name);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`collider`](#collider) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`contactCount`](#contactcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`contacts`](#contacts) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`enabled`](#enabled) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`gameObject`](#gameobject) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetContact`](#getcontact) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetContacts`](#getcontacts) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`otherCollider`](#othercollider) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`otherRigidbody`](#otherrigidbody) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`relativeVelocity`](#relativevelocity) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`rigidbody`](#rigidbody) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`transform`](#transform) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### collider
+
+`collider` is the incoming collider, the other object's collider. `otherCollider` is the one on this object. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WhichCollider2D : WasmBehaviour
+{
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        Debug.Log($"{collision.otherCollider.name} was hit by {collision.collider.name}");
+    }
+}
+```
+
+Combine with [`Collision2D.otherCollider`](/wasm/api/types/unityengine/collision2d#othercollider), [`Collider2D`](/wasm/api/types/unityengine/collider2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/collider).
+
+### contactCount
+
+`contactCount` is the number of contact points in this collision. Use it to size loops over `GetContact` without allocating. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ContactCounter2D : WasmBehaviour
+{
+    public TMPro.TMP_Text label;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        label.text = collision.contactCount + " contact points";
+    }
+}
+```
+
+Combine with [`Collision2D.GetContact`](/wasm/api/types/unityengine/collision2d#getcontact), [`Collision2D.GetContacts`](/wasm/api/types/unityengine/collision2d#getcontacts). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/contactcount).
+
+### contacts
+
+`contacts` returns a new array with every contact point. It allocates each call, so prefer `GetContacts` with a reused array in hot code. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AllContacts2D : WasmBehaviour
+{
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        foreach (ContactPoint2D c in collision.contacts)
+            Debug.Log($"Contact at {c.point}, normal {c.normal}");
+    }
+}
+```
+
+Combine with [`Collision2D.GetContacts`](/wasm/api/types/unityengine/collision2d#getcontacts), [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/contacts).
+
+### enabled
+
+`enabled` is false when the contact was disabled, for example by a PlatformEffector2D letting a player through a one way platform. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DisabledContactCheck : WasmBehaviour
+{
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (!collision.enabled)
+            Debug.Log("Contact disabled by an effector or one way platform");
+    }
+}
+```
+
+Combine with [`PlatformEffector2D`](/wasm/api/types/unityengine/platformeffector2d), [`Collision2D.collider`](/wasm/api/types/unityengine/collision2d#collider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/enabled).
+
+### gameObject
+
+`gameObject` is the other object involved in the collision. Coins touched by the player are collected and hidden. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScoreOnHit2D : WasmBehaviour
+{
+    private int score;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        GameObject other = collision.gameObject;
+        if (other.name.StartsWith("Coin"))
+        {
+            score++;
+            other.SetActive(false);
+        }
+    }
+}
+```
+
+Combine with [`Collision2D.transform`](/wasm/api/types/unityengine/collision2d#transform), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/gameobject).
+
+### GetContact
+
+`GetContact` returns one contact point by index without allocating an array. The first contact's point places a spark burst where the ball hit. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SparkOnHit2D : WasmBehaviour
+{
+    public ParticleSystem sparks;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (collision.contactCount == 0) return;
+        ContactPoint2D contact = collision.GetContact(0);
+        sparks.transform.position = contact.point;
+        sparks.Emit(10);
+    }
+}
+```
+
+Combine with [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d), [`Collision2D.contactCount`](/wasm/api/types/unityengine/collision2d#contactcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/getcontact).
+
+### GetContacts
+
+`GetContacts` fills a reusable array with every contact point. Summing their normal impulses gives an impact strength that drives the thud volume. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ImpactStrength2D : WasmBehaviour
+{
+    public AudioSource thud;
+    private ContactPoint2D[] contacts = new ContactPoint2D[8];
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        int count = collision.GetContacts(contacts);
+        float impulse = 0f;
+        for (int i = 0; i < count; i++) impulse += contacts[i].normalImpulse;
+        thud.volume = Mathf.Clamp01(impulse / 5f);
+        thud.Play();
+    }
+}
+```
+
+Combine with [`Collision2D.GetContact`](/wasm/api/types/unityengine/collision2d#getcontact), [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volume). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/getcontacts).
+
+### otherCollider
+
+`otherCollider` is the collider on this object that took part. With several hitboxes on one body it tells you which one was struck. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HitboxCheck2D : WasmBehaviour
+{
+    public Collider2D headHitbox;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (collision.otherCollider == headHitbox)
+            Debug.Log("Headshot from " + collision.gameObject.name);
+    }
+}
+```
+
+Combine with [`Collision2D.collider`](/wasm/api/types/unityengine/collision2d#collider), [`Collider2D`](/wasm/api/types/unityengine/collider2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/othercollider).
+
+### otherRigidbody
+
+`otherRigidbody` is the Rigidbody2D on this object's side of the collision. Halving its spin on impact gives a damped bounce. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OwnBodyCheck2D : WasmBehaviour
+{
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        Rigidbody2D mine = collision.otherRigidbody;
+        if (mine != null) mine.angularVelocity *= 0.5f;
+    }
+}
+```
+
+Combine with [`Collision2D.rigidbody`](/wasm/api/types/unityengine/collision2d#rigidbody), [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbody2d#angularvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/otherrigidbody).
+
+### relativeVelocity
+
+`relativeVelocity` is the speed of the two bodies relative to each other. A vase only shatters when the impact is fast enough. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BreakOnImpact2D : WasmBehaviour
+{
+    public float breakSpeed = 4f;
+    public AudioSource shatter;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (collision.relativeVelocity.magnitude < breakSpeed) return;
+        shatter.Play();
+        gameObject.SetActive(false);
+    }
+}
+```
+
+Combine with [`Collision2D.GetContact`](/wasm/api/types/unityengine/collision2d#getcontact), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/relativevelocity).
+
+### rigidbody
+
+`rigidbody` is the incoming Rigidbody2D, null for static colliders. A bumper pushes any body away along the contact normal. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BounceBack2D : WasmBehaviour
+{
+    public float push = 3f;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        Rigidbody2D other = collision.rigidbody;
+        if (other == null) return;
+        other.AddForce(-collision.GetContact(0).normal * push, ForceMode2D.Impulse);
+    }
+}
+```
+
+Combine with [`Rigidbody2D.AddForce`](/wasm/api/types/unityengine/rigidbody2d#addforce), [`Collision2D.otherRigidbody`](/wasm/api/types/unityengine/collision2d#otherrigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/rigidbody).
+
+### transform
+
+`transform` is the Transform of the other object. Parenting the player to a moving platform on contact makes them ride along. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StickyPlatform2D : WasmBehaviour
+{
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (collision.transform.name == "Player")
+            collision.transform.SetParent(transform, true);
+    }
+}
+```
+
+Combine with [`Collision2D.gameObject`](/wasm/api/types/unityengine/collision2d#gameobject), [`Transform.SetParent`](/wasm/api/types/unityengine/transform#setparent). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision2d/transform).
+
+## Combine with
+
+These are often used together with this type: [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

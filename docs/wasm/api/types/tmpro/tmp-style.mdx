@@ -1,0 +1,194 @@
+---
+title: "TMP_Style"
+description: "TMPro.TMP_Style for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: One named style from a TextMeshPro style sheet, holding the opening and closing rich text tags it expands to. Get one from `TMP_StyleSheet.GetStyle` or a text's `textStyle`. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_Style](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Style.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Wrap announcements in a style's tags** (prop script). Looks up a style by name and wraps the message in the tags it defines, so the look stays in the style sheet rather than the script. Add an `Alert` style to the style sheet your text uses and wire triggers to `Announce`.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Announcer : WasmBehaviour
+{
+    public TextMeshPro screen;
+    public string styleName = "Alert";
+
+    [ExternallyVisible]
+    public void Announce(string message)
+    {
+        TMP_Style style = screen.styleSheet.GetStyle(styleName);
+        if (style == null)
+        {
+            screen.text = message;
+            return;
+        }
+        screen.text = style.styleOpeningDefinition + message + style.styleClosingDefinition;
+        Debug.Log("Applied style " + style.name);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`hashCode`](#hashcode) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`name`](#name) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`NormalStyle`](#normalstyle) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`styleClosingDefinition`](#styleclosingdefinition) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`styleOpeningDefinition`](#styleopeningdefinition) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### hashCode
+
+`hashCode` is the hash the style sheet indexes the style by; `GetStyle(int)` finds it again without the name. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StyleHashLookup : WasmBehaviour
+{
+    public TextMeshPro label;
+    public string styleName = "Quote";
+
+    void Start()
+    {
+        TMP_Style byName = label.styleSheet.GetStyle(styleName);
+        if (byName == null) return;
+        TMP_Style byHash = label.styleSheet.GetStyle(byName.hashCode);
+        Debug.Log($"Same style by hash: {byHash.name}");
+    }
+}
+```
+
+Combine with [`TMP_StyleSheet.GetStyle`](/wasm/api/types/tmpro/tmp-stylesheet#getstyle), [`TMP_TextUtilities.GetSimpleHashCode`](/wasm/api/types/tmpro/tmp-textutilities#getsimplehashcode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Style.html).
+
+### name
+
+`name` is the style's name as written in tags like `<style="Title">`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StyleNameLabel : WasmBehaviour
+{
+    public TextMeshPro label;
+    public TextMeshPro caption;
+
+    void Start()
+    {
+        TMP_Style style = label.textStyle;
+        caption.text = style != null ? "Style: " + style.name : "No style";
+    }
+}
+```
+
+Combine with [`TMP_Text.textStyle`](/wasm/api/types/tmpro/tmp-text#textstyle), [`TMP_Style.styleOpeningDefinition`](/wasm/api/types/tmpro/tmp-style#styleopeningdefinition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Style.html).
+
+### NormalStyle
+
+`NormalStyle` is the built in no style entry. Assigning it removes any style applied to the whole text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlainText : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void ClearStyle()
+    {
+        label.textStyle = TMP_Style.NormalStyle;
+    }
+}
+```
+
+Combine with [`TMP_Text.textStyle`](/wasm/api/types/tmpro/tmp-text#textstyle), [`TMP_StyleSheet.GetStyle`](/wasm/api/types/tmpro/tmp-stylesheet#getstyle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Style.html).
+
+### styleClosingDefinition
+
+`styleClosingDefinition` holds the tags the style inserts at its end. Wrapping a message in opening and closing tags applies the style to only that part. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StyleWrap : WasmBehaviour
+{
+    public TextMeshPro board;
+    public string styleName = "Warning";
+
+    [ExternallyVisible]
+    public void Warn(string message)
+    {
+        TMP_Style s = board.styleSheet.GetStyle(styleName);
+        board.text = s == null ? message : s.styleOpeningDefinition + message + s.styleClosingDefinition;
+    }
+}
+```
+
+Combine with [`TMP_Style.styleOpeningDefinition`](/wasm/api/types/tmpro/tmp-style#styleopeningdefinition), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Style.html).
+
+### styleOpeningDefinition
+
+`styleOpeningDefinition` holds the rich text tags the style inserts where it starts, useful to see what a style really does. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StyleInspector : WasmBehaviour
+{
+    public TextMeshPro label;
+    public string styleName = "Title";
+
+    void Start()
+    {
+        TMP_Style s = label.styleSheet.GetStyle(styleName);
+        if (s != null) Debug.Log($"{s.name} opens with {s.styleOpeningDefinition}");
+    }
+}
+```
+
+Combine with [`TMP_Style.styleClosingDefinition`](/wasm/api/types/tmpro/tmp-style#styleclosingdefinition), [`TMP_StyleSheet.GetStyle`](/wasm/api/types/tmpro/tmp-stylesheet#getstyle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Style.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_StyleSheet.GetStyle`](/wasm/api/types/tmpro/tmp-stylesheet#getstyle), [`TMP_Text.styleSheet`](/wasm/api/types/tmpro/tmp-text#stylesheet), [`TMP_Text.textStyle`](/wasm/api/types/tmpro/tmp-text#textstyle).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

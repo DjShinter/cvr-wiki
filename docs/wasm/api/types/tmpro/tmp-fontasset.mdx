@@ -1,0 +1,606 @@
+---
+title: "TMP_FontAsset"
+description: "TMPro.TMP_FontAsset for ChilloutVR WASM scripts: 21 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: A TextMeshPro font asset: the atlas, glyph table and style settings behind a text. Use it to check which characters a font can draw and to swap in a fallback font for names it cannot. It has 21 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 20 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+Unity reference: [TMPro.TMP_FontAsset](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Welcome sign with a fallback font** (world script). When someone joins, the script asks the stylized font whether it has every character of their username with `HasCharacters` and switches to a wide coverage font if it does not. Assign both font assets in the inspector.
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WelcomeSign : WasmBehaviour
+{
+    public TextMeshPro sign;
+    public TMP_FontAsset mainFont;
+    public TMP_FontAsset fallbackFont;
+
+    void OnPlayerJoined(Player player)
+    {
+        string name = player.GetUsername();
+        bool fits = mainFont.HasCharacters(name);
+        sign.font = fits ? mainFont : fallbackFont;
+        sign.text = "Welcome, " + name + "!";
+        if (!fits)
+            Debug.Log("Using " + fallbackFont.name + " for " + name);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`atlasHeight`](#atlasheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`atlasPadding`](#atlaspadding) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`atlasPopulationMode`](#atlaspopulationmode) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`atlasTexture`](#atlastexture) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`atlasTextureCount`](#atlastexturecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`atlasWidth`](#atlaswidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`boldSpacing`](#boldspacing) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`boldStyle`](#boldstyle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`creationSettings`](#creationsettings) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`fontFeatureTable`](#fontfeaturetable) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetCharacters`](#getcharacters) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetCharactersArray`](#getcharactersarray) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`HasCharacter`](#hascharacter) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`HasCharacters`](#hascharacters) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`isMultiAtlasTexturesEnabled`](#ismultiatlastexturesenabled) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`italicStyle`](#italicstyle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`normalSpacingOffset`](#normalspacingoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`normalStyle`](#normalstyle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sourceFontFile`](#sourcefontfile) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`tabSize`](#tabsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`version`](#version) | property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+
+## Member examples
+
+### atlasHeight
+
+The height of the glyph atlas texture in pixels. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AtlasSize : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        Debug.Log($"Atlas {font.atlasWidth} x {font.atlasHeight}");
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.atlasWidth`](/wasm/api/types/tmpro/tmp-fontasset#atlaswidth), [`TMP_FontAsset.atlasTexture`](/wasm/api/types/tmpro/tmp-fontasset#atlastexture). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### atlasPadding
+
+The padding around each glyph in the atlas. Thick outlines need enough padding or they get clipped, so the script picks a thinner outline for tightly packed fonts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaddingCheck : WasmBehaviour
+{
+    public TMP_FontAsset font;
+    public float outline = 0.3f;
+    public TMP_Text label;
+
+    void Start()
+    {
+        if (font.atlasPadding < 5) outline = 0.1f;
+        label.outlineWidth = outline;
+    }
+}
+```
+
+Combine with [`TMP_Text.outlineWidth`](/wasm/api/types/tmpro/tmp-text#outlinewidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### atlasPopulationMode
+
+Tells you whether the atlas is static or dynamic. A static atlas only has the characters it was built with, so check user text with `HasCharacters`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class DynamicFontCheck : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        bool dynamic = font.atlasPopulationMode == AtlasPopulationMode.Dynamic;
+        Debug.Log(dynamic ? "Glyphs are added at runtime" : "Static atlas, check characters first");
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.HasCharacters`](/wasm/api/types/tmpro/tmp-fontasset#hascharacters). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### atlasTexture
+
+The first atlas texture of the font, shown here on a debug panel. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine.UI;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AtlasPreview : WasmBehaviour
+{
+    public TMP_FontAsset font;
+    public RawImage preview;
+
+    void Start()
+    {
+        preview.texture = font.atlasTexture;
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.atlasTextureCount`](/wasm/api/types/tmpro/tmp-fontasset#atlastexturecount), [`RawImage.texture`](/wasm/api/types/unityengine-ui/rawimage#texture). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### atlasTextureCount
+
+How many atlas textures the font has. More than one only happens with multi atlas enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MultiAtlas : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        Debug.Log($"{font.name} uses {font.atlasTextureCount} atlas texture(s)");
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.isMultiAtlasTexturesEnabled`](/wasm/api/types/tmpro/tmp-fontasset#ismultiatlastexturesenabled), [`TMP_FontAsset.atlasTexture`](/wasm/api/types/tmpro/tmp-fontasset#atlastexture). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### atlasWidth
+
+The width of the atlas in pixels. Together with height and count it gives a rough idea of the font's memory use. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AtlasMemory : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        long bytes = (long)font.atlasWidth * font.atlasHeight * font.atlasTextureCount;
+        Debug.Log($"About {bytes / 1024} KB of glyph atlas");
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.atlasHeight`](/wasm/api/types/tmpro/tmp-fontasset#atlasheight), [`TMP_FontAsset.atlasTextureCount`](/wasm/api/types/tmpro/tmp-fontasset#atlastexturecount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### boldSpacing
+
+Extra spacing added between characters when the text is bold. Changing it affects every text using this font asset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WideBold : WasmBehaviour
+{
+    public TMP_FontAsset font;
+    public TMP_Text title;
+
+    void Start()
+    {
+        font.boldSpacing = 10f;
+        title.fontStyle = FontStyles.Bold;
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.boldStyle`](/wasm/api/types/tmpro/tmp-fontasset#boldstyle), [`TMP_Text.fontStyle`](/wasm/api/types/tmpro/tmp-text#fontstyle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### boldStyle
+
+How much thicker bold text is drawn when the font has no separate bold face. It changes the asset, so every label using it updates. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeavierBold : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        font.boldStyle = 1.5f;
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.boldSpacing`](/wasm/api/types/tmpro/tmp-fontasset#boldspacing), [`TMP_FontAsset.normalStyle`](/wasm/api/types/tmpro/tmp-fontasset#normalstyle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### creationSettings
+
+Returns the settings the asset was generated with. The struct has no members bound in the current game build, so scripts can only pass it around, not read sizes or character sets from it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SettingsHandle : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        FontAssetCreationSettings settings = font.creationSettings;
+        Debug.Log("Read the creation settings of " + font.name);
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.atlasPadding`](/wasm/api/types/tmpro/tmp-fontasset#atlaspadding). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### fontFeatureTable
+
+The kerning and glyph adjustment table. No members of the table are bound in the current game build, so you can only check that it exists. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FeatureTable : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        TMP_FontFeatureTable table = font.fontFeatureTable;
+        Debug.Log(table != null ? "Font has kerning data" : "No feature table");
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.creationSettings`](/wasm/api/types/tmpro/tmp-fontasset#creationsettings). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### GetCharacters
+
+A static helper that returns every character in the asset's table as one string, useful for showing which symbols a font supports. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ListGlyphs : WasmBehaviour
+{
+    public TMP_FontAsset font;
+    public TMP_Text output;
+
+    void Start()
+    {
+        string chars = TMP_FontAsset.GetCharacters(font);
+        output.text = $"{chars.Length} characters: {chars}";
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.GetCharactersArray`](/wasm/api/types/tmpro/tmp-fontasset#getcharactersarray), [`TMP_FontAsset.HasCharacters`](/wasm/api/types/tmpro/tmp-fontasset#hascharacters). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### GetCharactersArray
+
+Returns the unicode values in the asset's character table as ints, which is handier than a string for range checks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmojiCheck : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        int[] codes = TMP_FontAsset.GetCharactersArray(font);
+        int symbols = 0;
+        foreach (int c in codes) if (c > 0x2000) symbols++;
+        Debug.Log($"{codes.Length} characters, {symbols} symbols");
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.GetCharacters`](/wasm/api/types/tmpro/tmp-fontasset#getcharacters), [`TMP_FontAsset.HasCharacter`](/wasm/api/types/tmpro/tmp-fontasset#hascharacter). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### HasCharacter
+
+Checks one unicode value. Here a label uses a heart symbol only when the font has one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeartFallback : WasmBehaviour
+{
+    public TMP_FontAsset font;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = font.HasCharacter(0x2665) ? "\u2665 Likes" : "<3 Likes";
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.HasCharacters`](/wasm/api/types/tmpro/tmp-fontasset#hascharacters). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### HasCharacters
+
+Checks that every character of a string is in the font, so player names in other scripts can switch to a fallback font asset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NameFits : WasmBehaviour
+{
+    public TMP_FontAsset font;
+    public TMP_Text nameplate;
+    public TMP_FontAsset fallback;
+
+    void Start()
+    {
+        nameplate.font = font.HasCharacters(nameplate.text) ? font : fallback;
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.HasCharacter`](/wasm/api/types/tmpro/tmp-fontasset#hascharacter), [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### isMultiAtlasTexturesEnabled
+
+Whether a dynamic font may add more atlas textures when the first is full. Without it, a busy chat board can run out of glyph space. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AtlasMode : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        if (!font.isMultiAtlasTexturesEnabled && font.atlasPopulationMode == AtlasPopulationMode.Dynamic)
+            Debug.Log("Dynamic font with one atlas, it can fill up");
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.atlasTextureCount`](/wasm/api/types/tmpro/tmp-fontasset#atlastexturecount), [`TMP_FontAsset.atlasPopulationMode`](/wasm/api/types/tmpro/tmp-fontasset#atlaspopulationmode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### italicStyle
+
+How far italic text slants, as a byte value. Like the other style values it is shared by every text using the asset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlantedItalic : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        font.italicStyle = 50;
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.boldStyle`](/wasm/api/types/tmpro/tmp-fontasset#boldstyle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### normalSpacingOffset
+
+Spacing added between characters of regular text. Negative values tighten the font; rebuild the text mesh to see it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TightSpacing : WasmBehaviour
+{
+    public TMP_FontAsset font;
+    public TMP_Text sign;
+
+    void Start()
+    {
+        font.normalSpacingOffset = -2f;
+        sign.ForceMeshUpdate(false, false);
+    }
+}
+```
+
+Combine with [`TMP_Text.characterSpacing`](/wasm/api/types/tmpro/tmp-text#characterspacing), [`TMP_FontAsset.boldSpacing`](/wasm/api/types/tmpro/tmp-fontasset#boldspacing). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### normalStyle
+
+Adds weight to regular text, which helps thin fonts stay readable on distant signs. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThickerRegular : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        font.normalStyle = 0.5f;
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.boldStyle`](/wasm/api/types/tmpro/tmp-fontasset#boldstyle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### sourceFontFile
+
+The Unity Font the asset was made from. Static assets are often shipped without it, in which case it is null. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SourceFont : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        Font src = font.sourceFontFile;
+        Debug.Log(src != null ? $"Built from {src.name}" : "No source font included");
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.atlasPopulationMode`](/wasm/api/types/tmpro/tmp-fontasset#atlaspopulationmode), [`Font`](/wasm/api/types/unityengine/font). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### tabSize
+
+The width of a tab character in multiples of a space. A wider tab keeps a simple scoreboard in columns. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TabColumns : WasmBehaviour
+{
+    public TMP_FontAsset font;
+    public TMP_Text table;
+
+    void Start()
+    {
+        font.tabSize = 8;
+        table.text = "Name\tScore\nAlex\t12";
+    }
+}
+```
+
+Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+### version
+
+`version` is not bound in the current game build, so the call does nothing and returns a default value. For diagnostics, log the atlas size, texture count and `atlasPopulationMode` instead, which tell you more about how a font asset was built. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FontVersion : WasmBehaviour
+{
+    public TMP_FontAsset font;
+
+    void Start()
+    {
+        Debug.Log($"{font.name} atlas {font.atlasWidth}x{font.atlasHeight}, {font.atlasTextureCount} textures, mode {font.atlasPopulationMode}");
+    }
+}
+```
+
+Combine with [`TMP_FontAsset.atlasPopulationMode`](/wasm/api/types/tmpro/tmp-fontasset#atlaspopulationmode), [`TMP_FontAsset.atlasWidth`](/wasm/api/types/tmpro/tmp-fontasset#atlaswidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername), [`TMP_FontAsset.HasCharacter`](/wasm/api/types/tmpro/tmp-fontasset#hascharacter).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

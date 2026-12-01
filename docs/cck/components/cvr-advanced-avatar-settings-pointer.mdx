@@ -1,0 +1,31 @@
+---
+title: "CVR Advanced Avatar Settings Pointer"
+description: "Legacy pointer for advanced avatar settings triggers; an empty subclass of CVR Pointer hidden from the Add Component menu."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
+---
+
+TL;DR: A legacy pointer that is an empty subclass of [CVR Pointer](cvr-pointer). It still works, but it is hidden from the Add Component menu, so use CVR Pointer in new content.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Behaviour
+
+In both the CCK and the game the class only inherits from `CVRPointer`:
+
+```csharp
+public class CVRAdvancedAvatarSettingsPointer : CVRPointer
+```
+
+All fields and runtime behaviour come from [CVR Pointer](cvr-pointer). The CCK version adds only an editor gizmo, a small cyan sphere with a radius of `0.015` drawn at the pointer's position.
+
+:::note[Legacy]
+The CCK hides this component from the Add Component menu (`[AddComponentMenu("/")]`) but doesn't mark it deprecated. Existing pointers keep working. Use [CVR Pointer](cvr-pointer) for new content.
+:::
+
+## Related
+
+See [CVR Pointer](cvr-pointer) and [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` in `Assembly-CSharp.dll`.

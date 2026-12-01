@@ -1,0 +1,34 @@
+{
+  "type": "UnityEngine.PhysicsMaterial2D",
+  "summary": "Friction and bounciness for 2D colliders and rigidbodies. Scripts reach it through `Collider2D.sharedMaterial` or `Rigidbody2D.sharedMaterial`.",
+  "example": {
+    "title": "Make a 2D arcade ball bouncier",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArcadeBall : WasmBehaviour\n{\n    public Collider2D ball;\n    public float bounceStep = 0.1f;\n\n    [ExternallyVisible]\n    public void Bouncier()\n    {\n        PhysicsMaterial2D material = ball.sharedMaterial;\n        if (material == null) return;\n        material.bounciness = Mathf.Min(1f, material.bounciness + bounceStep);\n        material.friction = 0.1f;\n        Debug.Log($\"Ball bounce now {material.bounciness:F1}\");\n    }\n}\n",
+    "explanation": "An arcade cabinet in a world raises the bounciness of its 2D ball each time a button is pressed. Assign a PhysicsMaterial2D in the editor, since scripts cannot create one."
+  },
+  "combine": [
+    "UnityEngine.Collider2D",
+    "UnityEngine.Rigidbody2D"
+  ],
+  "members": {
+    "bounciness": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Trampoline2D : WasmBehaviour\n{\n    public Collider2D pad;\n    public float bounce = 0.9f;\n\n    void Start()\n    {\n        PhysicsMaterial2D m = pad.sharedMaterial;\n        if (m != null) m.bounciness = bounce;\n    }\n}\n",
+      "explanation": "`bounciness` from 0 to 1. The pad's shared material is changed, which affects every collider that uses the same material asset.",
+      "combine": [
+        "UnityEngine.PhysicsMaterial2D.friction",
+        "UnityEngine.Collider2D.sharedMaterial"
+      ]
+    },
+    "friction": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlipperyLevel : WasmBehaviour\n{\n    public Collider2D ground;\n\n    [ExternallyVisible]\n    public void SetIcy(bool icy)\n    {\n        PhysicsMaterial2D m = ground.sharedMaterial;\n        if (m != null) m.friction = icy ? 0.02f : 0.6f;\n    }\n}\n",
+      "explanation": "`friction` is the 2D friction coefficient. An ice level button makes the shared ground material slippery for everything standing on it.",
+      "combine": [
+        "UnityEngine.PhysicsMaterial2D.bounciness",
+        "UnityEngine.Collider2D.sharedMaterial"
+      ]
+    }
+  }
+}

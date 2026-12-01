@@ -1,0 +1,168 @@
+{
+  "type": "UnityEngine.Animations.AimConstraint",
+  "summary": "A constraint that rotates its object so one axis points at a weighted set of source transforms. Good for turrets, spotlights and eyes that follow a target.",
+  "example": {
+    "title": "Spotlight that aims at the nearest player",
+    "target": "world",
+    "code": "using CVR;\nusing System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class FollowSpot : WasmBehaviour\n{\n    public AimConstraint aim;\n    public Transform targetProxy;\n\n    void Start()\n    {\n        ConstraintSource source = new ConstraintSource();\n        source.sourceTransform = targetProxy;\n        source.weight = 1f;\n        aim.SetSources(new List<ConstraintSource> { source });\n        aim.aimVector = Vector3.forward;\n        aim.upVector = Vector3.up;\n        aim.worldUpType = AimConstraint.WorldUpType.SceneUp;\n        aim.constraintActive = true;\n    }\n\n    void Update()\n    {\n        float best = float.MaxValue;\n        foreach (Player p in Player.GetAllPlayers())\n        {\n            Vector3 pos = p.GetGameObject().transform.position;\n            float d = Vector3.Distance(pos, transform.position);\n            if (d < best) { best = d; targetProxy.position = pos + Vector3.up * 1.2f; }\n        }\n    }\n}\n",
+    "explanation": "Points the spotlight's forward axis at a proxy transform with one constraint source, and moves that proxy to the chest height of the closest player every frame. The constraint does the rotation, so the script only moves one point."
+  },
+  "combine": [
+    "UnityEngine.Animations.ConstraintSource",
+    "CVR.Player.GetAllPlayers",
+    "UnityEngine.Animations.LookAtConstraint"
+  ],
+  "members": {
+    "AddSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class AddLookTarget : WasmBehaviour\n{\n    public AimConstraint aim;\n    public Transform target;\n\n    [ExternallyVisible]\n    public void Follow()\n    {\n        ConstraintSource source = new ConstraintSource();\n        source.sourceTransform = target;\n        source.weight = 1f;\n        aim.AddSource(source);\n        aim.constraintActive = true;\n    }\n}\n",
+      "explanation": "`AddSource` appends a source and returns its index. The new target takes part in the aim with full weight as soon as the constraint is active.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.RemoveSource",
+        "UnityEngine.Animations.ConstraintSource"
+      ]
+    },
+    "GetSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class StrongestTarget : WasmBehaviour\n{\n    public AimConstraint aim;\n\n    [ExternallyVisible]\n    public void Report()\n    {\n        for (int i = 0; i < aim.sourceCount; i++)\n        {\n            ConstraintSource s = aim.GetSource(i);\n            Debug.Log($\"Source {i}: {s.sourceTransform.name} weight {s.weight}\");\n        }\n    }\n}\n",
+      "explanation": "`GetSource` returns a copy of one source. Change the copy and pass it to `SetSource` to apply it.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.SetSource",
+        "UnityEngine.Animations.AimConstraint.sourceCount"
+      ]
+    },
+    "RemoveSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class DropLastTarget : WasmBehaviour\n{\n    public AimConstraint aim;\n\n    [ExternallyVisible]\n    public void RemoveLast()\n    {\n        if (aim.sourceCount == 0) return;\n        aim.RemoveSource(aim.sourceCount - 1);\n        if (aim.sourceCount == 0) aim.constraintActive = false;\n    }\n}\n",
+      "explanation": "`RemoveSource` deletes the source at an index. When the last one is gone the constraint is switched off so the object keeps its own transform.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.AddSource",
+        "UnityEngine.Animations.AimConstraint.constraintActive"
+      ]
+    },
+    "SetSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class FadeBetweenTargets : WasmBehaviour\n{\n    public AimConstraint aim;\n    [Range(0f, 1f)] public float blend;\n\n    void Update()\n    {\n        if (aim.sourceCount < 2) return;\n        ConstraintSource a = aim.GetSource(0);\n        ConstraintSource b = aim.GetSource(1);\n        a.weight = 1f - blend;\n        b.weight = blend;\n        aim.SetSource(0, a);\n        aim.SetSource(1, b);\n    }\n}\n",
+      "explanation": "Sources are copies, so weights only change after `SetSource` writes them back. Blending the two weights cross fades between two sources.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.GetSource",
+        "UnityEngine.Animations.ConstraintSource.weight"
+      ]
+    },
+    "SetSources": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class RetargetAll : WasmBehaviour\n{\n    public AimConstraint aim;\n    public Transform[] targets;\n\n    [ExternallyVisible]\n    public void UseTargets()\n    {\n        var list = new System.Collections.Generic.List<ConstraintSource>();\n        foreach (Transform t in targets)\n        {\n            ConstraintSource s = new ConstraintSource();\n            s.sourceTransform = t;\n            s.weight = 1f / targets.Length;\n            list.Add(s);\n        }\n        aim.SetSources(list);\n    }\n}\n",
+      "explanation": "`SetSources` replaces every source at once. Equal weights make the result the average of all targets.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.AddSource",
+        "UnityEngine.Animations.ConstraintSource"
+      ]
+    },
+    "constraintActive": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class ToggleTracking : WasmBehaviour\n{\n    public AimConstraint aim;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        aim.constraintActive = !aim.constraintActive;\n    }\n}\n",
+      "explanation": "`constraintActive` switches the constraint on and off. While off, the object keeps whatever transform it had, and animations or scripts can move it freely.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.weight",
+        "UnityEngine.Animations.AimConstraint.locked"
+      ]
+    },
+    "locked": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class LockAimOffset : WasmBehaviour\n{\n    public AimConstraint aim;\n\n    [ExternallyVisible]\n    public void Activate()\n    {\n        aim.locked = false;\n        aim.constraintActive = true;\n        aim.locked = true;\n    }\n}\n",
+      "explanation": "Activating while unlocked lets Unity compute the offset from the current pose; locking afterwards keeps that offset fixed and stops the at rest values being edited.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.constraintActive",
+        "UnityEngine.Animations.AimConstraint.rotationOffset"
+      ]
+    },
+    "sourceCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class TargetCounter : WasmBehaviour\n{\n    public AimConstraint aim;\n    public TMPro.TMP_Text label;\n\n    void Update()\n    {\n        label.text = aim.sourceCount == 0 ? \"No targets\" : $\"Tracking {aim.sourceCount}\";\n    }\n}\n",
+      "explanation": "`sourceCount` is the number of sources. Loop up to it when reading or changing sources by index.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.GetSource",
+        "UnityEngine.Animations.AimConstraint.AddSource"
+      ]
+    },
+    "weight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class EaseInTracking : WasmBehaviour\n{\n    public AimConstraint aim;\n    public float speed = 2f;\n    private float goal;\n\n    [ExternallyVisible]\n    public void SetOn(bool on) { goal = on ? 1f : 0f; }\n\n    void Update()\n    {\n        aim.weight = Mathf.MoveTowards(aim.weight, goal, speed * Time.deltaTime);\n    }\n}\n",
+      "explanation": "`weight` blends the whole constraint with the object's own transform. Easing it avoids a sudden snap when the constraint turns on.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.constraintActive",
+        "UnityEngine.Animations.ConstraintSource.weight"
+      ]
+    },
+    "aimVector": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class BackwardsTurret : WasmBehaviour\n{\n    public AimConstraint turret;\n    public bool modelFacesUp;\n\n    void Start()\n    {\n        turret.aimVector = modelFacesUp ? Vector3.up : Vector3.forward;\n    }\n}\n",
+      "explanation": "`aimVector` is the local axis that points at the target. Models whose barrel points up need Vector3.up instead of the default forward axis.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.upVector",
+        "UnityEngine.Animations.AimConstraint.rotationOffset"
+      ]
+    },
+    "rotationAtRest": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class RestPose : WasmBehaviour\n{\n    public AimConstraint head;\n\n    [ExternallyVisible]\n    public void Sleep()\n    {\n        head.rotationAtRest = new Vector3(20f, 0f, 0f);\n        head.constraintActive = false;\n    }\n}\n",
+      "explanation": "`rotationAtRest` is the rotation used while the constraint is inactive or has zero weight. The head tilts down when tracking stops.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.constraintActive",
+        "UnityEngine.Animations.AimConstraint.rotationOffset"
+      ]
+    },
+    "rotationAxis": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class YawOnly : WasmBehaviour\n{\n    public AimConstraint statue;\n\n    void Start()\n    {\n        statue.rotationAxis = Axis.Y;\n    }\n}\n",
+      "explanation": "`rotationAxis` limits which axes the constraint may turn. Y only keeps a statue upright while it turns to follow you.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.worldUpType"
+      ]
+    },
+    "rotationOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class AimOffset : WasmBehaviour\n{\n    public AimConstraint spotlight;\n    public float tilt = 5f;\n\n    void Start()\n    {\n        spotlight.rotationOffset = new Vector3(tilt, 0f, 0f);\n    }\n}\n",
+      "explanation": "`rotationOffset` is added after aiming. A slight tilt makes a spotlight aim a little ahead of its target.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.locked",
+        "UnityEngine.Animations.AimConstraint.aimVector"
+      ]
+    },
+    "upVector": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class UpAxisFix : WasmBehaviour\n{\n    public AimConstraint camRig;\n\n    void Start()\n    {\n        camRig.upVector = Vector3.up;\n        camRig.worldUpType = AimConstraint.WorldUpType.SceneUp;\n    }\n}\n",
+      "explanation": "`upVector` is the local axis kept aligned with the world up direction, which stops the aimed object from rolling.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.worldUpType",
+        "UnityEngine.Animations.AimConstraint.worldUpVector"
+      ]
+    },
+    "worldUpObject": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class UpFromObject : WasmBehaviour\n{\n    public AimConstraint pointer;\n    public Transform ship;\n\n    void Start()\n    {\n        pointer.worldUpType = AimConstraint.WorldUpType.ObjectUp;\n        pointer.worldUpObject = ship;\n    }\n}\n",
+      "explanation": "With ObjectUp, `worldUpObject` defines the up direction. A pointer on a tilting ship stays upright relative to the deck.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.worldUpType"
+      ]
+    },
+    "worldUpType": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class UpModes : WasmBehaviour\n{\n    public AimConstraint eye;\n\n    [ExternallyVisible]\n    public void UseNoRoll(bool on)\n    {\n        eye.worldUpType = on ? AimConstraint.WorldUpType.SceneUp : AimConstraint.WorldUpType.None;\n    }\n}\n",
+      "explanation": "`worldUpType` picks how the up direction is computed: scene up, an object, a vector, or None for free rolling.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.worldUpObject",
+        "UnityEngine.Animations.AimConstraint.worldUpVector"
+      ]
+    },
+    "worldUpVector": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class TiltedUp : WasmBehaviour\n{\n    public AimConstraint arrow;\n\n    void Start()\n    {\n        arrow.worldUpType = AimConstraint.WorldUpType.Vector;\n        arrow.worldUpVector = new Vector3(0f, 1f, 0.3f).normalized;\n    }\n}\n",
+      "explanation": "With the Vector up type, `worldUpVector` is the world space up direction. A slight tilt gives a compass arrow a banking look.",
+      "combine": [
+        "UnityEngine.Animations.AimConstraint.worldUpType",
+        "UnityEngine.Animations.AimConstraint.upVector"
+      ]
+    }
+  }
+}

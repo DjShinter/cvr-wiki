@@ -1,0 +1,186 @@
+---
+title: "NavMeshQueryFilter"
+description: "UnityEngine.AI.NavMeshQueryFilter for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.AI"]
+---
+
+TL;DR: Filters NavMesh queries by agent type and area mask and can override area costs for a single query. Pass it to the `NavMesh.CalculatePath`, `Raycast` or `SamplePosition` overloads that take a filter. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AI.NavMeshQueryFilter](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshqueryfilter) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Path that avoids water when possible** (prop script). Builds a filter for the courier's agent type that makes a custom Water area twenty times more expensive, computes the path with it and hands it to the agent. Define a Water area in the Navigation settings and mark it with a modifier.
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class DryPathFinder : WasmBehaviour
+{
+    public NavMeshAgent courier;
+    public Transform target;
+    public float waterCost = 20f;
+
+    [ExternallyVisible]
+    public void Deliver()
+    {
+        int water = NavMesh.GetAreaFromName("Water");
+        NavMeshQueryFilter filter = new NavMeshQueryFilter();
+        filter.agentTypeID = courier.agentTypeID;
+        filter.areaMask = NavMesh.AllAreas;
+        if (water >= 0) filter.SetAreaCost(water, waterCost);
+
+        NavMeshPath path = new NavMeshPath();
+        if (NavMesh.CalculatePath(courier.transform.position, target.position, filter, path))
+            courier.SetPath(path);
+        Debug.Log("Water cost in this query: " + (water >= 0 ? filter.GetAreaCost(water) : 0f));
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshqueryfilter) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`agentTypeID`](#agenttypeid) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`areaMask`](#areamask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetAreaCost`](#getareacost) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetAreaCost`](#setareacost) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### agentTypeID
+
+agentTypeID picks which agent type's NavMesh the query uses. Copying it from a large agent checks whether that agent fits through. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class AgentSizedPath : WasmBehaviour
+{
+    public NavMeshAgent bigNpc;
+    public Transform goal;
+
+    [ExternallyVisible]
+    public void CanReach()
+    {
+        NavMeshQueryFilter filter = new NavMeshQueryFilter();
+        filter.agentTypeID = bigNpc.agentTypeID;
+        filter.areaMask = NavMesh.AllAreas;
+        NavMeshPath path = new NavMeshPath();
+        bool ok = NavMesh.CalculatePath(bigNpc.transform.position, goal.position, filter, path);
+        Debug.Log(ok && path.status == NavMeshPathStatus.PathComplete ? "Reachable" : "Too narrow for this agent");
+    }
+}
+```
+
+Combine with [`NavMeshQueryFilter.areaMask`](/wasm/api/types/unityengine-ai/navmeshqueryfilter#areamask), [`NavMeshAgent.agentTypeID`](/wasm/api/types/unityengine-ai/navmeshagent#agenttypeid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshqueryfilter/agenttypeid).
+
+### areaMask
+
+areaMask is a bit mask of NavMesh areas the query may use. Allowing only the Road area keeps the car on the street. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class RoadsOnly : WasmBehaviour
+{
+    public NavMeshAgent car;
+    public Transform goal;
+
+    [ExternallyVisible]
+    public void Drive()
+    {
+        NavMeshQueryFilter filter = new NavMeshQueryFilter();
+        filter.agentTypeID = car.agentTypeID;
+        filter.areaMask = 1 << NavMesh.GetAreaFromName("Road");
+        NavMeshPath path = new NavMeshPath();
+        if (NavMesh.CalculatePath(car.transform.position, goal.position, filter, path)) car.SetPath(path);
+    }
+}
+```
+
+Combine with [`NavMeshQueryFilter.agentTypeID`](/wasm/api/types/unityengine-ai/navmeshqueryfilter#agenttypeid), [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshqueryfilter/areamask).
+
+### GetAreaCost
+
+GetAreaCost reads the cost multiplier of an area in this filter. A new filter starts with each area's cost from the navigation settings. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class CostReadout : WasmBehaviour
+{
+    public NavMeshAgent pet;
+
+    void Start()
+    {
+        NavMeshQueryFilter filter = new NavMeshQueryFilter();
+        filter.agentTypeID = pet.agentTypeID;
+        filter.areaMask = NavMesh.AllAreas;
+        int grass = NavMesh.GetAreaFromName("Grass");
+        if (grass >= 0) Debug.Log("Grass costs " + filter.GetAreaCost(grass) + " in this filter");
+    }
+}
+```
+
+Combine with [`NavMeshQueryFilter.SetAreaCost`](/wasm/api/types/unityengine-ai/navmeshqueryfilter#setareacost). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshqueryfilter/getareacost).
+
+### SetAreaCost
+
+SetAreaCost makes an area more or less attractive for this one query only, without touching the agent's own costs. The pet walks around mud when it can. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class AvoidMud : WasmBehaviour
+{
+    public NavMeshAgent pet;
+    public Transform goal;
+
+    [ExternallyVisible]
+    public void Walk()
+    {
+        NavMeshQueryFilter filter = new NavMeshQueryFilter();
+        filter.agentTypeID = pet.agentTypeID;
+        filter.areaMask = NavMesh.AllAreas;
+        int mud = NavMesh.GetAreaFromName("Mud");
+        if (mud >= 0) filter.SetAreaCost(mud, 10f);
+        NavMeshPath path = new NavMeshPath();
+        if (NavMesh.CalculatePath(pet.transform.position, goal.position, filter, path)) pet.SetPath(path);
+    }
+}
+```
+
+Combine with [`NavMeshQueryFilter.GetAreaCost`](/wasm/api/types/unityengine-ai/navmeshqueryfilter#getareacost), [`NavMesh.CalculatePath`](/wasm/api/types/unityengine-ai/navmesh#calculatepath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshqueryfilter/setareacost).
+
+## Combine with
+
+These are often used together with this type: [`NavMesh.CalculatePath`](/wasm/api/types/unityengine-ai/navmesh#calculatepath), [`NavMeshPath`](/wasm/api/types/unityengine-ai/navmeshpath), [`NavMeshAgent.SetPath`](/wasm/api/types/unityengine-ai/navmeshagent#setpath).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,379 @@
+---
+title: "Prop"
+description: "CVR.Prop for ChilloutVR WASM scripts: 11 bound members, usable in worlds and props."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: A handle to a spawned prop: its spawner, name, content ID, root object, collision exclude layers and deletion. `Prop.GetCurrentProp()` gives a prop script its own handle. It has 11 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and 8 members run.
+
+<ApiAvailability world="works" prop="works" avatar="limited" />
+
+## Example
+
+**Prop that only its spawner can delete** (prop script). Shows the prop's name and spawner on a label and offers a delete button that only works for the spawner. Wire `Delete` to a button's UnityEvent.
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Deleter : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start()
+    {
+        Prop self = Prop.GetCurrentProp();
+        label.text = self.GetName() + "\nby " + self.GetSpawner().GetUsername();
+    }
+
+    [ExternallyVisible]
+    public void Delete()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        Prop.GetCurrentProp().Destroy();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`Destroy`](#destroy) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | spawner's copy only |
+| [`GetAllProps`](#getallprops) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetCollisionExcludeLayers`](#getcollisionexcludelayers) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetContentId`](#getcontentid) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetCurrentProp`](#getcurrentprop) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetName`](#getname) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetRootObject`](#getrootobject) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetRootTransform`](#getroottransform) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetSpawner`](#getspawner) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`ResetCollisionExcludeLayers`](#resetcollisionexcludelayers) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetCollisionExcludeLayers`](#setcollisionexcludelayers) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### Destroy
+
+`Destroy()` deletes the prop for everyone. From a prop script it only works on the spawner's client, so gate it with `GetOwnerContext()`; world scripts can call it on any prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="spawner's copy only" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SelfDestruct : WasmBehaviour
+{
+    public float lifetime = 60f;
+    float spawnedAt;
+
+    void Start() => spawnedAt = Time.time;
+
+    void Update()
+    {
+        if (Time.time - spawnedAt < lifetime) return;
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        Prop.GetCurrentProp().Destroy();
+    }
+}
+```
+
+Combine with [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext), [`Prop.GetCurrentProp`](/wasm/api/types/cvr/prop#getcurrentprop).
+
+### GetAllProps
+
+`Prop.GetAllProps()` returns every prop spawned in the instance. A world sign keeps a running count and turns red past a soft limit. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropCounter : WasmBehaviour
+{
+    public TMP_Text label;
+    public int softLimit = 40;
+
+    void OnPropSpawned(Prop prop) => Refresh();
+    void OnPropDespawned(Prop prop) => Refresh();
+
+    void Refresh()
+    {
+        int count = Prop.GetAllProps().Length;
+        label.text = count + " props out";
+        label.color = count > softLimit ? Color.red : Color.white;
+    }
+}
+```
+
+Combine with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`Player.GetSpawnedProps`](/wasm/api/types/cvr/player#getspawnedprops).
+
+### GetCollisionExcludeLayers
+
+`GetCollisionExcludeLayers()` returns the last mask applied to the prop. An indicator fades while the prop ignores any layers. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PhaseIndicator : WasmBehaviour
+{
+    public Renderer indicator;
+
+    void Update()
+    {
+        LayerMask mask = Prop.GetCurrentProp().GetCollisionExcludeLayers();
+        bool phased = mask.value != 0;
+        indicator.material.color = phased ? new Color(1f, 1f, 1f, 0.3f) : Color.white;
+    }
+}
+```
+
+Combine with [`Prop.SetCollisionExcludeLayers`](/wasm/api/types/cvr/prop#setcollisionexcludelayers).
+
+### GetContentId
+
+`GetContentId()` returns the prop's content ID, a stable identifier that survives renames. A world door opens when a specific published prop touches its trigger. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropKeyDoor : WasmBehaviour
+{
+    public string keyPropId;
+    public Animator door;
+
+    void OnPropTriggerEnter(Prop prop, Collider other)
+    {
+        if (prop.GetContentId() != keyPropId) return;
+        door.SetBool("Open", true);
+    }
+}
+```
+
+Combine with [`Prop.GetName`](/wasm/api/types/cvr/prop#getname).
+
+### GetCurrentProp
+
+`Prop.GetCurrentProp()` returns the prop this script runs on, and null in a world. It is the usual starting point for reading your own spawner or root. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpawnLog : WasmBehaviour
+{
+    void Start()
+    {
+        Prop self = Prop.GetCurrentProp();
+        if (self == null) return;
+        Debug.Log(self.GetName() + " spawned by " + self.GetSpawner().GetUsername());
+    }
+}
+```
+
+Combine with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`Prop.GetRootTransform`](/wasm/api/types/cvr/prop#getroottransform).
+
+### GetName
+
+`GetName()` returns the prop's published name. A world removes props with names on a list; only the spawner's client calls `Destroy` so it runs once. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropBlocklist : WasmBehaviour
+{
+    public string[] blockedNames;
+
+    void OnPropSpawned(Prop prop)
+    {
+        string name = prop.GetName();
+        if (System.Array.IndexOf(blockedNames, name) < 0) return;
+        if (prop.GetSpawner() != LocalPlayer.PlayerObject) return;
+        Debug.Log("Removing blocked prop " + name);
+        prop.Destroy();
+    }
+}
+```
+
+Combine with [`Prop.GetContentId`](/wasm/api/types/cvr/prop#getcontentid), [`Prop.Destroy`](/wasm/api/types/cvr/prop#destroy).
+
+### GetRootObject
+
+`GetRootObject()` returns the prop's root GameObject, so you can search its components. This lists the materials on every prop the spawner has out. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropHighlighter : WasmBehaviour
+{
+    public Color highlight = Color.cyan;
+
+    [ExternallyVisible]
+    public void HighlightOwnerProps()
+    {
+        foreach (Prop prop in Prop.GetCurrentProp().GetSpawner().GetSpawnedProps())
+        {
+            GameObject root = prop.GetRootObject();
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>())
+                Debug.Log(prop.GetName() + " uses " + r.sharedMaterial.name);
+        }
+    }
+}
+```
+
+Combine with [`Prop.GetRootTransform`](/wasm/api/types/cvr/prop#getroottransform), [`Player.GetSpawnedProps`](/wasm/api/types/cvr/player#getspawnedprops).
+
+### GetRootTransform
+
+`GetRootTransform()` returns the prop's root transform. The world checks every prop's distance from the arena center and tells spawners when theirs leave it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropBounds : WasmBehaviour
+{
+    public float playRadius = 25f;
+
+    void Update()
+    {
+        foreach (Prop prop in Prop.GetAllProps())
+        {
+            Transform root = prop.GetRootTransform();
+            if (Vector3.Distance(root.position, transform.position) < playRadius) continue;
+            if (prop.GetSpawner() == LocalPlayer.PlayerObject)
+                Debug.Log(prop.GetName() + " left the play area");
+        }
+    }
+}
+```
+
+Combine with [`Prop.GetRootObject`](/wasm/api/types/cvr/prop#getrootobject), [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner).
+
+### GetSpawner
+
+`GetSpawner()` returns the `Player` who spawned the prop. The remote only works for that player. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OwnerRemote : WasmBehaviour
+{
+    public Animator target;
+
+    [ExternallyVisible]
+    public void Press()
+    {
+        Player spawner = Prop.GetCurrentProp().GetSpawner();
+        if (spawner != LocalPlayer.PlayerObject)
+        {
+            Debug.Log("Only " + spawner.GetUsername() + " can use this remote");
+            return;
+        }
+        target.SetTrigger("Toggle");
+    }
+}
+```
+
+Combine with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#playerobject), [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext).
+
+### ResetCollisionExcludeLayers
+
+`ResetCollisionExcludeLayers()` clears any exclude mask on the prop's colliders. A world zone lets props pass through scenery inside it and restores normal collision on exit. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeZone : WasmBehaviour
+{
+    public int worldGeometryLayer = 0;
+
+    void OnPropTriggerEnter(Prop prop, Collider other)
+    {
+        prop.SetCollisionExcludeLayers(1 << worldGeometryLayer);
+    }
+
+    void OnPropTriggerExit(Prop prop, Collider other)
+    {
+        prop.ResetCollisionExcludeLayers();
+    }
+}
+```
+
+Combine with [`Prop.SetCollisionExcludeLayers`](/wasm/api/types/cvr/prop#setcollisionexcludelayers).
+
+### SetCollisionExcludeLayers
+
+`SetCollisionExcludeLayers(LayerMask)` makes all colliders under the prop ignore the given layers. A toggle lets people walk through a large prop while it is phased. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PhaseToggle : WasmBehaviour
+{
+    public int playerLayer = 8;
+    bool phased;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        Prop self = Prop.GetCurrentProp();
+        phased = !phased;
+        if (phased) self.SetCollisionExcludeLayers(1 << playerLayer);
+        else self.ResetCollisionExcludeLayers();
+    }
+}
+```
+
+Combine with [`Prop.ResetCollisionExcludeLayers`](/wasm/api/types/cvr/prop#resetcollisionexcludelayers), [`Prop.GetCollisionExcludeLayers`](/wasm/api/types/cvr/prop#getcollisionexcludelayers).
+
+## Combine with
+
+These are often used together with this type: [`Player.GetSpawnedProps`](/wasm/api/types/cvr/player#getspawnedprops), [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext), [`Player`](/wasm/api/types/cvr/player).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

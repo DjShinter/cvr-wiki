@@ -1,0 +1,911 @@
+---
+title: "ComputeShader"
+description: "UnityEngine.ComputeShader for ChilloutVR WASM scripts: 25 bound members, usable in worlds only."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A GPU program you dispatch from script. Compute is world only in ChilloutVR; set its parameters, bind textures and buffers, then call `Dispatch`. It has 25 bound members and works in worlds only.
+
+<ApiAvailability world="works" prop="noop" avatar="noop" />
+
+Unity reference: [UnityEngine.ComputeShader](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Reaction diffusion wall** (world script). Runs one simulation step per frame on a render texture shown on a wall, sizing the dispatch from the kernel's own thread group size. The render texture needs random write enabled.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReactionWall : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture state;
+    public float feed = 0.055f;
+    public float kill = 0.062f;
+    private int kernel;
+    private uint groupX, groupY, groupZ;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("Step");
+        shader.GetKernelThreadGroupSizes(kernel, out groupX, out groupY, out groupZ);
+        shader.SetTexture(kernel, "_State", state);
+    }
+
+    void Update()
+    {
+        shader.SetFloat("_Feed", feed);
+        shader.SetFloat("_Kill", kill);
+        shader.SetInt("_Size", state.width);
+        shader.Dispatch(kernel, Mathf.CeilToInt(state.width / (float)groupX), Mathf.CeilToInt(state.height / (float)groupY), 1);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`DisableKeyword`](#disablekeyword) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`Dispatch`](#dispatch) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`DispatchIndirect`](#dispatchindirect) | method (4 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`enabledKeywords`](#enabledkeywords) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | read: own or other content; write: own content only |
+| [`EnableKeyword`](#enablekeyword) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`FindKernel`](#findkernel) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`GetKernelThreadGroupSizes`](#getkernelthreadgroupsizes) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`HasKernel`](#haskernel) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`IsKeywordEnabled`](#iskeywordenabled) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`IsSupported`](#issupported) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`keywordSpace`](#keywordspace) | property (read) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`SetBool`](#setbool) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetBuffer`](#setbuffer) | method (4 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetConstantBuffer`](#setconstantbuffer) | method (4 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetFloat`](#setfloat) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetFloats`](#setfloats) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetInt`](#setint) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetInts`](#setints) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetKeyword`](#setkeyword) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetMatrix`](#setmatrix) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetMatrixArray`](#setmatrixarray) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetTexture`](#settexture) | method (6 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetTextureFromGlobal`](#settexturefromglobal) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetVector`](#setvector) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetVectorArray`](#setvectorarray) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+
+## Member examples
+
+### DisableKeyword
+
+DisableKeyword turns a shader keyword off so the next dispatch uses the variant without it. The button switches a compute effect between its soft and hard version and reruns it. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftShadowToggle : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+
+    [ExternallyVisible]
+    public void SetSoft(bool soft)
+    {
+        if (soft) shader.EnableKeyword("SOFT_EDGES");
+        else shader.DisableKeyword("SOFT_EDGES");
+        Run();
+    }
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+        Run();
+    }
+
+    private void Run()
+    {
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.EnableKeyword`](/wasm/api/types/unityengine/computeshader#enablekeyword), [`ComputeShader.IsKeywordEnabled`](/wasm/api/types/unityengine/computeshader#iskeywordenabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/disablekeyword).
+
+### Dispatch
+
+Dispatch runs the kernel with the given number of thread groups. With 8 by 8 threads per group, dividing the texture size by 8 covers every pixel; Update reruns it each frame with the current time. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoiseWall : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+
+    void Update()
+    {
+        shader.SetFloat("_Time", Time.time);
+        Run();
+    }
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+        shader.SetFloat("_Scale", 8f);
+    }
+
+    private void Run()
+    {
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.GetKernelThreadGroupSizes`](/wasm/api/types/unityengine/computeshader#getkernelthreadgroupsizes), [`ComputeShader.SetTexture`](/wasm/api/types/unityengine/computeshader#settexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/dispatch).
+
+### DispatchIndirect
+
+DispatchIndirect reads the thread group counts from a buffer instead of from arguments, so an earlier GPU pass can decide how much work there is. The buffer holds three uints for X, Y and Z. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GpuDrivenDispatch : WasmBehaviour
+{
+    public ComputeShader shader;
+    private GraphicsBuffer args;
+    private int kernel;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 3, sizeof(uint));
+        args.SetData(new uint[] { 16, 16, 1 });
+    }
+
+    void Update()
+    {
+        shader.DispatchIndirect(kernel, args);
+    }
+
+    void OnDestroy() { args?.Release(); }
+}
+```
+
+Combine with [`ComputeShader.Dispatch`](/wasm/api/types/unityengine/computeshader#dispatch), [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/dispatchindirect).
+
+### enabledKeywords
+
+enabledKeywords lists every keyword currently on; assigning an array replaces the whole set. Assigning an empty array resets the shader to its base variant. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordDump : WasmBehaviour
+{
+    public ComputeShader shader;
+
+    [ExternallyVisible]
+    public void LogKeywords()
+    {
+        foreach (LocalKeyword k in shader.enabledKeywords)
+            Debug.Log("On: " + k.name);
+    }
+
+    [ExternallyVisible]
+    public void ClearKeywords()
+    {
+        shader.enabledKeywords = new LocalKeyword[0];
+    }
+}
+```
+
+Combine with [`ComputeShader.keywordSpace`](/wasm/api/types/unityengine/computeshader#keywordspace), [`ComputeShader.SetKeyword`](/wasm/api/types/unityengine/computeshader#setkeyword). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/enabledkeywords).
+
+### EnableKeyword
+
+EnableKeyword switches the compute shader to its keyword variant. The world turns on the high quality variant of a blur pass when it starts. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HighQualityBlur : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+        shader.EnableKeyword("HIGH_QUALITY");
+        Run();
+    }
+
+    private void Run()
+    {
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.DisableKeyword`](/wasm/api/types/unityengine/computeshader#disablekeyword), [`ComputeShader.SetKeyword`](/wasm/api/types/unityengine/computeshader#setkeyword). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/enablekeyword).
+
+### FindKernel
+
+FindKernel turns a kernel name from the shader's #pragma kernel lines into the index the other calls need. Textures are bound per kernel, so each pass gets its own SetTexture. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TwoPassFilter : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture image;
+    private int blurX, blurY;
+
+    void Start()
+    {
+        blurX = shader.FindKernel("BlurX");
+        blurY = shader.FindKernel("BlurY");
+        shader.SetTexture(blurX, "_Image", image);
+        shader.SetTexture(blurY, "_Image", image);
+    }
+
+    [ExternallyVisible]
+    public void Blur()
+    {
+        shader.Dispatch(blurX, image.width / 64, image.height, 1);
+        shader.Dispatch(blurY, image.width, image.height / 64, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.HasKernel`](/wasm/api/types/unityengine/computeshader#haskernel), [`ComputeShader.Dispatch`](/wasm/api/types/unityengine/computeshader#dispatch). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/findkernel).
+
+### GetKernelThreadGroupSizes
+
+GetKernelThreadGroupSizes reads the numthreads size the kernel was compiled with. Dividing by it, rounded up, keeps the dispatch correct if the shader's group size is changed later. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AutoGroupCount : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+
+    [ExternallyVisible]
+    public void Render()
+    {
+        int kernel = shader.FindKernel("CSMain");
+        shader.GetKernelThreadGroupSizes(kernel, out uint x, out uint y, out uint z);
+        shader.SetTexture(kernel, "_Result", output);
+        shader.Dispatch(kernel, Mathf.CeilToInt(output.width / (float)x), Mathf.CeilToInt(output.height / (float)y), 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.Dispatch`](/wasm/api/types/unityengine/computeshader#dispatch), [`ComputeShader.FindKernel`](/wasm/api/types/unityengine/computeshader#findkernel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/getkernelthreadgroupsizes).
+
+### HasKernel
+
+HasKernel checks a kernel name without causing an error. The script skips an optional pass when the assigned shader does not have it. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OptionalPass : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+
+    [ExternallyVisible]
+    public void Process()
+    {
+        if (!shader.HasKernel("Sharpen"))
+        {
+            Debug.Log("This shader has no Sharpen pass, skipping it");
+            return;
+        }
+        int kernel = shader.FindKernel("Sharpen");
+        shader.SetTexture(kernel, "_Result", output);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.FindKernel`](/wasm/api/types/unityengine/computeshader#findkernel), [`ComputeShader.IsSupported`](/wasm/api/types/unityengine/computeshader#issupported). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/haskernel).
+
+### IsKeywordEnabled
+
+IsKeywordEnabled reports a keyword's state by LocalKeyword or by name. The toggle flips the keyword and shows the new state on a label. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordStatusLabel : WasmBehaviour
+{
+    public ComputeShader shader;
+    public TMPro.TMP_Text label;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        LocalKeyword fast = new LocalKeyword(shader, "FAST_PATH");
+        shader.SetKeyword(in fast, !shader.IsKeywordEnabled(in fast));
+        label.text = shader.IsKeywordEnabled("FAST_PATH") ? "Fast path on" : "Fast path off";
+    }
+}
+```
+
+Combine with [`ComputeShader.SetKeyword`](/wasm/api/types/unityengine/computeshader#setkeyword), [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/iskeywordenabled).
+
+### IsSupported
+
+IsSupported tells you whether the kernel can run on the player's graphics card. The world shows a baked fallback object when it cannot. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GpuFallback : WasmBehaviour
+{
+    public ComputeShader shader;
+    public GameObject computeEffect;
+    public GameObject staticFallback;
+
+    void Start()
+    {
+        int kernel = shader.FindKernel("CSMain");
+        bool ok = shader.IsSupported(kernel);
+        computeEffect.SetActive(ok);
+        staticFallback.SetActive(!ok);
+    }
+}
+```
+
+Combine with [`ComputeShader.HasKernel`](/wasm/api/types/unityengine/computeshader#haskernel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/issupported).
+
+### keywordSpace
+
+keywordSpace holds every local keyword the compute shader declares. Listing them on a label is a quick way to see which variants exist. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordMenu : WasmBehaviour
+{
+    public ComputeShader shader;
+    public TMPro.TMP_Text list;
+
+    void Start()
+    {
+        LocalKeywordSpace space = shader.keywordSpace;
+        list.text = $"{space.keywordCount} keywords:\n";
+        foreach (LocalKeyword k in space.keywords)
+            list.text += k.name + (shader.IsKeywordEnabled(in k) ? " (on)\n" : "\n");
+    }
+}
+```
+
+Combine with [`LocalKeywordSpace`](/wasm/api/types/unityengine-rendering/localkeywordspace), [`ComputeShader.enabledKeywords`](/wasm/api/types/unityengine/computeshader#enabledkeywords). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/keywordspace).
+
+### SetBool
+
+SetBool sets a bool uniform in the compute shader, declared there as a bool. The inspector toggle mirrors the generated image on the next dispatch. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MirrorEffect : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+    public bool mirrored;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+    }
+
+    void Update()
+    {
+        shader.SetBool("_Mirror", mirrored);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetInt`](/wasm/api/types/unityengine/computeshader#setint), [`ComputeShader.SetFloat`](/wasm/api/types/unityengine/computeshader#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setbool).
+
+### SetBuffer
+
+SetBuffer binds a GraphicsBuffer or ComputeBuffer to a StructuredBuffer or RWStructuredBuffer in one kernel. The particle positions stay on the GPU between frames. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ParticleBufferSim : WasmBehaviour
+{
+    public ComputeShader shader;
+    public int count = 4096;
+    private GraphicsBuffer positions;
+    private int kernel;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("Simulate");
+        positions = new GraphicsBuffer(GraphicsBuffer.Target.Structured, count, sizeof(float) * 4);
+        shader.SetBuffer(kernel, "_Positions", positions);
+        shader.SetInt("_Count", count);
+    }
+
+    void Update()
+    {
+        shader.SetFloat("_DeltaTime", Time.deltaTime);
+        shader.Dispatch(kernel, count / 64, 1, 1);
+    }
+
+    void OnDestroy() { positions?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer), [`ComputeShader.Dispatch`](/wasm/api/types/unityengine/computeshader#dispatch). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setbuffer).
+
+### SetConstantBuffer
+
+SetConstantBuffer binds a whole cbuffer from a buffer created with the Constant target. The size and offset are in bytes, and the shader declares a cbuffer called Settings. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SettingsBlock : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private GraphicsBuffer settings;
+    private int kernel;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        settings = new GraphicsBuffer(GraphicsBuffer.Target.Constant, 4, sizeof(float));
+        settings.SetData(new float[] { 1f, 0.5f, 0.25f, 8f });
+        shader.SetConstantBuffer("Settings", settings, 0, 4 * sizeof(float));
+        shader.SetTexture(kernel, "_Result", output);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+
+    void OnDestroy() { settings?.Release(); }
+}
+```
+
+Combine with [`ComputeShader.SetFloats`](/wasm/api/types/unityengine/computeshader#setfloats), [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setconstantbuffer).
+
+### SetFloat
+
+SetFloat sets a float uniform. Passing the time scaled by a speed animates the ripple each frame. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RippleSpeed : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+    public float speed = 2f;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+    }
+
+    void Update()
+    {
+        shader.SetFloat("_Phase", Time.time * speed);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetVector`](/wasm/api/types/unityengine/computeshader#setvector), [`ComputeShader.SetInt`](/wasm/api/types/unityengine/computeshader#setint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setfloat).
+
+### SetFloats
+
+SetFloats fills a float array uniform. In HLSL each element of a float array takes a full float4 slot, so declare the array as float4 or keep the layout in mind. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EqualizerBars : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+    public float[] levels = new float[8];
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+    }
+
+    void Update()
+    {
+        for (int i = 0; i < levels.Length; i++) levels[i] = Mathf.PerlinNoise(i, Time.time);
+        shader.SetFloats("_Levels", levels);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetVectorArray`](/wasm/api/types/unityengine/computeshader#setvectorarray), [`ComputeShader.SetFloat`](/wasm/api/types/unityengine/computeshader#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setfloats).
+
+### SetInt
+
+SetInt sets an int uniform. The inspector value controls how many cells the generated grid pattern has. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GridSize : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+    public int cells = 32;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+    }
+
+    void Update()
+    {
+        shader.SetInt("_Cells", cells);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetInts`](/wasm/api/types/unityengine/computeshader#setints), [`ComputeShader.SetFloat`](/wasm/api/types/unityengine/computeshader#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setint).
+
+### SetInts
+
+SetInts fills an int array uniform. Like float arrays, each element uses a 16 byte slot in the shader. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaletteIndices : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+    public int[] palette = { 0, 3, 5, 7 };
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+    }
+
+    void Update()
+    {
+        shader.SetInts("_Palette", palette);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetInt`](/wasm/api/types/unityengine/computeshader#setint), [`ComputeShader.SetFloats`](/wasm/api/types/unityengine/computeshader#setfloats). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setints).
+
+### SetKeyword
+
+SetKeyword turns a LocalKeyword on or off in one call, which saves branching between EnableKeyword and DisableKeyword. Build the keyword once and keep it. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class QualityKeyword : WasmBehaviour
+{
+    public ComputeShader shader;
+    private LocalKeyword highQuality;
+
+    void Start()
+    {
+        highQuality = new LocalKeyword(shader, "HIGH_QUALITY");
+    }
+
+    [ExternallyVisible]
+    public void SetQuality(bool high)
+    {
+        if (highQuality.isValid) shader.SetKeyword(in highQuality, high);
+    }
+}
+```
+
+Combine with [`ComputeShader.keywordSpace`](/wasm/api/types/unityengine/computeshader#keywordspace), [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setkeyword).
+
+### SetMatrix
+
+SetMatrix sets a float4x4 uniform. Passing a transform's worldToLocalMatrix lets the kernel map world positions into a projector's space. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProjectorMatrix : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+    public Transform projector;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+    }
+
+    void Update()
+    {
+        shader.SetMatrix("_WorldToProjector", projector.worldToLocalMatrix);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetMatrixArray`](/wasm/api/types/unityengine/computeshader#setmatrixarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setmatrix).
+
+### SetMatrixArray
+
+SetMatrixArray fills a float4x4 array uniform. The array is reused each frame so no garbage is created. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MultiProjector : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+    public Transform[] projectors;
+    private Matrix4x4[] mats = new Matrix4x4[4];
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+    }
+
+    void Update()
+    {
+        for (int i = 0; i < mats.Length && i < projectors.Length; i++) mats[i] = projectors[i].worldToLocalMatrix;
+        shader.SetMatrixArray("_Projectors", mats);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetMatrix`](/wasm/api/types/unityengine/computeshader#setmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setmatrixarray).
+
+### SetTexture
+
+SetTexture binds a texture to a kernel, either read only (Texture2D) or writable (RWTexture2D, which needs a RenderTexture with random write enabled). The overload with a mip level picks which mip the kernel sees. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintMixer : WasmBehaviour
+{
+    public ComputeShader shader;
+    public Texture brush;
+    public RenderTexture canvas;
+    private int kernel;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("Stamp");
+        shader.SetTexture(kernel, "_Brush", brush);
+        shader.SetTexture(kernel, "_Canvas", canvas, 0);
+    }
+
+    [ExternallyVisible]
+    public void Stamp()
+    {
+        shader.Dispatch(kernel, canvas.width / 8, canvas.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetTextureFromGlobal`](/wasm/api/types/unityengine/computeshader#settexturefromglobal), [`RenderTexture`](/wasm/api/types/unityengine/rendertexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/settexture).
+
+### SetTextureFromGlobal
+
+SetTextureFromGlobal binds whatever texture is currently set as a global shader texture. One noise texture set globally can feed several compute kernels and materials. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GlobalNoiseUser : WasmBehaviour
+{
+    public ComputeShader shader;
+    public Texture noise;
+    public RenderTexture output;
+
+    void Start()
+    {
+        Shader.SetGlobalTexture(Shader.PropertyToID("_GlobalNoise"), noise);
+        int kernel = shader.FindKernel("CSMain");
+        shader.SetTextureFromGlobal(kernel, "_Noise", "_GlobalNoise");
+        shader.SetTexture(kernel, "_Result", output);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetTexture`](/wasm/api/types/unityengine/computeshader#settexture), [`Shader.SetGlobalTexture`](/wasm/api/types/unityengine/shader#setglobaltexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/settexturefromglobal).
+
+### SetVector
+
+SetVector sets a float4 uniform. The glowing area follows a transform by sending its position each frame. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FollowPlayerGlow : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+    public Transform target;
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+    }
+
+    void Update()
+    {
+        Vector3 p = target.position;
+        shader.SetVector("_Center", new Vector4(p.x, p.y, p.z, 1f));
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetVectorArray`](/wasm/api/types/unityengine/computeshader#setvectorarray), [`ComputeShader.SetFloat`](/wasm/api/types/unityengine/computeshader#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setvector).
+
+### SetVectorArray
+
+SetVectorArray fills a float4 array uniform. Unused slots are zeroed so the kernel can loop over a fixed count. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MultiLightField : WasmBehaviour
+{
+    public ComputeShader shader;
+    public RenderTexture output;
+    private int kernel;
+    public Transform[] lights;
+    private Vector4[] points = new Vector4[8];
+
+    void Start()
+    {
+        kernel = shader.FindKernel("CSMain");
+        shader.SetTexture(kernel, "_Result", output);
+    }
+
+    void Update()
+    {
+        for (int i = 0; i < points.Length; i++)
+            points[i] = i < lights.Length ? (Vector4)lights[i].position : Vector4.zero;
+        shader.SetVectorArray("_Lights", points);
+        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);
+    }
+}
+```
+
+Combine with [`ComputeShader.SetVector`](/wasm/api/types/unityengine/computeshader#setvector), [`ComputeShader.SetMatrixArray`](/wasm/api/types/unityengine/computeshader#setmatrixarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/computeshader/setvectorarray).
+
+## Combine with
+
+These are often used together with this type: [`ComputeBuffer`](/wasm/api/types/unityengine/computebuffer), [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,199 @@
+---
+title: "AnimationTriggers"
+description: "UnityEngine.UI.AnimationTriggers for ChilloutVR WASM scripts: 6 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: The animator trigger names a Selectable fires for normal, highlighted, pressed, selected and disabled states when its transition is set to Animation. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.AnimationTriggers](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AnimationTriggers.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Rename selectable animation triggers** (world script). The selectable (a toggle, slider or other UI control) switches to animation transitions and its trigger names are changed to match the parameters in its animator controller.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ButtonTriggers : WasmBehaviour
+{
+    public Selectable button;
+
+    void Start()
+    {
+        button.transition = Selectable.Transition.Animation;
+        AnimationTriggers triggers = button.animationTriggers;
+        triggers.highlightedTrigger = "Hover";
+        triggers.pressedTrigger = "Press";
+        triggers.normalTrigger = "Idle";
+        Debug.Log($"Disabled trigger: {triggers.disabledTrigger}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AnimationTriggers.html) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`disabledTrigger`](#disabledtrigger) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`highlightedTrigger`](#highlightedtrigger) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`normalTrigger`](#normaltrigger) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`pressedTrigger`](#pressedtrigger) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`selectedTrigger`](#selectedtrigger) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### disabledTrigger
+
+`disabledTrigger` is the Animator trigger the selectable fires when it becomes non interactable. Set the transition to Animation so the triggers are used. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class DisabledTriggerSetup : WasmBehaviour
+{
+    public Selectable button;
+    public Animator animator;
+
+    void Start()
+    {
+        button.transition = Selectable.Transition.Animation;
+        AnimationTriggers triggers = button.animationTriggers;
+        triggers.disabledTrigger = "Greyed";
+        animator.ResetTrigger(triggers.disabledTrigger);
+    }
+}
+```
+
+Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/selectable#animationtriggers), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AnimationTriggers.html).
+
+### highlightedTrigger
+
+`highlightedTrigger` is the Animator trigger the selectable fires when a pointer hovers it. Set the transition to Animation so the triggers are used. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class HighlightedTriggerSetup : WasmBehaviour
+{
+    public Selectable button;
+    public Animator animator;
+
+    void Start()
+    {
+        button.transition = Selectable.Transition.Animation;
+        AnimationTriggers triggers = button.animationTriggers;
+        triggers.highlightedTrigger = "Glow";
+        animator.ResetTrigger(triggers.highlightedTrigger);
+    }
+}
+```
+
+Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/selectable#animationtriggers), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AnimationTriggers.html).
+
+### normalTrigger
+
+`normalTrigger` is the Animator trigger the selectable fires when it returns to its normal state. Set the transition to Animation so the triggers are used. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NormalTriggerSetup : WasmBehaviour
+{
+    public Selectable button;
+    public Animator animator;
+
+    void Start()
+    {
+        button.transition = Selectable.Transition.Animation;
+        AnimationTriggers triggers = button.animationTriggers;
+        triggers.normalTrigger = "Idle";
+        animator.ResetTrigger(triggers.normalTrigger);
+    }
+}
+```
+
+Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/selectable#animationtriggers), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AnimationTriggers.html).
+
+### pressedTrigger
+
+`pressedTrigger` is the Animator trigger the selectable fires while it is pressed. Set the transition to Animation so the triggers are used. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PressedTriggerSetup : WasmBehaviour
+{
+    public Selectable button;
+    public Animator animator;
+
+    void Start()
+    {
+        button.transition = Selectable.Transition.Animation;
+        AnimationTriggers triggers = button.animationTriggers;
+        triggers.pressedTrigger = "Squash";
+        animator.ResetTrigger(triggers.pressedTrigger);
+    }
+}
+```
+
+Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/selectable#animationtriggers), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AnimationTriggers.html).
+
+### selectedTrigger
+
+`selectedTrigger` is the Animator trigger the selectable fires when it is selected by navigation. Set the transition to Animation so the triggers are used. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SelectedTriggerSetup : WasmBehaviour
+{
+    public Selectable button;
+    public Animator animator;
+
+    void Start()
+    {
+        button.transition = Selectable.Transition.Animation;
+        AnimationTriggers triggers = button.animationTriggers;
+        triggers.selectedTrigger = "Focus";
+        animator.ResetTrigger(triggers.selectedTrigger);
+    }
+}
+```
+
+Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/selectable#animationtriggers), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AnimationTriggers.html).
+
+## Combine with
+
+These are often used together with this type: [`Selectable`](/wasm/api/types/unityengine-ui/selectable), [`Animator`](/wasm/api/types/unityengine/animator).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

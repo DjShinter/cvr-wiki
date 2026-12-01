@@ -1,0 +1,113 @@
+---
+title: "Behaviour"
+description: "UnityEngine.Behaviour for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A component that can be switched on and off with enabled, such as Light, AudioSource, Animator, Camera and your own WasmBehaviour. Disabling a Behaviour stops it without deactivating its GameObject. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Behaviour](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/behaviour) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Power switch for a group of components** (prop script). Drag lights, audio sources, animators or other scripts of the prop into the powered list. Because they are all Behaviours, one loop over enabled switches them together while their GameObjects stay active.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PowerSwitch : WasmBehaviour
+{
+    public Behaviour[] powered;
+    private bool on = true;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        on = !on;
+        foreach (Behaviour b in powered)
+            if (b != null) b.enabled = on;
+        Debug.Log($"Power {(on ? "on" : "off")}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`isActiveAndEnabled`](#isactiveandenabled) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### enabled
+
+enabled turns a single component on or off and leaves the rest of the GameObject alone. The flashlight prop toggles its Light from a button and only flickers the intensity while the beam is on. Writing enabled requires the component to belong to your content. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Flashlight : WasmBehaviour
+{
+    public Light beam;
+    public AudioSource click;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        beam.enabled = !beam.enabled;
+        click.Play();
+    }
+
+    void Update()
+    {
+        if (!beam.enabled) return;
+        beam.intensity = 2f + Mathf.PerlinNoise(Time.time * 8f, 0f) * 0.3f;
+    }
+}
+```
+
+Combine with [`Behaviour.isActiveAndEnabled`](/wasm/api/types/unityengine/behaviour#isactiveandenabled), [`Light.intensity`](/wasm/api/types/unityengine/light#intensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/behaviour/enabled).
+
+### isActiveAndEnabled
+
+isActiveAndEnabled is true only when the component is enabled and its GameObject is active in the hierarchy, so it catches both ways a component can be switched off. The meter drops to zero when the speaker or any of its parents is turned off. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeakerMeter : WasmBehaviour
+{
+    public AudioSource speaker;
+    public Transform needle;
+
+    void Update()
+    {
+        bool live = speaker.isActiveAndEnabled && speaker.isPlaying;
+        float target = live ? speaker.volume * 90f : 0f;
+        float current = needle.localEulerAngles.z;
+        needle.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(current, target, Time.deltaTime * 5f));
+    }
+}
+```
+
+Combine with [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled), [`GameObject.activeInHierarchy`](/wasm/api/types/unityengine/gameobject#activeinhierarchy), [`AudioSource.isPlaying`](/wasm/api/types/unityengine/audiosource#isplaying). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/behaviour/isactiveandenabled).
+
+## Combine with
+
+These are often used together with this type: [`Component`](/wasm/api/types/unityengine/component), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

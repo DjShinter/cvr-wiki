@@ -1,0 +1,306 @@
+---
+title: "RenderTargetBinding"
+description: "UnityEngine.Rendering.RenderTargetBinding for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Rendering"]
+---
+
+TL;DR: A full render target description for a CommandBuffer: color targets, depth target and their load and store actions. Pass it to `CommandBuffer.SetRenderTarget`. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Rendering.RenderTargetBinding](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Clear a texture with explicit load actions** (world script). A paint canvas texture is cleared to white. `DontCare` on load skips reading the old pixels, which saves bandwidth on mobile and standalone headsets.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class PaintCanvasClear : WasmBehaviour
+{
+    public Camera cam;
+    public RenderTexture canvas;
+
+    [ExternallyVisible]
+    public void ClearCanvas()
+    {
+        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);
+        RenderTargetBinding binding = new RenderTargetBinding(id,
+            RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store,
+            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+        Debug.Log($"Depth load {binding.depthLoadAction}");
+
+        CommandBuffer cmd = new CommandBuffer();
+        cmd.SetRenderTarget(binding);
+        cmd.ClearRenderTarget(true, true, Color.white);
+        cam.RemoveAllCommandBuffers();
+        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding) | constructor (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colorLoadActions`](#colorloadactions) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colorRenderTargets`](#colorrendertargets) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colorStoreActions`](#colorstoreactions) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`depthLoadAction`](#depthloadaction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`depthRenderTarget`](#depthrendertarget) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`depthStoreAction`](#depthstoreaction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`flags`](#flags) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### colorLoadActions
+
+colorLoadActions says, per color target, whether existing pixels are loaded before drawing. Load keeps earlier paint strokes on a canvas texture. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeepPaint : WasmBehaviour
+{
+    public Camera cam;
+    public RenderTexture canvas;
+
+
+    [ExternallyVisible]
+    public void Setup()
+    {
+        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);
+        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,
+            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+        binding.colorLoadActions = new RenderBufferLoadAction[] { RenderBufferLoadAction.Load };
+        CommandBuffer cmd = new CommandBuffer();
+        cmd.SetRenderTarget(binding);
+        cmd.ClearRenderTarget(false, true, Color.black);
+        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);
+    }
+}
+```
+
+Combine with [`RenderTargetBinding.colorStoreActions`](/wasm/api/types/unityengine-rendering/rendertargetbinding#colorstoreactions). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding/colorloadactions).
+
+### colorRenderTargets
+
+colorRenderTargets is the array of color targets the binding draws into. Replacing it redirects the clear to an overlay texture. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SecondCanvas : WasmBehaviour
+{
+    public Camera cam;
+    public RenderTexture canvas;
+    public RenderTexture overlay;
+
+    [ExternallyVisible]
+    public void Setup()
+    {
+        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);
+        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,
+            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+        binding.colorRenderTargets = new RenderTargetIdentifier[] { new RenderTargetIdentifier(overlay) };
+        CommandBuffer cmd = new CommandBuffer();
+        cmd.SetRenderTarget(binding);
+        cmd.ClearRenderTarget(false, true, Color.black);
+        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);
+    }
+}
+```
+
+Combine with [`RenderTargetBinding.colorLoadActions`](/wasm/api/types/unityengine-rendering/rendertargetbinding#colorloadactions). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding/colorrendertargets).
+
+### colorStoreActions
+
+colorStoreActions says, per color target, whether results are kept after drawing. Store is required for a texture you read later. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class StoreColor : WasmBehaviour
+{
+    public Camera cam;
+    public RenderTexture canvas;
+
+
+    [ExternallyVisible]
+    public void Setup()
+    {
+        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);
+        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,
+            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+        binding.colorStoreActions = new RenderBufferStoreAction[] { RenderBufferStoreAction.Store };
+        CommandBuffer cmd = new CommandBuffer();
+        cmd.SetRenderTarget(binding);
+        cmd.ClearRenderTarget(false, true, Color.black);
+        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);
+    }
+}
+```
+
+Combine with [`RenderTargetBinding.colorLoadActions`](/wasm/api/types/unityengine-rendering/rendertargetbinding#colorloadactions). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding/colorstoreactions).
+
+### depthLoadAction
+
+depthLoadAction controls how the depth buffer starts. Clear gives each pass a fresh depth buffer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class FreshDepth : WasmBehaviour
+{
+    public Camera cam;
+    public RenderTexture canvas;
+
+
+    [ExternallyVisible]
+    public void Setup()
+    {
+        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);
+        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,
+            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+        binding.depthLoadAction = RenderBufferLoadAction.Clear;
+        CommandBuffer cmd = new CommandBuffer();
+        cmd.SetRenderTarget(binding);
+        cmd.ClearRenderTarget(false, true, Color.black);
+        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);
+    }
+}
+```
+
+Combine with [`RenderTargetBinding.depthStoreAction`](/wasm/api/types/unityengine-rendering/rendertargetbinding#depthstoreaction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding/depthloadaction).
+
+### depthRenderTarget
+
+depthRenderTarget is the depth buffer the binding uses. Pointing it at a separate texture lets several passes share one depth buffer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SharedDepth : WasmBehaviour
+{
+    public Camera cam;
+    public RenderTexture canvas;
+    public RenderTexture depthTexture;
+
+    [ExternallyVisible]
+    public void Setup()
+    {
+        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);
+        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,
+            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+        binding.depthRenderTarget = new RenderTargetIdentifier(depthTexture);
+        CommandBuffer cmd = new CommandBuffer();
+        cmd.SetRenderTarget(binding);
+        cmd.ClearRenderTarget(false, true, Color.black);
+        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);
+    }
+}
+```
+
+Combine with [`RenderTargetBinding.depthLoadAction`](/wasm/api/types/unityengine-rendering/rendertargetbinding#depthloadaction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding/depthrendertarget).
+
+### depthStoreAction
+
+depthStoreAction controls whether depth is kept after the pass. DontCare saves bandwidth when nothing reads depth afterwards. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class DropDepth : WasmBehaviour
+{
+    public Camera cam;
+    public RenderTexture canvas;
+
+
+    [ExternallyVisible]
+    public void Setup()
+    {
+        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);
+        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,
+            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+        binding.depthStoreAction = RenderBufferStoreAction.DontCare;
+        CommandBuffer cmd = new CommandBuffer();
+        cmd.SetRenderTarget(binding);
+        cmd.ClearRenderTarget(false, true, Color.black);
+        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);
+    }
+}
+```
+
+Combine with [`RenderTargetBinding.depthLoadAction`](/wasm/api/types/unityengine-rendering/rendertargetbinding#depthloadaction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding/depthstoreaction).
+
+### flags
+
+flags marks depth or stencil as read only for the pass, so a shader can sample the depth buffer it is also testing against. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ReadOnlyDepth : WasmBehaviour
+{
+    public Camera cam;
+    public RenderTexture canvas;
+
+
+    [ExternallyVisible]
+    public void Setup()
+    {
+        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);
+        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,
+            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);
+        binding.flags = RenderTargetFlags.ReadOnlyDepth;
+        CommandBuffer cmd = new CommandBuffer();
+        cmd.SetRenderTarget(binding);
+        cmd.ClearRenderTarget(false, true, Color.black);
+        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);
+    }
+}
+```
+
+[Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/rendertargetbinding/flags).
+
+## Combine with
+
+These are often used together with this type: [`CommandBuffer.SetRenderTarget`](/wasm/api/types/unityengine-rendering/commandbuffer#setrendertarget), [`RenderTargetSetup`](/wasm/api/types/unityengine/rendertargetsetup), [`RenderTargetIdentifier`](/wasm/api/types/unityengine-rendering/rendertargetidentifier).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

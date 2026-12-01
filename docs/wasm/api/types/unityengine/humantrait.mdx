@@ -1,0 +1,309 @@
+---
+title: "HumanTrait"
+description: "UnityEngine.HumanTrait for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Static facts about Unity's humanoid model: bone and muscle counts, which bones are required, the parent of each bone and each muscle's default range. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.HumanTrait](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Muscle name free range table** (prop script). Prints the humanoid totals, the head's parent bone and the default range of each head muscle. Bone indices match `HumanBodyBones`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MuscleRanges : WasmBehaviour
+{
+    void Start()
+    {
+        Debug.Log(HumanTrait.BoneCount + " bones, " + HumanTrait.MuscleCount + " muscles, " + HumanTrait.RequiredBoneCount + " required");
+
+        int head = (int)HumanBodyBones.Head;
+        int parent = HumanTrait.GetParentBone(head);
+        Debug.Log("Head parent bone: " + (HumanBodyBones)parent);
+
+        for (int dof = 0; dof < 3; dof++)
+        {
+            int muscle = HumanTrait.MuscleFromBone(head, dof);
+            if (muscle < 0) continue;
+            Debug.Log("Head axis " + dof + ": " + HumanTrait.GetMuscleDefaultMin(muscle) + " to " + HumanTrait.GetMuscleDefaultMax(muscle) + " degrees");
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`BoneCount`](#bonecount) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`BoneFromMuscle`](#bonefrommuscle) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetBoneDefaultHierarchyMass`](#getbonedefaulthierarchymass) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetMuscleDefaultMax`](#getmuscledefaultmax) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetMuscleDefaultMin`](#getmuscledefaultmin) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetParentBone`](#getparentbone) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`MuscleCount`](#musclecount) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`MuscleFromBone`](#musclefrombone) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`RequiredBone`](#requiredbone) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`RequiredBoneCount`](#requiredbonecount) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### BoneCount
+
+`BoneCount` is the number of humanoid bones Unity knows, which is the range of valid `HumanBodyBones` indices for the other HumanTrait functions. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BoneLister : WasmBehaviour
+{
+    void Start()
+    {
+        for (int i = 0; i < HumanTrait.BoneCount; i++)
+            Debug.Log(i + ": " + (HumanBodyBones)i);
+    }
+}
+```
+
+Combine with [`HumanTrait.MuscleCount`](/wasm/api/types/unityengine/humantrait#musclecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait/bonecount).
+
+### BoneFromMuscle
+
+`BoneFromMuscle` maps a muscle index (0 to `MuscleCount` minus one) to the humanoid bone it moves, cast to `HumanBodyBones` for a readable name. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MuscleOwner : WasmBehaviour
+{
+    public TMPro.TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Show(int muscle)
+    {
+        if (muscle < 0 || muscle >= HumanTrait.MuscleCount) return;
+        HumanBodyBones bone = (HumanBodyBones)HumanTrait.BoneFromMuscle(muscle);
+        readout.text = $"Muscle {muscle} moves {bone}";
+    }
+}
+```
+
+Combine with [`HumanTrait.MuscleFromBone`](/wasm/api/types/unityengine/humantrait#musclefrombone), [`HumanTrait.MuscleCount`](/wasm/api/types/unityengine/humantrait#musclecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait/bonefrommuscle).
+
+### GetBoneDefaultHierarchyMass
+
+`GetBoneDefaultHierarchyMass` returns the default mass Unity assigns to a humanoid bone, useful to distribute ragdoll Rigidbody masses in realistic proportions. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MassTable : WasmBehaviour
+{
+    void Start()
+    {
+        float total = 0f;
+        for (int i = 0; i < HumanTrait.BoneCount; i++) total += HumanTrait.GetBoneDefaultHierarchyMass(i);
+        float head = HumanTrait.GetBoneDefaultHierarchyMass((int)HumanBodyBones.Head);
+        Debug.Log($"Head share of the default mass {head / total:P1}");
+    }
+}
+```
+
+Combine with [`HumanTrait.BoneCount`](/wasm/api/types/unityengine/humantrait#bonecount), [`Rigidbody.mass`](/wasm/api/types/unityengine/rigidbody#mass). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait/getbonedefaulthierarchymass).
+
+### GetMuscleDefaultMax
+
+`GetMuscleDefaultMax` is the default upper limit of a muscle in degrees, before any avatar specific limits. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MaxRange : WasmBehaviour
+{
+    void Start()
+    {
+        int muscle = HumanTrait.MuscleFromBone((int)HumanBodyBones.LeftUpperArm, 2);
+        if (muscle >= 0)
+            Debug.Log($"Left upper arm swing reaches {HumanTrait.GetMuscleDefaultMax(muscle)} degrees");
+    }
+}
+```
+
+Combine with [`HumanTrait.GetMuscleDefaultMin`](/wasm/api/types/unityengine/humantrait#getmuscledefaultmin), [`HumanLimit.max`](/wasm/api/types/unityengine/humanlimit#max). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait/getmuscledefaultmax).
+
+### GetMuscleDefaultMin
+
+`GetMuscleDefaultMin` is the default lower limit of a muscle in degrees. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MinRange : WasmBehaviour
+{
+    void Start()
+    {
+        int muscle = HumanTrait.MuscleFromBone((int)HumanBodyBones.Spine, 0);
+        if (muscle >= 0)
+            Debug.Log($"Spine bends back to {HumanTrait.GetMuscleDefaultMin(muscle)} degrees");
+    }
+}
+```
+
+Combine with [`HumanTrait.GetMuscleDefaultMax`](/wasm/api/types/unityengine/humantrait#getmuscledefaultmax), [`HumanLimit.min`](/wasm/api/types/unityengine/humanlimit#min). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait/getmuscledefaultmin).
+
+### GetParentBone
+
+`GetParentBone` returns the parent of a humanoid bone, or -1 at the root. Walking it from the hand prints the whole arm chain up to the hips. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BoneChain : WasmBehaviour
+{
+    void Start()
+    {
+        int bone = (int)HumanBodyBones.LeftHand;
+        string chain = ((HumanBodyBones)bone).ToString();
+        while ((bone = HumanTrait.GetParentBone(bone)) >= 0)
+            chain = (HumanBodyBones)bone + " > " + chain;
+        Debug.Log(chain);
+    }
+}
+```
+
+Combine with [`HumanTrait.BoneCount`](/wasm/api/types/unityengine/humantrait#bonecount), [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait/getparentbone).
+
+### MuscleCount
+
+`MuscleCount` is the number of humanoid muscles, the length a `HumanPose.muscles` array must have. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PoseBuffer : WasmBehaviour
+{
+    private float[] muscles;
+
+    void Start()
+    {
+        muscles = new float[HumanTrait.MuscleCount];
+        Debug.Log($"Allocated {muscles.Length} muscle values for a HumanPose");
+    }
+}
+```
+
+Combine with [`HumanPose`](/wasm/api/types/unityengine/humanpose), [`HumanTrait.BoneFromMuscle`](/wasm/api/types/unityengine/humantrait#bonefrommuscle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait/musclecount).
+
+### MuscleFromBone
+
+`MuscleFromBone` maps a bone and one of its three degrees of freedom to a muscle index, or -1 when the bone cannot rotate on that axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BoneMuscles : WasmBehaviour
+{
+    public HumanBodyBones bone = HumanBodyBones.Head;
+
+    void Start()
+    {
+        for (int dof = 0; dof < 3; dof++)
+        {
+            int muscle = HumanTrait.MuscleFromBone((int)bone, dof);
+            Debug.Log(muscle < 0 ? $"{bone} axis {dof}: none" : $"{bone} axis {dof}: muscle {muscle}");
+        }
+    }
+}
+```
+
+Combine with [`HumanTrait.BoneFromMuscle`](/wasm/api/types/unityengine/humantrait#bonefrommuscle), [`HumanPose.muscles`](/wasm/api/types/unityengine/humanpose#muscles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait/musclefrombone).
+
+### RequiredBone
+
+`RequiredBone` says whether a bone is mandatory for a valid humanoid. The checklist reports required bones the puppet's Animator cannot find. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RigChecklist : WasmBehaviour
+{
+    public Animator puppet;
+
+    void Start()
+    {
+        for (int i = 0; i < HumanTrait.BoneCount; i++)
+        {
+            if (!HumanTrait.RequiredBone(i)) continue;
+            if (puppet.GetBoneTransform((HumanBodyBones)i) == null)
+                Debug.Log("Missing required bone " + (HumanBodyBones)i);
+        }
+    }
+}
+```
+
+Combine with [`HumanTrait.RequiredBoneCount`](/wasm/api/types/unityengine/humantrait#requiredbonecount), [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait/requiredbone).
+
+### RequiredBoneCount
+
+`RequiredBoneCount` is how many of the humanoid bones must be mapped for a valid human rig. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RequiredSummary : WasmBehaviour
+{
+    void Start()
+    {
+        Debug.Log($"{HumanTrait.RequiredBoneCount} of {HumanTrait.BoneCount} humanoid bones are required");
+    }
+}
+```
+
+Combine with [`HumanTrait.RequiredBone`](/wasm/api/types/unityengine/humantrait#requiredbone), [`HumanTrait.BoneCount`](/wasm/api/types/unityengine/humantrait#bonecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humantrait/requiredbonecount).
+
+## Combine with
+
+These are often used together with this type: [`Avatar`](/wasm/api/types/unityengine/avatar), [`HumanLimit`](/wasm/api/types/unityengine/humanlimit), [`HumanBone`](/wasm/api/types/unityengine/humanbone).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,88 @@
+{
+  "type": "UnityEngine.UI.Navigation",
+  "summary": "How a Selectable passes focus to neighbours with a gamepad or keyboard. Copy `selectable.navigation`, change it and assign it back.",
+  "example": {
+    "title": "Explicit navigation between two sliders",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SliderNavigation : WasmBehaviour\n{\n    public Slider volume;\n    public Slider brightness;\n\n    void Start()\n    {\n        Navigation nav = volume.navigation;\n        nav.mode = Navigation.Mode.Explicit;\n        nav.selectOnDown = brightness;\n        volume.navigation = nav;\n\n        Navigation back = Navigation.defaultNavigation;\n        back.mode = Navigation.Mode.Explicit;\n        back.selectOnUp = volume;\n        brightness.navigation = back;\n    }\n}\n",
+    "explanation": "Down from the volume slider goes to brightness and up comes back, regardless of where the sliders sit on screen."
+  },
+  "combine": [
+    "UnityEngine.UI.Selectable.navigation",
+    "UnityEngine.UI.Slider"
+  ],
+  "members": {
+    "Equals": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NavChanged : WasmBehaviour\n{\n    public Selectable button;\n\n    void Start()\n    {\n        if (!button.navigation.Equals(Navigation.defaultNavigation))\n            Debug.Log(button.name + \" uses custom navigation\");\n    }\n}\n",
+      "explanation": "`Equals` compares every navigation field. It tells whether a selectable still uses default automatic navigation.",
+      "combine": [
+        "UnityEngine.UI.Navigation.defaultNavigation",
+        "UnityEngine.UI.Selectable.navigation"
+      ]
+    },
+    "defaultNavigation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ResetNav : WasmBehaviour\n{\n    public Selectable[] items;\n\n    [ExternallyVisible]\n    public void ResetAll()\n    {\n        foreach (Selectable s in items) s.navigation = Navigation.defaultNavigation;\n    }\n}\n",
+      "explanation": "`defaultNavigation` is automatic navigation with default settings. Assigning it undoes custom wiring on a menu.",
+      "combine": [
+        "UnityEngine.UI.Navigation.mode",
+        "UnityEngine.UI.Selectable.navigation"
+      ]
+    },
+    "mode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NoNavigation : WasmBehaviour\n{\n    public Selectable slider;\n\n    void Start()\n    {\n        Navigation nav = slider.navigation;\n        nav.mode = Navigation.Mode.None;\n        slider.navigation = nav;\n    }\n}\n",
+      "explanation": "`mode` chooses None, Horizontal, Vertical, Automatic or Explicit. None keeps a slider from stealing controller input. Navigation is a struct, so copy, change and assign it back.",
+      "combine": [
+        "UnityEngine.UI.Navigation.selectOnDown",
+        "UnityEngine.UI.Navigation.Mode"
+      ]
+    },
+    "selectOnDown": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LinkDown : WasmBehaviour\n{\n    public Selectable from;\n    public Selectable to;\n\n    void Start()\n    {\n        Navigation nav = from.navigation;\n        nav.mode = Navigation.Mode.Explicit;\n        nav.selectOnDown = to;\n        from.navigation = nav;\n    }\n}\n",
+      "explanation": "`selectOnDown` is the selectable reached by pressing down in Explicit mode. Link the reverse with `selectOnUp` on the other control.",
+      "combine": [
+        "UnityEngine.UI.Navigation.selectOnUp",
+        "UnityEngine.UI.Navigation.mode"
+      ]
+    },
+    "selectOnLeft": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LinkLeft : WasmBehaviour\n{\n    public Selectable from;\n    public Selectable to;\n\n    void Start()\n    {\n        Navigation nav = from.navigation;\n        nav.mode = Navigation.Mode.Explicit;\n        nav.selectOnLeft = to;\n        from.navigation = nav;\n    }\n}\n",
+      "explanation": "`selectOnLeft` is the selectable reached by pressing left in Explicit mode. Link the reverse with `selectOnRight` on the other control.",
+      "combine": [
+        "UnityEngine.UI.Navigation.selectOnRight",
+        "UnityEngine.UI.Navigation.mode"
+      ]
+    },
+    "selectOnRight": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LinkRight : WasmBehaviour\n{\n    public Selectable from;\n    public Selectable to;\n\n    void Start()\n    {\n        Navigation nav = from.navigation;\n        nav.mode = Navigation.Mode.Explicit;\n        nav.selectOnRight = to;\n        from.navigation = nav;\n    }\n}\n",
+      "explanation": "`selectOnRight` is the selectable reached by pressing right in Explicit mode. Link the reverse with `selectOnLeft` on the other control.",
+      "combine": [
+        "UnityEngine.UI.Navigation.selectOnLeft",
+        "UnityEngine.UI.Navigation.mode"
+      ]
+    },
+    "selectOnUp": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LinkUp : WasmBehaviour\n{\n    public Selectable from;\n    public Selectable to;\n\n    void Start()\n    {\n        Navigation nav = from.navigation;\n        nav.mode = Navigation.Mode.Explicit;\n        nav.selectOnUp = to;\n        from.navigation = nav;\n    }\n}\n",
+      "explanation": "`selectOnUp` is the selectable reached by pressing up in Explicit mode. Link the reverse with `selectOnDown` on the other control.",
+      "combine": [
+        "UnityEngine.UI.Navigation.selectOnDown",
+        "UnityEngine.UI.Navigation.mode"
+      ]
+    },
+    "wrapAround": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class WrapMenu : WasmBehaviour\n{\n    public Selectable[] buttons;\n\n    void Start()\n    {\n        foreach (Selectable s in buttons)\n        {\n            Navigation nav = s.navigation;\n            nav.mode = Navigation.Mode.Vertical;\n            nav.wrapAround = true;\n            s.navigation = nav;\n        }\n    }\n}\n",
+      "explanation": "`wrapAround` lets Horizontal or Vertical navigation loop from the last item back to the first.",
+      "combine": [
+        "UnityEngine.UI.Navigation.mode",
+        "UnityEngine.UI.Selectable"
+      ]
+    }
+  }
+}

@@ -1,0 +1,246 @@
+---
+title: "Motion"
+description: "UnityEngine.Motion for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Base class of animation clips and blend trees. Every AnimationClip a controller uses is a Motion, so you can read its length, looping and speed. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Motion](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/motion) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**List the clips of a controller** (prop script). Each `AnimationClip` from the controller is treated as a `Motion` to log its `averageDuration`, `isLooping` and `averageSpeed`. Handy for timing scripted events to the real clip length.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClipInspector : WasmBehaviour
+{
+    public Animator animator;
+
+    void Start()
+    {
+        RuntimeAnimatorController controller = animator.runtimeAnimatorController;
+        foreach (AnimationClip clip in controller.animationClips)
+        {
+            Motion motion = clip;
+            Debug.Log($"{clip.name}: {motion.averageDuration:F2}s, looping {motion.isLooping}, speed {motion.averageSpeed.magnitude:F2}");
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`apparentSpeed`](#apparentspeed) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`averageAngularSpeed`](#averageangularspeed) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`averageDuration`](#averageduration) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`averageSpeed`](#averagespeed) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isHumanMotion`](#ishumanmotion) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isLooping`](#islooping) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`legacy`](#legacy) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### apparentSpeed
+
+`apparentSpeed` is how fast the clip appears to move its root. Dividing the real move speed by it keeps an NPC's feet from sliding. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedMatch : WasmBehaviour
+{
+    public Animator walker;
+    public AnimationClip walkClip;
+    public float moveSpeed = 1.2f;
+
+    void Start()
+    {
+        Motion motion = walkClip;
+        if (motion.apparentSpeed > 0f) walker.speed = moveSpeed / motion.apparentSpeed;
+    }
+}
+```
+
+Combine with [`Motion.averageSpeed`](/wasm/api/types/unityengine/motion#averagespeed), [`Animator.speed`](/wasm/api/types/unityengine/animator#speed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/motion/apparentspeed).
+
+### averageAngularSpeed
+
+`averageAngularSpeed` is the clip's average root rotation speed in radians per second, used here to turn an NPC as fast as its turn animation does. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TurnRate : WasmBehaviour
+{
+    public AnimationClip turnClip;
+    public Transform npc;
+
+    void Update()
+    {
+        Motion motion = turnClip;
+        npc.Rotate(0f, motion.averageAngularSpeed * Mathf.Rad2Deg * Time.deltaTime, 0f);
+    }
+}
+```
+
+Combine with [`Motion.averageSpeed`](/wasm/api/types/unityengine/motion#averagespeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/motion/averageangularspeed).
+
+### averageDuration
+
+`averageDuration` is the clip length in seconds. The creak sound's pitch is matched to how long the door takes to open. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TimedDoor : WasmBehaviour
+{
+    public Animator door;
+    public AnimationClip openClip;
+    public AudioSource creak;
+
+    [ExternallyVisible]
+    public void Open()
+    {
+        door.SetTrigger("Open");
+        Motion motion = openClip;
+        creak.pitch = 2f / Mathf.Max(0.1f, motion.averageDuration);
+        creak.Play();
+    }
+}
+```
+
+Combine with [`AnimationClip.length`](/wasm/api/types/unityengine/animationclip#length), [`AudioSource`](/wasm/api/types/unityengine/audiosource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/motion/averageduration).
+
+### averageSpeed
+
+`averageSpeed` is the clip's average root velocity. Using its length as the NavMesh agent speed lines the run cycle up with the movement. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RootMotionSpeed : WasmBehaviour
+{
+    public AnimationClip runClip;
+    public UnityEngine.AI.NavMeshAgent agent;
+
+    void Start()
+    {
+        Motion motion = runClip;
+        agent.speed = motion.averageSpeed.magnitude;
+    }
+}
+```
+
+Combine with [`Motion.apparentSpeed`](/wasm/api/types/unityengine/motion#apparentspeed), [`NavMeshAgent.speed`](/wasm/api/types/unityengine-ai/navmeshagent#speed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/motion/averagespeed).
+
+### isHumanMotion
+
+`isHumanMotion` is true for clips that animate humanoid muscles. Generic clips will not retarget onto another humanoid rig. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HumanoidOnly : WasmBehaviour
+{
+    public AnimationClip[] clips;
+
+    void Start()
+    {
+        foreach (AnimationClip clip in clips)
+        {
+            Motion motion = clip;
+            if (!motion.isHumanMotion) Debug.LogWarning($"{clip.name} is not a humanoid clip");
+        }
+    }
+}
+```
+
+Combine with [`Motion.legacy`](/wasm/api/types/unityengine/motion#legacy), [`Animator.isHuman`](/wasm/api/types/unityengine/animator#ishuman). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/motion/ishumanmotion).
+
+### isLooping
+
+`isLooping` tells whether the clip loops. A looping emote needs another transition or trigger to stop it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OneShotCheck : WasmBehaviour
+{
+    public AnimationClip emote;
+    public Animator puppet;
+
+    [ExternallyVisible]
+    public void Play()
+    {
+        Motion motion = emote;
+        puppet.Play(emote.name);
+        if (motion.isLooping) Debug.Log("Emote loops until another state takes over");
+    }
+}
+```
+
+Combine with [`Motion.averageDuration`](/wasm/api/types/unityengine/motion#averageduration), [`Animator.Play`](/wasm/api/types/unityengine/animator#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/motion/islooping).
+
+### legacy
+
+`legacy` is true for clips made for the old Animation component, which is not available to ChilloutVR content. Such clips do nothing in an Animator, so the script flags them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LegacyClipCheck : WasmBehaviour
+{
+    public Animator puppet;
+    public AnimationClip[] clips;
+
+    void Start()
+    {
+        foreach (AnimationClip clip in clips)
+        {
+            Motion motion = clip;
+            if (motion.legacy) Debug.LogWarning(clip.name + " is a legacy clip; an Animator cannot play it");
+        }
+    }
+}
+```
+
+Combine with [`Motion.isHumanMotion`](/wasm/api/types/unityengine/motion#ishumanmotion), [`Animator`](/wasm/api/types/unityengine/animator). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/motion/legacy).
+
+## Combine with
+
+These are often used together with this type: [`AnimationClip`](/wasm/api/types/unityengine/animationclip), [`RuntimeAnimatorController`](/wasm/api/types/unityengine/runtimeanimatorcontroller), [`Animator`](/wasm/api/types/unityengine/animator).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,119 @@
+---
+title: "Camera.GateFitParameters"
+description: "UnityEngine.Camera.GateFitParameters for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A small struct pairing a gate fit mode with an aspect ratio. Its only use in the WASM surface is as the last argument of `Camera.CalculateProjectionMatrixFromPhysicalProperties`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Camera.GateFitParameters](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Physical lens on a photo camera prop** (prop script). Builds a `GateFitParameters` that fits the sensor horizontally to the render texture's aspect, computes a projection matrix from a real focal length and sensor size, and applies it to the prop's camera. Wire a zoom slider to `SetFocalLength`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PhysicalLens : WasmBehaviour
+{
+    public Camera photoCam;
+    public float focalLength = 35f;
+    public Vector2 sensorSize = new Vector2(36f, 24f);
+
+    [ExternallyVisible]
+    public void SetFocalLength(float mm)
+    {
+        focalLength = mm;
+        RenderTexture rt = photoCam.targetTexture;
+        float aspect = rt != null ? (float)rt.width / rt.height : 1.5f;
+
+        Camera.GateFitParameters gate = new Camera.GateFitParameters(Camera.GateFitMode.Horizontal, aspect);
+        Matrix4x4 proj;
+        Camera.CalculateProjectionMatrixFromPhysicalProperties(out proj, focalLength, sensorSize,
+            Vector2.zero, photoCam.nearClipPlane, photoCam.farClipPlane, gate);
+        photoCam.projectionMatrix = proj;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`aspect`](#aspect) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`mode`](#mode) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### aspect
+
+`aspect` is the output aspect ratio the sensor is fitted to. Matching it to the camera's render texture keeps a photo camera prop undistorted. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AspectFromTexture : WasmBehaviour
+{
+    public Camera cam;
+    public Vector2 sensor = new Vector2(36f, 24f);
+
+    void Start()
+    {
+        Camera.GateFitParameters gate = new Camera.GateFitParameters(Camera.GateFitMode.Fill, 1f);
+        RenderTexture rt = cam.targetTexture;
+        gate.aspect = rt != null ? (float)rt.width / rt.height : 16f / 9f;
+        Matrix4x4 proj;
+        Camera.CalculateProjectionMatrixFromPhysicalProperties(out proj, 50f, sensor, Vector2.zero, cam.nearClipPlane, cam.farClipPlane, gate);
+        cam.projectionMatrix = proj;
+    }
+}
+```
+
+Combine with [`Camera.GateFitParameters.mode`](/wasm/api/types/unityengine/camera-gatefitparameters#mode), [`Camera.CalculateProjectionMatrixFromPhysicalProperties`](/wasm/api/types/unityengine/camera#calculateprojectionmatrixfromphysicalproperties). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera).
+
+### mode
+
+`mode` decides how the sensor gate fits the output: Fill crops, Overscan shows the whole sensor, or fit to width or height. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GateModeSwitch : WasmBehaviour
+{
+    public Camera cam;
+    public bool overscan;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        Camera.GateFitParameters gate = new Camera.GateFitParameters(Camera.GateFitMode.Fill, 1.5f);
+        gate.mode = overscan ? Camera.GateFitMode.Overscan : Camera.GateFitMode.Fill;
+        Matrix4x4 proj;
+        Camera.CalculateProjectionMatrixFromPhysicalProperties(out proj, 35f, new Vector2(36f, 24f), Vector2.zero, cam.nearClipPlane, cam.farClipPlane, gate);
+        cam.projectionMatrix = proj;
+    }
+}
+```
+
+Combine with [`Camera.GateFitParameters.aspect`](/wasm/api/types/unityengine/camera-gatefitparameters#aspect). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera).
+
+## Combine with
+
+These are often used together with this type: [`Camera.CalculateProjectionMatrixFromPhysicalProperties`](/wasm/api/types/unityengine/camera#calculateprojectionmatrixfromphysicalproperties), [`Camera.projectionMatrix`](/wasm/api/types/unityengine/camera#projectionmatrix), [`Camera.focalLength`](/wasm/api/types/unityengine/camera#focallength).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

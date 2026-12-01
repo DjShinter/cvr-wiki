@@ -1,0 +1,431 @@
+{
+  "type": "UnityEngine.Physics",
+  "summary": "Static physics queries and global physics settings. Use it to raycast, sweep shapes and test overlaps from a prop or world script, for things like laser pointers, ground checks, area pickups and line of sight.",
+  "example": {
+    "title": "Laser pointer that shows where it hits",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LaserPointer : WasmBehaviour\n{\n    public Transform muzzle;\n    public Transform dot;\n    public float range = 25f;\n    public LayerMask hitLayers = -1;\n\n    void Update()\n    {\n        Ray ray = new Ray(muzzle.position, muzzle.forward);\n        if (Physics.Raycast(ray, out RaycastHit hit, range, hitLayers, QueryTriggerInteraction.Ignore))\n        {\n            dot.gameObject.SetActive(true);\n            dot.position = hit.point + hit.normal * 0.002f;\n            dot.rotation = Quaternion.LookRotation(hit.normal);\n        }\n        else\n        {\n            dot.gameObject.SetActive(false);\n        }\n    }\n}\n",
+    "explanation": "Casts a ray from the muzzle of a held prop every frame and places a small dot on whatever it hits, oriented to the surface. Assign the muzzle and the dot (a child of the prop) in the inspector; triggers are ignored so invisible zones do not block the beam."
+  },
+  "combine": [
+    "UnityEngine.RaycastHit",
+    "UnityEngine.Collider",
+    "UnityEngine.Rigidbody",
+    "UnityEngine.LayerMask",
+    "UnityEngine.Ray"
+  ],
+  "members": {
+    "BakeMesh": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PrebakeCollider : WasmBehaviour\n{\n    public MeshFilter source;\n    public MeshCollider target;\n\n    void Start()\n    {\n        Mesh mesh = source.sharedMesh;\n        if (mesh == null) return;\n\n        // Assign once while the content loads, so the cooking hitch\n        // happens at load and not in the middle of play.\n        target.convex = true;\n        target.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "`BakeMesh` is not bound in the current game build, so the call does nothing and returns a default value. Assigning a mesh to a MeshCollider cooks it on the spot, so do that once in `Start` while the content loads, as this example does, or assign the mesh on the collider in the editor.",
+      "combine": [
+        "UnityEngine.MeshCollider.sharedMesh",
+        "UnityEngine.MeshCollider.convex"
+      ]
+    },
+    "autoSyncTransforms": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MoveThenQuery : WasmBehaviour\n{\n    public Transform probe;\n    public float radius = 0.1f;\n\n    void Update()\n    {\n        Vector3 next = probe.position + Vector3.up * Mathf.Sin(Time.time) * 0.01f;\n        probe.position = next;\n\n        // Query at the new point itself, so the result does not depend on\n        // whether the probe's own collider has been synced yet.\n        bool touching = Physics.CheckSphere(next, radius);\n        if (touching) Debug.Log(\"Probe is touching something\");\n    }\n}\n",
+      "explanation": "`autoSyncTransforms` is not bound in the current game build, so the call does nothing and returns a default value. Assume that a query right after moving a Transform may still see colliders at their positions from the last physics step. Query at the position you just computed, as this example does, or move bodies through `Rigidbody.position` and query in `FixedUpdate`.",
+      "combine": [
+        "UnityEngine.Physics.CheckSphere",
+        "UnityEngine.Transform.position"
+      ]
+    },
+    "BoxCast": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorClearanceCheck : WasmBehaviour\n{\n    public Transform door;\n    public Vector3 halfSize = new Vector3(0.5f, 1f, 0.05f);\n    public float swingDistance = 1f;\n\n    [ExternallyVisible]\n    public void TryOpen()\n    {\n        bool blocked = Physics.BoxCast(door.position, halfSize, door.forward,\n            out RaycastHit hit, door.rotation, swingDistance);\n\n        if (blocked)\n        {\n            Debug.Log(\"Door blocked by \" + hit.collider.name + \" at \" + hit.distance.ToString(\"F2\") + \" m\");\n            return;\n        }\n        door.Rotate(0f, 90f, 0f);\n    }\n}\n",
+      "explanation": "BoxCast sweeps a box along a direction and reports the first collider it would hit. Here a door checks that the space in front of it is clear before opening; wire TryOpen to an Interactable or button.",
+      "combine": [
+        "UnityEngine.RaycastHit.distance",
+        "UnityEngine.Physics.CheckBox",
+        "UnityEngine.Transform.Rotate"
+      ]
+    },
+    "BoxCastAll": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ConveyorScanner : WasmBehaviour\n{\n    public Transform scanner;\n    public Vector3 halfExtents = new Vector3(0.5f, 0.3f, 0.05f);\n    public float length = 3f;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        RaycastHit[] hits = Physics.BoxCastAll(scanner.position, halfExtents, scanner.forward,\n            scanner.rotation, length, -1, QueryTriggerInteraction.Ignore);\n\n        int bodies = 0;\n        foreach (RaycastHit hit in hits)\n        {\n            if (hit.rigidbody != null) bodies++;\n        }\n        Debug.Log(\"Items on the belt: \" + bodies);\n    }\n}\n",
+      "explanation": "BoxCastAll returns every collider the swept box passes through, not just the first. The example counts loose rigidbodies along a conveyor belt; it allocates a new array per call, so prefer BoxCastNonAlloc for frequent scans.",
+      "combine": [
+        "UnityEngine.Physics.BoxCastNonAlloc",
+        "UnityEngine.RaycastHit.rigidbody"
+      ]
+    },
+    "BoxCastNonAlloc": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShelfCounter : WasmBehaviour\n{\n    public Transform shelf;\n    public Vector3 halfExtents = new Vector3(0.6f, 0.02f, 0.2f);\n    private readonly RaycastHit[] results = new RaycastHit[16];\n    private float nextScan;\n\n    void Update()\n    {\n        if (Time.time < nextScan) return;\n        nextScan = Time.time + 0.5f;\n\n        int count = Physics.BoxCastNonAlloc(shelf.position, halfExtents, Vector3.up,\n            results, shelf.rotation, 0.4f);\n        for (int i = 0; i < count; i++)\n        {\n            Debug.Log(\"On shelf: \" + results[i].transform.name);\n        }\n    }\n}\n",
+      "explanation": "BoxCastNonAlloc fills an array you own and returns how many hits it wrote, so repeated scans create no garbage. Only the first count entries are valid; the buffer size caps how many hits you get.",
+      "combine": [
+        "UnityEngine.Physics.BoxCastAll",
+        "UnityEngine.RaycastHit.transform",
+        "UnityEngine.Time.time"
+      ]
+    },
+    "CapsuleCast": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotPathCheck : WasmBehaviour\n{\n    public Rigidbody robot;\n    public float radius = 0.3f;\n    public float height = 1.2f;\n    public float speed = 1.5f;\n\n    void FixedUpdate()\n    {\n        Vector3 bottom = robot.position + Vector3.up * radius;\n        Vector3 top = robot.position + Vector3.up * (height - radius);\n        Vector3 dir = robot.transform.forward;\n\n        if (Physics.CapsuleCast(bottom, top, radius, dir, out RaycastHit hit, 0.5f))\n        {\n            robot.MoveRotation(robot.rotation * Quaternion.Euler(0f, 90f, 0f));\n            return;\n        }\n        robot.MovePosition(robot.position + dir * speed * Time.fixedDeltaTime);\n    }\n}\n",
+      "explanation": "CapsuleCast sweeps a capsule shaped like a character and stops at the first obstacle. A small robot prop walks forward and turns when its body would bump into something, which a thin ray could miss.",
+      "combine": [
+        "UnityEngine.Rigidbody.MovePosition",
+        "UnityEngine.Rigidbody.MoveRotation",
+        "UnityEngine.Time.fixedDeltaTime"
+      ]
+    },
+    "CapsuleCastAll": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlideTunnelSweep : WasmBehaviour\n{\n    public Transform start;\n    public Transform end;\n    public float radius = 0.4f;\n\n    [ExternallyVisible]\n    public void ReportBlockers()\n    {\n        Vector3 dir = end.position - start.position;\n        Vector3 p1 = start.position;\n        Vector3 p2 = start.position + Vector3.up * 1.4f;\n\n        RaycastHit[] hits = Physics.CapsuleCastAll(p1, p2, radius, dir.normalized, dir.magnitude);\n        foreach (RaycastHit hit in hits)\n        {\n            Debug.LogWarning(\"Something blocks the slide: \" + hit.collider.name);\n        }\n        if (hits.Length == 0) Debug.Log(\"Slide path is clear\");\n    }\n}\n",
+      "explanation": "CapsuleCastAll lists every collider a capsule would pass through between two points. Use it for one off checks such as verifying that a slide or tunnel is free before letting a player ride it.",
+      "combine": [
+        "UnityEngine.Physics.CapsuleCastNonAlloc",
+        "UnityEngine.RaycastHit.collider"
+      ]
+    },
+    "CapsuleCastNonAlloc": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PusherBlade : WasmBehaviour\n{\n    public Transform blade;\n    public float radius = 0.1f;\n    public float push = 4f;\n    private readonly RaycastHit[] hits = new RaycastHit[8];\n\n    void FixedUpdate()\n    {\n        Vector3 a = blade.position - blade.right * 0.5f;\n        Vector3 b = blade.position + blade.right * 0.5f;\n        int n = Physics.CapsuleCastNonAlloc(a, b, radius, blade.forward, hits, 0.2f);\n\n        for (int i = 0; i < n; i++)\n        {\n            Rigidbody body = hits[i].rigidbody;\n            if (body != null && !body.isKinematic)\n                body.AddForce(blade.forward * push, ForceMode.VelocityChange);\n        }\n    }\n}\n",
+      "explanation": "CapsuleCastNonAlloc sweeps a capsule into a reusable buffer, which suits checks that run every physics step. A coin pusher blade shoves the rigidbodies in front of it without allocating.",
+      "combine": [
+        "UnityEngine.Rigidbody.AddForce",
+        "UnityEngine.Rigidbody.isKinematic"
+      ]
+    },
+    "CheckBox": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeSpawnPad : WasmBehaviour\n{\n    public Transform pad;\n    public GameObject crate;\n    public Vector3 halfExtents = new Vector3(0.4f, 0.4f, 0.4f);\n\n    [ExternallyVisible]\n    public void PlaceCrate()\n    {\n        Vector3 center = pad.position + Vector3.up * halfExtents.y;\n        if (Physics.CheckBox(center, halfExtents, pad.rotation, -1, QueryTriggerInteraction.Ignore))\n        {\n            Debug.Log(\"Pad is occupied\");\n            return;\n        }\n        crate.transform.SetPositionAndRotation(center, pad.rotation);\n        crate.SetActive(true);\n    }\n}\n",
+      "explanation": "CheckBox only answers whether anything overlaps a box, which is cheaper than collecting the colliders. The pad refuses to place a crate while something already sits on it.",
+      "combine": [
+        "UnityEngine.Physics.OverlapBox",
+        "UnityEngine.Transform.SetPositionAndRotation"
+      ]
+    },
+    "CheckCapsule": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StandUpCheck : WasmBehaviour\n{\n    public Transform seat;\n    public GameObject standButton;\n\n    void Update()\n    {\n        Vector3 feet = seat.position + Vector3.up * 0.35f;\n        Vector3 head = seat.position + Vector3.up * 1.6f;\n\n        // Hide the stand button while the ceiling is too low to stand.\n        bool blocked = Physics.CheckCapsule(feet, head, 0.3f, -1, QueryTriggerInteraction.Ignore);\n        if (standButton.activeSelf == blocked) standButton.SetActive(!blocked);\n    }\n}\n",
+      "explanation": "CheckCapsule tests a capsule volume for any overlap and returns a bool. Here a seat prop only shows its stand button when a person sized capsule above it is free.",
+      "combine": [
+        "UnityEngine.GameObject.SetActive",
+        "UnityEngine.Physics.OverlapCapsule"
+      ]
+    },
+    "CheckSphere": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallGroundCheck : WasmBehaviour\n{\n    public Rigidbody ball;\n    public float radius = 0.12f;\n    public float jumpSpeed = 3f;\n    public LayerMask ground = 1;\n\n    [ExternallyVisible]\n    public void Hop()\n    {\n        Vector3 below = ball.position + Vector3.down * radius;\n        if (!Physics.CheckSphere(below, radius * 0.5f, ground)) return;\n\n        Vector3 v = ball.GetPointVelocity(ball.worldCenterOfMass);\n        ball.AddForce(Vector3.up * (jumpSpeed - v.y), ForceMode.VelocityChange);\n    }\n}\n",
+      "explanation": "CheckSphere is the usual grounded test: a small sphere at the bottom of an object either overlaps the ground layers or not. The ball only hops when it is resting on something, and the hop sets its upward speed with `AddForce` in `VelocityChange` mode.",
+      "combine": [
+        "UnityEngine.Rigidbody.GetPointVelocity",
+        "UnityEngine.LayerMask"
+      ]
+    },
+    "ClosestPoint": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MagnetSnap : WasmBehaviour\n{\n    public Transform magnet;\n    public Collider surface;\n    public float snapDistance = 0.1f;\n\n    void LateUpdate()\n    {\n        Transform t = surface.transform;\n        Vector3 closest = Physics.ClosestPoint(magnet.position, surface, t.position, t.rotation);\n\n        if ((closest - magnet.position).sqrMagnitude < snapDistance * snapDistance)\n        {\n            magnet.position = closest;\n        }\n    }\n}\n",
+      "explanation": "Physics.ClosestPoint returns the nearest point on a collider placed at a pose you pass in, so you can also test hypothetical positions. The magnet snaps onto the surface once it is close enough.",
+      "combine": [
+        "UnityEngine.Collider.ClosestPoint",
+        "UnityEngine.Physics.ComputePenetration"
+      ]
+    },
+    "ComputePenetration": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Depenetrate : WasmBehaviour\n{\n    public Collider piece;\n    public Collider wall;\n\n    void FixedUpdate()\n    {\n        Transform a = piece.transform;\n        Transform b = wall.transform;\n        if (Physics.ComputePenetration(piece, a.position, a.rotation, wall, b.position, b.rotation,\n            out Vector3 direction, out float distance))\n        {\n            // Push the piece out along the shortest separating direction.\n            a.position += direction * distance;\n        }\n    }\n}\n",
+      "explanation": "ComputePenetration tells you whether two colliders overlap and gives the direction and distance that separate them. It is handy for kinematic props that you move by hand and want to keep out of walls.",
+      "combine": [
+        "UnityEngine.Physics.ClosestPoint",
+        "UnityEngine.Collider"
+      ]
+    },
+    "GetIgnoreCollision": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GhostToggle : WasmBehaviour\n{\n    public Collider ball;\n    public Collider net;\n\n    [ExternallyVisible]\n    public void ToggleGhost()\n    {\n        bool ignoring = Physics.GetIgnoreCollision(ball, net);\n        Physics.IgnoreCollision(ball, net, !ignoring);\n        Debug.Log(ignoring ? \"Ball collides with the net again\" : \"Ball passes through the net\");\n    }\n}\n",
+      "explanation": "GetIgnoreCollision reports whether collision between two specific colliders is currently switched off. Read it to flip the state with IgnoreCollision from a single toggle button.",
+      "combine": [
+        "UnityEngine.Physics.IgnoreCollision"
+      ]
+    },
+    "GetIgnoreLayerCollision": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerMatrixReport : WasmBehaviour\n{\n    public string layerA = \"Default\";\n    public string layerB = \"PlayerLocal\";\n\n    void Start()\n    {\n        int a = LayerMask.NameToLayer(layerA);\n        int b = LayerMask.NameToLayer(layerB);\n        if (a < 0 || b < 0) return;\n\n        bool ignored = Physics.GetIgnoreLayerCollision(a, b);\n        Debug.Log(layerA + \" vs \" + layerB + (ignored ? \" do not collide\" : \" collide\"));\n    }\n}\n",
+      "explanation": "GetIgnoreLayerCollision reads the game's layer collision matrix for two layers. Scripts cannot change that matrix, but checking it explains why a prop passes through some objects.",
+      "combine": [
+        "UnityEngine.LayerMask.NameToLayer",
+        "UnityEngine.Physics.GetIgnoreCollision"
+      ]
+    },
+    "IgnoreCollision": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HolsterNoCollide : WasmBehaviour\n{\n    public Collider holster;\n    public Collider[] tools;\n\n    void Start()\n    {\n        // Tools sit inside the holster without fighting its collider.\n        foreach (Collider tool in tools)\n        {\n            if (tool != null) Physics.IgnoreCollision(holster, tool);\n        }\n    }\n\n    [ExternallyVisible]\n    public void EjectAll()\n    {\n        foreach (Collider tool in tools) Physics.IgnoreCollision(holster, tool, false);\n    }\n}\n",
+      "explanation": "IgnoreCollision turns contact between two colliders off, or back on with the bool overload. Both colliders must belong to your own content, so it suits parts of one prop such as a holster and the tools it carries.",
+      "combine": [
+        "UnityEngine.Physics.GetIgnoreCollision",
+        "UnityEngine.Collider"
+      ]
+    },
+    "Linecast": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class TurretSight : WasmBehaviour\n{\n    public Transform eye;\n    public Transform barrel;\n\n    void Update()\n    {\n        Player me = LocalPlayer.PlayerObject;\n        if (me == null) return;\n        Vector3 head = me.GetViewPoint().GetPointPosition();\n\n        // Only track the player while nothing solid is between the turret and their head.\n        if (!Physics.Linecast(eye.position, head, out RaycastHit hit, -1, QueryTriggerInteraction.Ignore)\n            || hit.distance > Vector3.Distance(eye.position, head) - 0.3f)\n        {\n            barrel.LookAt(head);\n        }\n    }\n}\n",
+      "explanation": "Linecast checks for colliders on the straight segment between two points, which is the natural line of sight test. The turret aims at the local player's head only when the view is unobstructed; the small tolerance ignores the player's own colliders near the head.",
+      "combine": [
+        "CVR.LocalPlayer.PlayerObject",
+        "CVR.Player.GetViewPoint",
+        "UnityEngine.Transform.LookAt"
+      ]
+    },
+    "OverlapBox": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CrateDeliveryZone : WasmBehaviour\n{\n    public Transform zone;\n    public Vector3 halfExtents = new Vector3(1f, 0.5f, 1f);\n    public TMPro.TextMeshPro scoreLabel;\n\n    [ExternallyVisible]\n    public void CountDeliveries()\n    {\n        Collider[] inside = Physics.OverlapBox(zone.position, halfExtents, zone.rotation);\n        int crates = 0;\n        foreach (Collider c in inside)\n        {\n            if (c.CompareTag(\"Crate\")) crates++;\n        }\n        scoreLabel.text = \"Delivered: \" + crates;\n    }\n}\n",
+      "explanation": "OverlapBox returns every collider inside a box at a pose. A world delivery zone counts tagged crates in it when a button is pressed and shows the total on a label.",
+      "combine": [
+        "UnityEngine.Component.CompareTag",
+        "TMPro.TextMeshPro.text",
+        "UnityEngine.Physics.CheckBox"
+      ]
+    },
+    "OverlapCapsule": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PillarPickup : WasmBehaviour\n{\n    public Transform beam;\n    public float radius = 0.25f;\n\n    [ExternallyVisible]\n    public void Lift()\n    {\n        Vector3 bottom = beam.position;\n        Vector3 top = beam.position + beam.up * 2f;\n\n        foreach (Collider c in Physics.OverlapCapsule(bottom, top, radius))\n        {\n            Rigidbody body = c.attachedRigidbody;\n            if (body != null && !body.isKinematic)\n                body.AddForce(Vector3.up * 5f, ForceMode.VelocityChange);\n        }\n    }\n}\n",
+      "explanation": "OverlapCapsule collects the colliders inside a capsule, which fits tall narrow volumes such as a tractor beam. Every free rigidbody caught in the beam gets lifted.",
+      "combine": [
+        "UnityEngine.Collider.attachedRigidbody",
+        "UnityEngine.Rigidbody.AddForce"
+      ]
+    },
+    "OverlapSphere": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Grenade : WasmBehaviour\n{\n    public float radius = 4f;\n    public float force = 600f;\n    public GameObject effect;\n\n    [ExternallyVisible]\n    public void Explode()\n    {\n        Vector3 center = transform.position;\n        foreach (Collider c in Physics.OverlapSphere(center, radius, -1, QueryTriggerInteraction.Ignore))\n        {\n            Rigidbody body = c.attachedRigidbody;\n            if (body != null) body.AddExplosionForce(force, center, radius, 0.5f);\n        }\n        effect.SetActive(true);\n    }\n}\n",
+      "explanation": "OverlapSphere finds every collider within a radius, the standard way to build area effects. The grenade prop pushes all nearby rigidbodies away from its center.",
+      "combine": [
+        "UnityEngine.Rigidbody.AddExplosionForce",
+        "UnityEngine.Collider.attachedRigidbody"
+      ]
+    },
+    "Raycast": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoverBoard : WasmBehaviour\n{\n    public Rigidbody board;\n    public float hoverHeight = 0.5f;\n    public float spring = 30f;\n    public LayerMask ground = 1;\n\n    void FixedUpdate()\n    {\n        Vector3 origin = board.position;\n        if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, hoverHeight * 2f, ground))\n        {\n            float compression = hoverHeight - hit.distance;\n            board.AddForce(Vector3.up * compression * spring, ForceMode.Acceleration);\n        }\n    }\n}\n",
+      "explanation": "Raycast traces a line and reports the first hit, with overloads for a Ray or an origin and direction, optional distance, layer mask and trigger handling. The hoverboard pushes itself up harder the closer the ground gets.",
+      "combine": [
+        "UnityEngine.RaycastHit.distance",
+        "UnityEngine.Rigidbody.AddForce",
+        "UnityEngine.LayerMask"
+      ]
+    },
+    "RaycastAll": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class XRayScanner : WasmBehaviour\n{\n    public Transform lens;\n    public TMPro.TextMeshPro readout;\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        RaycastHit[] hits = Physics.RaycastAll(lens.position, lens.forward, 20f);\n        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));\n\n        string text = \"\";\n        foreach (RaycastHit hit in hits)\n        {\n            text += hit.collider.name + \"  \" + hit.distance.ToString(\"F1\") + \" m\\n\";\n        }\n        readout.text = hits.Length == 0 ? \"Nothing\" : text;\n    }\n}\n",
+      "explanation": "RaycastAll returns every collider along the ray, in no guaranteed order, so sort by distance when order matters. A handheld scanner lists everything behind its lens.",
+      "combine": [
+        "UnityEngine.Physics.RaycastNonAlloc",
+        "UnityEngine.RaycastHit.distance",
+        "TMPro.TextMeshPro.text"
+      ]
+    },
+    "RaycastNonAlloc": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PierceCounter : WasmBehaviour\n{\n    public Transform muzzle;\n    private readonly RaycastHit[] hits = new RaycastHit[10];\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        Ray ray = new Ray(muzzle.position, muzzle.forward);\n        int count = Physics.RaycastNonAlloc(ray, hits, 50f, -1, QueryTriggerInteraction.Ignore);\n\n        for (int i = 0; i < count; i++)\n        {\n            Rigidbody body = hits[i].rigidbody;\n            if (body != null) body.AddForceAtPosition(ray.direction * 3f, hits[i].point, ForceMode.Impulse);\n        }\n        Debug.Log(\"Pierced \" + count + \" objects\");\n    }\n}\n",
+      "explanation": "RaycastNonAlloc writes all hits along a ray into your own buffer and returns the count. A piercing shot nudges every rigidbody it passes through at the exact hit point.",
+      "combine": [
+        "UnityEngine.Rigidbody.AddForceAtPosition",
+        "UnityEngine.RaycastHit.point",
+        "UnityEngine.Physics.RaycastAll"
+      ]
+    },
+    "SphereCast": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrabberBeam : WasmBehaviour\n{\n    public Transform hand;\n    public Transform highlight;\n    public float radius = 0.15f;\n\n    void Update()\n    {\n        // A thick ray is much easier to aim in VR than a thin one.\n        if (Physics.SphereCast(hand.position, radius, hand.forward, out RaycastHit hit, 5f)\n            && hit.rigidbody != null)\n        {\n            highlight.gameObject.SetActive(true);\n            highlight.position = hit.rigidbody.position;\n        }\n        else\n        {\n            highlight.gameObject.SetActive(false);\n        }\n    }\n}\n",
+      "explanation": "SphereCast is a raycast with thickness, which makes small objects much easier to point at with a VR hand. The beam highlights the rigidbody it would grab.",
+      "combine": [
+        "UnityEngine.RaycastHit.rigidbody",
+        "UnityEngine.Physics.Raycast"
+      ]
+    },
+    "SphereCastAll": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BowlingLaneSweep : WasmBehaviour\n{\n    public Transform laneStart;\n    public float laneLength = 18f;\n\n    [ExternallyVisible]\n    public void CountStandingPins()\n    {\n        RaycastHit[] hits = Physics.SphereCastAll(laneStart.position, 0.6f, laneStart.forward, laneLength);\n        int standing = 0;\n        foreach (RaycastHit hit in hits)\n        {\n            if (!hit.collider.CompareTag(\"Pin\")) continue;\n            if (Vector3.Dot(hit.transform.up, Vector3.up) > 0.9f) standing++;\n        }\n        Debug.Log(\"Pins standing: \" + standing);\n    }\n}\n",
+      "explanation": "SphereCastAll sweeps a sphere and returns everything along the way. A bowling lane uses it once per roll to count the pins that are still upright.",
+      "combine": [
+        "UnityEngine.Component.CompareTag",
+        "UnityEngine.Transform.up",
+        "UnityEngine.Physics.SphereCastNonAlloc"
+      ]
+    },
+    "SphereCastNonAlloc": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Snowplow : WasmBehaviour\n{\n    public Transform blade;\n    private readonly RaycastHit[] hits = new RaycastHit[12];\n\n    void FixedUpdate()\n    {\n        int n = Physics.SphereCastNonAlloc(blade.position, 0.4f, blade.forward, hits, 0.5f);\n        for (int i = 0; i < n; i++)\n        {\n            Rigidbody body = hits[i].rigidbody;\n            if (body == null || body.isKinematic) continue;\n            Vector3 side = Vector3.ProjectOnPlane(body.position - blade.position, blade.forward).normalized;\n            body.AddForce((blade.forward + side) * 2f, ForceMode.VelocityChange);\n        }\n    }\n}\n",
+      "explanation": "SphereCastNonAlloc sweeps a sphere into a reused buffer, suitable for every physics step. A plow prop pushes snowballs forward and to the side.",
+      "combine": [
+        "UnityEngine.Rigidbody.AddForce",
+        "UnityEngine.Physics.SphereCastAll"
+      ]
+    },
+    "bounceThreshold": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BouncyBall : WasmBehaviour\n{\n    public AudioSource bounceSound;\n\n    void OnCollisionEnter(Collision c)\n    {\n        float speed = c.relativeVelocity.magnitude;\n\n        // Below the threshold the engine stops bouncing, so skip the sound too.\n        if (speed < Physics.bounceThreshold) return;\n        bounceSound.volume = Mathf.Clamp01(speed / 10f);\n        bounceSound.Play();\n    }\n}\n",
+      "explanation": "bounceThreshold is the relative speed below which colliding objects stop bouncing. Reading it lets a ball play its bounce sound only for impacts that actually bounce.",
+      "combine": [
+        "UnityEngine.Collision.relativeVelocity",
+        "UnityEngine.AudioSource.Play"
+      ]
+    },
+    "clothGravity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlagWindHint : WasmBehaviour\n{\n    public Transform arrow;\n\n    void Start()\n    {\n        // Point an indicator along the gravity that cloth uses in this scene.\n        Vector3 g = Physics.clothGravity;\n        if (g.sqrMagnitude > 0.0001f)\n        {\n            arrow.rotation = Quaternion.LookRotation(g.normalized);\n        }\n        Debug.Log(\"Cloth gravity: \" + g);\n    }\n}\n",
+      "explanation": "clothGravity is the gravity vector applied to Cloth components, separate from rigidbody gravity. It is read only for scripts and mostly useful for debugging why a flag or cape hangs the way it does.",
+      "combine": [
+        "UnityEngine.Physics.gravity",
+        "UnityEngine.Quaternion.LookRotation"
+      ]
+    },
+    "defaultContactOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThinPlateSetup : WasmBehaviour\n{\n    public Collider plate;\n\n    void Start()\n    {\n        // Thin plates can jitter when the contact offset is large compared to their thickness.\n        float offset = Physics.defaultContactOffset;\n        float thickness = plate.bounds.size.y;\n        if (thickness < offset * 4f)\n        {\n            Debug.LogWarning(\"Plate is only \" + thickness + \" m thick; contact offset is \" + offset);\n        }\n    }\n}\n",
+      "explanation": "defaultContactOffset is the distance at which the engine starts generating contacts for new colliders. Compare it with your geometry to spot parts that are too thin to collide cleanly.",
+      "combine": [
+        "UnityEngine.Collider.bounds",
+        "UnityEngine.Collider.contactOffset"
+      ]
+    },
+    "defaultMaxAngularSpeed": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FidgetSpinner : WasmBehaviour\n{\n    public Rigidbody spinner;\n    public float spinBoost = 20f;\n\n    [ExternallyVisible]\n    public void Flick()\n    {\n        // Rigidbodies are clamped to this angular speed unless you raise it per body.\n        float limit = Physics.defaultMaxAngularSpeed;\n        spinner.maxAngularVelocity = Mathf.Max(limit, 50f);\n        spinner.AddRelativeTorque(Vector3.up * spinBoost, ForceMode.VelocityChange);\n    }\n}\n",
+      "explanation": "defaultMaxAngularSpeed is the angular speed limit new rigidbodies get, in radians per second. A spinner prop raises its own limit above it so a flick can spin it fast.",
+      "combine": [
+        "UnityEngine.Rigidbody.maxAngularVelocity",
+        "UnityEngine.Rigidbody.AddRelativeTorque"
+      ]
+    },
+    "defaultMaxDepenetrationVelocity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GentleSpawn : WasmBehaviour\n{\n    public Rigidbody body;\n\n    void Start()\n    {\n        // Keep the prop from shooting out if it spawns inside a table.\n        float global = Physics.defaultMaxDepenetrationVelocity;\n        body.maxDepenetrationVelocity = Mathf.Min(global, 1f);\n        Debug.Log(\"Depenetration speed limited to \" + body.maxDepenetrationVelocity);\n    }\n}\n",
+      "explanation": "defaultMaxDepenetrationVelocity caps how fast the solver pushes overlapping bodies apart. A prop that often spawns inside furniture lowers its own limit below the default so it slides out instead of flying off.",
+      "combine": [
+        "UnityEngine.Rigidbody.maxDepenetrationVelocity"
+      ]
+    },
+    "defaultPhysicsScene": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SceneRaycast : WasmBehaviour\n{\n    public Transform sensor;\n\n    void Update()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        if (!scene.IsValid()) return;\n\n        bool hit = scene.Raycast(sensor.position, sensor.forward, out RaycastHit info, 3f,\n            -1, QueryTriggerInteraction.Ignore);\n        if (hit) Debug.Log(\"Sensor sees \" + info.collider.name);\n    }\n}\n",
+      "explanation": "defaultPhysicsScene returns the PhysicsScene handle that the static Physics queries run against. Its query methods take every argument explicitly, which some people prefer for clarity.",
+      "combine": [
+        "UnityEngine.PhysicsScene.Raycast",
+        "UnityEngine.PhysicsScene.IsValid"
+      ]
+    },
+    "defaultSolverIterations": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StackStabilizer : WasmBehaviour\n{\n    public Rigidbody[] blocks;\n\n    void Start()\n    {\n        // Tall stacks need more solver iterations than the default to stay still.\n        int iterations = Mathf.Max(Physics.defaultSolverIterations, 12);\n        foreach (Rigidbody block in blocks)\n        {\n            block.solverIterations = iterations;\n        }\n    }\n}\n",
+      "explanation": "defaultSolverIterations is the position solver iteration count new rigidbodies start with. A block tower prop raises it per body so the stack does not wobble apart.",
+      "combine": [
+        "UnityEngine.Rigidbody.solverIterations",
+        "UnityEngine.Physics.defaultSolverVelocityIterations"
+      ]
+    },
+    "defaultSolverVelocityIterations": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChainSetup : WasmBehaviour\n{\n    public Rigidbody[] links;\n\n    void Start()\n    {\n        // Jointed chains lose less energy with extra velocity iterations.\n        int velocity = Physics.defaultSolverVelocityIterations + 4;\n        foreach (Rigidbody link in links)\n        {\n            link.solverVelocityIterations = velocity;\n        }\n        Debug.Log(\"Chain uses \" + velocity + \" velocity iterations\");\n    }\n}\n",
+      "explanation": "defaultSolverVelocityIterations is the velocity solver iteration count new rigidbodies use. Raising it on the links of a chain or rope makes swinging and bouncing look more natural.",
+      "combine": [
+        "UnityEngine.Rigidbody.solverVelocityIterations",
+        "UnityEngine.Physics.defaultSolverIterations"
+      ]
+    },
+    "gravity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MoonGravityZone : WasmBehaviour\n{\n    public float moonFactor = 0.165f;\n    private Vector3 normalGravity;\n\n    void Start()\n    {\n        normalGravity = Physics.gravity;\n    }\n\n    [ExternallyVisible]\n    public void EnableMoonMode()\n    {\n        Physics.gravity = normalGravity * moonFactor;\n    }\n\n    [ExternallyVisible]\n    public void RestoreGravity()\n    {\n        Physics.gravity = normalGravity;\n    }\n}\n",
+      "explanation": "Physics.gravity is the global acceleration for every rigidbody. Any script can read it, but only a world script can set it, so a world can offer a low gravity mode from a button and restore the original afterwards.",
+      "combine": [
+        "UnityEngine.Rigidbody.useGravity",
+        "CVR.Player.GetGravity"
+      ]
+    },
+    "improvedPatchFriction": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlidingPuck : WasmBehaviour\n{\n    public Rigidbody puck;\n\n    void Start()\n    {\n        // Patch friction changes how sliding on wide flat contacts slows down.\n        if (Physics.improvedPatchFriction)\n            Debug.Log(\"Improved patch friction is on; tune puck drag lower in the editor\");\n        puck.WakeUp();\n    }\n}\n",
+      "explanation": "improvedPatchFriction reports whether the engine uses the more accurate friction model for large flat contacts. Scripts can only read it, which helps when tuning sliding props like air hockey pucks. Drag is set on the Rigidbody in the editor, because scripts cannot change it in the current game build.",
+      "combine": [
+        "UnityEngine.Collider.sharedMaterial",
+        "UnityEngine.Rigidbody.WakeUp"
+      ]
+    },
+    "interCollisionDistance": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClothSettingsReport : WasmBehaviour\n{\n    void Start()\n    {\n        if (!Physics.interCollisionSettingsToggle)\n        {\n            Debug.Log(\"Cloth inter collision is off\");\n            return;\n        }\n        Debug.Log(\"Cloth particles keep \" + Physics.interCollisionDistance + \" m apart\");\n    }\n}\n",
+      "explanation": "interCollisionDistance is the minimum spacing kept between particles of different cloths when inter collision is on. It is read only for scripts and mostly useful for diagnosing overlapping capes or curtains.",
+      "combine": [
+        "UnityEngine.Physics.interCollisionSettingsToggle",
+        "UnityEngine.Physics.interCollisionStiffness"
+      ]
+    },
+    "interCollisionSettingsToggle": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CurtainCheck : WasmBehaviour\n{\n    public GameObject innerCurtain;\n\n    void Start()\n    {\n        // Without cloth inter collision two curtains clip through each other, so hide one.\n        bool clothCollides = Physics.interCollisionSettingsToggle;\n        innerCurtain.SetActive(clothCollides);\n    }\n}\n",
+      "explanation": "interCollisionSettingsToggle says whether cloth inter collision is enabled in the scene. A prop with two layered curtains hides the inner one when they would clip through each other.",
+      "combine": [
+        "UnityEngine.Physics.interCollisionDistance",
+        "UnityEngine.GameObject.SetActive"
+      ]
+    },
+    "interCollisionStiffness": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClothStiffnessLog : WasmBehaviour\n{\n    public float warnBelow = 0.2f;\n\n    void Start()\n    {\n        float stiffness = Physics.interCollisionStiffness;\n        if (Physics.interCollisionSettingsToggle && stiffness < warnBelow)\n        {\n            Debug.LogWarning(\"Cloth inter collision is soft (\" + stiffness + \"); layers may sink into each other\");\n        }\n    }\n}\n",
+      "explanation": "interCollisionStiffness is how strongly cloth particles push each other apart when inter collision is on. Scripts can only read it, so log it while testing layered cloth.",
+      "combine": [
+        "UnityEngine.Physics.interCollisionSettingsToggle",
+        "UnityEngine.Physics.interCollisionDistance"
+      ]
+    },
+    "invokeCollisionCallbacks": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpactCounter : WasmBehaviour\n{\n    private int impacts;\n\n    void Start()\n    {\n        if (!Physics.invokeCollisionCallbacks)\n            Debug.LogWarning(\"Collision callbacks are disabled; OnCollisionEnter will not run\");\n    }\n\n    void OnCollisionEnter(Collision c)\n    {\n        impacts++;\n        Debug.Log(\"Impact \" + impacts + \" with \" + c.gameObject.name);\n    }\n}\n",
+      "explanation": "invokeCollisionCallbacks reports whether the engine sends collision messages such as OnCollisionEnter at all. Check it once when collision handlers never seem to fire.",
+      "combine": [
+        "UnityEngine.Collision.gameObject",
+        "UnityEngine.Physics.reuseCollisionCallbacks"
+      ]
+    },
+    "queriesHitBackfaces": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class InsideRoomCheck : WasmBehaviour\n{\n    public Transform probe;\n\n    [ExternallyVisible]\n    public void Check()\n    {\n        // From inside a mesh collider, upward rays only hit the ceiling's back face\n        // when backface queries are enabled.\n        bool hit = Physics.Raycast(probe.position, Vector3.up, 50f);\n        if (!Physics.queriesHitBackfaces && !hit)\n            Debug.Log(\"No hit, but backface queries are off, so the probe may still be inside\");\n        else\n            Debug.Log(hit ? \"Covered\" : \"Open sky\");\n    }\n}\n",
+      "explanation": "queriesHitBackfaces tells you whether raycasts hit the back side of mesh collider triangles. Scripts can only read it, so account for it when you cast from inside a mesh.",
+      "combine": [
+        "UnityEngine.Physics.Raycast",
+        "UnityEngine.MeshCollider"
+      ]
+    },
+    "queriesHitTriggers": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PointerFilter : WasmBehaviour\n{\n    public Transform pointer;\n\n    void Update()\n    {\n        // Pass the trigger rule explicitly instead of depending on the global default.\n        QueryTriggerInteraction rule = Physics.queriesHitTriggers\n            ? QueryTriggerInteraction.Ignore\n            : QueryTriggerInteraction.UseGlobal;\n\n        if (Physics.Raycast(pointer.position, pointer.forward, out RaycastHit hit, 10f, -1, rule))\n            Debug.Log(\"Pointing at \" + hit.collider.name);\n    }\n}\n",
+      "explanation": "queriesHitTriggers is the global default for whether queries report trigger colliders. Since scripts cannot change it, pass QueryTriggerInteraction.Ignore when invisible trigger zones would get in the way.",
+      "combine": [
+        "UnityEngine.QueryTriggerInteraction",
+        "UnityEngine.Physics.Raycast"
+      ]
+    },
+    "reuseCollisionCallbacks": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ContactLogger : WasmBehaviour\n{\n    private Vector3 lastPoint;\n\n    void OnCollisionEnter(Collision c)\n    {\n        // When collisions are reused, copy what you need instead of keeping the Collision.\n        if (Physics.reuseCollisionCallbacks && c.contactCount > 0)\n        {\n            lastPoint = c.GetContact(0).point;\n        }\n        Debug.Log(\"Hit at \" + lastPoint);\n    }\n}\n",
+      "explanation": "reuseCollisionCallbacks reports whether the engine reuses one Collision object between callbacks. If it does, copy the values you need inside the handler rather than storing the Collision.",
+      "combine": [
+        "UnityEngine.Collision.GetContact",
+        "UnityEngine.Physics.invokeCollisionCallbacks"
+      ]
+    },
+    "simulationMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PhysicsTimingInfo : WasmBehaviour\n{\n    void Start()\n    {\n        SimulationMode mode = Physics.simulationMode;\n        if (mode == SimulationMode.FixedUpdate)\n            Debug.Log(\"Physics steps in FixedUpdate every \" + Time.fixedDeltaTime + \" s\");\n        else\n            Debug.Log(\"Physics simulation mode: \" + mode);\n    }\n}\n",
+      "explanation": "simulationMode tells you when the engine steps physics, normally in FixedUpdate. Apply forces in FixedUpdate in that case, and remember that in ChilloutVR the fixed timestep follows the display refresh rate.",
+      "combine": [
+        "UnityEngine.Time.fixedDeltaTime",
+        "UnityEngine.SimulationMode"
+      ]
+    },
+    "sleepThreshold": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DiceSettled : WasmBehaviour\n{\n    public Rigidbody die;\n    private bool reported;\n\n    void FixedUpdate()\n    {\n        // Energy per unit mass below the sleep threshold means the die is about to sleep.\n        float energy = 0.5f * die.GetPointVelocity(die.worldCenterOfMass).sqrMagnitude;\n        if (!reported && (die.IsSleeping() || energy < Physics.sleepThreshold))\n        {\n            reported = true;\n            Debug.Log(\"Rolled, top face up: \" + die.transform.up);\n        }\n    }\n}\n",
+      "explanation": "sleepThreshold is the energy level below which a rigidbody goes to sleep. A dice prop uses it together with IsSleeping to report the result as soon as the die has settled.",
+      "combine": [
+        "UnityEngine.Rigidbody.IsSleeping",
+        "UnityEngine.Rigidbody.GetPointVelocity"
+      ]
+    }
+  }
+}

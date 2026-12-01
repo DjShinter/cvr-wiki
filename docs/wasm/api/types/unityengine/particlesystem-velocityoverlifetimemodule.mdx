@@ -1,0 +1,757 @@
+---
+title: "ParticleSystem.VelocityOverLifetimeModule"
+description: "UnityEngine.ParticleSystem.VelocityOverLifetimeModule for ChilloutVR WASM scripts: 24 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Adds linear, orbital and radial velocity to particles over their lifetime. Get it from `particleSystem.velocityOverLifetime`. It has 24 bound members and works in worlds and props. In avatars, 24 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.VelocityOverLifetimeModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**A portal swirl that speeds up** (prop script). Particles orbit the Z axis faster as the portal opens and a growing negative `radial` value pulls them toward the center.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalSwirl : WasmBehaviour
+{
+    public ParticleSystem swirl;
+    public float spinUpTime = 3f;
+    private float startTime;
+
+    [ExternallyVisible]
+    public void Open()
+    {
+        startTime = Time.time;
+        swirl.Play();
+    }
+
+    void Update()
+    {
+        float t = Mathf.Clamp01((Time.time - startTime) / spinUpTime);
+        ParticleSystem.VelocityOverLifetimeModule vel = swirl.velocityOverLifetime;
+        vel.enabled = true;
+        vel.orbitalZ = new ParticleSystem.MinMaxCurve(Mathf.Lerp(0.5f, 4f, t));
+        vel.radial = new ParticleSystem.MinMaxCurve(-0.3f * t);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalOffsetX`](#orbitaloffsetx) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalOffsetXMultiplier`](#orbitaloffsetxmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalOffsetY`](#orbitaloffsety) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalOffsetYMultiplier`](#orbitaloffsetymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalOffsetZ`](#orbitaloffsetz) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalOffsetZMultiplier`](#orbitaloffsetzmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalX`](#orbitalx) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalXMultiplier`](#orbitalxmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalY`](#orbitaly) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalYMultiplier`](#orbitalymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalZ`](#orbitalz) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`orbitalZMultiplier`](#orbitalzmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`radial`](#radial) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`radialMultiplier`](#radialmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`space`](#space) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`speedModifier`](#speedmodifier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`speedModifierMultiplier`](#speedmodifiermultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`x`](#x) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`xMultiplier`](#xmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`y`](#y) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`yMultiplier`](#ymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`z`](#z) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`zMultiplier`](#zmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### enabled
+
+`enabled` turns the velocity over lifetime module on or off. An updraft switch lifts embers above a fire. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UpdraftSwitch : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetUpdraft(bool on)
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = on;
+        vel.y = new ParticleSystem.MinMaxCurve(on ? 2f : 0f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.y`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#y), [`ParticleSystem.VelocityOverLifetimeModule.space`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#space). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalOffsetX
+
+`orbitalOffsetX` moves the center particles orbit around along X, so a ring of motes can circle a point beside the emitter rather than the emitter itself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitCenterX : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float offset = 0.5f;
+
+    void Start()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.orbitalY = new ParticleSystem.MinMaxCurve(1f);
+        vel.orbitalOffsetX = new ParticleSystem.MinMaxCurve(offset);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaly), [`ParticleSystem.VelocityOverLifetimeModule.orbitalOffsetXMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaloffsetxmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalOffsetXMultiplier
+
+`orbitalOffsetXMultiplier` scales the X orbit offset curve, so a slider can slide the orbit center along X without rebuilding the curve. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitShiftX : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetCenter(float amount)
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.orbitalOffsetXMultiplier = Mathf.Lerp(-1f, 1f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalOffsetX`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaloffsetx), [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaly). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalOffsetY
+
+`orbitalOffsetY` moves the center particles orbit around along Y, so a ring of motes can circle a point beside the emitter rather than the emitter itself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitCenterY : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float offset = 0.5f;
+
+    void Start()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.orbitalY = new ParticleSystem.MinMaxCurve(1f);
+        vel.orbitalOffsetY = new ParticleSystem.MinMaxCurve(offset);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaly), [`ParticleSystem.VelocityOverLifetimeModule.orbitalOffsetYMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaloffsetymultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalOffsetYMultiplier
+
+`orbitalOffsetYMultiplier` scales the Y orbit offset curve, so a slider can slide the orbit center along Y without rebuilding the curve. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitShiftY : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetCenter(float amount)
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.orbitalOffsetYMultiplier = Mathf.Lerp(-1f, 1f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalOffsetY`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaloffsety), [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaly). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalOffsetZ
+
+`orbitalOffsetZ` moves the center particles orbit around along Z, so a ring of motes can circle a point beside the emitter rather than the emitter itself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitCenterZ : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float offset = 0.5f;
+
+    void Start()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.orbitalY = new ParticleSystem.MinMaxCurve(1f);
+        vel.orbitalOffsetZ = new ParticleSystem.MinMaxCurve(offset);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaly), [`ParticleSystem.VelocityOverLifetimeModule.orbitalOffsetZMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaloffsetzmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalOffsetZMultiplier
+
+`orbitalOffsetZMultiplier` scales the Z orbit offset curve, so a slider can slide the orbit center along Z without rebuilding the curve. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitShiftZ : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetCenter(float amount)
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.orbitalOffsetZMultiplier = Mathf.Lerp(-1f, 1f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalOffsetZ`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaloffsetz), [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaly). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalX
+
+`orbitalX` spins particles around the X axis of the system in radians per second. It makes particles circle the emitter like electrons around a nucleus. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitXSpin : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float turnSpeed = 1.5f;
+
+    void Start()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.space = ParticleSystemSimulationSpace.Local;
+        vel.orbitalX = new ParticleSystem.MinMaxCurve(turnSpeed);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalXMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitalxmultiplier), [`ParticleSystem.VelocityOverLifetimeModule.radial`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#radial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalXMultiplier
+
+`orbitalXMultiplier` scales the orbital speed around X. Charging a magic orb spins its particles faster, and they slow down again over time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitXThrottle : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private float spin;
+
+    [ExternallyVisible]
+    public void Charge()
+    {
+        spin = Mathf.Min(spin + 1f, 6f);
+    }
+
+    void Update()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        spin = Mathf.MoveTowards(spin, 0f, Time.deltaTime);
+        vel.orbitalXMultiplier = spin;
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalX`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitalx), [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalY
+
+`orbitalY` spins particles around the Y axis of the system in radians per second. A tornado prop uses Y so dust spirals around it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitYSpin : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float turnSpeed = 1.5f;
+
+    void Start()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.space = ParticleSystemSimulationSpace.Local;
+        vel.orbitalY = new ParticleSystem.MinMaxCurve(turnSpeed);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalYMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitalymultiplier), [`ParticleSystem.VelocityOverLifetimeModule.radial`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#radial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalYMultiplier
+
+`orbitalYMultiplier` scales the orbital speed around Y. Charging a magic orb spins its particles faster, and they slow down again over time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitYThrottle : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private float spin;
+
+    [ExternallyVisible]
+    public void Charge()
+    {
+        spin = Mathf.Min(spin + 1f, 6f);
+    }
+
+    void Update()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        spin = Mathf.MoveTowards(spin, 0f, Time.deltaTime);
+        vel.orbitalYMultiplier = spin;
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaly), [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalZ
+
+`orbitalZ` spins particles around the Z axis of the system in radians per second. It makes particles circle the emitter like electrons around a nucleus. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitZSpin : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float turnSpeed = 1.5f;
+
+    void Start()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.space = ParticleSystemSimulationSpace.Local;
+        vel.orbitalZ = new ParticleSystem.MinMaxCurve(turnSpeed);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalZMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitalzmultiplier), [`ParticleSystem.VelocityOverLifetimeModule.radial`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#radial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### orbitalZMultiplier
+
+`orbitalZMultiplier` scales the orbital speed around Z. Charging a magic orb spins its particles faster, and they slow down again over time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitZThrottle : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private float spin;
+
+    [ExternallyVisible]
+    public void Charge()
+    {
+        spin = Mathf.Min(spin + 1f, 6f);
+    }
+
+    void Update()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        spin = Mathf.MoveTowards(spin, 0f, Time.deltaTime);
+        vel.orbitalZMultiplier = spin;
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.orbitalZ`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitalz), [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### radial
+
+`radial` pushes particles directly away from the system's center, or toward it with a negative value. A blast button sends a ring of dust outward. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShockwaveRing : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void Blast()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.radial = new ParticleSystem.MinMaxCurve(4f);
+        ps.Emit(80);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.radialMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#radialmultiplier), [`ParticleSystem.VelocityOverLifetimeModule.orbitalY`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#orbitaly). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### radialMultiplier
+
+`radialMultiplier` scales the radial curve. Negative values pull particles in, and as the black hole core grows the pull gets stronger. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlackHoleSuck : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Transform core;
+
+    void Update()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        float pull = core.localScale.x;
+        vel.radialMultiplier = -pull * 2f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.radial`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#radial), [`Transform.localScale`](/wasm/api/types/unityengine/transform#localscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### space
+
+`space` decides whether the x, y and z velocities follow the system's rotation (Local) or the world axes (World). Rising smoke usually wants World so it goes up when the prop is tilted. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrailSpace : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetWorldSpace(bool world)
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.space = world ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
+        Debug.Log("Velocity space " + vel.space);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.y`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#y). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### speedModifier
+
+`speedModifier` multiplies each particle's speed along its current direction. A slow motion button makes sparks crawl while keeping their paths. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlowMotionDrift : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetSlowMotion(bool slow)
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.speedModifier = new ParticleSystem.MinMaxCurve(slow ? 0.2f : 1f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.speedModifierMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#speedmodifiermultiplier), [`ParticleSystem.MainModule.simulationSpeed`](/wasm/api/types/unityengine/particlesystem-mainmodule#simulationspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### speedModifierMultiplier
+
+`speedModifierMultiplier` scales the speed modifier curve. Sparks from a cart's brakes fly faster when the cart is moving fast. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BrakingSparks : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Rigidbody cart;
+
+    void Update()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.speedModifierMultiplier = Mathf.Clamp(cart.GetPointVelocity(cart.worldCenterOfMass).magnitude / 10f, 0.1f, 1.5f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.speedModifier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#speedmodifier), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### x
+
+`x` adds velocity along X over each particle's life. In world space the push stays aligned to the world even when the prop is turned. The x, y and z curves must use the same curve mode. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VelocityXPush : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float speed = 2f;
+
+    void Start()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.space = ParticleSystemSimulationSpace.World;
+        vel.x = new ParticleSystem.MinMaxCurve(speed);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.space`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#space), [`ParticleSystem.VelocityOverLifetimeModule.xMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#xmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### xMultiplier
+
+`xMultiplier` scales the x curve, so a slider can push particles either way along X cheaply. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VelocityXSlider : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetSpeed(float amount)
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.xMultiplier = Mathf.Lerp(-3f, 3f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.x`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#x), [`ParticleSystem.VelocityOverLifetimeModule.space`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#space). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### y
+
+`y` adds velocity along Y over each particle's life. In world space the push stays aligned to the world even when the prop is turned. The x, y and z curves must use the same curve mode. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VelocityYPush : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float speed = 2f;
+
+    void Start()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.space = ParticleSystemSimulationSpace.World;
+        vel.y = new ParticleSystem.MinMaxCurve(speed);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.space`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#space), [`ParticleSystem.VelocityOverLifetimeModule.yMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#ymultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### yMultiplier
+
+`yMultiplier` scales the y curve, so a slider can push particles either way along Y cheaply. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VelocityYSlider : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetSpeed(float amount)
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.yMultiplier = Mathf.Lerp(-3f, 3f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.y`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#y), [`ParticleSystem.VelocityOverLifetimeModule.space`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#space). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### z
+
+`z` adds velocity along Z over each particle's life. In world space the push stays aligned to the world even when the prop is turned. The x, y and z curves must use the same curve mode. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VelocityZPush : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float speed = 2f;
+
+    void Start()
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.space = ParticleSystemSimulationSpace.World;
+        vel.z = new ParticleSystem.MinMaxCurve(speed);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.space`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#space), [`ParticleSystem.VelocityOverLifetimeModule.zMultiplier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#zmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### zMultiplier
+
+`zMultiplier` scales the z curve, so a slider can push particles either way along Z cheaply. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VelocityZSlider : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetSpeed(float amount)
+    {
+        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+
+        vel.enabled = true;
+        vel.zMultiplier = Mathf.Lerp(-3f, 3f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.z`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#z), [`ParticleSystem.VelocityOverLifetimeModule.space`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#space). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.NoiseModule`](/wasm/api/types/unityengine/particlesystem-noisemodule), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

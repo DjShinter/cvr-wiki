@@ -1,0 +1,128 @@
+---
+title: "Graphics"
+description: "UnityEngine.Graphics for ChilloutVR WASM scripts: 2 bound members, usable in worlds only."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Low level drawing calls. `DrawMeshInstanced` draws many copies of a mesh in one call. World scripts can use every overload, but props and avatars only get the full twelve argument overload that ends with `Camera`, `LightProbeUsage` and `LightProbeProxyVolume`; the shorter overloads are stubbed there and draw nothing. `Blit` copies textures through a material and is world only. It has 2 bound members and works in worlds only.
+
+<ApiAvailability world="limited" prop="noop" avatar="noop" />
+
+Unity reference: [UnityEngine.Graphics](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphics) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**School of fish drawn with instancing** (world script). Moves 200 fish in a ring around the object and draws them all with a single `DrawMeshInstanced` call each frame. Enable GPU Instancing on the fish material; one call draws at most 1023 instances. To do the same in a prop, call the twelve argument overload, because the five argument one used here is stubbed there.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FishSchool : WasmBehaviour
+{
+    public Mesh fishMesh;
+    public Material fishMaterial;
+    public int count = 200;
+    public float radius = 3f;
+    private Matrix4x4[] matrices;
+
+    void Start()
+    {
+        matrices = new Matrix4x4[count];
+    }
+
+    void Update()
+    {
+        Vector3 center = transform.position;
+        for (int i = 0; i < count; i++)
+        {
+            float a = Time.time * 0.3f + i * 0.17f;
+            Vector3 pos = center + new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(i * 1.3f) * 0.5f, Mathf.Sin(a) * radius);
+            Quaternion rot = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)));
+            matrices[i] = Matrix4x4.TRS(pos, rot, Vector3.one * 0.2f);
+        }
+        Graphics.DrawMeshInstanced(fishMesh, 0, fishMaterial, matrices, count);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`Blit`](#blit) | static method (10 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only and own or other content |
+| [`DrawMeshInstanced`](#drawmeshinstanced) | static method (9 overloads) | <ApiAvailability world="limited" prop="noop" avatar="noop" note="One of the 9 overloads (void DrawMeshInstanced(Mesh mesh, int submeshIndex, Material material, Matrix4x4[] matrices, int count, MaterialPropertyBlock properties, ShadowCastingMode castShadows, bool receiveShadows, int layer, Camera camera, LightProbeUsage lightProbeUsage, LightProbeProxyVolume lightProbeProxyVolume)) is no longer bound by the current game build, so that overload does nothing and return a default value." compact /> | own content only |
+
+## Member examples
+
+### Blit
+
+`Blit` copies a texture into a render texture through a material's shader. A world screen shows a posterized copy of a security camera feed. It only works in worlds. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only and own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PosterizeScreen : WasmBehaviour
+{
+    public Texture source;
+    public Material posterize;
+    public RenderTexture output;
+
+    void Update()
+    {
+        Graphics.Blit(source, output, posterize);
+    }
+}
+```
+
+Combine with [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Material`](/wasm/api/types/unityengine/material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphics/blit).
+
+### DrawMeshInstanced
+
+`DrawMeshInstanced` draws up to 1023 copies of a mesh in one call. A patch of grass blades sways through a property block and skips shadow casting to stay cheap. Enable GPU Instancing on the material. In a prop this short overload is stubbed and draws nothing; only the twelve argument overload is bound for props. (world script)
+
+<ApiAvailability world="limited" prop="noop" avatar="noop" access="own content only" note="One of the 9 overloads (void DrawMeshInstanced(Mesh mesh, int submeshIndex, Material material, Matrix4x4[] matrices, int count, MaterialPropertyBlock properties, ShadowCastingMode castShadows, bool receiveShadows, int layer, Camera camera, LightProbeUsage lightProbeUsage, LightProbeProxyVolume lightProbeProxyVolume)) is no longer bound by the current game build, so that overload does nothing and return a default value." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GrassPatch : WasmBehaviour
+{
+    public Mesh blade;
+    public Material grass;
+    private Matrix4x4[] m = new Matrix4x4[256];
+    private MaterialPropertyBlock block;
+
+    void Start()
+    {
+        block = new MaterialPropertyBlock();
+        for (int i = 0; i < m.Length; i++)
+        {
+            Vector3 p = transform.position + new Vector3(i % 16, 0f, i / 16) * 0.1f;
+            m[i] = Matrix4x4.TRS(p, Quaternion.Euler(0f, i * 37f, 0f), Vector3.one);
+        }
+    }
+
+    void Update()
+    {
+        block.SetFloat("_Wind", Mathf.Sin(Time.time));
+        Graphics.DrawMeshInstanced(blade, 0, grass, m, m.Length, block, UnityEngine.Rendering.ShadowCastingMode.Off, true);
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphics/drawmeshinstanced).
+
+## Combine with
+
+These are often used together with this type: [`Mesh`](/wasm/api/types/unityengine/mesh), [`Material`](/wasm/api/types/unityengine/material), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

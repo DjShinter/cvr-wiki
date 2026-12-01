@@ -1,0 +1,164 @@
+---
+title: "MeshCollider"
+description: "UnityEngine.MeshCollider for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A collider built from a mesh. Scripts swap its mesh, switch it between convex and concave and pick cooking options, for breakable props and level geometry that changes shape. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.MeshCollider](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshcollider) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Breakable wall that swaps to a damaged collision mesh** (world script). When something hits the wall hard enough, the script swaps both the visible mesh and the MeshCollider mesh to a damaged version with holes players can climb through. Assign the intact and damaged meshes in the inspector.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BreakableWall : WasmBehaviour
+{
+    public MeshCollider wallCollider;
+    public MeshFilter wallFilter;
+    public Mesh damagedMesh;
+    public float breakSpeed = 6f;
+
+    [WasmSerialized] private bool broken;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (broken || collision.relativeVelocity.magnitude < breakSpeed) return;
+        broken = true;
+        wallFilter.sharedMesh = damagedMesh;
+        wallCollider.sharedMesh = damagedMesh;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`convex`](#convex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`cookingOptions`](#cookingoptions) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sharedMesh`](#sharedmesh) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### convex
+
+A MeshCollider on a moving, non kinematic Rigidbody must be convex. This prop is placed as solid scenery and switches to convex just before it is released as a physics object. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StatueRelease : WasmBehaviour
+{
+    public MeshCollider statueCollider;
+    public Rigidbody body;
+
+    void Start()
+    {
+        body.isKinematic = true;
+        statueCollider.convex = false;
+    }
+
+    [ExternallyVisible]
+    public void Release()
+    {
+        statueCollider.convex = true;
+        body.isKinematic = false;
+        body.WakeUp();
+        Debug.Log($"Statue released, convex = {statueCollider.convex}");
+    }
+}
+```
+
+Combine with [`Rigidbody.isKinematic`](/wasm/api/types/unityengine/rigidbody#iskinematic), [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollider#sharedmesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshcollider/convex).
+
+### cookingOptions
+
+cookingOptions controls how Unity prepares the mesh for physics and takes effect the next time the mesh is assigned. A world terrain patch that is rebuilt at runtime uses fast cooking and reassigns sharedMesh after editing vertices. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DiggableGround : WasmBehaviour
+{
+    public MeshCollider ground;
+    public Mesh groundMesh;
+
+    void Start()
+    {
+        ground.cookingOptions = MeshColliderCookingOptions.CookForFasterSimulation
+            | MeshColliderCookingOptions.UseFastMidphase;
+    }
+
+    [ExternallyVisible]
+    public void Dig()
+    {
+        Vector3[] verts = groundMesh.vertices;
+        for (int i = 0; i < verts.Length; i++)
+        {
+            if (verts[i].sqrMagnitude < 4f) verts[i].y -= 0.1f;
+        }
+        groundMesh.vertices = verts;
+        groundMesh.RecalculateBounds();
+        ground.sharedMesh = groundMesh;
+    }
+}
+```
+
+Combine with [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollider#sharedmesh), [`Mesh.SetVertices`](/wasm/api/types/unityengine/mesh#setvertices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshcollider/cookingoptions).
+
+### sharedMesh
+
+sharedMesh is the mesh the collider is built from. A shape shifting block prop cycles through several meshes from a button and keeps the collider matched to the visible shape. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShapeShifter : WasmBehaviour
+{
+    public MeshFilter filter;
+    public MeshCollider shapeCollider;
+    public Mesh[] shapes;
+
+    [WasmSerialized] private int index;
+
+    [ExternallyVisible]
+    public void NextShape()
+    {
+        if (shapes.Length == 0) return;
+        index = (index + 1) % shapes.Length;
+        filter.sharedMesh = shapes[index];
+        shapeCollider.sharedMesh = shapes[index];
+        Debug.Log($"Shape {index}: {shapeCollider.sharedMesh.name}");
+    }
+}
+```
+
+Combine with [`MeshFilter.sharedMesh`](/wasm/api/types/unityengine/meshfilter#sharedmesh), [`MeshCollider.convex`](/wasm/api/types/unityengine/meshcollider#convex), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshcollider/sharedmesh).
+
+## Combine with
+
+These are often used together with this type: [`Mesh`](/wasm/api/types/unityengine/mesh), [`Collider`](/wasm/api/types/unityengine/collider), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`MeshFilter`](/wasm/api/types/unityengine/meshfilter).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

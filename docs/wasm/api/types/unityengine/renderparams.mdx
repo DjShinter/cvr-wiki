@@ -1,0 +1,527 @@
+---
+title: "RenderParams"
+description: "UnityEngine.RenderParams for ChilloutVR WASM scripts: 14 bound members, usable in worlds only."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Settings for Unity immediate draw calls (`Graphics.RenderMesh` and friends): material, layer, shadows and bounds. The draw calls that take it are not bound in the current game build, so it cannot render anything yet. It has 14 bound members and works in worlds only.
+
+<ApiAvailability world="limited" prop="noop" avatar="noop" />
+
+Unity reference: [UnityEngine.RenderParams](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Prepare render parameters** (world script). The struct can be filled in a world script, but nothing bound consumes it today. For procedural drawing use a CommandBuffer on a camera, or a MeshRenderer.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RenderParamsDemo : WasmBehaviour
+{
+    public Material material;
+
+    void Start()
+    {
+        RenderParams rp = new RenderParams(material);
+        rp.layer = gameObject.layer;
+        rp.receiveShadows = true;
+        rp.worldBounds = new Bounds(transform.position, Vector3.one * 10f);
+        Debug.Log($"Render params ready for layer {rp.layer}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams) | constructor (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target and own content only |
+| [`camera`](#camera) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | read: any target; write: own content only |
+| [`layer`](#layer) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`lightProbeProxyVolume`](#lightprobeproxyvolume) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`lightProbeUsage`](#lightprobeusage) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`material`](#material) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | read: any target; write: own content only |
+| [`matProps`](#matprops) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | read: any target; write: own content only |
+| [`motionVectorMode`](#motionvectormode) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`receiveShadows`](#receiveshadows) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`reflectionProbeUsage`](#reflectionprobeusage) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`rendererPriority`](#rendererpriority) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`renderingLayerMask`](#renderinglayermask) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`shadowCastingMode`](#shadowcastingmode) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`worldBounds`](#worldbounds) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+
+## Member examples
+
+### camera
+
+Limits drawing to one camera, or null for all cameras. Here an overlay mesh is only seen through a security camera. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class OneCameraDraw : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+    public Camera onlyCamera;
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.camera = onlyCamera;
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.Off, false, 0, rp.camera);
+    }
+}
+```
+
+Combine with [`RenderParams.layer`](/wasm/api/types/unityengine/renderparams#layer), [`Camera`](/wasm/api/types/unityengine/camera). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/camera).
+
+### layer
+
+The layer the draw belongs to, which decides which cameras and lights include it through their culling masks. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class LayeredDraw : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+    public int drawLayer = 0;
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.layer = drawLayer;
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, rp.layer);
+    }
+}
+```
+
+Combine with [`RenderParams.camera`](/wasm/api/types/unityengine/renderparams#camera), [`GameObject.layer`](/wasm/api/types/unityengine/gameobject#layer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/layer).
+
+### lightProbeProxyVolume
+
+`lightProbeProxyVolume` is not bound in the current game build, so the call does nothing and returns a default value. Keep the volume in a field of its own and pass it straight to `Graphics.DrawMeshInstanced`, as this example does, so large drawn meshes are lit with more than one probe sample when `lightProbeUsage` is UseProxyVolume. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ProbeVolumeDraw : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+    public LightProbeProxyVolume volume;
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.lightProbeUsage = LightProbeUsage.UseProxyVolume;
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, 0, null, rp.lightProbeUsage, volume);
+    }
+}
+```
+
+Combine with [`RenderParams.lightProbeUsage`](/wasm/api/types/unityengine/renderparams#lightprobeusage), [`LightProbeProxyVolume`](/wasm/api/types/unityengine/lightprobeproxyvolume). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/lightprobeproxyvolume).
+
+### lightProbeUsage
+
+Chooses how light probes light the draw. Off is right for unlit or emissive meshes and saves the probe lookup. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class NoProbes : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.lightProbeUsage = LightProbeUsage.Off;
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, 0, null, rp.lightProbeUsage);
+    }
+}
+```
+
+[Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/lightprobeusage).
+
+### material
+
+The material to draw with, set by the constructor that takes a material and changeable later, here swapping to a highlight material while selected. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class MaterialSwap : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+    public Material highlight;
+    public bool selected;
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        rp.material = selected ? highlight : material;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);
+    }
+}
+```
+
+Combine with [`RenderParams.matProps`](/wasm/api/types/unityengine/renderparams#matprops), [`Material`](/wasm/api/types/unityengine/material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/material).
+
+### matProps
+
+Per draw material properties that don't change the shared material, here a tint color. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class TintedCopies : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+    public Color tint = Color.cyan;
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.matProps = new MaterialPropertyBlock();
+        rp.matProps.SetColor("_Color", tint);
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, rp.matProps);
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetColor`](/wasm/api/types/unityengine/materialpropertyblock#setcolor), [`RenderParams.material`](/wasm/api/types/unityengine/renderparams#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/matprops).
+
+### motionVectorMode
+
+Whether the draw writes motion vectors for motion blur and temporal effects. `Graphics.DrawMeshInstanced` has no parameter for it, so the value only documents intent. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class MotionVectors : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.motionVectorMode = MotionVectorGenerationMode.Object;
+        Debug.Log($"Motion vectors: {rp.motionVectorMode}");
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);
+    }
+}
+```
+
+Combine with [`RenderParams.shadowCastingMode`](/wasm/api/types/unityengine/renderparams#shadowcastingmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/motionvectormode).
+
+### receiveShadows
+
+Whether the draw receives shadows from other objects. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ShadowedCopies : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.receiveShadows = true;
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, rp.receiveShadows);
+    }
+}
+```
+
+Combine with [`RenderParams.shadowCastingMode`](/wasm/api/types/unityengine/renderparams#shadowcastingmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/receiveshadows).
+
+### reflectionProbeUsage
+
+How reflection probes affect the draw. There is no matching parameter on the bound draw calls, so the value can only be stored. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ProbeUsage : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+        Debug.Log($"Reflection probes: {rp.reflectionProbeUsage}");
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);
+    }
+}
+```
+
+Combine with [`RenderParams.lightProbeUsage`](/wasm/api/types/unityengine/renderparams#lightprobeusage), [`ReflectionProbe`](/wasm/api/types/unityengine/reflectionprobe). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/reflectionprobeusage).
+
+### rendererPriority
+
+Sort priority for transparent draws in scriptable render pipelines. The game uses the built in pipeline and the bound draw calls take no priority, so it is informational. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class DrawPriority : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.rendererPriority = 10;
+        Debug.Log($"Priority {rp.rendererPriority}");
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);
+    }
+}
+```
+
+Combine with [`RenderParams.renderingLayerMask`](/wasm/api/types/unityengine/renderparams#renderinglayermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/rendererpriority).
+
+### renderingLayerMask
+
+A bit mask of rendering layers used by scriptable render pipelines. It has no effect in the game's built in pipeline. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class LayerMaskBits : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.renderingLayerMask = 1u << 3;
+        Debug.Log($"Rendering layer mask {rp.renderingLayerMask}");
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);
+    }
+}
+```
+
+Combine with [`RenderParams.layer`](/wasm/api/types/unityengine/renderparams#layer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/renderinglayermask).
+
+### shadowCastingMode
+
+Whether the draw casts shadows. ShadowsOnly draws an invisible mesh that still casts a shadow, handy for faking a tree shadow. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ShadowOnlyDraw : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, rp.shadowCastingMode);
+    }
+}
+```
+
+Combine with [`RenderParams.receiveShadows`](/wasm/api/types/unityengine/renderparams#receiveshadows). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/shadowcastingmode).
+
+### worldBounds
+
+The world space bounds used for culling. The bound draw calls compute bounds from the mesh, so here the value is only stored and logged. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class CullBounds : WasmBehaviour
+{
+    public Mesh mesh;
+    public Material material;
+    public float radius = 5f;
+    private RenderParams rp;
+    private Matrix4x4[] matrices = new Matrix4x4[1];
+
+    void Start()
+    {
+        rp = new RenderParams(material);
+        rp.worldBounds = new Bounds(transform.position, Vector3.one * radius * 2f);
+        Debug.Log($"Bounds size {rp.worldBounds.size}");
+    }
+
+    void Update()
+    {
+        matrices[0] = transform.localToWorldMatrix;
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);
+    }
+}
+```
+
+Combine with [`RenderParams.layer`](/wasm/api/types/unityengine/renderparams#layer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams/worldbounds).
+
+## Combine with
+
+These are often used together with this type: [`CommandBuffer.DrawMesh`](/wasm/api/types/unityengine-rendering/commandbuffer#drawmesh), [`MeshRenderer`](/wasm/api/types/unityengine/meshrenderer).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

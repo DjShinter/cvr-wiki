@@ -1,0 +1,110 @@
+{
+  "type": "UnityEngine.LODGroup",
+  "summary": "Switches between detail levels of a model by screen size. Scripts can force a level, read the levels or change their thresholds.",
+  "example": {
+    "title": "Force full detail while an object is held",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeldDetail : WasmBehaviour\n{\n    public LODGroup lodGroup;\n\n    [ExternallyVisible]\n    public void OnGrabbed()\n    {\n        lodGroup.ForceLOD(0);\n        Debug.Log($\"Forcing LOD 0 of {lodGroup.lodCount}\");\n    }\n\n    [ExternallyVisible]\n    public void OnDropped()\n    {\n        lodGroup.ForceLOD(-1);\n        lodGroup.RecalculateBounds();\n    }\n}\n",
+    "explanation": "Wire `OnGrabbed` and `OnDropped` to the pickup events of the world object. `ForceLOD(0)` keeps the best mesh while someone inspects it up close, and `ForceLOD(-1)` returns to automatic switching."
+  },
+  "combine": [
+    "UnityEngine.LOD",
+    "UnityEngine.LODGroup.ForceLOD",
+    "UnityEngine.LODGroup.GetLODs"
+  ],
+  "members": {
+    "ForceLOD": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScreenshotMode : WasmBehaviour\n{\n    public LODGroup group;\n\n    [ExternallyVisible]\n    public void SetPhotoMode(bool on)\n    {\n        group.ForceLOD(on ? 0 : -1);\n    }\n}\n",
+      "explanation": "Forces one LOD level to show regardless of distance, and -1 returns to automatic switching. A photo mode button can keep the best detail on screen.",
+      "combine": [
+        "UnityEngine.LODGroup.lodCount"
+      ]
+    },
+    "GetLODs": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LodReport : WasmBehaviour\n{\n    public LODGroup group;\n\n    void Start()\n    {\n        LOD[] lods = group.GetLODs();\n        for (int i = 0; i < lods.Length; i++)\n            Debug.Log($\"LOD {i} switches at {lods[i].screenRelativeTransitionHeight:P0} of screen height\");\n    }\n}\n",
+      "explanation": "Returns a copy of the LOD levels. Change the copy and pass it to `SetLODs` to apply.",
+      "combine": [
+        "UnityEngine.LODGroup.SetLODs",
+        "UnityEngine.LOD.screenRelativeTransitionHeight"
+      ]
+    },
+    "RecalculateBounds": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AfterScale : WasmBehaviour\n{\n    public LODGroup group;\n\n    [ExternallyVisible]\n    public void Grow()\n    {\n        group.transform.localScale *= 1.5f;\n        group.RecalculateBounds();\n    }\n}\n",
+      "explanation": "Recomputes the group's size and reference point from its renderers. Call it after changing which renderers belong to the group or resizing them.",
+      "combine": [
+        "UnityEngine.LODGroup.size",
+        "UnityEngine.LODGroup.localReferencePoint"
+      ]
+    },
+    "SetLODs": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TwoLevels : WasmBehaviour\n{\n    public LODGroup group;\n    public Renderer[] detailed;\n    public Renderer[] simple;\n\n    void Start()\n    {\n        LOD[] lods = new LOD[2];\n        lods[0] = new LOD(0.4f, detailed);\n        lods[1] = new LOD(0.05f, simple);\n        group.SetLODs(lods);\n        group.RecalculateBounds();\n    }\n}\n",
+      "explanation": "Replaces all LOD levels. Each level needs a transition height lower than the one before it.",
+      "combine": [
+        "UnityEngine.LODGroup.GetLODs",
+        "UnityEngine.LOD"
+      ]
+    },
+    "animateCrossFading": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmoothSwitch : WasmBehaviour\n{\n    public LODGroup group;\n\n    void Start()\n    {\n        group.fadeMode = LODFadeMode.CrossFade;\n        group.animateCrossFading = true;\n    }\n}\n",
+      "explanation": "When on, cross fades are animated over a fixed time instead of depending on distance. The shaders must support LOD cross fading.",
+      "combine": [
+        "UnityEngine.LODGroup.fadeMode"
+      ]
+    },
+    "enabled": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LodToggle : WasmBehaviour\n{\n    public LODGroup group;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        group.enabled = !group.enabled;\n    }\n}\n",
+      "explanation": "Turns LOD switching off. While disabled every level's renderers stay as they are, which is useful to compare levels side by side.",
+      "combine": [
+        "UnityEngine.LODGroup.ForceLOD"
+      ]
+    },
+    "fadeMode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoFade : WasmBehaviour\n{\n    public LODGroup group;\n\n    void Start()\n    {\n        group.fadeMode = LODFadeMode.None;\n        Debug.Log($\"Fade mode {group.fadeMode}\");\n    }\n}\n",
+      "explanation": "Chooses no fade, cross fade or SpeedTree fade between levels.",
+      "combine": [
+        "UnityEngine.LODGroup.animateCrossFading",
+        "UnityEngine.LOD.fadeTransitionWidth"
+      ]
+    },
+    "lastLODBillboard": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BillboardCheck : WasmBehaviour\n{\n    public LODGroup group;\n\n    void Start()\n    {\n        if (group.lastLODBillboard) Debug.Log(\"Last level is a billboard\");\n    }\n}\n",
+      "explanation": "Marks the last level as a billboard, which only changes how SpeedTree fading treats it.",
+      "combine": [
+        "UnityEngine.LODGroup.fadeMode"
+      ]
+    },
+    "localReferencePoint": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PivotCheck : WasmBehaviour\n{\n    public LODGroup group;\n\n    void Start()\n    {\n        Vector3 world = group.transform.TransformPoint(group.localReferencePoint);\n        Debug.Log($\"LOD distance measured from {world}\");\n    }\n}\n",
+      "explanation": "The point in local space that the camera distance is measured from.",
+      "combine": [
+        "UnityEngine.LODGroup.size",
+        "UnityEngine.LODGroup.RecalculateBounds"
+      ]
+    },
+    "lodCount": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LodCount : WasmBehaviour\n{\n    public LODGroup group;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = $\"{group.lodCount} detail levels\";\n    }\n}\n",
+      "explanation": "How many LOD levels the group has.",
+      "combine": [
+        "UnityEngine.LODGroup.GetLODs"
+      ]
+    },
+    "size": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LodBias : WasmBehaviour\n{\n    public LODGroup group;\n    public float bias = 2f;\n\n    void Start()\n    {\n        group.size *= bias;\n    }\n}\n",
+      "explanation": "The size used to compute screen height. Doubling it makes the object count as bigger, so it keeps its detailed level from further away.",
+      "combine": [
+        "UnityEngine.LODGroup.RecalculateBounds"
+      ]
+    }
+  }
+}

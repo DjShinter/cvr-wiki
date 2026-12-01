@@ -1,0 +1,41 @@
+---
+title: "CVR Variable Buffer"
+description: "Stores a single float variable that interactables, parameter streams, and scripts can read, write, and compare."
+source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
+---
+
+TL;DR: A single float value on a GameObject in a world. [CVR Interactable](cvr-interactable) actions and operations, [CVR Parameter Stream](cvr-parameter-stream) entries and Lua scripts can read and write it, and interactables that reference it are notified when it changes.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fields
+
+| Name           | Type    | Default | Description |
+|----------------|---------|---------|-------------|
+| `defaultValue` | `float` | `0`     | Value the buffer starts with. |
+
+The CCK only serializes `defaultValue`. The game-side class adds a `value` field that holds the current value and is set to `defaultValue` on `Start`.
+
+## Behaviour
+
+`CVRInteractable` registers itself with every buffer referenced by its actions' or operations' variable buffer slots (`AddInteracteable`). While registering, the buffer drops interactables that no longer reference it.
+
+`SetValue(float)` stores the new value and calls `OnVariableBufferChange()` on every registered interactable.
+
+Notifications are throttled: after one notification pass, later `SetValue` calls only store the value until a scheduled job resets the flag, which runs every 0.1 seconds. Writes inside that window aren't announced afterwards.
+
+`SuppressNextUpdate()` clears the flag so the next `SetValue` before the reset doesn't notify.
+
+[CVR Parameter Stream](cvr-parameter-stream) entries that target a buffer write on the stream's slow tick (about twice a second).
+
+## Scripting
+
+The game exposes the class to Lua client scripts under `CVR.CCK` in world context, including `defaultValue`, `value` and `SetValue`.
+
+## Related
+
+See [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) and [CVR Object Sync](cvr-object-sync).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRVariableBuffer` in `Assembly-CSharp.dll`.

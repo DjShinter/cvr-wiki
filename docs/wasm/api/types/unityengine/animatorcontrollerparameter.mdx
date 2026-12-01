@@ -1,0 +1,254 @@
+---
+title: "AnimatorControllerParameter"
+description: "UnityEngine.AnimatorControllerParameter for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Describes one parameter of an Animator controller: its name, hash, type and default value. Read them from `Animator.parameters` to drive a controller generically. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AnimatorControllerParameter](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Reset every animator parameter to its default** (prop script). Walks every parameter on the controller and writes its default back by hash, which resets a toy or machine without listing parameter names in the script. Wire a reset button to `ResetAll`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AnimatorReset : WasmBehaviour
+{
+    public Animator target;
+
+    [ExternallyVisible]
+    public void ResetAll()
+    {
+        foreach (AnimatorControllerParameter p in target.parameters)
+        {
+            switch (p.type)
+            {
+                case AnimatorControllerParameterType.Bool:
+                    target.SetBool(p.nameHash, p.defaultBool); break;
+                case AnimatorControllerParameterType.Float:
+                    target.SetFloat(p.nameHash, p.defaultFloat); break;
+                case AnimatorControllerParameterType.Int:
+                    target.SetInteger(p.nameHash, p.defaultInt); break;
+                case AnimatorControllerParameterType.Trigger:
+                    target.ResetTrigger(p.nameHash); break;
+            }
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`defaultBool`](#defaultbool) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`defaultFloat`](#defaultfloat) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`defaultInt`](#defaultint) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetHashCode`](#gethashcode) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`name`](#name) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`nameHash`](#namehash) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`type`](#type) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### defaultBool
+
+defaultBool is the value the bool parameter starts with in the controller. Writing it back resets every bool, for example when a prop is reset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetBools : WasmBehaviour
+{
+    public Animator target;
+
+    void Start()
+    {
+        foreach (AnimatorControllerParameter p in target.parameters)
+        {
+            if (p.type == AnimatorControllerParameterType.Bool) target.SetBool(p.nameHash, p.defaultBool);
+        }
+    }
+}
+```
+
+Combine with [`AnimatorControllerParameter.type`](/wasm/api/types/unityengine/animatorcontrollerparameter#type), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter/defaultbool).
+
+### defaultFloat
+
+defaultFloat is the starting value of a float parameter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetFloats : WasmBehaviour
+{
+    public Animator target;
+
+    void Start()
+    {
+        foreach (AnimatorControllerParameter p in target.parameters)
+        {
+            if (p.type == AnimatorControllerParameterType.Float) target.SetFloat(p.nameHash, p.defaultFloat);
+        }
+    }
+}
+```
+
+Combine with [`AnimatorControllerParameter.defaultInt`](/wasm/api/types/unityengine/animatorcontrollerparameter#defaultint), [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter/defaultfloat).
+
+### defaultInt
+
+defaultInt is the starting value of an int parameter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetInts : WasmBehaviour
+{
+    public Animator target;
+
+    void Start()
+    {
+        foreach (AnimatorControllerParameter p in target.parameters)
+        {
+            if (p.type == AnimatorControllerParameterType.Int) target.SetInteger(p.nameHash, p.defaultInt);
+        }
+    }
+}
+```
+
+Combine with [`AnimatorControllerParameter.defaultFloat`](/wasm/api/types/unityengine/animatorcontrollerparameter#defaultfloat), [`Animator.SetInteger`](/wasm/api/types/unityengine/animator#setinteger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter/defaultint).
+
+### GetHashCode
+
+GetHashCode returns a hash of the parameter object, so parameters can be kept in a HashSet. To address a parameter on the Animator use nameHash instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ParameterSet : WasmBehaviour
+{
+    public Animator target;
+    private readonly System.Collections.Generic.HashSet<int> seen = new System.Collections.Generic.HashSet<int>();
+
+    void Start()
+    {
+        foreach (AnimatorControllerParameter p in target.parameters)
+        {
+            if (!seen.Add(p.GetHashCode())) Debug.Log("Duplicate entry for " + p.name);
+        }
+    }
+}
+```
+
+Combine with [`AnimatorControllerParameter.nameHash`](/wasm/api/types/unityengine/animatorcontrollerparameter#namehash). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter/gethashcode).
+
+### name
+
+name is the parameter's name as written in the controller. A debug board lists every parameter of the animator. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ParameterLabels : WasmBehaviour
+{
+    public Animator target;
+    public TMPro.TMP_Text label;
+
+    void Start()
+    {
+        foreach (AnimatorControllerParameter p in target.parameters)
+        {
+            label.text += p.name + " (" + p.type + ")\n";
+        }
+    }
+}
+```
+
+Combine with [`AnimatorControllerParameter.type`](/wasm/api/types/unityengine/animatorcontrollerparameter#type). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter/name).
+
+### nameHash
+
+nameHash is the hashed name that Animator setters accept, which is faster than passing a string each frame. The script caches the hash for later use. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FastParameterAccess : WasmBehaviour
+{
+    public Animator target;
+    private int speedHash;
+
+    void Start()
+    {
+        foreach (AnimatorControllerParameter p in target.parameters)
+        {
+            if (p.name == "Speed") speedHash = p.nameHash;
+        }
+    }
+}
+```
+
+Combine with [`AnimatorControllerParameter.name`](/wasm/api/types/unityengine/animatorcontrollerparameter#name), [`Animator.StringToHash`](/wasm/api/types/unityengine/animator#stringtohash). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter/namehash).
+
+### type
+
+type is Float, Int, Bool or Trigger. Checking it tells you which Animator setter to use. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TriggerList : WasmBehaviour
+{
+    public Animator target;
+
+    void Start()
+    {
+        foreach (AnimatorControllerParameter p in target.parameters)
+        {
+            if (p.type == AnimatorControllerParameterType.Trigger) Debug.Log("Trigger: " + p.name);
+        }
+    }
+}
+```
+
+Combine with [`AnimatorControllerParameter.defaultBool`](/wasm/api/types/unityengine/animatorcontrollerparameter#defaultbool). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorcontrollerparameter/type).
+
+## Combine with
+
+These are often used together with this type: [`Animator.parameters`](/wasm/api/types/unityengine/animator#parameters), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool), [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

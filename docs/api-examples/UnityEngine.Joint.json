@@ -1,0 +1,138 @@
+{
+  "type": "UnityEngine.Joint",
+  "summary": "The base class of 3D physics joints (hinge, spring, configurable, character). It holds the connected body, anchors, break limits and the force the joint is currently applying.",
+  "example": {
+    "title": "Rope bridge plank that snaps under load",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SnappingPlank : WasmBehaviour\n{\n    public Joint[] ropes;\n    public float snapForce = 800f;\n    public AudioSource creak;\n\n    void Start()\n    {\n        foreach (Joint rope in ropes)\n        {\n            rope.enableCollision = false;\n            rope.breakForce = Mathf.Infinity;\n        }\n    }\n\n    void FixedUpdate()\n    {\n        foreach (Joint rope in ropes)\n        {\n            if (rope == null || rope.connectedBody == null) continue;\n            float load = rope.currentForce.magnitude;\n            if (load > snapForce * 0.7f && !creak.isPlaying) creak.Play();\n            if (load > snapForce) rope.connectedBody = null;\n        }\n    }\n}\n",
+    "explanation": "Watches the force on each rope joint holding a plank, creaks when it nears the limit and detaches the rope once it goes over. Any 3D joint type works in the array."
+  },
+  "combine": [
+    "UnityEngine.HingeJoint",
+    "UnityEngine.ConfigurableJoint",
+    "UnityEngine.Rigidbody"
+  ],
+  "members": {
+    "anchor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HandleAnchor : WasmBehaviour\n{\n    public Joint joint;\n    public Transform handle;\n\n    void Start()\n    {\n        joint.anchor = joint.transform.InverseTransformPoint(handle.position);\n    }\n}\n",
+      "explanation": "The anchor point in the joint object's local space. Converting a world position with `InverseTransformPoint` puts the pivot exactly at a handle.",
+      "combine": [
+        "UnityEngine.Joint.connectedAnchor",
+        "UnityEngine.Transform.InverseTransformPoint"
+      ]
+    },
+    "autoConfigureConnectedAnchor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ManualAnchor : WasmBehaviour\n{\n    public Joint joint;\n    public Vector3 hookPoint;\n\n    void Start()\n    {\n        joint.autoConfigureConnectedAnchor = false;\n        joint.connectedAnchor = hookPoint;\n    }\n}\n",
+      "explanation": "When on, Unity computes the connected anchor to match the anchor. Turn it off before setting `connectedAnchor` yourself.",
+      "combine": [
+        "UnityEngine.Joint.connectedAnchor"
+      ]
+    },
+    "axis": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorAxis : WasmBehaviour\n{\n    public Joint hinge;\n\n    void Start()\n    {\n        hinge.axis = Vector3.up;\n    }\n}\n",
+      "explanation": "The main axis in local space. For a hinge it is the rotation axis, so up makes a door swing sideways.",
+      "combine": [
+        "UnityEngine.HingeJoint",
+        "UnityEngine.Joint.anchor"
+      ]
+    },
+    "breakForce": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FragileShelf : WasmBehaviour\n{\n    public Joint shelf;\n    public float strength = 300f;\n\n    void Start()\n    {\n        shelf.breakForce = strength;\n    }\n\n    void OnJointBreak(float force)\n    {\n        Debug.Log($\"Shelf broke at {force:F0} N\");\n    }\n}\n",
+      "explanation": "The force at which the joint breaks and is destroyed. `OnJointBreak` reports the force when it happens.",
+      "combine": [
+        "UnityEngine.Joint.breakTorque",
+        "UnityEngine.Joint.currentForce"
+      ]
+    },
+    "breakTorque": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TwistBreak : WasmBehaviour\n{\n    public Joint lid;\n\n    void Start()\n    {\n        lid.breakForce = Mathf.Infinity;\n        lid.breakTorque = 50f;\n    }\n}\n",
+      "explanation": "The torque at which the joint breaks. With an infinite break force, the lid only snaps off when twisted.",
+      "combine": [
+        "UnityEngine.Joint.breakForce",
+        "UnityEngine.Joint.currentTorque"
+      ]
+    },
+    "connectedAnchor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HookOnto : WasmBehaviour\n{\n    public Joint rope;\n    public Rigidbody hook;\n\n    [ExternallyVisible]\n    public void Attach()\n    {\n        rope.autoConfigureConnectedAnchor = false;\n        rope.connectedBody = hook;\n        rope.connectedAnchor = Vector3.zero;\n    }\n}\n",
+      "explanation": "The anchor point in the connected body's local space. Zero attaches the rope to the hook's origin.",
+      "combine": [
+        "UnityEngine.Joint.autoConfigureConnectedAnchor",
+        "UnityEngine.Joint.connectedBody"
+      ]
+    },
+    "connectedArticulationBody": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArmGrip : WasmBehaviour\n{\n    public Joint grip;\n    public ArticulationBody arm;\n\n    void Start()\n    {\n        grip.connectedArticulationBody = arm;\n        Debug.Log($\"Connected to {grip.connectedArticulationBody.name}\");\n    }\n}\n",
+      "explanation": "Connects the joint to an ArticulationBody instead of a Rigidbody. Articulation bodies are only allowed in worlds.",
+      "combine": [
+        "UnityEngine.Joint.connectedBody",
+        "UnityEngine.ArticulationBody"
+      ]
+    },
+    "connectedBody": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrabJoint : WasmBehaviour\n{\n    public Joint grabber;\n\n    void OnCollisionEnter(Collision c)\n    {\n        if (grabber.connectedBody == null && c.rigidbody != null) grabber.connectedBody = c.rigidbody;\n    }\n\n    [ExternallyVisible]\n    public void Release()\n    {\n        grabber.connectedBody = null;\n    }\n}\n",
+      "explanation": "The Rigidbody the joint is attached to, or null to attach it to the world. Setting it on a collision makes a sticky claw.",
+      "combine": [
+        "UnityEngine.Joint.connectedAnchor",
+        "UnityEngine.Collision.rigidbody"
+      ]
+    },
+    "connectedMassScale": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeavyCart : WasmBehaviour\n{\n    public Joint coupling;\n\n    void Start()\n    {\n        coupling.massScale = 1f;\n        coupling.connectedMassScale = 0.25f;\n    }\n}\n",
+      "explanation": "Scales the connected body's mass as the joint sees it, so a light train car can pull a heavy one without jitter.",
+      "combine": [
+        "UnityEngine.Joint.massScale"
+      ]
+    },
+    "currentForce": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceMeter : WasmBehaviour\n{\n    public Joint scale;\n    public TMP_Text readout;\n\n    void FixedUpdate()\n    {\n        readout.text = $\"{scale.currentForce.magnitude / 9.81f:F1} kg\";\n    }\n}\n",
+      "explanation": "The force the joint applied in the last physics step. Dividing by gravity turns a spring scale into a weight readout.",
+      "combine": [
+        "UnityEngine.Joint.breakForce",
+        "UnityEngine.Joint.currentTorque"
+      ]
+    },
+    "currentTorque": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TorqueWarning : WasmBehaviour\n{\n    public Joint axle;\n    public AudioSource strain;\n\n    void FixedUpdate()\n    {\n        if (axle.currentTorque.magnitude > 40f && !strain.isPlaying) strain.Play();\n    }\n}\n",
+      "explanation": "The torque the joint applied in the last physics step, here playing a strain sound when an axle is overloaded.",
+      "combine": [
+        "UnityEngine.Joint.breakTorque",
+        "UnityEngine.AudioSource.Play"
+      ]
+    },
+    "enableCollision": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChainLinks : WasmBehaviour\n{\n    public Joint[] links;\n\n    void Start()\n    {\n        foreach (Joint link in links) link.enableCollision = true;\n    }\n}\n",
+      "explanation": "Lets the two connected bodies collide with each other, which keeps chain links from passing through one another.",
+      "combine": [
+        "UnityEngine.Joint.connectedBody"
+      ]
+    },
+    "enablePreprocessing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StableRagdoll : WasmBehaviour\n{\n    public Joint[] limbs;\n\n    void Start()\n    {\n        foreach (Joint limb in limbs) limb.enablePreprocessing = false;\n    }\n}\n",
+      "explanation": "Turning preprocessing off can make joints with impossible constraints more stable, such as a ragdoll whose limits fight each other.",
+      "combine": [
+        "UnityEngine.Joint.massScale"
+      ]
+    },
+    "massScale": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightHandle : WasmBehaviour\n{\n    public Joint handle;\n\n    void Start()\n    {\n        handle.massScale = 4f;\n    }\n}\n",
+      "explanation": "Scales this body's mass as the joint sees it. A larger value makes the joint favour this body, reducing wobble when a light handle drags a heavy object.",
+      "combine": [
+        "UnityEngine.Joint.connectedMassScale"
+      ]
+    }
+  }
+}

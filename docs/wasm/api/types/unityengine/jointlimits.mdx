@@ -1,0 +1,198 @@
+---
+title: "JointLimits"
+description: "UnityEngine.JointLimits for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The min and max angle, bounciness and contact distance of a `HingeJoint`'s limits. It is a struct: copy `limits`, change it and assign it back. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.JointLimits](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointlimits) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Lid that opens further after unlocking** (prop script). Keeps a chest lid rattling within five degrees until a key unlocks it, then lets it swing open to a hundred degrees with a small bounce at the stop.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChestLid : WasmBehaviour
+{
+    public HingeJoint lid;
+    public float lockedAngle = 5f;
+    public float openAngle = 100f;
+
+    void Start() { Apply(lockedAngle); }
+
+    [ExternallyVisible]
+    public void Unlock() { Apply(openAngle); }
+
+    private void Apply(float maxAngle)
+    {
+        JointLimits limits = lid.limits;
+        limits.min = 0f;
+        limits.max = maxAngle;
+        limits.bounciness = 0.2f;
+        limits.bounceMinVelocity = 0.5f;
+        lid.limits = limits;
+        lid.useLimits = true;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`bounceMinVelocity`](#bounceminvelocity) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`bounciness`](#bounciness) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`contactDistance`](#contactdistance) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`max`](#max) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`min`](#min) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### bounceMinVelocity
+
+`bounceMinVelocity` is the speed below which the hinge does not bounce off its limit. Slow swings stop quietly, hard slams bounce. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class QuietStop : WasmBehaviour
+{
+    public HingeJoint hinge;
+
+    void Start()
+    {
+        JointLimits limits = hinge.limits;
+        limits.bounciness = 0.5f;
+        limits.bounceMinVelocity = 1f;
+        hinge.limits = limits;
+        hinge.useLimits = true;
+    }
+}
+```
+
+Combine with [`JointLimits.bounciness`](/wasm/api/types/unityengine/jointlimits#bounciness), [`HingeJoint.limits`](/wasm/api/types/unityengine/hingejoint#limits). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointlimits/bounceminvelocity).
+
+### bounciness
+
+`bounciness` (0 to 1) is how much the hinge rebounds when it reaches a limit. A garden gate bounces back off its stop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpringyGate : WasmBehaviour
+{
+    public HingeJoint hinge;
+
+    void Start()
+    {
+        JointLimits limits = hinge.limits;
+        limits.bounciness = 0.6f;
+        hinge.limits = limits;
+        hinge.useLimits = true;
+    }
+}
+```
+
+Combine with [`JointLimits.bounceMinVelocity`](/wasm/api/types/unityengine/jointlimits#bounceminvelocity), [`JointLimits.max`](/wasm/api/types/unityengine/jointlimits#max). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointlimits/bounciness).
+
+### contactDistance
+
+`contactDistance` is how many degrees before the limit the joint starts enforcing it, which reduces jitter at the stop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EarlyContact : WasmBehaviour
+{
+    public HingeJoint hinge;
+
+    void Start()
+    {
+        JointLimits limits = hinge.limits;
+        limits.contactDistance = 5f;
+        hinge.limits = limits;
+        hinge.useLimits = true;
+    }
+}
+```
+
+Combine with [`JointLimits.min`](/wasm/api/types/unityengine/jointlimits#min), [`JointLimits.max`](/wasm/api/types/unityengine/jointlimits#max). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointlimits/contactdistance).
+
+### max
+
+`max` is the upper hinge angle in degrees. A slider lets a window open further. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindowOpener : WasmBehaviour
+{
+    public HingeJoint hinge;
+
+    [ExternallyVisible]
+    public void SetOpening(float amount)
+    {
+        JointLimits limits = hinge.limits;
+        limits.max = Mathf.Lerp(0f, 80f, amount);
+        hinge.limits = limits;
+        hinge.useLimits = true;
+    }
+}
+```
+
+Combine with [`JointLimits.min`](/wasm/api/types/unityengine/jointlimits#min), [`HingeJoint.useLimits`](/wasm/api/types/unityengine/hingejoint#uselimits). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointlimits/max).
+
+### min
+
+`min` is the lower hinge angle. A saloon door swings both ways with symmetric limits. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SaloonDoor : WasmBehaviour
+{
+    public HingeJoint hinge;
+
+    void Start()
+    {
+        JointLimits limits = hinge.limits;
+        limits.min = -90f;
+        limits.max = 90f;
+        hinge.limits = limits;
+        hinge.useLimits = true;
+    }
+}
+```
+
+Combine with [`JointLimits.max`](/wasm/api/types/unityengine/jointlimits#max), [`HingeJoint`](/wasm/api/types/unityengine/hingejoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointlimits/min).
+
+## Combine with
+
+These are often used together with this type: [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`JointMotor`](/wasm/api/types/unityengine/jointmotor), [`JointAngleLimits2D`](/wasm/api/types/unityengine/jointanglelimits2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,59 @@
+---
+title: "DebugAPI"
+description: "The DebugAPI global and its RuntimeGizmos drawer: lines, arrows, shapes, colliders, meshes and text drawn from the OnDrawRuntimeGizmos event."
+tags: [lua, api, debug, gizmos]
+source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
+---
+
+TL;DR: `DebugAPI.RuntimeGizmos` draws debug shapes in the game. Call its draw methods only inside an `OnDrawRuntimeGizmos()` function, and turn on the game's experimental gizmo settings (gizmos enabled, plus the Lua gizmo type) to see them.
+
+## When gizmos are drawn
+
+If your script defines a global `OnDrawRuntimeGizmos()` function, the behaviour registers a runtime gizmo while it is enabled. The game calls the function each time it draws gizmos, which only happens when the player has enabled experimental gizmos and the Lua gizmo category in their settings. Players who leave those settings off never see your gizmos, so don't use them for gameplay.
+
+Calling any draw method outside `OnDrawRuntimeGizmos()` raises an error.
+
+## DebugAPI
+
+| Property | Description |
+| --- | --- |
+| `RuntimeGizmos` | The gizmo drawer described below. |
+
+## RuntimeGizmos
+
+### Properties
+
+| Name | Description |
+| --- | --- |
+| `Color : Color` | Default colour for draw calls that don't pass one. |
+| `Opacity : float` | Default opacity for draw calls that don't pass one. |
+
+### Methods
+
+Every method also has overloads that take a `Color`, and a `Color` plus an `opacity`, as the last arguments.
+
+| Method | Description |
+| --- | --- |
+| `DrawLine(Vector3 from, Vector3 to, float thickness)` | A line. |
+| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | An arrow from `from` to `to`. |
+| `DrawSphere(Vector3 position, float radius)` | A sphere. |
+| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | A box. |
+| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | A cylinder. |
+| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | A cone. |
+| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | A mesh. |
+| `DrawCollider(Collider collider)` | The shape of one collider. |
+| `DrawColliders(Collider[] colliders)` | The shapes of several colliders. |
+| `DrawText(Vector3 position, string text, float size)` | A text label. |
+
+## Example
+
+```lua
+UnityEngine = require("UnityEngine")
+
+function OnDrawRuntimeGizmos()
+    local gizmos = DebugAPI.RuntimeGizmos
+    local origin = transform.position
+    gizmos.DrawArrow(origin, origin + transform.forward, 0.01, UnityEngine.Color.green)
+    gizmos.DrawText(origin + UnityEngine.Vector3.up * 0.2, name, 0.05)
+end
+```

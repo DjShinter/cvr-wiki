@@ -1,0 +1,120 @@
+---
+title: "LayoutRebuilder"
+description: "UnityEngine.UI.LayoutRebuilder for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Static helpers that rebuild UI layout now (`ForceRebuildLayoutImmediate`) or at the end of the frame (`MarkLayoutForRebuild`). It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.LayoutRebuilder](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutRebuilder.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Resize a panel right after adding text** (world script). After adding a line the panel is rebuilt immediately so its new height can be read in the same call. Clearing only marks it, which is cheaper.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LogPanel : WasmBehaviour
+{
+    public Text log;
+    public RectTransform panel;
+
+    [ExternallyVisible]
+    public void AddLine(string line)
+    {
+        log.text += line + "\n";
+        LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
+        Debug.Log($"Panel is now {panel.rect.height:F0} high");
+    }
+
+    [ExternallyVisible]
+    public void Clear()
+    {
+        log.text = "";
+        LayoutRebuilder.MarkLayoutForRebuild(panel);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutRebuilder.html) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ForceRebuildLayoutImmediate`](#forcerebuildlayoutimmediate) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`MarkLayoutForRebuild`](#marklayoutforrebuild) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### ForceRebuildLayoutImmediate
+
+ForceRebuildLayoutImmediate runs layout right away instead of at the end of the frame, so the list's new height can be read on the same line. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ScoreRow : WasmBehaviour
+{
+    public RectTransform list;
+    public Text entry;
+    public RectTransform background;
+
+
+    [ExternallyVisible]
+    public void AddScore(string line)
+    {
+        entry.text += line + "\n";
+        LayoutRebuilder.ForceRebuildLayoutImmediate(list);
+        background.sizeDelta = new Vector2(background.sizeDelta.x, list.rect.height + 20f);
+    }
+}
+```
+
+Combine with [`LayoutRebuilder.MarkLayoutForRebuild`](/wasm/api/types/unityengine-ui/layoutrebuilder#marklayoutforrebuild). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutRebuilder.html).
+
+### MarkLayoutForRebuild
+
+MarkLayoutForRebuild queues the layout to rebuild at the end of the frame, cheaper than forcing it when you do not need the size immediately. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LazyRelayout : WasmBehaviour
+{
+    public RectTransform panel;
+    public GameObject extraRow;
+
+
+    [ExternallyVisible]
+    public void ToggleRow()
+    {
+        extraRow.SetActive(!extraRow.activeSelf);
+        LayoutRebuilder.MarkLayoutForRebuild(panel);
+    }
+}
+```
+
+Combine with [`LayoutRebuilder.ForceRebuildLayoutImmediate`](/wasm/api/types/unityengine-ui/layoutrebuilder#forcerebuildlayoutimmediate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutRebuilder.html).
+
+## Combine with
+
+These are often used together with this type: [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter), [`LayoutUtility`](/wasm/api/types/unityengine-ui/layoututility).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,535 @@
+---
+title: "Texture"
+description: "UnityEngine.Texture for ChilloutVR WASM scripts: 18 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Base class of all textures, with size, filtering and wrap mode. Works on any Texture2D, RenderTexture or cubemap a script references. It has 18 bound members and works in worlds and props. In avatars, 18 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Texture](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Crisp pixel art filtering** (prop script). Point filtering keeps a low resolution pixel art texture sharp instead of blurry, and clamping avoids bleeding at the edges.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PixelArtScreen : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        tex.filterMode = FilterMode.Point;
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.anisoLevel = 0;
+        Debug.Log($"{tex.name}: {tex.width}x{tex.height}, {tex.mipmapCount} mips, texel {tex.texelSize}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`anisoLevel`](#anisolevel) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`dimension`](#dimension) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`filterMode`](#filtermode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GenerateAllMips`](#generateallmips) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`graphicsFormat`](#graphicsformat) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`height`](#height) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`IncrementUpdateCount`](#incrementupdatecount) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`isDataSRGB`](#isdatasrgb) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isReadable`](#isreadable) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`mipMapBias`](#mipmapbias) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`mipmapCount`](#mipmapcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`texelSize`](#texelsize) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`updateCount`](#updatecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`width`](#width) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wrapMode`](#wrapmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wrapModeU`](#wrapmodeu) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wrapModeV`](#wrapmodev) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wrapModeW`](#wrapmodew) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### anisoLevel
+
+anisoLevel sets anisotropic filtering from 0 to 16. Higher values keep a floor texture sharp when seen at a shallow angle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SharpFloorTexture : WasmBehaviour
+{
+    public Renderer screen;
+
+    [ExternallyVisible]
+    public void SetAniso(int level)
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        tex.anisoLevel = Mathf.Clamp(level, 0, 16);
+    }
+}
+```
+
+Combine with [`Texture.filterMode`](/wasm/api/types/unityengine/texture#filtermode), [`Texture.mipMapBias`](/wasm/api/types/unityengine/texture#mipmapbias). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/anisolevel).
+
+### dimension
+
+dimension tells you whether the texture is 2D, 3D, a cubemap or an array. Check it before treating an unknown texture as a plain 2D image. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TextureKind : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        if (tex.dimension == UnityEngine.Rendering.TextureDimension.Cube) Debug.Log(tex.name + " is a cubemap");
+        else Debug.Log(tex.name + " is " + tex.dimension);
+    }
+}
+```
+
+Combine with [`Texture.graphicsFormat`](/wasm/api/types/unityengine/texture#graphicsformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/dimension).
+
+### filterMode
+
+filterMode picks point, bilinear or trilinear sampling. Point filtering keeps pixel art crisp on an arcade screen. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PixelArtToggle : WasmBehaviour
+{
+    public Renderer screen;
+
+    [ExternallyVisible]
+    public void SetCrisp(bool crisp)
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        tex.filterMode = crisp ? FilterMode.Point : FilterMode.Bilinear;
+    }
+}
+```
+
+Combine with [`Texture.anisoLevel`](/wasm/api/types/unityengine/texture#anisolevel), [`Texture.wrapMode`](/wasm/api/types/unityengine/texture#wrapmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/filtermode).
+
+### GenerateAllMips
+
+GenerateAllMips is a constant (-1) that Unity APIs accept as a mip count meaning generate the full chain. No bound method takes it in the current game build, so here it is only logged next to the texture's real mip count. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MipCountCheck : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        bool fullChain = tex.mipmapCount > 1;
+        Debug.Log($"{tex.name} has {tex.mipmapCount} mips; the constant for all mips is {Texture.GenerateAllMips}");
+        if (!fullChain) tex.filterMode = FilterMode.Bilinear;
+    }
+}
+```
+
+Combine with [`Texture.mipmapCount`](/wasm/api/types/unityengine/texture#mipmapcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/generateallmips).
+
+### graphicsFormat
+
+graphicsFormat is the exact GPU format of the texture, read only on the base Texture class. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FormatInfo : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        Debug.Log($"{tex.name}: {tex.graphicsFormat}, sRGB data {tex.isDataSRGB}");
+    }
+}
+```
+
+Combine with [`Texture.isDataSRGB`](/wasm/api/types/unityengine/texture#isdatasrgb), [`Texture.dimension`](/wasm/api/types/unityengine/texture#dimension). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/graphicsformat).
+
+### height
+
+height is the texture height in pixels. Dividing width by height scales a picture frame so the image is not stretched. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AspectFitter : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        float aspect = (float)tex.width / tex.height;
+        screen.transform.localScale = new Vector3(aspect, 1f, 1f);
+    }
+}
+```
+
+Combine with [`Texture.width`](/wasm/api/types/unityengine/texture#width), [`Texture.texelSize`](/wasm/api/types/unityengine/texture#texelsize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/height).
+
+### IncrementUpdateCount
+
+IncrementUpdateCount bumps the texture's updateCount by hand, which other scripts that watch updateCount treat as the texture having changed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ManualDirtyFlag : WasmBehaviour
+{
+    public Renderer screen;
+
+    [ExternallyVisible]
+    public void MarkChanged()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        tex.IncrementUpdateCount();
+        Debug.Log("Update count now " + tex.updateCount);
+    }
+}
+```
+
+Combine with [`Texture.updateCount`](/wasm/api/types/unityengine/texture#updatecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/incrementupdatecount).
+
+### isDataSRGB
+
+isDataSRGB is true for color textures stored in sRGB. Linear textures are usually data such as masks or normal maps. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ColorSpaceCheck : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        if (!tex.isDataSRGB) Debug.Log(tex.name + " holds linear data, it is probably a mask or normal map");
+    }
+}
+```
+
+Combine with [`Texture.graphicsFormat`](/wasm/api/types/unityengine/texture#graphicsformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/isdatasrgb).
+
+### isReadable
+
+isReadable is true when the texture's pixels are kept in CPU memory, which the Read/Write import setting controls. Only readable textures can be sampled with GetPixel on a Texture2D. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReadableCheck : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        Debug.Log(tex.name + (tex.isReadable ? " can be read on the CPU" : " is GPU only"));
+    }
+}
+```
+
+Combine with [`Texture2D.GetPixel`](/wasm/api/types/unityengine/texture2d#getpixel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/isreadable).
+
+### mipMapBias
+
+mipMapBias shifts which mip level is sampled. Positive values blur the texture early, negative values sharpen it at the cost of shimmering. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlurryDistance : WasmBehaviour
+{
+    public Renderer screen;
+
+    [ExternallyVisible]
+    public void SetBias(float bias)
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        tex.mipMapBias = Mathf.Clamp(bias, -1f, 2f);
+    }
+}
+```
+
+Combine with [`Texture.mipmapCount`](/wasm/api/types/unityengine/texture#mipmapcount), [`Texture.anisoLevel`](/wasm/api/types/unityengine/texture#anisolevel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/mipmapbias).
+
+### mipmapCount
+
+mipmapCount is the number of mip levels. Trilinear filtering needs more than one, so a texture without mips falls back to bilinear. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MipReport : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        Debug.Log($"{tex.name} has {tex.mipmapCount} mip levels");
+        if (tex.mipmapCount == 1) tex.filterMode = FilterMode.Bilinear;
+    }
+}
+```
+
+Combine with [`Texture.mipMapBias`](/wasm/api/types/unityengine/texture#mipmapbias), [`Texture.filterMode`](/wasm/api/types/unityengine/texture#filtermode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/mipmapcount).
+
+### texelSize
+
+texelSize is the size of one pixel in UV units, 1 divided by the width and height. Shaders that sample neighbouring pixels need it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TexelOffset : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        Vector2 texel = tex.texelSize;
+        screen.material.SetVector("_TexelOffset", new Vector4(texel.x, texel.y, 0f, 0f));
+    }
+}
+```
+
+Combine with [`Texture.width`](/wasm/api/types/unityengine/texture#width), [`Material.SetVector`](/wasm/api/types/unityengine/material#setvector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/texelsize).
+
+### updateCount
+
+updateCount increases each time the texture's contents change. Comparing it with the last seen value tells the script when to react. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TextureWatcher : WasmBehaviour
+{
+    public Renderer screen;
+    private uint lastCount;
+    void Update()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        if (tex.updateCount == lastCount) return;
+        lastCount = tex.updateCount;
+        Debug.Log(tex.name + " changed");
+    }
+}
+```
+
+Combine with [`Texture.IncrementUpdateCount`](/wasm/api/types/unityengine/texture#incrementupdatecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/updatecount).
+
+### width
+
+width is the texture width in pixels; on the base Texture class it should be read, not set. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResolutionLabel : WasmBehaviour
+{
+    public Renderer screen;
+    public TMPro.TMP_Text label;
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        label.text = $"{tex.width} x {tex.height}";
+    }
+}
+```
+
+Combine with [`Texture.height`](/wasm/api/types/unityengine/texture#height), [`Texture.texelSize`](/wasm/api/types/unityengine/texture#texelsize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/width).
+
+### wrapMode
+
+wrapMode sets how UVs outside 0 to 1 are handled on every axis at once. Repeat tiles the texture across a floor, Clamp stretches the edge pixels. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TilingFloor : WasmBehaviour
+{
+    public Renderer screen;
+
+    [ExternallyVisible]
+    public void SetTiling(bool tile)
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        tex.wrapMode = tile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+        screen.material.mainTextureScale = tile ? new Vector2(4f, 4f) : Vector2.one;
+    }
+}
+```
+
+Combine with [`Texture.wrapModeU`](/wasm/api/types/unityengine/texture#wrapmodeu), [`Material.mainTextureScale`](/wasm/api/types/unityengine/material#maintexturescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/wrapmode).
+
+### wrapModeU
+
+wrapModeU sets the wrap mode for the horizontal axis only. A scrolling banner repeats horizontally but clamps vertically. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WrapUOnly : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        tex.wrapModeU = TextureWrapMode.Repeat;
+    }
+}
+```
+
+Combine with [`Texture.wrapMode`](/wasm/api/types/unityengine/texture#wrapmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/wrapmodeu).
+
+### wrapModeV
+
+wrapModeV sets the wrap mode for the vertical axis only. Clamping one axis while the other repeats avoids bleeding at the top and bottom of a strip texture. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WrapVOnly : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        tex.wrapModeV = TextureWrapMode.Clamp;
+    }
+}
+```
+
+Combine with [`Texture.wrapMode`](/wasm/api/types/unityengine/texture#wrapmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/wrapmodev).
+
+### wrapModeW
+
+wrapModeW sets the wrap mode for the depth (only for 3D textures) axis only. It has no visible effect on a 2D texture. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WrapWOnly : WasmBehaviour
+{
+    public Renderer screen;
+
+    void Start()
+    {
+        Texture tex = screen.material.mainTexture;
+        if (tex == null) return;
+        tex.wrapModeW = TextureWrapMode.Clamp;
+    }
+}
+```
+
+Combine with [`Texture.wrapMode`](/wasm/api/types/unityengine/texture#wrapmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture/wrapmodew).
+
+## Combine with
+
+These are often used together with this type: [`Texture2D`](/wasm/api/types/unityengine/texture2d), [`Material.mainTexture`](/wasm/api/types/unityengine/material#maintexture).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

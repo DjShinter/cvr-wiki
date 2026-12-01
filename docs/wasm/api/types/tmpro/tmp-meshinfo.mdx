@@ -1,0 +1,538 @@
+---
+title: "TMP_MeshInfo"
+description: "TMPro.TMP_MeshInfo for ChilloutVR WASM scripts: 16 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: The vertex buffers TextMeshPro builds for one material of a text: positions, colors, UVs and the Unity mesh. Edit `vertices` or `colors32`, assign the array back, then call `UpdateVertexData` to animate text per character. It has 16 bound members and works in worlds and props. In avatars, 16 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_MeshInfo](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Wavy text** (prop script). Offsets the four vertices of every visible character on a sine wave each frame, writes the array back to the first `TMP_MeshInfo` and uploads it. The script rebuilds the mesh every frame, so keep it to short titles.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WavyText : WasmBehaviour
+{
+    public TextMeshPro label;
+    public float height = 0.05f;
+
+    void Update()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        Vector3[] verts = mesh.vertices;
+        TMP_CharacterInfo[] chars = info.characterInfo;
+        for (int i = 0; i < info.characterCount; i++)
+        {
+            if (!chars[i].isVisible || chars[i].materialReferenceIndex != 0) continue;
+            Vector3 offset = new Vector3(0f, Mathf.Sin(Time.time * 4f + i * 0.5f) * height, 0f);
+            int v = chars[i].vertexIndex;
+            for (int k = 0; k < 4; k++) verts[v + k] += offset;
+        }
+        mesh.vertices = verts;
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Clear`](#clear) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ClearUnusedVertices`](#clearunusedvertices) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colors32`](#colors32) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`material`](#material) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+| [`mesh`](#mesh) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+| [`normals`](#normals) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResizeMeshInfo`](#resizemeshinfo) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SortGeometry`](#sortgeometry) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SwapVertexData`](#swapvertexdata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`tangents`](#tangents) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`triangles`](#triangles) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`uvs0`](#uvs0) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`uvs2`](#uvs2) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`vertexCount`](#vertexcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`vertices`](#vertices) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### Clear
+
+`Clear` zeroes the vertex positions of the sub mesh; with `uploadChanges` true it also updates the Unity Mesh, so the text vanishes until it is regenerated. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HideGlyphs : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Hide()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        mesh.Clear(true);
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.ClearUnusedVertices`](/wasm/api/types/tmpro/tmp-meshinfo#clearunusedvertices), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### ClearUnusedVertices
+
+`ClearUnusedVertices` zeroes every vertex after a start index, so leftover quads from a longer previous message no longer show up after a manual edit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrimLeftovers : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Trim()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        mesh.ClearUnusedVertices(mesh.vertexCount, true);
+        Debug.Log($"Cleared vertices after index {mesh.vertexCount}");
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.vertexCount`](/wasm/api/types/tmpro/tmp-meshinfo#vertexcount), [`TMP_MeshInfo.Clear`](/wasm/api/types/tmpro/tmp-meshinfo#clear). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### colors32
+
+`colors32` holds one color per vertex. Writing a cycling hue to the four vertices of each visible character and pushing it with `UpdateVertexData(Colors32)` makes a rainbow sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RainbowText : WasmBehaviour
+{
+    public TextMeshPro label;
+    public float speed = 0.3f;
+
+    void Update()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        Color32[] colors = mesh.colors32;
+        TMP_CharacterInfo[] chars = info.characterInfo;
+        for (int i = 0; i < info.characterCount; i++)
+        {
+            if (!chars[i].isVisible || chars[i].materialReferenceIndex != 0) continue;
+            Color32 c = Color.HSVToRGB((Time.time * speed + i * 0.05f) % 1f, 0.8f, 1f);
+            for (int k = 0; k < 4; k++) colors[chars[i].vertexIndex + k] = c;
+        }
+        mesh.colors32 = colors;
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
+    }
+}
+```
+
+Combine with [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata), [`TMP_CharacterInfo.vertexIndex`](/wasm/api/types/tmpro/tmp-characterinfo#vertexindex). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### material
+
+`material` is the material each sub mesh renders with; a text using fallback fonts or sprites has one mesh info per material. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MeshMaterialInfo : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        for (int i = 0; i < info.materialCount; i++)
+            Debug.Log($"Sub mesh {i} uses {info.meshInfo[i].material.name}");
+        Debug.Log($"Main material shader {mesh.material.shader.name}");
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.materialCount`](/wasm/api/types/tmpro/tmp-textinfo#materialcount), [`Material.shader`](/wasm/api/types/unityengine/material#shader). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### mesh
+
+`mesh` is the Unity Mesh that holds the generated geometry for this sub mesh, useful for reading its bounds or vertex count. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TextBounds : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        Mesh m = mesh.mesh;
+        Debug.Log($"Text mesh {m.name}: {m.vertexCount} vertices, bounds {m.bounds.size}");
+    }
+}
+```
+
+Combine with [`Mesh`](/wasm/api/types/unityengine/mesh), [`TMP_MeshInfo.vertexCount`](/wasm/api/types/tmpro/tmp-meshinfo#vertexcount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### normals
+
+`normals` holds per vertex normals, which TextMeshPro fills facing back towards the viewer for lit shaders. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NormalCheck : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        Vector3[] normals = mesh.normals;
+        if (normals != null && normals.Length > 0)
+            Debug.Log($"First character normal {normals[0]}");
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.tangents`](/wasm/api/types/tmpro/tmp-meshinfo#tangents), [`TMP_MeshInfo.vertices`](/wasm/api/types/tmpro/tmp-meshinfo#vertices). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### ResizeMeshInfo
+
+`ResizeMeshInfo` reallocates the buffers for a number of characters (quads). Preallocating avoids repeated resizing for a scoreboard that grows over time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PreallocateText : WasmBehaviour
+{
+    public TextMeshPro label;
+    public int maxCharacters = 256;
+
+    [ExternallyVisible]
+    public void Preallocate()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        mesh.ResizeMeshInfo(maxCharacters);
+        Debug.Log($"Buffers now hold {mesh.vertices.Length} vertices");
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.vertices`](/wasm/api/types/tmpro/tmp-meshinfo#vertices), [`TMP_MeshInfo.triangles`](/wasm/api/types/tmpro/tmp-meshinfo#triangles). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### SortGeometry
+
+`SortGeometry` reorders the quads so the last character draws first, which changes which overlapping glyph ends up on top with tight spacing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReverseDrawOrder : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Reverse()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        mesh.SortGeometry(VertexSortingOrder.Reverse);
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.All);
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.SwapVertexData`](/wasm/api/types/tmpro/tmp-meshinfo#swapvertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### SwapVertexData
+
+`SwapVertexData` swaps two quads in the buffers (indices are vertex indices, four per character). Moving a letter's quad to the end draws it on top of its neighbours. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BringLetterForward : WasmBehaviour
+{
+    public TextMeshPro label;
+    public int letter = 0;
+
+    [ExternallyVisible]
+    public void Raise()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        int last = info.characterCount - 1;
+        if (letter < 0 || letter >= last) return;
+        mesh.SwapVertexData(letter * 4, last * 4);
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.All);
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.SortGeometry`](/wasm/api/types/tmpro/tmp-meshinfo#sortgeometry), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### tangents
+
+`tangents` are per vertex tangents used by bump mapped text shaders; reading them helps debug lighting on a 3D sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TangentCheck : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        Vector4[] tangents = mesh.tangents;
+        if (tangents != null && tangents.Length > 0)
+            Debug.Log($"{tangents.Length} tangents, first {tangents[0]}");
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.normals`](/wasm/api/types/tmpro/tmp-meshinfo#normals), [`TMP_MeshInfo.mesh`](/wasm/api/types/tmpro/tmp-meshinfo#mesh). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### triangles
+
+`triangles` is the index buffer, two triangles per quad. Comparing its length with the character count shows how big the buffer is allocated. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TriangleCount : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        int[] tris = mesh.triangles;
+        Debug.Log($"{tris.Length / 3} triangles for {info.characterCount} characters");
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.vertexCount`](/wasm/api/types/tmpro/tmp-meshinfo#vertexcount), [`TMP_MeshInfo.ResizeMeshInfo`](/wasm/api/types/tmpro/tmp-meshinfo#resizemeshinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### uvs0
+
+`uvs0` are the font atlas coordinates of each vertex. Swapping two corners of the first character mirrors its glyph; after editing, push the array back with the `Uv0` flag. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlipFirstGlyph : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Flip()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        Vector2[] uv = mesh.uvs0;
+        int v = info.characterInfo[0].vertexIndex;
+        Vector2 a = uv[v]; uv[v] = uv[v + 3]; uv[v + 3] = a;
+        mesh.uvs0 = uv;
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Uv0);
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.uvs2`](/wasm/api/types/tmpro/tmp-meshinfo#uvs2), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### uvs2
+
+`uvs2` is the second UV channel TextMeshPro uses for face and outline texture mapping. Logging it helps when a face texture looks stretched. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GradientUV : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        Vector2[] uv2 = mesh.uvs2;
+        Debug.Log($"{uv2.Length} secondary UVs, first {uv2[0]}");
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.uvs0`](/wasm/api/types/tmpro/tmp-meshinfo#uvs0), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### vertexCount
+
+`vertexCount` is the number of vertices actually used, which can be lower than the allocated arrays. A debug readout shows both. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class VertexBudget : WasmBehaviour
+{
+    public TextMeshPro label;
+    public TextMeshPro readout;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        readout.text = $"{mesh.vertexCount} vertices in use, buffer {mesh.vertices.Length}";
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.vertices`](/wasm/api/types/tmpro/tmp-meshinfo#vertices), [`TMP_MeshInfo.ClearUnusedVertices`](/wasm/api/types/tmpro/tmp-meshinfo#clearunusedvertices). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+### vertices
+
+`vertices` holds the quad corners in the text's local space. Jittering each character's four vertices gives a shaking scared text effect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShakeText : WasmBehaviour
+{
+    public TextMeshPro label;
+    public float amount = 0.01f;
+
+    void Update()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_MeshInfo mesh = info.meshInfo[0];
+        Vector3[] verts = mesh.vertices;
+        TMP_CharacterInfo[] chars = info.characterInfo;
+        for (int i = 0; i < info.characterCount; i++)
+        {
+            if (!chars[i].isVisible || chars[i].materialReferenceIndex != 0) continue;
+            Vector3 jitter = UnityEngine.Random.insideUnitSphere * amount;
+            for (int k = 0; k < 4; k++) verts[chars[i].vertexIndex + k] += jitter;
+        }
+        mesh.vertices = verts;
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
+    }
+}
+```
+
+Combine with [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata), [`TMP_CharacterInfo`](/wasm/api/types/tmpro/tmp-characterinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_MeshInfo.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshinfo), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata), [`TMP_CharacterInfo`](/wasm/api/types/tmpro/tmp-characterinfo).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

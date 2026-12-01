@@ -1,0 +1,52 @@
+---
+title: "CVR Material Driver"
+description: "Sets specific material property values on one or more Renderers from animatable slots, up to sixteen materials per component."
+tags: [cck, components, rendering, materials, animation]
+source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
+---
+
+TL;DR: Gives you 16 animatable slots of four floats each. Each slot is bound to one material property on one material of a Renderer, so an animation can drive a single material on a mesh even when several materials share a shader.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fields
+
+| Name | Type | Description |
+|------|------|-------------|
+| `material01X` ... `material16W` | `float` | 64 slot values: slots `01` to `16`, channels `X`, `Y`, `Z`, `W`. Animate these. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Bindings, edited through the custom inspector. Task 1 reads slot `01`, task 2 reads slot `02`, and so on. Tasks past the sixteenth are never written. |
+
+### CVRMaterialDriverTask
+
+| Name           | Type       | Default | Description |
+|----------------|------------|---------|-------------|
+| `Renderer`     | `Renderer` | none    | Target renderer. |
+| `Index`        | `int`      | `0`     | Material slot on the renderer. |
+| `PropertyName` | `string`   | empty   | Shader property to write. |
+| `PropertyType` | `Type`     | `Float` | `Float` (0), `Vector4` (1) or `Color` (2). |
+| `RendererType` | `string`   | empty   | CCK only. Renderer type name cached by the inspector. |
+| `values`       | `Vector4`  |         | CCK only. Inspector state; the game keeps its own last-written value. |
+
+### Property types
+
+| Type      | Write |
+|-----------|-------|
+| `Float`   | Only channel X, through `SetFloat`. |
+| `Vector4` | All four channels, through `SetVector`. |
+| `Color`   | All four channels as RGBA, through `SetColor`. |
+
+## Behaviour
+
+On `Start` the game resolves each task's material once, using the renderer's shared material at `Index`. Tasks without a renderer are removed by swapping the last task into their place, which shifts later tasks to different slots. Keep every task's renderer assigned so slot numbers stay where you set them.
+
+Every `Update` each remaining task gets the values of its slot. A write only happens when a value changed (for `Float`, only a change in X counts).
+
+The game writes to the renderer's shared material rather than calling `Renderer.materials`, so it doesn't create a separate copy for each driven renderer. Other renderers in the same content that use that material also see the change.
+
+## Related
+
+See [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) and [CVR Global Shader Updater](cvr-global-shader-updater).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRMaterialDriver` and `ABI.CCK.Components.CVRMaterialDriverTask` in `Assembly-CSharp.dll`.

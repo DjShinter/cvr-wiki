@@ -1,0 +1,218 @@
+---
+title: "TargetJoint2D"
+description: "UnityEngine.TargetJoint2D for ChilloutVR WASM scripts: 6 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Pulls a 2D body toward a target point with a spring, as if dragged by a mouse. Scripts move the target every frame. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.TargetJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/targetjoint2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Drag a 2D piece with a pointer** (world script). While held, the 2D piece springs toward the pointer position. `frequency` sets how stiff the pull is and `dampingRatio` how quickly it settles.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Drag2D : WasmBehaviour
+{
+    public TargetJoint2D grab;
+    public Transform pointer;
+    private bool held;
+
+    [ExternallyVisible]
+    public void Grab()
+    {
+        held = true;
+        grab.enabled = true;
+        grab.autoConfigureTarget = false;
+        grab.frequency = 6f;
+        grab.dampingRatio = 0.8f;
+    }
+
+    [ExternallyVisible]
+    public void Release() { held = false; grab.enabled = false; }
+
+    void FixedUpdate()
+    {
+        if (held) grab.target = pointer.position;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`anchor`](#anchor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`autoConfigureTarget`](#autoconfiguretarget) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`dampingRatio`](#dampingratio) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`frequency`](#frequency) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`maxForce`](#maxforce) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`target`](#target) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### anchor
+
+anchor is the point on the body, in local space, that is pulled toward the target. Grabbing a crate by its corner makes it swing. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GrabCorner : WasmBehaviour
+{
+    public TargetJoint2D joint;
+
+
+    void Start()
+    {
+        joint.anchor = new Vector2(0.5f, 0.5f);
+    }
+}
+```
+
+Combine with [`TargetJoint2D.autoConfigureTarget`](/wasm/api/types/unityengine/targetjoint2d#autoconfiguretarget). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/targetjoint2d/anchor).
+
+### autoConfigureTarget
+
+autoConfigureTarget sets the target to the anchor's current world position whenever the anchor changes. Turn it off when the script drives target. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ManualTarget : WasmBehaviour
+{
+    public TargetJoint2D joint;
+    public Transform pointer;
+
+    void Start()
+    {
+        joint.autoConfigureTarget = false;
+    }
+
+    void FixedUpdate() { joint.target = pointer.position; }
+}
+```
+
+Combine with [`TargetJoint2D.target`](/wasm/api/types/unityengine/targetjoint2d#target). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/targetjoint2d/autoconfiguretarget).
+
+### dampingRatio
+
+dampingRatio sets how quickly the spring stops oscillating, 1 meaning no bounce. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Wobble : WasmBehaviour
+{
+    public TargetJoint2D joint;
+
+
+    [ExternallyVisible]
+    public void SetCalm(bool calm)
+    {
+        joint.dampingRatio = calm ? 1f : 0.1f;
+    }
+}
+```
+
+Combine with [`TargetJoint2D.frequency`](/wasm/api/types/unityengine/targetjoint2d#frequency). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/targetjoint2d/dampingratio).
+
+### frequency
+
+frequency is how stiff the spring toward the target is, in oscillations per second. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpringStiffness : WasmBehaviour
+{
+    public TargetJoint2D joint;
+
+
+    [ExternallyVisible]
+    public void SetStiffness(float stiffness)
+    {
+        joint.frequency = Mathf.Lerp(1f, 10f, stiffness);
+    }
+}
+```
+
+Combine with [`TargetJoint2D.dampingRatio`](/wasm/api/types/unityengine/targetjoint2d#dampingratio). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/targetjoint2d/frequency).
+
+### maxForce
+
+maxForce caps how hard the joint pulls. Scaling it with mass keeps heavy crates feeling heavy. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeavyCrate : WasmBehaviour
+{
+    public TargetJoint2D joint;
+    public Rigidbody2D body;
+
+    void Start()
+    {
+        joint.maxForce = body.mass * 30f;
+    }
+}
+```
+
+Combine with [`Rigidbody2D.mass`](/wasm/api/types/unityengine/rigidbody2d#mass). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/targetjoint2d/maxforce).
+
+### target
+
+target is the world point the anchor is pulled toward. Setting it every physics step makes the body follow a pointer with spring lag. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FollowPointer : WasmBehaviour
+{
+    public TargetJoint2D joint;
+    public Transform pointer;
+
+    void FixedUpdate()
+    {
+        joint.target = pointer.position;
+    }
+}
+```
+
+Combine with [`TargetJoint2D.autoConfigureTarget`](/wasm/api/types/unityengine/targetjoint2d#autoconfiguretarget). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/targetjoint2d/target).
+
+## Combine with
+
+These are often used together with this type: [`RelativeJoint2D`](/wasm/api/types/unityengine/relativejoint2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

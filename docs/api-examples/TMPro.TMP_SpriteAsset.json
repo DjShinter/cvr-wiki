@@ -1,0 +1,75 @@
+{
+  "type": "TMPro.TMP_SpriteAsset",
+  "summary": "A TextMeshPro sprite sheet that `<sprite>` tags draw from. Look a sprite up by name or unicode to build rich text that shows icons inline.",
+  "example": {
+    "title": "Emote buttons for a chat board",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmoteBoard : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TMP_SpriteAsset emotes;\n\n    [ExternallyVisible]\n    public void PostEmote(string emoteName)\n    {\n        int index = emotes.GetSpriteIndexFromName(emoteName);\n        if (index < 0)\n        {\n            Debug.Log(\"No sprite called \" + emoteName + \" in \" + emotes.name);\n            return;\n        }\n        board.spriteAsset = emotes;\n        board.text += \"<sprite index=\" + index + \">\";\n    }\n}\n",
+    "explanation": "Each emote button passes a sprite name; the script finds its index in the sprite asset and appends a `<sprite index=N>` tag to the board. Assign the sprite asset and wire buttons to `PostEmote` with the sprite's name."
+  },
+  "combine": [
+    "TMPro.TMP_Text.spriteAsset",
+    "TMPro.TMP_Text.text",
+    "TMPro.TMP_SpriteAsset.GetSpriteIndexFromUnicode"
+  ],
+  "members": {
+    "version": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteAssetVersion : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TMP_SpriteAsset emotes;\n\n    void Start()\n    {\n        Debug.Log($\"{emotes.name} uses sprite sheet {emotes.spriteSheet.name}\");\n    }\n}\n",
+      "explanation": "`version` is not bound in the current game build, so the call does nothing and returns a default value. For logs about an old sprite asset, report its name and `spriteSheet` instead.",
+      "combine": [
+        "TMPro.TMP_SpriteAsset.spriteSheet"
+      ]
+    },
+    "spriteSheet": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmotePreview : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TMP_SpriteAsset emotes;\n\n    void Start()\n    {\n        Renderer preview = GetComponent<Renderer>();\n        if (preview != null) preview.material.mainTexture = emotes.spriteSheet;\n    }\n}\n",
+      "explanation": "spriteSheet is the texture that holds all sprites of the asset. Showing it on a quad gives players a cheat sheet of available emotes.",
+      "combine": [
+        "TMPro.TMP_SpriteAsset.GetSpriteIndexFromName"
+      ]
+    },
+    "GetSpriteIndexFromHashcode": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmoteByHash : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TMP_SpriteAsset emotes;\n\n    [ExternallyVisible]\n    public void Post(string emoteName)\n    {\n        int hash = TMP_TextUtilities.GetSimpleHashCode(emoteName);\n        int index = emotes.GetSpriteIndexFromHashcode(hash);\n        if (index >= 0) board.text += \"<sprite index=\" + index + \">\";\n    }\n}\n",
+      "explanation": "GetSpriteIndexFromHashcode looks a sprite up by the hash of its name, which is how TextMeshPro looks names up internally. It returns -1 when no sprite matches.",
+      "combine": [
+        "TMPro.TMP_SpriteAsset.GetSpriteIndexFromName",
+        "TMPro.TMP_TextUtilities.GetSimpleHashCode"
+      ]
+    },
+    "GetSpriteIndexFromName": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmoteByName : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TMP_SpriteAsset emotes;\n\n    [ExternallyVisible]\n    public void Post(string emoteName)\n    {\n        int index = emotes.GetSpriteIndexFromName(emoteName);\n        if (index < 0) return;\n        board.spriteAsset = emotes;\n        board.text += $\"<sprite index={index}>\";\n    }\n}\n",
+      "explanation": "GetSpriteIndexFromName returns the index of a sprite by name, or -1. The index goes into a sprite tag on the board.",
+      "combine": [
+        "TMPro.TMP_SpriteAsset.GetSpriteIndexFromUnicode",
+        "TMPro.TMP_Text.spriteAsset"
+      ]
+    },
+    "GetSpriteIndexFromUnicode": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmojiReplace : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TMP_SpriteAsset emotes;\n\n    [ExternallyVisible]\n    public void PostHeart()\n    {\n        int index = emotes.GetSpriteIndexFromUnicode(0x2764);\n        if (index >= 0) board.text += $\"<sprite index={index}>\";\n    }\n}\n",
+      "explanation": "GetSpriteIndexFromUnicode finds the sprite assigned to a Unicode code point, here the heart symbol. Sprites need a unicode value set in the sprite asset for this to work.",
+      "combine": [
+        "TMPro.TMP_SpriteAsset.SearchForSpriteByUnicode"
+      ]
+    },
+    "SearchForSpriteByHashCode": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmoteWithFallbacks : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TMP_SpriteAsset emotes;\n\n    [ExternallyVisible]\n    public void Post(string emoteName)\n    {\n        int hash = TMP_TextUtilities.GetSimpleHashCode(emoteName);\n        TMP_SpriteAsset found = TMP_SpriteAsset.SearchForSpriteByHashCode(emotes, hash, true, out int index);\n        if (found == null) return;\n        board.spriteAsset = found;\n        board.text += $\"<sprite index={index}>\";\n    }\n}\n",
+      "explanation": "SearchForSpriteByHashCode also searches the asset's fallback sprite assets and returns the asset that contains the sprite, so the board switches to that asset before adding the tag.",
+      "combine": [
+        "TMPro.TMP_SpriteAsset.GetSpriteIndexFromHashcode"
+      ]
+    },
+    "SearchForSpriteByUnicode": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class UnicodeWithFallbacks : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TMP_SpriteAsset emotes;\n\n    [ExternallyVisible]\n    public void PostStar()\n    {\n        TMP_SpriteAsset found = TMP_SpriteAsset.SearchForSpriteByUnicode(emotes, 0x2B50, true, out int index);\n        if (found != null) board.text += $\"<sprite=\\\"{found.name}\\\" index={index}>\";\n    }\n}\n",
+      "explanation": "SearchForSpriteByUnicode searches by code point through the asset and its fallbacks. Naming the found asset in the sprite tag works even if it is not the board's own sprite asset.",
+      "combine": [
+        "TMPro.TMP_SpriteAsset.GetSpriteIndexFromUnicode"
+      ]
+    }
+  }
+}

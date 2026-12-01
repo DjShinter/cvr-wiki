@@ -1,0 +1,197 @@
+---
+title: "LocalKeywordSpace"
+description: "UnityEngine.Rendering.LocalKeywordSpace for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Rendering"]
+---
+
+TL;DR: All local keywords a shader declares. Get it from `shader.keywordSpace` and use `FindKeyword` or `keywords` to discover them. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Rendering.LocalKeywordSpace](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeywordspace) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**List the keywords of a shader** (prop script). The script logs every keyword the shader offers and enables alpha testing when the shader supports it.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordLister : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Material material = target.material;
+        LocalKeywordSpace space = material.shader.keywordSpace;
+        Debug.Log($"{material.shader.name} has {space.keywordCount} local keywords");
+        foreach (LocalKeyword k in space.keywords)
+            Debug.Log($"{k.name} dynamic {k.isDynamic}");
+
+        LocalKeyword alpha = space.FindKeyword("_ALPHATEST_ON");
+        if (alpha.isValid) material.SetKeyword(in alpha, true);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`Equals`](#equals) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`FindKeyword`](#findkeyword) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`keywordCount`](#keywordcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`keywords`](#keywords) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### Equals
+
+Equals tells whether two keyword spaces are the same, which means LocalKeyword values from one also work for the other. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SameShaderCheck : WasmBehaviour
+{
+    public Renderer target;
+    public Renderer second;
+
+    void Start()
+    {
+        Material material = target.material;
+        LocalKeywordSpace space = material.shader.keywordSpace;
+        LocalKeywordSpace other = second.material.shader.keywordSpace;
+        if (space.Equals(other)) Debug.Log("Both renderers share keyword space, keywords can be reused");
+    }
+}
+```
+
+Combine with [`LocalKeywordSpace.FindKeyword`](/wasm/api/types/unityengine-rendering/localkeywordspace#findkeyword). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeywordspace/equals).
+
+### FindKeyword
+
+FindKeyword looks a keyword up by name; check isValid because a missing keyword returns an invalid one. Here emission is turned on for the prop's material. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class EmissionSwitch : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Material material = target.material;
+        LocalKeywordSpace space = material.shader.keywordSpace;
+        LocalKeyword emission = space.FindKeyword("_EMISSION");
+        if (emission.isValid) material.SetKeyword(in emission, true);
+    }
+}
+```
+
+Combine with [`Material.SetKeyword`](/wasm/api/types/unityengine/material#setkeyword), [`LocalKeywordSpace.keywords`](/wasm/api/types/unityengine-rendering/localkeywordspace#keywords). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeywordspace/findkeyword).
+
+### GetHashCode
+
+GetHashCode gives a hash for the keyword space so you can keep a set of shaders you have already inspected. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordSpaceCache : WasmBehaviour
+{
+    public Renderer target;
+    private readonly System.Collections.Generic.List<int> seen = new System.Collections.Generic.List<int>();
+
+    void Start()
+    {
+        Material material = target.material;
+        LocalKeywordSpace space = material.shader.keywordSpace;
+        int key = space.GetHashCode();
+        if (!seen.Contains(key)) { seen.Add(key); Debug.Log("New keyword space for " + material.shader.name); }
+    }
+}
+```
+
+Combine with [`LocalKeywordSpace.Equals`](/wasm/api/types/unityengine-rendering/localkeywordspace#equals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeywordspace/gethashcode).
+
+### keywordCount
+
+keywordCount is the number of local keywords the shader declares. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordCountLabel : WasmBehaviour
+{
+    public Renderer target;
+    public TMPro.TMP_Text label;
+
+    void Start()
+    {
+        Material material = target.material;
+        LocalKeywordSpace space = material.shader.keywordSpace;
+        label.text = $"{material.shader.name}: {space.keywordCount} local keywords";
+    }
+}
+```
+
+Combine with [`LocalKeywordSpace.keywords`](/wasm/api/types/unityengine-rendering/localkeywordspace#keywords). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeywordspace/keywordcount).
+
+### keywords
+
+keywords returns every local keyword of the shader. Listing them with their state helps when a material looks wrong. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordDump : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Material material = target.material;
+        LocalKeywordSpace space = material.shader.keywordSpace;
+        foreach (LocalKeyword k in space.keywords)
+            Debug.Log($"{k.name}: {(material.IsKeywordEnabled(in k) ? "on" : "off")}");
+    }
+}
+```
+
+Combine with [`LocalKeywordSpace.FindKeyword`](/wasm/api/types/unityengine-rendering/localkeywordspace#findkeyword), [`Material.IsKeywordEnabled`](/wasm/api/types/unityengine/material#iskeywordenabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeywordspace/keywords).
+
+## Combine with
+
+These are often used together with this type: [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword), [`Shader.keywordSpace`](/wasm/api/types/unityengine/shader#keywordspace).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

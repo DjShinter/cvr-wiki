@@ -1,0 +1,778 @@
+---
+title: "Selectable"
+description: "UnityEngine.UI.Selectable for ChilloutVR WASM scripts: 18 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: The base class of uGUI controls such as Toggle, Slider, TMP_InputField and TMP_Dropdown (and the unbound Button). It holds `interactable`, the transition colors and navigation. The component is only kept in worlds, so use it in world scripts; in props declare the concrete control type instead. It has 18 bound members and works in worlds and props. In avatars, 18 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.Selectable](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Lock a settings panel to the instance owner** (world script). A world settings panel whose Buttons, Toggles and Sliders are only usable by the instance owner. `Selectable` is the shared base class, so one array holds every kind of control. Wire the apply Button's On Click to `ApplySettings`, which must be public and carry `[ExternallyVisible]`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class OwnerOnlyPanel : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void OnInstanceOwnerChange(Player newOwner) => Refresh();
+
+    void Refresh()
+    {
+        bool owner = Networking.GetInstanceOwner() == LocalPlayer.PlayerObject;
+        foreach (var c in controls) c.interactable = owner;
+        status.text = owner ? "You can change settings" : "Only the instance owner can change settings";
+    }
+
+    void Start()
+    {
+        Refresh();
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ApplySettings()
+    {
+        status.text = "Settings applied";
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`allSelectableCount`](#allselectablecount) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`allSelectablesArray`](#allselectablesarray) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`animationTriggers`](#animationtriggers) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`animator`](#animator) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`colors`](#colors) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`FindSelectable`](#findselectable) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindSelectableOnDown`](#findselectableondown) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindSelectableOnLeft`](#findselectableonleft) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindSelectableOnRight`](#findselectableonright) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindSelectableOnUp`](#findselectableonup) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`image`](#image) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`interactable`](#interactable) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`IsInteractable`](#isinteractable) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`navigation`](#navigation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Select`](#select) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`spriteState`](#spritestate) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`targetGraphic`](#targetgraphic) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`transition`](#transition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### allSelectableCount
+
+`allSelectableCount` is a static count of every enabled Selectable in the scene. It is handy for debugging UI that spawns or hides controls. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class CountControls : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void Start()
+    {
+        status.text = Selectable.allSelectableCount + " active controls in the world";
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        status.text = Selectable.allSelectableCount + " active controls in the world";
+    }
+}
+```
+
+Combine with [`Selectable.allSelectablesArray`](/wasm/api/types/unityengine-ui/selectable#allselectablesarray). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### allSelectablesArray
+
+`allSelectablesArray` returns every enabled Selectable in the scene. A world host lockdown button can disable them all in one loop. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class LockdownAll : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void Start()
+    {
+        status.text = "Controls unlocked";
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        foreach (var s in Selectable.allSelectablesArray) s.interactable = false;
+        status.text = "All controls locked";
+    }
+}
+```
+
+Combine with [`Selectable.allSelectableCount`](/wasm/api/types/unityengine-ui/selectable#allselectablecount), [`Selectable.interactable`](/wasm/api/types/unityengine-ui/selectable#interactable). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### animationTriggers
+
+`animationTriggers` names the Animator triggers fired for each state when `transition` is Animation. It is a class, so editing the returned object changes the control. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class AnimatedButton : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void Start()
+    {
+        AnimationTriggers t = controls[0].animationTriggers;
+        t.pressedTrigger = "Pop";
+        controls[0].transition = Selectable.Transition.Animation;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        status.text = "Trigger: " + controls[0].animationTriggers.pressedTrigger;
+    }
+}
+```
+
+Combine with [`Selectable.animator`](/wasm/api/types/unityengine-ui/selectable#animator), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### animator
+
+`animator` returns the Animator on the control's GameObject, the one driven by the Animation transition. You can fire extra triggers on it yourself. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class ButtonAnimator : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void Start()
+    {
+        controls[0].transition = Selectable.Transition.Animation;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        Animator anim = controls[0].animator;
+        if (anim != null) anim.SetTrigger("Celebrate");
+    }
+}
+```
+
+Combine with [`Selectable.animationTriggers`](/wasm/api/types/unityengine-ui/selectable#animationtriggers), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### colors
+
+`colors` is a ColorBlock struct holding the tint for each state. Copy, edit and assign it back to mark a dangerous reset button in red. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class DangerColors : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void Start()
+    {
+        ColorBlock cb = controls[0].colors;
+        cb.normalColor = new Color(0.8f, 0.2f, 0.2f);
+        cb.highlightedColor = Color.red;
+        cb.fadeDuration = 0.05f;
+        controls[0].colors = cb;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        status.text = "Reset requested";
+    }
+}
+```
+
+Combine with [`ColorBlock`](/wasm/api/types/unityengine-ui/colorblock), [`Selectable.transition`](/wasm/api/types/unityengine-ui/selectable#transition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### FindSelectable
+
+`FindSelectable` searches in any world direction you pass, so a diagonal step through a grid of controls is one call. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class NavAnyDirection : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    private Selectable current;
+
+    void Start()
+    {
+        current = controls[0];
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void MoveDiagonal()
+    {
+        Selectable next = current.FindSelectable(Vector3.right + Vector3.down);
+        if (next != null) { current = next; current.Select(); status.text = current.name; }
+    }
+}
+```
+
+Combine with [`Selectable.FindSelectableOnRight`](/wasm/api/types/unityengine-ui/selectable#findselectableonright), [`Selectable.Select`](/wasm/api/types/unityengine-ui/selectable#select). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### FindSelectableOnDown
+
+`FindSelectableOnDown` returns the control below this one under its navigation settings, or null. A world arcade cabinet can map a physical Down button to it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class NavDown : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    private Selectable current;
+
+    void Start()
+    {
+        current = controls[0];
+        current.Select();
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void MoveDown()
+    {
+        Selectable next = current.FindSelectableOnDown();
+        if (next == null) return;
+        current = next;
+        current.Select();
+        status.text = "Down: " + current.name;
+    }
+}
+```
+
+Combine with [`Selectable.Select`](/wasm/api/types/unityengine-ui/selectable#select), [`Selectable.navigation`](/wasm/api/types/unityengine-ui/selectable#navigation). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### FindSelectableOnLeft
+
+`FindSelectableOnLeft` finds the neighbour to the left, either the explicit link or the nearest control in that direction. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class NavLeft : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    private Selectable current;
+
+    void Start()
+    {
+        current = controls[0];
+        current.Select();
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void MoveLeft()
+    {
+        Selectable next = current.FindSelectableOnLeft();
+        if (next == null) return;
+        current = next;
+        current.Select();
+        status.text = "Left: " + current.name;
+    }
+}
+```
+
+Combine with [`Selectable.Select`](/wasm/api/types/unityengine-ui/selectable#select), [`Selectable.navigation`](/wasm/api/types/unityengine-ui/selectable#navigation). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### FindSelectableOnRight
+
+`FindSelectableOnRight` finds the neighbour to the right. Use it to step through a row of tabs with in world buttons. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class NavRight : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    private Selectable current;
+
+    void Start()
+    {
+        current = controls[0];
+        current.Select();
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void MoveRight()
+    {
+        Selectable next = current.FindSelectableOnRight();
+        if (next == null) return;
+        current = next;
+        current.Select();
+        status.text = "Right: " + current.name;
+    }
+}
+```
+
+Combine with [`Selectable.Select`](/wasm/api/types/unityengine-ui/selectable#select), [`Selectable.navigation`](/wasm/api/types/unityengine-ui/selectable#navigation). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### FindSelectableOnUp
+
+`FindSelectableOnUp` returns the control above under the current navigation mode. Combined with `Select` it moves menu focus up from a world button. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class NavUp : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    private Selectable current;
+
+    void Start()
+    {
+        current = controls[0];
+        current.Select();
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void MoveUp()
+    {
+        Selectable next = current.FindSelectableOnUp();
+        if (next == null) return;
+        current = next;
+        current.Select();
+        status.text = "Up: " + current.name;
+    }
+}
+```
+
+Combine with [`Selectable.Select`](/wasm/api/types/unityengine-ui/selectable#select), [`Selectable.navigation`](/wasm/api/types/unityengine-ui/selectable#navigation). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### image
+
+`image` is the target graphic as an Image (null if the target is not an Image). Swapping its sprite changes the button face. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class SwapIcon : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    public Sprite idle;
+    public Sprite active;
+
+    void Start()
+    {
+        controls[0].image.sprite = idle;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        controls[0].image.sprite = controls[0].image.sprite == idle ? active : idle;
+    }
+}
+```
+
+Combine with [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite), [`Selectable.targetGraphic`](/wasm/api/types/unityengine-ui/selectable#targetgraphic). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### interactable
+
+Setting `interactable` to false greys out a control and ignores clicks. Here every control locks for five seconds after a press so players cannot spam a world event. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class CooldownLock : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    private float unlockAt = -1f;
+
+    void SetLocked(bool locked)
+    {
+        foreach (var c in controls) c.interactable = !locked;
+        status.text = locked ? "Please wait" : "Ready";
+    }
+
+    void Start()
+    {
+        SetLocked(false);
+    }
+
+    void Update()
+    {
+        if (unlockAt > 0f && Time.time >= unlockAt) { unlockAt = -1f; SetLocked(false); }
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        SetLocked(true);
+        unlockAt = Time.time + 5f;
+    }
+}
+```
+
+Combine with [`Selectable.IsInteractable`](/wasm/api/types/unityengine-ui/selectable#isinteractable), [`Selectable.colors`](/wasm/api/types/unityengine-ui/selectable#colors). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### IsInteractable
+
+`IsInteractable` is true only when the control itself is interactable and no parent CanvasGroup blocks it. Use it to count what a player can actually press. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class ReadyCount : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void UpdateCount()
+    {
+        int n = 0;
+        foreach (var c in controls) if (c.IsInteractable()) n++;
+        status.text = n + " of " + controls.Length + " available";
+    }
+
+    void Start()
+    {
+        UpdateCount();
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        UpdateCount();
+    }
+}
+```
+
+Combine with [`Selectable.interactable`](/wasm/api/types/unityengine-ui/selectable#interactable), [`CanvasGroup`](/wasm/api/types/unityengine/canvasgroup). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### navigation
+
+`navigation` is a struct, so copy it, change it and assign it back. This links every control explicitly so focus wraps from the last item to the first. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class ExplicitWrap : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void Start()
+    {
+        for (int i = 0; i < controls.Length; i++)
+        {
+            Navigation nav = controls[i].navigation;
+            nav.mode = Navigation.Mode.Explicit;
+            nav.selectOnDown = controls[(i + 1) % controls.Length];
+            nav.selectOnUp = controls[(i + controls.Length - 1) % controls.Length];
+            controls[i].navigation = nav;
+        }
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        status.text = controls[0].navigation.mode.ToString();
+    }
+}
+```
+
+Combine with [`Navigation`](/wasm/api/types/unityengine-ui/navigation), [`Selectable.FindSelectableOnDown`](/wasm/api/types/unityengine-ui/selectable#findselectableondown). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### Select
+
+`Select` gives a control keyboard and controller focus through the EventSystem. Selecting the first field when a menu opens lets desktop players start typing or navigating at once. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class FocusFirst : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void Start()
+    {
+        controls[0].Select();
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        controls[0].Select();
+        status.text = "Focused " + controls[0].name;
+    }
+}
+```
+
+Combine with [`Selectable.FindSelectableOnDown`](/wasm/api/types/unityengine-ui/selectable#findselectableondown), [`Selectable.navigation`](/wasm/api/types/unityengine-ui/selectable#navigation). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### spriteState
+
+`spriteState` holds the sprites used by the SpriteSwap transition. Like the other state structs it must be copied, changed and assigned back. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class PressedSprite : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    public Sprite hover;
+    public Sprite pressed;
+
+    void Start()
+    {
+        SpriteState ss = controls[0].spriteState;
+        ss.pressedSprite = pressed;
+        ss.highlightedSprite = hover;
+        controls[0].spriteState = ss;
+        controls[0].transition = Selectable.Transition.SpriteSwap;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        status.text = "Pressed";
+    }
+}
+```
+
+Combine with [`SpriteState`](/wasm/api/types/unityengine-ui/spritestate), [`Selectable.transition`](/wasm/api/types/unityengine-ui/selectable#transition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### targetGraphic
+
+`targetGraphic` is the Graphic that receives the transition tint. Crossfading it yourself highlights all controls at once, for example to show a tutorial hint. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class FlashTarget : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void Start()
+    {
+        status.text = controls[0].targetGraphic.name;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        foreach (var c in controls)
+            c.targetGraphic.CrossFadeColor(Color.yellow, 0.2f, true, false);
+    }
+}
+```
+
+Combine with [`Graphic`](/wasm/api/types/unityengine-ui/graphic), [`Selectable.image`](/wasm/api/types/unityengine-ui/selectable#image). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+### transition
+
+`transition` picks how a control shows its state: `None`, `ColorTint`, `SpriteSwap` or `Animation`. The matching settings live in `colors`, `spriteState` or `animationTriggers`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class SpriteSwapMode : WasmBehaviour
+{
+    public Selectable[] controls;
+    public TextMeshProUGUI status;
+
+    void Start()
+    {
+        foreach (var c in controls) c.transition = Selectable.Transition.SpriteSwap;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        status.text = controls[0].transition.ToString();
+    }
+}
+```
+
+Combine with [`Selectable.spriteState`](/wasm/api/types/unityengine-ui/selectable#spritestate), [`Selectable.colors`](/wasm/api/types/unityengine-ui/selectable#colors). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Selectable.html).
+
+## Combine with
+
+These are often used together with this type: [`Toggle`](/wasm/api/types/unityengine-ui/toggle), [`Slider`](/wasm/api/types/unityengine-ui/slider), [`Networking`](/wasm/api/types/cvr/networking), [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

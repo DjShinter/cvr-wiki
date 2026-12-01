@@ -1,0 +1,26 @@
+{
+  "type": "UnityEngine.RuntimeAnimatorController",
+  "summary": "The controller an Animator runs. Scripts read it from `animator.runtimeAnimatorController` to list its clips, or swap controllers.",
+  "example": {
+    "title": "Swap dance controllers",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DanceSwitcher : WasmBehaviour\n{\n    public Animator dancer;\n    public RuntimeAnimatorController[] dances;\n    private int index;\n\n    [ExternallyVisible]\n    public void NextDance()\n    {\n        index = (index + 1) % dances.Length;\n        dancer.runtimeAnimatorController = dances[index];\n        float total = 0f;\n        foreach (AnimationClip clip in dancer.runtimeAnimatorController.animationClips) total += clip.length;\n        Debug.Log($\"{dances[index].name}: {dancer.runtimeAnimatorController.animationClips.Length} clips, {total:F1}s\");\n    }\n}\n",
+    "explanation": "A dancing figure prop cycles through controllers set in the inspector. `animationClips` lists every clip the new controller uses."
+  },
+  "combine": [
+    "UnityEngine.Animator",
+    "UnityEngine.AnimationClip",
+    "UnityEngine.Motion"
+  ],
+  "members": {
+    "animationClips": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LongestClip : WasmBehaviour\n{\n    public Animator animator;\n    public TMP_Text label;\n\n    void Start()\n    {\n        AnimationClip longest = null;\n        foreach (AnimationClip c in animator.runtimeAnimatorController.animationClips)\n            if (longest == null || c.length > longest.length) longest = c;\n        if (longest != null) label.text = \"Longest: \" + longest.name + \" \" + longest.length.ToString(\"F1\") + \"s\";\n    }\n}\n",
+      "explanation": "`animationClips` lists every clip referenced by the controller. The label shows the longest one, for example to time a show.",
+      "combine": [
+        "UnityEngine.AnimationClip.length",
+        "UnityEngine.Animator.runtimeAnimatorController"
+      ]
+    }
+  }
+}

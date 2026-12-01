@@ -1,0 +1,1074 @@
+{
+  "type": "UnityEngine.Camera",
+  "summary": "A camera inside your own content, such as a security camera feeding a monitor, a mirror, a minimap or a photo booth. Setters need the camera to belong to your content, and the direct rendering and command buffer calls are world only.",
+  "example": {
+    "title": "Security camera that pans and feeds a monitor",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SecurityCamera : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture monitorTexture;\n    public float panAngle = 40f;\n    public float panSpeed = 0.3f;\n\n    private Quaternion baseRotation;\n\n    void Start()\n    {\n        cam.targetTexture = monitorTexture;\n        cam.fieldOfView = 50f;\n        baseRotation = cam.transform.localRotation;\n    }\n\n    void Update()\n    {\n        float yaw = Mathf.Sin(Time.time * panSpeed) * panAngle;\n        cam.transform.localRotation = baseRotation * Quaternion.Euler(0f, yaw, 0f);\n    }\n}\n",
+    "explanation": "The camera renders into a RenderTexture that a monitor material displays, and sweeps left and right like a real security camera. Drag the Camera and the RenderTexture used by the monitor's material into the inspector."
+  },
+  "combine": [
+    "UnityEngine.RenderTexture",
+    "UnityEngine.Transform",
+    "CVR.LocalPlayer",
+    "UnityEngine.Material"
+  ],
+  "members": {
+    "onPreCull": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CullCounter : WasmBehaviour\n{\n    public Camera mirrorCam;\n    public TMP_Text label;\n\n    private int culls;\n\n    void Start()\n    {\n        Camera.onPreCull += HandlePreCull;\n    }\n\n    void OnDestroy()\n    {\n        Camera.onPreCull -= HandlePreCull;\n    }\n\n    void HandlePreCull(Camera c)\n    {\n        if (c == mirrorCam) culls++;\n        if (label != null) label.text = $\"Mirror culls: {culls}\";\n    }\n}\n",
+      "explanation": "onPreCull is a static event that fires for every camera just before it culls the scene, so filter on the camera you care about. Always unsubscribe in OnDestroy so the handler does not outlive the prop.",
+      "combine": [
+        "UnityEngine.Camera.onPreRender",
+        "UnityEngine.Camera.cullingMask"
+      ]
+    },
+    "onPreRender": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScopeLensBoost : WasmBehaviour\n{\n    public Camera scopeCam;\n    public Light scopeLight;\n\n    void Start()\n    {\n        Camera.onPreRender += HandlePreRender;\n        Camera.onPostRender += HandlePostRender;\n    }\n\n    void OnDestroy()\n    {\n        Camera.onPreRender -= HandlePreRender;\n        Camera.onPostRender -= HandlePostRender;\n    }\n\n    void HandlePreRender(Camera c)\n    {\n        if (c == scopeCam) scopeLight.enabled = true;\n    }\n\n    void HandlePostRender(Camera c)\n    {\n        if (c == scopeCam) scopeLight.enabled = false;\n    }\n}\n",
+      "explanation": "onPreRender runs right before a camera draws. Here a light is switched on only while the scope camera renders, so the zoomed view is brighter without lighting the world for everyone else.",
+      "combine": [
+        "UnityEngine.Camera.onPostRender",
+        "UnityEngine.Light"
+      ]
+    },
+    "onPostRender": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RenderTimer : WasmBehaviour\n{\n    public Camera feedCam;\n    public TMP_Text status;\n\n    private float lastRender;\n\n    void Start()\n    {\n        Camera.onPostRender += HandlePostRender;\n    }\n\n    void OnDestroy()\n    {\n        Camera.onPostRender -= HandlePostRender;\n    }\n\n    void HandlePostRender(Camera c)\n    {\n        if (c != feedCam) return;\n        float gap = Time.time - lastRender;\n        lastRender = Time.time;\n        status.text = $\"Feed live, {gap * 1000f:0} ms per frame\";\n    }\n}\n",
+      "explanation": "onPostRender fires after a camera has finished drawing. The script measures how often the feed camera actually renders and shows it on a status label next to the monitor.",
+      "combine": [
+        "UnityEngine.Camera.onPreRender",
+        "UnityEngine.Camera.targetTexture"
+      ]
+    },
+    "AddCommandBuffer": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class TintOverlay : WasmBehaviour\n{\n    public Camera cam;\n    public Material tintMaterial;\n\n    private CommandBuffer buffer;\n\n    void Start()\n    {\n        buffer = new CommandBuffer();\n        buffer.name = \"World tint\";\n        RenderTargetIdentifier target = new RenderTargetIdentifier(BuiltinRenderTextureType.CameraTarget);\n        buffer.Blit(target, target, tintMaterial);\n        cam.AddCommandBuffer(CameraEvent.AfterImageEffects, buffer);\n    }\n\n    void OnDestroy()\n    {\n        if (cam != null && buffer != null) cam.RemoveCommandBuffer(CameraEvent.AfterImageEffects, buffer);\n    }\n}\n",
+      "explanation": "AddCommandBuffer attaches a list of rendering commands that the camera runs at a fixed point in its frame. This world camera blits its own image through a tint material, and removes the buffer again when the script goes away.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer",
+        "UnityEngine.Camera.RemoveCommandBuffer"
+      ]
+    },
+    "AddCommandBufferAsync": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class AsyncClearBuffer : WasmBehaviour\n{\n    public Camera cam;\n\n    private CommandBuffer buffer;\n\n    void Start()\n    {\n        buffer = new CommandBuffer();\n        buffer.name = \"Background work\";\n        cam.AddCommandBufferAsync(CameraEvent.BeforeForwardOpaque, buffer, ComputeQueueType.Background);\n        Debug.Log($\"Camera now has {cam.commandBufferCount} command buffers\");\n    }\n\n    void OnDestroy()\n    {\n        if (cam != null) cam.RemoveCommandBuffers(CameraEvent.BeforeForwardOpaque);\n    }\n}\n",
+      "explanation": "AddCommandBufferAsync schedules the buffer on an asynchronous compute queue instead of the main graphics queue. It only makes sense for buffers that contain compute work, and it is world only like the other command buffer calls.",
+      "combine": [
+        "UnityEngine.Camera.AddCommandBuffer",
+        "UnityEngine.Camera.commandBufferCount"
+      ]
+    },
+    "GetCommandBuffers": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CommandBufferReport : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Report()\n    {\n        CommandBuffer[] buffers = cam.GetCommandBuffers(CameraEvent.AfterImageEffects);\n        string text = $\"{buffers.Length} buffers after image effects\";\n        foreach (CommandBuffer b in buffers)\n        {\n            text += \"\\n\" + b.name;\n        }\n        label.text = text;\n    }\n}\n",
+      "explanation": "GetCommandBuffers returns the buffers attached at one camera event. Use it as a debug readout to check that your effects were added once and not stacked up.",
+      "combine": [
+        "UnityEngine.Camera.AddCommandBuffer",
+        "UnityEngine.Camera.RemoveCommandBuffers"
+      ]
+    },
+    "RemoveCommandBuffer": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ToggleableEffect : WasmBehaviour\n{\n    public Camera cam;\n    public Material effect;\n\n    private CommandBuffer buffer;\n    private bool active;\n\n    void Start()\n    {\n        buffer = new CommandBuffer();\n        RenderTargetIdentifier target = new RenderTargetIdentifier(BuiltinRenderTextureType.CameraTarget);\n        buffer.Blit(target, target, effect);\n    }\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        active = !active;\n        if (active) cam.AddCommandBuffer(CameraEvent.AfterImageEffects, buffer);\n        else cam.RemoveCommandBuffer(CameraEvent.AfterImageEffects, buffer);\n    }\n}\n",
+      "explanation": "RemoveCommandBuffer detaches one specific buffer and leaves the others at that event alone. The world button script builds the effect once and switches it on and off on each press.",
+      "combine": [
+        "UnityEngine.Camera.AddCommandBuffer",
+        "UnityEngine.Rendering.CommandBuffer"
+      ]
+    },
+    "RemoveCommandBuffers": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ClearEffectsAtEvent : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void ClearAfterImageEffects()\n    {\n        cam.RemoveCommandBuffers(CameraEvent.AfterImageEffects);\n        Debug.Log($\"Buffers left on camera: {cam.commandBufferCount}\");\n    }\n\n    [ExternallyVisible]\n    public void ClearBeforeSkybox()\n    {\n        cam.RemoveCommandBuffers(CameraEvent.BeforeSkybox);\n    }\n}\n",
+      "explanation": "RemoveCommandBuffers removes every buffer attached at one camera event. Wire these to world buttons to reset effect stacks while testing.",
+      "combine": [
+        "UnityEngine.Camera.RemoveAllCommandBuffers",
+        "UnityEngine.Camera.GetCommandBuffers"
+      ]
+    },
+    "RemoveAllCommandBuffers": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CameraEffectsReset : WasmBehaviour\n{\n    public Camera cam;\n\n    void OnDisable()\n    {\n        if (cam != null && cam.commandBufferCount > 0)\n        {\n            cam.RemoveAllCommandBuffers();\n        }\n    }\n\n    [ExternallyVisible]\n    public void ResetEffects()\n    {\n        cam.RemoveAllCommandBuffers();\n    }\n}\n",
+      "explanation": "RemoveAllCommandBuffers strips every command buffer from the camera. Unlike adding buffers it also works in props, so a prop can make sure its own camera is clean when it is disabled.",
+      "combine": [
+        "UnityEngine.Camera.commandBufferCount",
+        "UnityEngine.Camera.RemoveCommandBuffers"
+      ]
+    },
+    "CalculateFrustumCorners": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FrustumGizmo : WasmBehaviour\n{\n    public Camera cam;\n    public LineRenderer outline;\n    public float distance = 3f;\n\n    private Vector3[] corners = new Vector3[4];\n\n    void Update()\n    {\n        cam.CalculateFrustumCorners(new Rect(0f, 0f, 1f, 1f), distance, Camera.MonoOrStereoscopicEye.Mono, corners);\n        outline.positionCount = 4;\n        outline.loop = true;\n        for (int i = 0; i < 4; i++)\n        {\n            outline.SetPosition(i, cam.transform.TransformPoint(corners[i]));\n        }\n    }\n}\n",
+      "explanation": "CalculateFrustumCorners fills an array with the four corners of the view at a given distance, in camera local space. The prop draws a rectangle with a LineRenderer that shows exactly what a handheld camera will capture.",
+      "combine": [
+        "UnityEngine.LineRenderer.SetPosition",
+        "UnityEngine.Transform.TransformPoint"
+      ]
+    },
+    "CalculateObliqueMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaterClipPlane : WasmBehaviour\n{\n    public Camera reflectionCam;\n    public Transform waterSurface;\n\n    void LateUpdate()\n    {\n        Vector3 normal = waterSurface.up;\n        Vector3 point = waterSurface.position;\n        Matrix4x4 worldToCam = reflectionCam.worldToCameraMatrix;\n        Vector3 camPoint = worldToCam.MultiplyPoint(point);\n        Vector3 camNormal = worldToCam.MultiplyVector(normal).normalized;\n        Vector4 clipPlane = new Vector4(camNormal.x, camNormal.y, camNormal.z, -Vector3.Dot(camPoint, camNormal));\n        reflectionCam.projectionMatrix = reflectionCam.CalculateObliqueMatrix(clipPlane);\n    }\n}\n",
+      "explanation": "CalculateObliqueMatrix bends the near clip plane onto an arbitrary plane given in camera space. Reflection and portal cameras use it so nothing below the water or behind the portal leaks into the image.",
+      "combine": [
+        "UnityEngine.Camera.projectionMatrix",
+        "UnityEngine.Camera.worldToCameraMatrix",
+        "UnityEngine.Camera.ResetProjectionMatrix"
+      ]
+    },
+    "CalculateProjectionMatrixFromPhysicalProperties": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PhysicalLensPreview : WasmBehaviour\n{\n    public Camera cam;\n    public float focalLength = 35f;\n\n    void Start()\n    {\n        Camera.GateFitParameters gate = new Camera.GateFitParameters(Camera.GateFitMode.Horizontal, cam.aspect);\n        Camera.CalculateProjectionMatrixFromPhysicalProperties(\n            out Matrix4x4 projection, focalLength, cam.sensorSize, cam.lensShift,\n            cam.nearClipPlane, cam.farClipPlane, gate);\n        cam.projectionMatrix = projection;\n        Debug.Log($\"Applied a {focalLength} mm lens on a {cam.sensorSize.x} mm sensor\");\n    }\n}\n",
+      "explanation": "This static method builds the projection matrix a real lens with the given focal length and sensor would produce. A photography prop can apply it directly instead of switching the camera to physical mode.",
+      "combine": [
+        "UnityEngine.Camera.sensorSize",
+        "UnityEngine.Camera.lensShift",
+        "UnityEngine.Camera.projectionMatrix"
+      ]
+    },
+    "CopyFrom": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CloneViewCamera : WasmBehaviour\n{\n    public Camera source;\n    public Camera previewCam;\n    public RenderTexture previewTexture;\n\n    [ExternallyVisible]\n    public void SyncPreview()\n    {\n        previewCam.CopyFrom(source);\n        previewCam.targetTexture = previewTexture;\n        previewCam.depth = source.depth - 1f;\n    }\n}\n",
+      "explanation": "CopyFrom copies every camera setting and the transform from another camera. CopyFrom overwrites targetTexture too, so set the render target again afterwards. It is world only.",
+      "combine": [
+        "UnityEngine.Camera.targetTexture",
+        "UnityEngine.Camera.depth"
+      ]
+    },
+    "CopyStereoDeviceProjectionMatrixToNonJittered": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StereoMatrixSync : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        if (!cam.stereoEnabled)\n        {\n            Debug.Log(\"Camera is not rendering in stereo, nothing to copy\");\n            return;\n        }\n        cam.CopyStereoDeviceProjectionMatrixToNonJittered(Camera.StereoscopicEye.Left);\n        cam.CopyStereoDeviceProjectionMatrixToNonJittered(Camera.StereoscopicEye.Right);\n    }\n}\n",
+      "explanation": "This copies the headset's projection matrices into the camera's non jittered matrices, which temporal effects read. It only does anything on a camera that renders to a VR headset, so it is rarely needed in ChilloutVR content.",
+      "combine": [
+        "UnityEngine.Camera.stereoEnabled",
+        "UnityEngine.Camera.GetStereoNonJitteredProjectionMatrix"
+      ]
+    },
+    "FieldOfViewToFocalLength": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ZoomReadout : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    void Update()\n    {\n        float mm = Camera.FieldOfViewToFocalLength(cam.fieldOfView, cam.sensorSize.y);\n        label.text = $\"{mm:0} mm\";\n    }\n\n    [ExternallyVisible]\n    public void ZoomIn()\n    {\n        cam.fieldOfView = Mathf.Max(5f, cam.fieldOfView - 5f);\n    }\n}\n",
+      "explanation": "FieldOfViewToFocalLength converts a vertical field of view into the matching focal length for a sensor height. A camera prop uses it to show a familiar millimetre value while you zoom.",
+      "combine": [
+        "UnityEngine.Camera.FocalLengthToFieldOfView",
+        "UnityEngine.Camera.fieldOfView"
+      ]
+    },
+    "FocalLengthToFieldOfView": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LensPresets : WasmBehaviour\n{\n    public Camera cam;\n\n    private readonly float[] lenses = { 24f, 35f, 50f, 85f, 135f };\n    [WasmSerialized] private int index;\n\n    [ExternallyVisible]\n    public void NextLens()\n    {\n        index = (index + 1) % lenses.Length;\n        cam.fieldOfView = Camera.FocalLengthToFieldOfView(lenses[index], cam.sensorSize.y);\n    }\n}\n",
+      "explanation": "FocalLengthToFieldOfView turns a lens size in millimetres into a vertical field of view. The prop steps through classic prime lenses each time its button is pressed.",
+      "combine": [
+        "UnityEngine.Camera.FieldOfViewToFocalLength",
+        "UnityEngine.Camera.sensorSize"
+      ]
+    },
+    "GetGateFittedFieldOfView": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GateFitInfo : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    void Start()\n    {\n        cam.usePhysicalProperties = true;\n        cam.gateFit = Camera.GateFitMode.Overscan;\n        float fov = cam.GetGateFittedFieldOfView();\n        label.text = $\"Effective vertical FOV {fov:0.0} degrees\";\n    }\n}\n",
+      "explanation": "GetGateFittedFieldOfView returns the field of view the physical camera ends up with after its gate fit mode reconciles sensor and screen aspect. Use it to show the real angle on a camera prop's display.",
+      "combine": [
+        "UnityEngine.Camera.gateFit",
+        "UnityEngine.Camera.GetGateFittedLensShift"
+      ]
+    },
+    "GetGateFittedLensShift": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LensShiftReadout : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void ShiftUp()\n    {\n        cam.usePhysicalProperties = true;\n        cam.lensShift = cam.lensShift + new Vector2(0f, 0.05f);\n        Vector2 fitted = cam.GetGateFittedLensShift();\n        label.text = $\"Shift {fitted.x:0.00}, {fitted.y:0.00}\";\n    }\n}\n",
+      "explanation": "GetGateFittedLensShift gives the lens shift after gate fitting is applied. Architectural shots shift the lens up to keep vertical lines straight, and this readout shows the value actually used.",
+      "combine": [
+        "UnityEngine.Camera.lensShift",
+        "UnityEngine.Camera.GetGateFittedFieldOfView"
+      ]
+    },
+    "GetStereoNonJitteredProjectionMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StereoNonJitterCheck : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        if (!cam.stereoEnabled) return;\n        Matrix4x4 left = cam.GetStereoNonJitteredProjectionMatrix(Camera.StereoscopicEye.Left);\n        Matrix4x4 right = cam.GetStereoNonJitteredProjectionMatrix(Camera.StereoscopicEye.Right);\n        Debug.Log($\"Left m02 {left.m02:0.000}, right m02 {right.m02:0.000}\");\n    }\n}\n",
+      "explanation": "This returns the per eye projection without temporal jitter. The m02 terms differ between eyes because each eye's view is off centre. It only gives useful values for a camera that renders in stereo.",
+      "combine": [
+        "UnityEngine.Camera.GetStereoProjectionMatrix",
+        "UnityEngine.Camera.stereoEnabled"
+      ]
+    },
+    "GetStereoProjectionMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EyeProjectionLog : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void LogEyes()\n    {\n        if (!cam.stereoEnabled)\n        {\n            Debug.Log($\"Mono camera, FOV {cam.fieldOfView}\");\n            return;\n        }\n        Matrix4x4 left = cam.GetStereoProjectionMatrix(Camera.StereoscopicEye.Left);\n        float fov = 2f * Mathf.Atan(1f / left.m11) * Mathf.Rad2Deg;\n        Debug.Log($\"Left eye vertical FOV {fov:0.0}\");\n    }\n}\n",
+      "explanation": "GetStereoProjectionMatrix returns the projection used for one eye. The example recovers the vertical field of view from the matrix, which is handy when debugging a stereo camera.",
+      "combine": [
+        "UnityEngine.Camera.GetStereoViewMatrix",
+        "UnityEngine.Camera.stereoEnabled"
+      ]
+    },
+    "GetStereoViewMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EyeSeparationLog : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        if (!cam.stereoEnabled) return;\n        Matrix4x4 left = cam.GetStereoViewMatrix(Camera.StereoscopicEye.Left).inverse;\n        Matrix4x4 right = cam.GetStereoViewMatrix(Camera.StereoscopicEye.Right).inverse;\n        Vector3 leftPos = left.GetColumn(3);\n        Vector3 rightPos = right.GetColumn(3);\n        Debug.Log($\"Eye distance {Vector3.Distance(leftPos, rightPos) * 1000f:0} mm\");\n    }\n}\n",
+      "explanation": "GetStereoViewMatrix returns the world to eye matrix for one eye. Inverting it gives the eye's position, so the script can measure how far apart the two eyes render.",
+      "combine": [
+        "UnityEngine.Camera.SetStereoViewMatrix",
+        "UnityEngine.Camera.stereoSeparation"
+      ]
+    },
+    "HorizontalToVerticalFieldOfView": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HorizontalFovSetter : WasmBehaviour\n{\n    public Camera cam;\n    public float horizontalFov = 90f;\n\n    void Start()\n    {\n        cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(horizontalFov, cam.aspect);\n    }\n\n    [ExternallyVisible]\n    public void Widen()\n    {\n        horizontalFov = Mathf.Min(150f, horizontalFov + 10f);\n        cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(horizontalFov, cam.aspect);\n    }\n}\n",
+      "explanation": "Unity stores fieldOfView as a vertical angle. HorizontalToVerticalFieldOfView converts a horizontal angle, which is easier to think about for wide security or dash cams.",
+      "combine": [
+        "UnityEngine.Camera.VerticalToHorizontalFieldOfView",
+        "UnityEngine.Camera.aspect"
+      ]
+    },
+    "VerticalToHorizontalFieldOfView": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FovDisplay : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    void Update()\n    {\n        float h = Camera.VerticalToHorizontalFieldOfView(cam.fieldOfView, cam.aspect);\n        label.text = $\"FOV {cam.fieldOfView:0} vertical, {h:0} horizontal\";\n    }\n}\n",
+      "explanation": "VerticalToHorizontalFieldOfView works out the horizontal angle from the camera's vertical field of view and aspect. The label shows both on a camera prop's screen.",
+      "combine": [
+        "UnityEngine.Camera.HorizontalToVerticalFieldOfView",
+        "UnityEngine.Camera.fieldOfView"
+      ]
+    },
+    "Render": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PhotoBooth : WasmBehaviour\n{\n    public Camera boothCam;\n    public RenderTexture photo;\n    public AudioSource shutterSound;\n\n    void Start()\n    {\n        boothCam.enabled = false;\n        boothCam.targetTexture = photo;\n    }\n\n    [ExternallyVisible]\n    public void TakePhoto()\n    {\n        boothCam.Render();\n        if (shutterSound != null) shutterSound.Play();\n    }\n}\n",
+      "explanation": "Render draws one frame from a disabled camera on demand. A world photo booth keeps its camera off and renders a single frame into the photo texture each time the button is pressed, which costs nothing between shots.",
+      "combine": [
+        "UnityEngine.Camera.targetTexture",
+        "UnityEngine.AudioSource.Play"
+      ]
+    },
+    "RenderDontRestore": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BurstCapture : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture[] frames;\n\n    [WasmSerialized] private int next;\n\n    void Start()\n    {\n        cam.enabled = false;\n    }\n\n    [ExternallyVisible]\n    public void Capture()\n    {\n        cam.targetTexture = frames[next];\n        cam.RenderDontRestore();\n        next = (next + 1) % frames.Length;\n    }\n}\n",
+      "explanation": "RenderDontRestore renders like Render but skips restoring the previous render state afterwards, which saves a little work when you render several times in a row. This world script fills a ring of textures for a photo strip.",
+      "combine": [
+        "UnityEngine.Camera.Render",
+        "UnityEngine.Camera.targetTexture"
+      ]
+    },
+    "RenderToCubemap": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReflectionCapture : WasmBehaviour\n{\n    public Camera probeCam;\n    public Cubemap cubemap;\n    public Material chromeMaterial;\n\n    void Start()\n    {\n        probeCam.enabled = false;\n        Recapture();\n    }\n\n    [ExternallyVisible]\n    public void Recapture()\n    {\n        if (probeCam.RenderToCubemap(cubemap))\n        {\n            chromeMaterial.SetTexture(\"_Cube\", cubemap);\n        }\n    }\n}\n",
+      "explanation": "RenderToCubemap renders the six directions around the camera into a cubemap and returns false if the platform cannot. A world uses it to bake a fresh reflection for a chrome material, for example after the lights change. Overloads take a RenderTexture cube, a face mask and a stereo eye.",
+      "combine": [
+        "UnityEngine.Cubemap",
+        "UnityEngine.Material.SetTexture"
+      ]
+    },
+    "RenderWithShader": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThermalCamera : WasmBehaviour\n{\n    public Camera thermalCam;\n    public Shader heatShader;\n    public RenderTexture thermalView;\n\n    void Start()\n    {\n        thermalCam.enabled = false;\n        thermalCam.targetTexture = thermalView;\n    }\n\n    void Update()\n    {\n        if (Time.frameCount % 3 == 0)\n        {\n            thermalCam.RenderWithShader(heatShader, \"RenderType\");\n        }\n    }\n}\n",
+      "explanation": "RenderWithShader renders one frame with every material swapped for a replacement shader, matched by a shader tag. The world thermal camera draws its view in a heat shader every third frame.",
+      "combine": [
+        "UnityEngine.Camera.SetReplacementShader",
+        "UnityEngine.Shader"
+      ]
+    },
+    "SetTargetBuffers": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SplitBufferTarget : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture colorTarget;\n    public RenderTexture depthTarget;\n\n    void Start()\n    {\n        cam.SetTargetBuffers(colorTarget.colorBuffer, depthTarget.depthBuffer);\n    }\n\n    [ExternallyVisible]\n    public void UseScreen()\n    {\n        cam.targetTexture = null;\n    }\n}\n",
+      "explanation": "SetTargetBuffers renders the camera into a colour buffer and a depth buffer that can come from different render textures. An overload takes an array of colour buffers for multiple render targets. It is world only.",
+      "combine": [
+        "UnityEngine.RenderTexture.colorBuffer",
+        "UnityEngine.RenderTexture.depthBuffer"
+      ]
+    },
+    "SetupCurrent": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CurrentCameraSetup : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void MakeCurrent()\n    {\n        Camera.SetupCurrent(cam);\n        Debug.Log($\"Camera.current is now {Camera.current.name}\");\n    }\n}\n",
+      "explanation": "SetupCurrent makes a camera the current one and sets up its matrices, which low level drawing code relies on. It is world only and rarely needed, since rendering a camera with Render already does this.",
+      "combine": [
+        "UnityEngine.Camera.current",
+        "UnityEngine.Camera.Render"
+      ]
+    },
+    "Reset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CameraFactoryReset : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture feed;\n\n    [ExternallyVisible]\n    public void ResetCamera()\n    {\n        cam.Reset();\n        cam.targetTexture = feed;\n        cam.fieldOfView = 60f;\n    }\n}\n",
+      "explanation": "Reset puts every camera setting back to Unity's defaults, including the target texture, so reapply anything your prop depends on right after.",
+      "combine": [
+        "UnityEngine.Camera.targetTexture",
+        "UnityEngine.Camera.fieldOfView"
+      ]
+    },
+    "ResetAspect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SquareFeedToggle : WasmBehaviour\n{\n    public Camera cam;\n\n    [WasmSerialized] private bool square;\n\n    [ExternallyVisible]\n    public void ToggleSquare()\n    {\n        square = !square;\n        if (square) cam.aspect = 1f;\n        else cam.ResetAspect();\n    }\n}\n",
+      "explanation": "Setting aspect overrides the ratio that normally follows the render target. ResetAspect hands control back so the camera matches its texture again.",
+      "combine": [
+        "UnityEngine.Camera.aspect",
+        "UnityEngine.Camera.targetTexture"
+      ]
+    },
+    "ResetCullingMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WideCulling : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void CullWide()\n    {\n        Matrix4x4 wide = Matrix4x4.Perspective(120f, cam.aspect, cam.nearClipPlane, cam.farClipPlane);\n        cam.cullingMatrix = wide * cam.worldToCameraMatrix;\n    }\n\n    [ExternallyVisible]\n    public void CullNormal()\n    {\n        cam.ResetCullingMatrix();\n    }\n}\n",
+      "explanation": "A custom cullingMatrix keeps objects outside the view from being culled. ResetCullingMatrix returns to culling with the camera's own projection and view.",
+      "combine": [
+        "UnityEngine.Camera.cullingMatrix",
+        "UnityEngine.Camera.worldToCameraMatrix"
+      ]
+    },
+    "ResetProjectionMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FisheyeToggle : WasmBehaviour\n{\n    public Camera cam;\n\n    [WasmSerialized] private bool squashed;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        squashed = !squashed;\n        if (squashed)\n        {\n            cam.projectionMatrix = Matrix4x4.Scale(new Vector3(1f, 0.6f, 1f)) * cam.projectionMatrix;\n        }\n        else\n        {\n            cam.ResetProjectionMatrix();\n        }\n    }\n}\n",
+      "explanation": "Once you assign projectionMatrix the camera stops updating it from fieldOfView and clip planes. ResetProjectionMatrix brings back the normal behaviour, here undoing a squash effect on a funhouse camera.",
+      "combine": [
+        "UnityEngine.Camera.projectionMatrix",
+        "UnityEngine.Camera.fieldOfView"
+      ]
+    },
+    "ResetReplacementShader": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NightVisionToggle : WasmBehaviour\n{\n    public Camera cam;\n    public Shader nightVision;\n\n    [WasmSerialized] private bool on;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        on = !on;\n        if (on) cam.SetReplacementShader(nightVision, \"RenderType\");\n        else cam.ResetReplacementShader();\n    }\n}\n",
+      "explanation": "ResetReplacementShader stops the camera from using a replacement shader, so materials render normally again.",
+      "combine": [
+        "UnityEngine.Camera.SetReplacementShader",
+        "UnityEngine.Shader"
+      ]
+    },
+    "ResetStereoProjectionMatrices": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StereoProjectionRestore : WasmBehaviour\n{\n    public Camera cam;\n\n    void OnDisable()\n    {\n        if (cam != null && cam.stereoEnabled)\n        {\n            cam.ResetStereoProjectionMatrices();\n        }\n    }\n}\n",
+      "explanation": "If you overrode the per eye projection with SetStereoProjectionMatrix, ResetStereoProjectionMatrices returns both eyes to the device values. The script does it when it is disabled.",
+      "combine": [
+        "UnityEngine.Camera.SetStereoProjectionMatrix",
+        "UnityEngine.Camera.stereoEnabled"
+      ]
+    },
+    "ResetStereoViewMatrices": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StereoViewRestore : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void RestoreEyes()\n    {\n        cam.ResetStereoViewMatrices();\n        cam.ResetStereoProjectionMatrices();\n        Debug.Log(\"Stereo matrices back to device values\");\n    }\n}\n",
+      "explanation": "ResetStereoViewMatrices undoes SetStereoViewMatrix and lets the eyes follow the camera transform again.",
+      "combine": [
+        "UnityEngine.Camera.SetStereoViewMatrix",
+        "UnityEngine.Camera.ResetStereoProjectionMatrices"
+      ]
+    },
+    "ResetTransparencySortSettings": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TransparencySortToggle : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void SortTopDown()\n    {\n        cam.transparencySortMode = TransparencySortMode.CustomAxis;\n        cam.transparencySortAxis = Vector3.up;\n    }\n\n    [ExternallyVisible]\n    public void SortDefault()\n    {\n        cam.ResetTransparencySortSettings();\n    }\n}\n",
+      "explanation": "ResetTransparencySortSettings returns transparencySortMode and transparencySortAxis to their defaults after you customised them.",
+      "combine": [
+        "UnityEngine.Camera.transparencySortMode",
+        "UnityEngine.Camera.transparencySortAxis"
+      ]
+    },
+    "ResetWorldToCameraMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MirroredViewToggle : WasmBehaviour\n{\n    public Camera cam;\n\n    [WasmSerialized] private bool flipped;\n\n    [ExternallyVisible]\n    public void Flip()\n    {\n        flipped = !flipped;\n        if (flipped) cam.worldToCameraMatrix = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f)) * cam.worldToCameraMatrix;\n        else cam.ResetWorldToCameraMatrix();\n    }\n}\n",
+      "explanation": "Assigning worldToCameraMatrix freezes the view matrix so the camera no longer follows its transform. ResetWorldToCameraMatrix makes it follow the transform again, here undoing a mirrored view.",
+      "combine": [
+        "UnityEngine.Camera.worldToCameraMatrix",
+        "UnityEngine.Camera.cameraToWorldMatrix"
+      ]
+    },
+    "ScreenPointToRay": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MonitorClickRay : WasmBehaviour\n{\n    public Camera feedCam;\n    public Transform marker;\n\n    [ExternallyVisible]\n    public void PickCentre()\n    {\n        Vector3 centre = new Vector3(feedCam.pixelWidth * 0.5f, feedCam.pixelHeight * 0.5f, 0f);\n        Ray ray = feedCam.ScreenPointToRay(centre);\n        if (Physics.Raycast(ray, out RaycastHit hit, 100f))\n        {\n            marker.position = hit.point;\n        }\n    }\n}\n",
+      "explanation": "ScreenPointToRay turns a pixel position on the camera's target into a ray in the world. Here it casts through the centre of a security feed and moves a marker to whatever the camera is looking at.",
+      "combine": [
+        "UnityEngine.Physics.Raycast",
+        "UnityEngine.Camera.ViewportPointToRay",
+        "UnityEngine.Camera.pixelWidth"
+      ]
+    },
+    "ScreenToViewportPoint": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PixelToViewport : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n    public Vector2 pixel = new Vector2(320f, 240f);\n\n    void Start()\n    {\n        Vector3 vp = cam.ScreenToViewportPoint(new Vector3(pixel.x, pixel.y, 0f));\n        label.text = $\"Pixel {pixel} is at {vp.x:0.00}, {vp.y:0.00} of the view\";\n    }\n}\n",
+      "explanation": "ScreenToViewportPoint converts pixels into the 0 to 1 viewport range, so code works the same whatever the render texture size.",
+      "combine": [
+        "UnityEngine.Camera.ViewportToScreenPoint",
+        "UnityEngine.Camera.pixelRect"
+      ]
+    },
+    "ScreenToWorldPoint": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CornerAnchor : WasmBehaviour\n{\n    public Camera cam;\n    public Transform badge;\n    public float distance = 1f;\n\n    void LateUpdate()\n    {\n        Vector3 corner = new Vector3(cam.pixelWidth - 40f, cam.pixelHeight - 40f, distance);\n        badge.position = cam.ScreenToWorldPoint(corner);\n        badge.rotation = cam.transform.rotation;\n    }\n}\n",
+      "explanation": "ScreenToWorldPoint places a pixel position at a chosen depth in front of the camera. The z value is that distance in world units. A recording prop keeps a REC badge in the top right of its own feed.",
+      "combine": [
+        "UnityEngine.Camera.ViewportToWorldPoint",
+        "UnityEngine.Camera.WorldToScreenPoint"
+      ]
+    },
+    "ViewportPointToRay": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ScopeRangefinder : WasmBehaviour\n{\n    public Camera scopeCam;\n    public TMP_Text rangeLabel;\n\n    void Update()\n    {\n        Ray ray = scopeCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));\n        if (Physics.Raycast(ray, out RaycastHit hit, 500f))\n        {\n            rangeLabel.text = $\"{hit.distance:0.0} m\";\n        }\n        else\n        {\n            rangeLabel.text = \"---\";\n        }\n    }\n}\n",
+      "explanation": "ViewportPointToRay builds a ray from a 0 to 1 viewport position, so (0.5, 0.5) is always the crosshair. The scope prop shows the distance to whatever sits under it.",
+      "combine": [
+        "UnityEngine.Physics.Raycast",
+        "UnityEngine.Camera.ScreenPointToRay"
+      ]
+    },
+    "ViewportToScreenPoint": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ViewportToPixels : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        Vector3 topRight = cam.ViewportToScreenPoint(new Vector3(1f, 1f, 0f));\n        Vector3 middle = cam.ViewportToScreenPoint(new Vector3(0.5f, 0.5f, 0f));\n        Debug.Log($\"Target is {topRight.x} by {topRight.y} pixels, centre at {middle.x}, {middle.y}\");\n    }\n}\n",
+      "explanation": "ViewportToScreenPoint maps the 0 to 1 viewport range back to pixels of the camera's target.",
+      "combine": [
+        "UnityEngine.Camera.ScreenToViewportPoint",
+        "UnityEngine.Camera.pixelWidth"
+      ]
+    },
+    "ViewportToWorldPoint": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FrameEdgeMarkers : WasmBehaviour\n{\n    public Camera cam;\n    public Transform leftEdge;\n    public Transform rightEdge;\n    public float distance = 2f;\n\n    void LateUpdate()\n    {\n        leftEdge.position = cam.ViewportToWorldPoint(new Vector3(0f, 0.5f, distance));\n        rightEdge.position = cam.ViewportToWorldPoint(new Vector3(1f, 0.5f, distance));\n    }\n}\n",
+      "explanation": "ViewportToWorldPoint returns the world position of a viewport point at a given distance. Two markers show the edges of what the camera sees, useful for lining up a photo booth.",
+      "combine": [
+        "UnityEngine.Camera.ScreenToWorldPoint",
+        "UnityEngine.Camera.CalculateFrustumCorners"
+      ]
+    },
+    "WorldToScreenPoint": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TargetPixelLog : WasmBehaviour\n{\n    public Camera cam;\n    public Transform target;\n    public TMP_Text label;\n\n    void Update()\n    {\n        Vector3 p = cam.WorldToScreenPoint(target.position);\n        if (p.z < 0f)\n        {\n            label.text = \"Behind camera\";\n            return;\n        }\n        label.text = $\"Target at pixel {p.x:0}, {p.y:0}\";\n    }\n}\n",
+      "explanation": "WorldToScreenPoint projects a world position onto the camera's target in pixels. A negative z means the point is behind the camera.",
+      "combine": [
+        "UnityEngine.Camera.WorldToViewportPoint",
+        "UnityEngine.Camera.ScreenToWorldPoint"
+      ]
+    },
+    "WorldToViewportPoint": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class InFrameIndicator : WasmBehaviour\n{\n    public Camera cam;\n    public Transform subject;\n    public Renderer recordLight;\n\n    void Update()\n    {\n        Vector3 vp = cam.WorldToViewportPoint(subject.position);\n        bool inFrame = vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f;\n        recordLight.material.color = inFrame ? Color.green : Color.red;\n    }\n}\n",
+      "explanation": "WorldToViewportPoint gives a position in the 0 to 1 viewport range plus depth in z. The camera prop lights up green while its subject is inside the frame.",
+      "combine": [
+        "UnityEngine.Camera.WorldToScreenPoint",
+        "UnityEngine.Renderer.material"
+      ]
+    },
+    "SetReplacementShader": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class XrayGoggles : WasmBehaviour\n{\n    public Camera goggleCam;\n    public Shader xray;\n\n    [ExternallyVisible]\n    public void Equip()\n    {\n        goggleCam.SetReplacementShader(xray, \"\");\n    }\n\n    [ExternallyVisible]\n    public void Unequip()\n    {\n        goggleCam.ResetReplacementShader();\n    }\n}\n",
+      "explanation": "SetReplacementShader makes the camera draw every object with another shader until reset. An empty tag replaces all shaders; a tag such as RenderType only swaps materials whose subshader tags match.",
+      "combine": [
+        "UnityEngine.Camera.ResetReplacementShader",
+        "UnityEngine.Camera.RenderWithShader"
+      ]
+    },
+    "SetStereoProjectionMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StereoZoom : WasmBehaviour\n{\n    public Camera cam;\n    public float zoom = 2f;\n\n    [ExternallyVisible]\n    public void ApplyZoom()\n    {\n        if (!cam.stereoEnabled) return;\n        Matrix4x4 scale = Matrix4x4.Scale(new Vector3(zoom, zoom, 1f));\n        cam.SetStereoProjectionMatrix(Camera.StereoscopicEye.Left, scale * cam.GetStereoProjectionMatrix(Camera.StereoscopicEye.Left));\n        cam.SetStereoProjectionMatrix(Camera.StereoscopicEye.Right, scale * cam.GetStereoProjectionMatrix(Camera.StereoscopicEye.Right));\n    }\n}\n",
+      "explanation": "SetStereoProjectionMatrix overrides the projection of one eye on a stereo camera. Undo it with ResetStereoProjectionMatrices.",
+      "combine": [
+        "UnityEngine.Camera.ResetStereoProjectionMatrices",
+        "UnityEngine.Camera.GetStereoProjectionMatrix"
+      ]
+    },
+    "SetStereoViewMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WideEyes : WasmBehaviour\n{\n    public Camera cam;\n    public float extra = 0.05f;\n\n    [ExternallyVisible]\n    public void SpreadEyes()\n    {\n        if (!cam.stereoEnabled) return;\n        Matrix4x4 left = Matrix4x4.Translate(new Vector3(extra, 0f, 0f)) * cam.GetStereoViewMatrix(Camera.StereoscopicEye.Left);\n        Matrix4x4 right = Matrix4x4.Translate(new Vector3(-extra, 0f, 0f)) * cam.GetStereoViewMatrix(Camera.StereoscopicEye.Right);\n        cam.SetStereoViewMatrix(Camera.StereoscopicEye.Left, left);\n        cam.SetStereoViewMatrix(Camera.StereoscopicEye.Right, right);\n    }\n}\n",
+      "explanation": "SetStereoViewMatrix replaces the view matrix of one eye, which can exaggerate depth like a miniature effect. ResetStereoViewMatrices restores the normal eyes.",
+      "combine": [
+        "UnityEngine.Camera.ResetStereoViewMatrices",
+        "UnityEngine.Camera.stereoSeparation"
+      ]
+    },
+    "activeTexture": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ActiveTargetCheck : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    void Update()\n    {\n        RenderTexture active = cam.activeTexture;\n        label.text = active == null ? \"Rendering to screen\" : $\"Rendering to {active.width}x{active.height}\";\n    }\n}\n",
+      "explanation": "activeTexture is the texture the camera is drawing into this frame, or null for the screen. It can differ from targetTexture while Unity renders through an intermediate texture.",
+      "combine": [
+        "UnityEngine.Camera.targetTexture",
+        "UnityEngine.RenderTexture"
+      ]
+    },
+    "actualRenderingPath": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RenderingPathInfo : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        cam.renderingPath = RenderingPath.DeferredShading;\n        RenderingPath real = cam.actualRenderingPath;\n        if (real != RenderingPath.DeferredShading)\n        {\n            Debug.Log($\"Deferred not available here, using {real}\");\n        }\n    }\n}\n",
+      "explanation": "actualRenderingPath reports the path the camera really uses, which falls back to forward when deferred is not possible, for example with an orthographic camera or MSAA.",
+      "combine": [
+        "UnityEngine.Camera.renderingPath",
+        "UnityEngine.Camera.allowMSAA"
+      ]
+    },
+    "allCameras": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ActiveCameraList : WasmBehaviour\n{\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void ListCameras()\n    {\n        Camera[] cams = Camera.allCameras;\n        string text = $\"{cams.Length} enabled cameras\";\n        foreach (Camera c in cams)\n        {\n            text += $\"\\n{c.name} depth {c.depth}\";\n        }\n        label.text = text;\n    }\n}\n",
+      "explanation": "allCameras returns every enabled camera in the scene, including ones that do not belong to your content, which you can read but not change. Use it to debug how many cameras a scene renders.",
+      "combine": [
+        "UnityEngine.Camera.allCamerasCount",
+        "UnityEngine.Camera.depth"
+      ]
+    },
+    "allCamerasCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CameraBudgetWarning : WasmBehaviour\n{\n    public Camera mirrorCam;\n    public int maxCameras = 6;\n\n    void Update()\n    {\n        if (Time.frameCount % 60 != 0) return;\n        bool tooMany = Camera.allCamerasCount > maxCameras;\n        mirrorCam.enabled = !tooMany;\n    }\n}\n",
+      "explanation": "allCamerasCount counts enabled cameras without building an array. The prop turns its own mirror camera off while the scene already runs many cameras, to protect frame rate.",
+      "combine": [
+        "UnityEngine.Camera.allCameras",
+        "UnityEngine.Behaviour.enabled"
+      ]
+    },
+    "areVRStereoViewMatricesWithinSingleCullTolerance": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SingleCullCheck : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        if (!cam.stereoEnabled) return;\n        bool single = cam.areVRStereoViewMatricesWithinSingleCullTolerance;\n        Debug.Log(single ? \"Both eyes share one cull pass\" : \"Eyes are culled separately\");\n    }\n}\n",
+      "explanation": "This tells you whether both eyes are close enough that Unity can cull once for the pair. It matters only for stereo cameras and is mostly useful when debugging custom eye matrices.",
+      "combine": [
+        "UnityEngine.Camera.SetStereoViewMatrix",
+        "UnityEngine.Camera.stereoEnabled"
+      ]
+    },
+    "cameraToWorldMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CameraSpaceGizmo : WasmBehaviour\n{\n    public Camera cam;\n    public Transform pointer;\n    public Vector3 cameraSpaceOffset = new Vector3(0f, 0f, -2f);\n\n    void LateUpdate()\n    {\n        pointer.position = cam.cameraToWorldMatrix.MultiplyPoint(cameraSpaceOffset);\n    }\n}\n",
+      "explanation": "cameraToWorldMatrix converts from camera space to world space. Camera space looks down negative z, which is why the offset uses z of minus 2 to place the pointer 2 metres in front.",
+      "combine": [
+        "UnityEngine.Camera.worldToCameraMatrix",
+        "UnityEngine.Camera.ViewportToWorldPoint"
+      ]
+    },
+    "commandBufferCount": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CommandBufferBadge : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    void Update()\n    {\n        int count = cam.commandBufferCount;\n        label.text = count == 0 ? \"No effects\" : $\"{count} effects attached\";\n    }\n}\n",
+      "explanation": "commandBufferCount is the total number of command buffers on the camera across all events.",
+      "combine": [
+        "UnityEngine.Camera.RemoveAllCommandBuffers",
+        "UnityEngine.Camera.GetCommandBuffers"
+      ]
+    },
+    "current": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BillboardToRenderingCamera : WasmBehaviour\n{\n    public Transform sign;\n\n    void OnWillRenderObject()\n    {\n        Camera cam = Camera.current;\n        if (cam == null) return;\n        Vector3 toCam = cam.transform.position - sign.position;\n        toCam.y = 0f;\n        if (toCam.sqrMagnitude > 0.001f) sign.rotation = Quaternion.LookRotation(-toCam);\n    }\n}\n",
+      "explanation": "Camera.current is the camera rendering right now, which is only meaningful inside render callbacks such as OnWillRenderObject. The sign turns to face each camera that draws it, including mirrors.",
+      "combine": [
+        "UnityEngine.Camera.main",
+        "UnityEngine.Transform.rotation"
+      ]
+    },
+    "main": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceViewer : WasmBehaviour\n{\n    public Transform nameplate;\n\n    void LateUpdate()\n    {\n        Camera cam = Camera.main;\n        if (cam == null) return;\n        Vector3 away = nameplate.position - cam.transform.position;\n        nameplate.rotation = Quaternion.LookRotation(away, Vector3.up);\n    }\n}\n",
+      "explanation": "Camera.main is the first enabled camera tagged MainCamera, normally the local player's view. You can read it but not change it. The nameplate always turns to face the viewer.",
+      "combine": [
+        "UnityEngine.Camera.current",
+        "CVR.Player.GetViewPoint"
+      ]
+    },
+    "pixelHeight": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FeedResolutionLabel : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = $\"{cam.pixelWidth} x {cam.pixelHeight}\";\n    }\n}\n",
+      "explanation": "pixelHeight is the height of the camera's viewport in pixels on its target, after the rect is applied.",
+      "combine": [
+        "UnityEngine.Camera.pixelWidth",
+        "UnityEngine.Camera.pixelRect"
+      ]
+    },
+    "pixelWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CrosshairCentre : WasmBehaviour\n{\n    public Camera cam;\n    public Transform crosshair;\n\n    void LateUpdate()\n    {\n        Vector3 centre = new Vector3(cam.pixelWidth / 2f, cam.pixelHeight / 2f, 1f);\n        crosshair.position = cam.ScreenToWorldPoint(centre);\n        crosshair.rotation = cam.transform.rotation;\n    }\n}\n",
+      "explanation": "pixelWidth is the width of the camera's viewport in pixels. Halving both dimensions finds the centre of the image for a crosshair.",
+      "combine": [
+        "UnityEngine.Camera.pixelHeight",
+        "UnityEngine.Camera.ScreenToWorldPoint"
+      ]
+    },
+    "previousViewProjectionMatrix": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class CameraShakeMeter : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    void LateUpdate()\n    {\n        Matrix4x4 now = cam.projectionMatrix * cam.worldToCameraMatrix;\n        Matrix4x4 before = cam.previousViewProjectionMatrix;\n        Vector4 a = now * new Vector4(0f, 0f, -5f, 1f);\n        Vector4 b = before * new Vector4(0f, 0f, -5f, 1f);\n        label.text = $\"Motion {(a - b).magnitude:0.000}\";\n    }\n}\n",
+      "explanation": "previousViewProjectionMatrix is last frame's combined view and projection, which motion blur uses. Comparing it to the current one gives a rough measure of how much a handheld camera moved.",
+      "combine": [
+        "UnityEngine.Camera.projectionMatrix",
+        "UnityEngine.Camera.velocity"
+      ]
+    },
+    "scaledPixelHeight": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DynamicResolutionReadout : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    void Update()\n    {\n        label.text = $\"Rendering {cam.scaledPixelWidth} x {cam.scaledPixelHeight} of {cam.pixelWidth} x {cam.pixelHeight}\";\n    }\n}\n",
+      "explanation": "scaledPixelHeight is the viewport height after dynamic resolution scaling. It equals pixelHeight when dynamic resolution is off.",
+      "combine": [
+        "UnityEngine.Camera.scaledPixelWidth",
+        "UnityEngine.Camera.allowDynamicResolution"
+      ]
+    },
+    "scaledPixelWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaledFeedCheck : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        cam.allowDynamicResolution = true;\n        float scale = (float)cam.scaledPixelWidth / cam.pixelWidth;\n        Debug.Log($\"Dynamic resolution scale {scale:0.00}\");\n    }\n}\n",
+      "explanation": "scaledPixelWidth is the viewport width after dynamic resolution scaling. Dividing by pixelWidth gives the current scale factor.",
+      "combine": [
+        "UnityEngine.Camera.scaledPixelHeight",
+        "UnityEngine.Camera.allowDynamicResolution"
+      ]
+    },
+    "sceneViewFilterMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SceneFilterLog : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        Camera.SceneViewFilterMode mode = cam.sceneViewFilterMode;\n        Debug.Log($\"Scene view filter mode {mode}\");\n    }\n}\n",
+      "explanation": "sceneViewFilterMode only matters for the Unity editor scene view. In the game it reports the default value, so it is rarely useful in ChilloutVR scripts.",
+      "combine": [
+        "UnityEngine.Camera.cameraType"
+      ]
+    },
+    "stereoActiveEye": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EyeAwareRender : WasmBehaviour\n{\n    public Camera cam;\n    public Renderer leftOnly;\n\n    void Start()\n    {\n        Camera.onPreRender += HandlePreRender;\n    }\n\n    void OnDestroy()\n    {\n        Camera.onPreRender -= HandlePreRender;\n    }\n\n    void HandlePreRender(Camera c)\n    {\n        if (c != cam) return;\n        leftOnly.enabled = cam.stereoActiveEye != Camera.MonoOrStereoscopicEye.Right;\n    }\n}\n",
+      "explanation": "stereoActiveEye tells you which eye a stereo camera is rendering right now, or Mono. Read it inside render callbacks; in single pass rendering both eyes are drawn together.",
+      "combine": [
+        "UnityEngine.Camera.onPreRender",
+        "UnityEngine.Camera.stereoEnabled"
+      ]
+    },
+    "stereoEnabled": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StereoModeLabel : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        Camera cam = Camera.main;\n        if (cam == null) return;\n        label.text = cam.stereoEnabled ? \"VR view\" : \"Desktop view\";\n    }\n}\n",
+      "explanation": "stereoEnabled is true when the camera renders for a headset. Reading it on the main camera is a quick way to tell VR and desktop viewers apart.",
+      "combine": [
+        "UnityEngine.Camera.main",
+        "UnityEngine.Camera.stereoTargetEye"
+      ]
+    },
+    "velocity": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DollySpeedometer : WasmBehaviour\n{\n    public Camera dollyCam;\n    public TMP_Text label;\n\n    void Update()\n    {\n        float speed = dollyCam.velocity.magnitude;\n        label.text = $\"Dolly {speed:0.0} m/s\";\n    }\n}\n",
+      "explanation": "velocity is how fast the camera moved during the last frame in world units per second. A moving dolly camera shows its speed on a monitor.",
+      "combine": [
+        "UnityEngine.Camera.previousViewProjectionMatrix",
+        "UnityEngine.Transform.position"
+      ]
+    },
+    "allowDynamicResolution": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LowCostFeed : WasmBehaviour\n{\n    public Camera feedCam;\n\n    void Start()\n    {\n        feedCam.allowDynamicResolution = true;\n        feedCam.allowMSAA = false;\n    }\n}\n",
+      "explanation": "allowDynamicResolution lets the camera render at a reduced resolution when the platform scales resolution dynamically. Secondary feeds rarely need full resolution.",
+      "combine": [
+        "UnityEngine.Camera.scaledPixelWidth",
+        "UnityEngine.Camera.allowMSAA"
+      ]
+    },
+    "allowHDR": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MonitorQualityToggle : WasmBehaviour\n{\n    public Camera feedCam;\n\n    [WasmSerialized] private bool high = true;\n\n    [ExternallyVisible]\n    public void ToggleQuality()\n    {\n        high = !high;\n        feedCam.allowHDR = high;\n        feedCam.allowMSAA = high;\n    }\n}\n",
+      "explanation": "allowHDR renders the camera with high dynamic range. Turning it off on a monitor camera saves memory and bandwidth when the feed does not need bright highlights.",
+      "combine": [
+        "UnityEngine.Camera.allowMSAA",
+        "UnityEngine.RenderTexture"
+      ]
+    },
+    "allowMSAA": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MsaaForTextFeed : WasmBehaviour\n{\n    public Camera cam;\n    public bool showsText = true;\n\n    void Start()\n    {\n        cam.allowMSAA = showsText;\n        Debug.Log($\"MSAA on this feed: {cam.allowMSAA}\");\n    }\n}\n",
+      "explanation": "allowMSAA lets the camera use multisample anti aliasing when its target supports it. Keep it on for feeds that show text or thin lines, off for blurry or low resolution views.",
+      "combine": [
+        "UnityEngine.Camera.allowHDR",
+        "UnityEngine.Camera.actualRenderingPath"
+      ]
+    },
+    "anamorphism": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AnamorphicLensToggle : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void SetAnamorphic()\n    {\n        cam.usePhysicalProperties = true;\n        cam.anamorphism = 0.5f;\n    }\n\n    [ExternallyVisible]\n    public void SetSpherical()\n    {\n        cam.anamorphism = 0f;\n    }\n}\n",
+      "explanation": "anamorphism stretches the bokeh of a physical camera to imitate an anamorphic lens. It only changes the image when a depth of field effect reads the camera's physical settings.",
+      "combine": [
+        "UnityEngine.Camera.usePhysicalProperties",
+        "UnityEngine.Camera.aperture"
+      ]
+    },
+    "aperture": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ApertureDial : WasmBehaviour\n{\n    public Camera cam;\n\n    private readonly float[] stops = { 1.4f, 2f, 2.8f, 4f, 5.6f, 8f, 11f, 16f };\n    [WasmSerialized] private int stop = 3;\n\n    [ExternallyVisible]\n    public void NextStop()\n    {\n        stop = (stop + 1) % stops.Length;\n        cam.usePhysicalProperties = true;\n        cam.aperture = Mathf.Clamp(stops[stop], Camera.kMinAperture, Camera.kMaxAperture);\n    }\n}\n",
+      "explanation": "aperture is the f number of a physical camera, between Camera.kMinAperture and Camera.kMaxAperture. A camera prop steps through standard f stops on each press.",
+      "combine": [
+        "UnityEngine.Camera.focusDistance",
+        "UnityEngine.Camera.iso",
+        "UnityEngine.Camera.shutterSpeed"
+      ]
+    },
+    "aspect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CinemaAspect : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void Widescreen()\n    {\n        cam.aspect = 2.39f;\n    }\n\n    [ExternallyVisible]\n    public void Square()\n    {\n        cam.aspect = 1f;\n    }\n}\n",
+      "explanation": "aspect is width divided by height. Setting it overrides the ratio from the render target until ResetAspect, so the image stretches unless the monitor matches.",
+      "combine": [
+        "UnityEngine.Camera.ResetAspect",
+        "UnityEngine.Camera.rect"
+      ]
+    },
+    "backgroundColor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GreenScreenBooth : WasmBehaviour\n{\n    public Camera boothCam;\n    public Color[] backdrops = { Color.green, Color.blue, Color.black };\n\n    [WasmSerialized] private int index;\n\n    void Start()\n    {\n        boothCam.clearFlags = CameraClearFlags.SolidColor;\n        boothCam.backgroundColor = backdrops[0];\n    }\n\n    [ExternallyVisible]\n    public void NextBackdrop()\n    {\n        index = (index + 1) % backdrops.Length;\n        boothCam.backgroundColor = backdrops[index];\n    }\n}\n",
+      "explanation": "backgroundColor fills the empty parts of the image when clearFlags is SolidColor. A booth can switch between green screen and plain backdrops.",
+      "combine": [
+        "UnityEngine.Camera.clearFlags",
+        "UnityEngine.Camera.cullingMask"
+      ]
+    },
+    "barrelClipping": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BarrelClipSetting : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        cam.usePhysicalProperties = true;\n        cam.barrelClipping = 0.25f;\n        cam.curvature = new Vector2(2f, 11f);\n    }\n}\n",
+      "explanation": "barrelClipping controls how much the bokeh shape is clipped near the edges of the frame, imitating optical vignetting. It is a physical camera setting read by depth of field effects.",
+      "combine": [
+        "UnityEngine.Camera.curvature",
+        "UnityEngine.Camera.bladeCount"
+      ]
+    },
+    "bladeCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BokehShape : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void MoreBlades()\n    {\n        cam.usePhysicalProperties = true;\n        int next = cam.bladeCount + 1;\n        if (next > Camera.kMaxBladeCount) next = Camera.kMinBladeCount;\n        cam.bladeCount = next;\n    }\n}\n",
+      "explanation": "bladeCount is the number of aperture blades, which sets the polygon shape of bokeh highlights. Values run from Camera.kMinBladeCount to Camera.kMaxBladeCount.",
+      "combine": [
+        "UnityEngine.Camera.aperture",
+        "UnityEngine.Camera.curvature"
+      ]
+    },
+    "cameraType": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IgnoreReflectionCameras : WasmBehaviour\n{\n    public Renderer glowingSign;\n\n    void Start()\n    {\n        Camera.onPreCull += HandlePreCull;\n    }\n\n    void OnDestroy()\n    {\n        Camera.onPreCull -= HandlePreCull;\n    }\n\n    void HandlePreCull(Camera c)\n    {\n        glowingSign.enabled = c.cameraType != CameraType.Reflection;\n    }\n}\n",
+      "explanation": "cameraType says what kind of camera this is, such as Game, VR or Reflection. Reading it in a render callback lets you hide an object from reflection probes and water reflections only.",
+      "combine": [
+        "UnityEngine.Camera.onPreCull",
+        "UnityEngine.Renderer.enabled"
+      ]
+    },
+    "clearFlags": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OverlayCamera : WasmBehaviour\n{\n    public Camera overlayCam;\n    public Camera baseCam;\n\n    void Start()\n    {\n        baseCam.clearFlags = CameraClearFlags.Skybox;\n        overlayCam.clearFlags = CameraClearFlags.Depth;\n        overlayCam.depth = baseCam.depth + 1f;\n        overlayCam.targetTexture = baseCam.targetTexture;\n    }\n}\n",
+      "explanation": "clearFlags decides what the camera clears before drawing. Depth keeps the previous image and only clears depth, so a second camera can draw a hand held tool or HUD on top of the first.",
+      "combine": [
+        "UnityEngine.Camera.depth",
+        "UnityEngine.Camera.backgroundColor"
+      ]
+    },
+    "clearStencilAfterLightingPass": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StencilClearSetting : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        if (cam.actualRenderingPath == RenderingPath.DeferredShading)\n        {\n            cam.clearStencilAfterLightingPass = true;\n        }\n    }\n}\n",
+      "explanation": "clearStencilAfterLightingPass clears the stencil buffer after deferred lighting so your stencil shaders start clean. It only matters in deferred rendering.",
+      "combine": [
+        "UnityEngine.Camera.actualRenderingPath",
+        "UnityEngine.Camera.renderingPath"
+      ]
+    },
+    "cullingMask": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MinimapLayers : WasmBehaviour\n{\n    public Camera minimapCam;\n    public int mapLayer = 9;\n\n    void Start()\n    {\n        minimapCam.cullingMask = 1 << mapLayer;\n    }\n\n    [ExternallyVisible]\n    public void ShowEverything()\n    {\n        minimapCam.cullingMask = ~0;\n    }\n}\n",
+      "explanation": "cullingMask is a bit mask of the layers the camera draws. A minimap camera shows only the map icon layer, so icons stay invisible to players but appear on the map.",
+      "combine": [
+        "UnityEngine.Camera.orthographic",
+        "UnityEngine.GameObject.layer"
+      ]
+    },
+    "cullingMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalCulling : WasmBehaviour\n{\n    public Camera portalCam;\n    public Transform portalFrame;\n\n    void LateUpdate()\n    {\n        float size = portalFrame.lossyScale.x;\n        float dist = Vector3.Distance(portalCam.transform.position, portalFrame.position);\n        float fov = 2f * Mathf.Atan(size * 0.5f / Mathf.Max(dist, 0.01f)) * Mathf.Rad2Deg;\n        Matrix4x4 proj = Matrix4x4.Perspective(fov, 1f, portalCam.nearClipPlane, portalCam.farClipPlane);\n        portalCam.cullingMatrix = proj * portalCam.worldToCameraMatrix;\n    }\n}\n",
+      "explanation": "cullingMatrix decides what the camera considers visible, independent of what it draws. A portal camera culls with a narrow frustum that just fits the portal frame, saving draw calls.",
+      "combine": [
+        "UnityEngine.Camera.ResetCullingMatrix",
+        "UnityEngine.Camera.worldToCameraMatrix"
+      ]
+    },
+    "curvature": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BokehCurvature : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        cam.usePhysicalProperties = true;\n        cam.curvature = new Vector2(cam.aperture, Camera.kMaxAperture);\n    }\n}\n",
+      "explanation": "curvature is the aperture range over which the blades are curved, which rounds off bokeh shapes. It is a physical camera setting read by depth of field effects.",
+      "combine": [
+        "UnityEngine.Camera.bladeCount",
+        "UnityEngine.Camera.aperture"
+      ]
+    },
+    "depth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CameraLayering : WasmBehaviour\n{\n    public Camera background;\n    public Camera foreground;\n\n    void Start()\n    {\n        background.depth = 0f;\n        foreground.depth = 1f;\n        foreground.clearFlags = CameraClearFlags.Depth;\n    }\n}\n",
+      "explanation": "depth orders cameras that render to the same target: lower values draw first. The foreground camera draws after the background and keeps its image.",
+      "combine": [
+        "UnityEngine.Camera.clearFlags",
+        "UnityEngine.Camera.targetTexture"
+      ]
+    },
+    "depthTextureMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DepthFeed : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        cam.depthTextureMode = cam.depthTextureMode | DepthTextureMode.Depth;\n    }\n\n    void OnDisable()\n    {\n        if (cam != null) cam.depthTextureMode = DepthTextureMode.None;\n    }\n}\n",
+      "explanation": "depthTextureMode asks the camera to generate a depth texture, which soft particles, fog and outline shaders need. Combine flags with a bitwise or, and switch them off when unused since they cost an extra pass.",
+      "combine": [
+        "UnityEngine.Camera.renderingPath",
+        "UnityEngine.Material"
+      ]
+    },
+    "eventMask": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoMouseEventsCamera : WasmBehaviour\n{\n    public Camera feedCam;\n\n    void Start()\n    {\n        feedCam.eventMask = 0;\n    }\n}\n",
+      "explanation": "eventMask chooses which layers can receive mouse events such as OnMouseDown through this camera. Setting it to 0 on a feed camera stops it from catching clicks.",
+      "combine": [
+        "UnityEngine.Camera.cullingMask"
+      ]
+    },
+    "farClipPlane": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FogDistanceCam : WasmBehaviour\n{\n    public Camera cam;\n    public float near = 0.05f;\n    public float far = 60f;\n\n    void Start()\n    {\n        cam.nearClipPlane = near;\n        cam.farClipPlane = far;\n    }\n}\n",
+      "explanation": "farClipPlane is the distance beyond which nothing is drawn. Cutting it down on an indoor security camera avoids rendering the whole world behind the walls.",
+      "combine": [
+        "UnityEngine.Camera.nearClipPlane",
+        "UnityEngine.Camera.layerCullDistances"
+      ]
+    },
+    "fieldOfView": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ZoomScope : WasmBehaviour\n{\n    public Camera scopeCam;\n    public float minFov = 5f;\n    public float maxFov = 40f;\n\n    [WasmSerialized] private float zoom;\n\n    [ExternallyVisible]\n    public void ZoomIn()\n    {\n        zoom = Mathf.Clamp01(zoom + 0.25f);\n        scopeCam.fieldOfView = Mathf.Lerp(maxFov, minFov, zoom);\n    }\n\n    [ExternallyVisible]\n    public void ZoomOut()\n    {\n        zoom = Mathf.Clamp01(zoom - 0.25f);\n        scopeCam.fieldOfView = Mathf.Lerp(maxFov, minFov, zoom);\n    }\n}\n",
+      "explanation": "fieldOfView is the vertical view angle in degrees. A narrower angle zooms in, which is how scopes and binoculars work.",
+      "combine": [
+        "UnityEngine.Camera.focalLength",
+        "UnityEngine.Camera.targetTexture"
+      ]
+    },
+    "focalLength": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ZoomLens : WasmBehaviour\n{\n    public Camera cam;\n    public float minMm = 18f;\n    public float maxMm = 200f;\n\n    [ExternallyVisible]\n    public void ZoomIn()\n    {\n        cam.usePhysicalProperties = true;\n        cam.focalLength = Mathf.Min(maxMm, cam.focalLength * 1.25f);\n    }\n\n    [ExternallyVisible]\n    public void ZoomOut()\n    {\n        cam.focalLength = Mathf.Max(minMm, cam.focalLength / 1.25f);\n    }\n}\n",
+      "explanation": "focalLength sets zoom in millimetres for a physical camera. It changes fieldOfView to match the sensor size.",
+      "combine": [
+        "UnityEngine.Camera.sensorSize",
+        "UnityEngine.Camera.usePhysicalProperties"
+      ]
+    },
+    "focusDistance": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AutoFocus : WasmBehaviour\n{\n    public Camera cam;\n\n    void Update()\n    {\n        Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));\n        if (Physics.Raycast(ray, out RaycastHit hit, 50f))\n        {\n            cam.focusDistance = Mathf.Lerp(cam.focusDistance, hit.distance, Time.deltaTime * 5f);\n        }\n    }\n}\n",
+      "explanation": "focusDistance is where a physical camera is sharp. The script focuses smoothly on whatever is in the centre of the frame; a depth of field effect reads the value.",
+      "combine": [
+        "UnityEngine.Camera.aperture",
+        "UnityEngine.Camera.ViewportPointToRay"
+      ]
+    },
+    "forceIntoRenderTexture": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceIntermediateTexture : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        cam.forceIntoRenderTexture = true;\n        Debug.Log($\"Active texture {(cam.activeTexture != null ? cam.activeTexture.name : \"none\")}\");\n    }\n}\n",
+      "explanation": "forceIntoRenderTexture makes a screen camera render into an intermediate texture first, which some image effects need. It has no effect on a camera that already has a targetTexture.",
+      "combine": [
+        "UnityEngine.Camera.activeTexture",
+        "UnityEngine.Camera.targetTexture"
+      ]
+    },
+    "gateFit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GateFitCycler : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void NextFit()\n    {\n        cam.usePhysicalProperties = true;\n        cam.gateFit = cam.gateFit == Camera.GateFitMode.Overscan\n            ? Camera.GateFitMode.Vertical\n            : (Camera.GateFitMode)((int)cam.gateFit + 1);\n        Debug.Log($\"Gate fit {cam.gateFit}\");\n    }\n}\n",
+      "explanation": "gateFit chooses how a physical camera fits its sensor to the render target aspect: Vertical, Horizontal, Fill, Overscan or None.",
+      "combine": [
+        "UnityEngine.Camera.sensorSize",
+        "UnityEngine.Camera.GetGateFittedFieldOfView"
+      ]
+    },
+    "iso": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ExposureSettings : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void LowLight()\n    {\n        cam.usePhysicalProperties = true;\n        cam.iso = 1600;\n        cam.shutterSpeed = 1f / 30f;\n        cam.aperture = 2f;\n        label.text = $\"ISO {cam.iso}, 1/{1f / cam.shutterSpeed:0}, f/{cam.aperture}\";\n    }\n}\n",
+      "explanation": "iso is the sensor sensitivity of a physical camera. Together with shutterSpeed and aperture it describes exposure for post processing that reads physical settings.",
+      "combine": [
+        "UnityEngine.Camera.shutterSpeed",
+        "UnityEngine.Camera.aperture"
+      ]
+    },
+    "layerCullDistances": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmallPropCulling : WasmBehaviour\n{\n    public Camera cam;\n    public int detailLayer = 10;\n    public float detailDistance = 25f;\n\n    void Start()\n    {\n        float[] distances = new float[32];\n        distances[detailLayer] = detailDistance;\n        cam.layerCullDistances = distances;\n        cam.layerCullSpherical = true;\n    }\n}\n",
+      "explanation": "layerCullDistances gives each layer its own far distance, and 0 means use farClipPlane. Small clutter on a detail layer stops rendering past 25 metres on this camera.",
+      "combine": [
+        "UnityEngine.Camera.layerCullSpherical",
+        "UnityEngine.Camera.farClipPlane"
+      ]
+    },
+    "layerCullSpherical": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SphericalCulling : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        float[] distances = cam.layerCullDistances;\n        for (int i = 0; i < distances.Length; i++)\n        {\n            if (distances[i] > 0f)\n            {\n                cam.layerCullSpherical = true;\n                return;\n            }\n        }\n    }\n}\n",
+      "explanation": "layerCullSpherical measures per layer cull distances as a sphere around the camera instead of a plane, so objects do not pop in and out when the camera turns.",
+      "combine": [
+        "UnityEngine.Camera.layerCullDistances"
+      ]
+    },
+    "lensShift": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TiltShiftLens : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void ShiftUp()\n    {\n        cam.usePhysicalProperties = true;\n        cam.lensShift = new Vector2(0f, Mathf.Min(0.5f, cam.lensShift.y + 0.1f));\n    }\n\n    [ExternallyVisible]\n    public void Centre()\n    {\n        cam.lensShift = Vector2.zero;\n    }\n}\n",
+      "explanation": "lensShift moves the image off centre without rotating the camera, so tall buildings keep vertical walls. It is a fraction of the sensor size.",
+      "combine": [
+        "UnityEngine.Camera.GetGateFittedLensShift",
+        "UnityEngine.Camera.usePhysicalProperties"
+      ]
+    },
+    "nearClipPlane": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HandCamClip : WasmBehaviour\n{\n    public Camera handCam;\n\n    void Start()\n    {\n        handCam.nearClipPlane = 0.01f;\n        handCam.farClipPlane = 200f;\n    }\n}\n",
+      "explanation": "nearClipPlane is the closest distance the camera draws. A small value lets a handheld camera film objects right next to the lens, but very small values reduce depth precision, so keep the far plane modest.",
+      "combine": [
+        "UnityEngine.Camera.farClipPlane"
+      ]
+    },
+    "nonJitteredProjectionMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NonJitteredMatrix : WasmBehaviour\n{\n    public Camera cam;\n\n    void LateUpdate()\n    {\n        Matrix4x4 jittered = cam.projectionMatrix;\n        Matrix4x4 clean = cam.nonJitteredProjectionMatrix;\n        if (jittered != clean)\n        {\n            Debug.Log(\"Temporal jitter is active on this camera\");\n        }\n    }\n}\n",
+      "explanation": "nonJitteredProjectionMatrix is the projection without the sub pixel offset that temporal anti aliasing adds. It equals projectionMatrix when nothing jitters the camera.",
+      "combine": [
+        "UnityEngine.Camera.projectionMatrix",
+        "UnityEngine.Camera.useJitteredProjectionMatrixForTransparentRendering"
+      ]
+    },
+    "opaqueSortMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class OpaqueSortSetting : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        cam.opaqueSortMode = OpaqueSortMode.FrontToBack;\n    }\n}\n",
+      "explanation": "opaqueSortMode changes how opaque objects are sorted. FrontToBack reduces overdraw, NoDistanceSort saves CPU in scenes where overdraw is cheap.",
+      "combine": [
+        "UnityEngine.Camera.transparencySortMode"
+      ]
+    },
+    "orthographic": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MinimapCamera : WasmBehaviour\n{\n    public Camera mapCam;\n    public Transform follow;\n    public float height = 50f;\n\n    void Start()\n    {\n        mapCam.orthographic = true;\n        mapCam.orthographicSize = 30f;\n    }\n\n    void LateUpdate()\n    {\n        mapCam.transform.position = follow.position + Vector3.up * height;\n        mapCam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);\n    }\n}\n",
+      "explanation": "orthographic switches the camera to parallel projection with no perspective, ideal for a top down minimap rendered into a RenderTexture.",
+      "combine": [
+        "UnityEngine.Camera.orthographicSize",
+        "UnityEngine.Camera.cullingMask"
+      ]
+    },
+    "orthographicSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MinimapZoom : WasmBehaviour\n{\n    public Camera mapCam;\n\n    [ExternallyVisible]\n    public void ZoomIn()\n    {\n        mapCam.orthographicSize = Mathf.Max(5f, mapCam.orthographicSize * 0.75f);\n    }\n\n    [ExternallyVisible]\n    public void ZoomOut()\n    {\n        mapCam.orthographicSize = Mathf.Min(200f, mapCam.orthographicSize / 0.75f);\n    }\n}\n",
+      "explanation": "orthographicSize is half the vertical height of an orthographic view in world units. Smaller values zoom a minimap in.",
+      "combine": [
+        "UnityEngine.Camera.orthographic"
+      ]
+    },
+    "overrideSceneCullingMask": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SceneMaskInfo : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        ulong mask = cam.overrideSceneCullingMask;\n        Debug.Log($\"Scene culling mask override {mask}\");\n    }\n}\n",
+      "explanation": "overrideSceneCullingMask controls which editor scenes a camera renders. It is meant for editor tooling and has no practical use in ChilloutVR content.",
+      "combine": [
+        "UnityEngine.Camera.cullingMask"
+      ]
+    },
+    "pixelRect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PictureInPicture : WasmBehaviour\n{\n    public Camera insetCam;\n    public int insetWidth = 256;\n    public int insetHeight = 144;\n\n    void Start()\n    {\n        Rect full = insetCam.pixelRect;\n        insetCam.pixelRect = new Rect(full.width - insetWidth - 16, 16, insetWidth, insetHeight);\n        insetCam.depth = 5f;\n    }\n}\n",
+      "explanation": "pixelRect is the camera's viewport on its target in pixels. Shrinking it puts a second camera's view in a corner of the same render texture as a picture in picture.",
+      "combine": [
+        "UnityEngine.Camera.rect",
+        "UnityEngine.Camera.depth"
+      ]
+    },
+    "projectionMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OffAxisScreen : WasmBehaviour\n{\n    public Camera cam;\n    public Transform screen;\n\n    void LateUpdate()\n    {\n        Vector3 local = screen.InverseTransformPoint(cam.transform.position);\n        float n = cam.nearClipPlane;\n        float d = Mathf.Max(0.01f, -local.z);\n        float half = 0.5f * n / d;\n        float left = (-0.5f - local.x) * n / d;\n        float bottom = (-0.5f - local.y) * n / d;\n        cam.projectionMatrix = Matrix4x4.Frustum(left, left + 2f * half, bottom, bottom + 2f * half, n, cam.farClipPlane);\n    }\n}\n",
+      "explanation": "projectionMatrix is the camera's projection. Assigning it lets you build an off axis frustum, the trick behind window and portal screens that change perspective as you move. ResetProjectionMatrix undoes it.",
+      "combine": [
+        "UnityEngine.Camera.ResetProjectionMatrix",
+        "UnityEngine.Camera.CalculateObliqueMatrix"
+      ]
+    },
+    "rect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SplitScreenFeed : WasmBehaviour\n{\n    public Camera leftCam;\n    public Camera rightCam;\n\n    void Start()\n    {\n        leftCam.rect = new Rect(0f, 0f, 0.5f, 1f);\n        rightCam.rect = new Rect(0.5f, 0f, 0.5f, 1f);\n        rightCam.targetTexture = leftCam.targetTexture;\n    }\n}\n",
+      "explanation": "rect is the viewport in normalised 0 to 1 coordinates. Two cameras share one RenderTexture side by side for a split screen monitor.",
+      "combine": [
+        "UnityEngine.Camera.pixelRect",
+        "UnityEngine.Camera.targetTexture"
+      ]
+    },
+    "renderingPath": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForwardFeed : WasmBehaviour\n{\n    public Camera feedCam;\n\n    void Start()\n    {\n        feedCam.renderingPath = RenderingPath.Forward;\n        Debug.Log($\"Feed renders with {feedCam.actualRenderingPath}\");\n    }\n}\n",
+      "explanation": "renderingPath picks forward, deferred or the project default. Forward is usually cheaper for a small secondary camera and supports MSAA.",
+      "combine": [
+        "UnityEngine.Camera.actualRenderingPath",
+        "UnityEngine.Camera.allowMSAA"
+      ]
+    },
+    "sensorSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SensorFormat : WasmBehaviour\n{\n    public Camera cam;\n\n    [ExternallyVisible]\n    public void FullFrame()\n    {\n        cam.usePhysicalProperties = true;\n        cam.sensorSize = new Vector2(36f, 24f);\n    }\n\n    [ExternallyVisible]\n    public void Super35()\n    {\n        cam.usePhysicalProperties = true;\n        cam.sensorSize = new Vector2(24.89f, 18.66f);\n    }\n}\n",
+      "explanation": "sensorSize is the sensor in millimetres. With a fixed focalLength, a smaller sensor gives a narrower view, just like real camera formats.",
+      "combine": [
+        "UnityEngine.Camera.focalLength",
+        "UnityEngine.Camera.gateFit"
+      ]
+    },
+    "shutterSpeed": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShutterDial : WasmBehaviour\n{\n    public Camera cam;\n\n    private readonly int[] speeds = { 30, 60, 125, 250, 500, 1000 };\n    [WasmSerialized] private int index;\n\n    [ExternallyVisible]\n    public void NextSpeed()\n    {\n        index = (index + 1) % speeds.Length;\n        cam.usePhysicalProperties = true;\n        cam.shutterSpeed = 1f / speeds[index];\n    }\n}\n",
+      "explanation": "shutterSpeed is the exposure time in seconds for a physical camera. Post processing that models exposure or motion blur can read it.",
+      "combine": [
+        "UnityEngine.Camera.iso",
+        "UnityEngine.Camera.aperture"
+      ]
+    },
+    "stereoConvergence": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ConvergenceSetting : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        cam.stereoConvergence = 2f;\n        Debug.Log($\"Convergence {cam.stereoConvergence} m, separation {cam.stereoSeparation} m\");\n    }\n}\n",
+      "explanation": "stereoConvergence is the distance at which the two eyes' views meet. It only affects cameras that render in stereo.",
+      "combine": [
+        "UnityEngine.Camera.stereoSeparation"
+      ]
+    },
+    "stereoSeparation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MiniatureEffect : WasmBehaviour\n{\n    public Camera cam;\n    public float scale = 5f;\n\n    void Start()\n    {\n        if (cam.stereoEnabled)\n        {\n            cam.stereoSeparation = cam.stereoSeparation * scale;\n        }\n    }\n}\n",
+      "explanation": "stereoSeparation is the distance between the eyes of a stereo camera. Raising it makes the world feel small, like a tabletop diorama.",
+      "combine": [
+        "UnityEngine.Camera.stereoConvergence",
+        "UnityEngine.Camera.stereoEnabled"
+      ]
+    },
+    "stereoTargetEye": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MonoFeedCamera : WasmBehaviour\n{\n    public Camera feedCam;\n    public RenderTexture feed;\n\n    void Start()\n    {\n        feedCam.stereoTargetEye = StereoTargetEyeMask.None;\n        feedCam.targetTexture = feed;\n    }\n}\n",
+      "explanation": "stereoTargetEye picks which eyes a camera renders for. None keeps a monitor camera rendering a normal flat image even when the viewer is in VR.",
+      "combine": [
+        "UnityEngine.Camera.targetTexture",
+        "UnityEngine.Camera.stereoEnabled"
+      ]
+    },
+    "targetDisplay": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DisplayIndex : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        Debug.Log($\"{cam.name} draws to display {cam.targetDisplay + 1}\");\n        cam.targetDisplay = 0;\n    }\n}\n",
+      "explanation": "targetDisplay chooses which monitor a screen camera draws to. ChilloutVR runs on one display, so 0 is the only practical value; use targetTexture for in world screens.",
+      "combine": [
+        "UnityEngine.Camera.targetTexture"
+      ]
+    },
+    "targetTexture": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChannelSwitcher : WasmBehaviour\n{\n    public Camera[] cameras;\n    public RenderTexture monitor;\n\n    [WasmSerialized] private int channel;\n\n    void Start()\n    {\n        Select(0);\n    }\n\n    [ExternallyVisible]\n    public void NextChannel()\n    {\n        Select((channel + 1) % cameras.Length);\n    }\n\n    private void Select(int index)\n    {\n        channel = index;\n        for (int i = 0; i < cameras.Length; i++)\n        {\n            cameras[i].targetTexture = i == index ? monitor : null;\n            cameras[i].enabled = i == index;\n        }\n    }\n}\n",
+      "explanation": "targetTexture makes the camera draw into a RenderTexture instead of the screen. The script switches a monitor between several security cameras and disables the others so only one renders.",
+      "combine": [
+        "UnityEngine.RenderTexture",
+        "UnityEngine.Behaviour.enabled"
+      ]
+    },
+    "transparencySortAxis": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TopDownSorting : WasmBehaviour\n{\n    public Camera mapCam;\n\n    void Start()\n    {\n        mapCam.transparencySortMode = TransparencySortMode.CustomAxis;\n        mapCam.transparencySortAxis = new Vector3(0f, -1f, 0f);\n    }\n}\n",
+      "explanation": "transparencySortAxis is the direction used to sort transparent objects when transparencySortMode is CustomAxis, useful for a top down camera with stacked transparent icons.",
+      "combine": [
+        "UnityEngine.Camera.transparencySortMode",
+        "UnityEngine.Camera.ResetTransparencySortSettings"
+      ]
+    },
+    "transparencySortMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OrthoSorting : WasmBehaviour\n{\n    public Camera mapCam;\n\n    void Start()\n    {\n        mapCam.orthographic = true;\n        mapCam.transparencySortMode = TransparencySortMode.Orthographic;\n    }\n}\n",
+      "explanation": "transparencySortMode sets how transparent objects are ordered. Orthographic sorts along the view direction, which suits minimap cameras.",
+      "combine": [
+        "UnityEngine.Camera.transparencySortAxis",
+        "UnityEngine.Camera.orthographic"
+      ]
+    },
+    "useJitteredProjectionMatrixForTransparentRendering": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TransparentJitter : WasmBehaviour\n{\n    public Camera cam;\n\n    void Start()\n    {\n        cam.useJitteredProjectionMatrixForTransparentRendering = false;\n    }\n}\n",
+      "explanation": "When temporal anti aliasing jitters the camera, this decides whether transparent objects use the jittered matrix. Turning it off keeps transparent UI on a feed from shimmering.",
+      "combine": [
+        "UnityEngine.Camera.nonJitteredProjectionMatrix"
+      ]
+    },
+    "useOcclusionCulling": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OcclusionToggle : WasmBehaviour\n{\n    public Camera feedCam;\n\n    void Start()\n    {\n        feedCam.useOcclusionCulling = true;\n    }\n\n    [ExternallyVisible]\n    public void DebugShowAll()\n    {\n        feedCam.useOcclusionCulling = false;\n    }\n}\n",
+      "explanation": "useOcclusionCulling lets the camera skip objects hidden behind others, using the world's baked occlusion data. It does nothing if no occlusion data was baked.",
+      "combine": [
+        "UnityEngine.Camera.cullingMask",
+        "UnityEngine.Camera.farClipPlane"
+      ]
+    },
+    "usePhysicalProperties": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PhysicalCameraMode : WasmBehaviour\n{\n    public Camera cam;\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        cam.usePhysicalProperties = !cam.usePhysicalProperties;\n        label.text = cam.usePhysicalProperties\n            ? $\"Physical {cam.focalLength:0} mm\"\n            : $\"FOV {cam.fieldOfView:0}\";\n    }\n}\n",
+      "explanation": "usePhysicalProperties switches the camera to physical mode, where focalLength, sensorSize, lensShift and gateFit define the view.",
+      "combine": [
+        "UnityEngine.Camera.focalLength",
+        "UnityEngine.Camera.sensorSize"
+      ]
+    },
+    "worldToCameraMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MirrorCamera : WasmBehaviour\n{\n    public Camera mirrorCam;\n    public Transform mirrorPlane;\n\n    void LateUpdate()\n    {\n        Camera viewer = Camera.main;\n        if (viewer == null) return;\n        Vector3 n = mirrorPlane.forward;\n        float d = -Vector3.Dot(n, mirrorPlane.position);\n        Matrix4x4 reflect = Matrix4x4.identity;\n        reflect.m00 = 1f - 2f * n.x * n.x; reflect.m01 = -2f * n.x * n.y; reflect.m02 = -2f * n.x * n.z; reflect.m03 = -2f * d * n.x;\n        reflect.m10 = -2f * n.y * n.x; reflect.m11 = 1f - 2f * n.y * n.y; reflect.m12 = -2f * n.y * n.z; reflect.m13 = -2f * d * n.y;\n        reflect.m20 = -2f * n.z * n.x; reflect.m21 = -2f * n.z * n.y; reflect.m22 = 1f - 2f * n.z * n.z; reflect.m23 = -2f * d * n.z;\n        mirrorCam.worldToCameraMatrix = viewer.worldToCameraMatrix * reflect;\n    }\n}\n",
+      "explanation": "worldToCameraMatrix is the view matrix. A mirror camera sets it to the viewer's view multiplied by a reflection across the mirror plane. The mirrored image flips triangle winding, so the mirror shader should cull front faces or none.",
+      "combine": [
+        "UnityEngine.Camera.CalculateObliqueMatrix",
+        "UnityEngine.Camera.ResetWorldToCameraMatrix"
+      ]
+    }
+  }
+}

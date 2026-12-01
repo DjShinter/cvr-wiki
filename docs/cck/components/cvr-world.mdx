@@ -1,0 +1,109 @@
+---
+title: "CVR World"
+description: "Main component for a world upload; sets spawn points, respawn height, reference camera, and optional world rules, movement, gravity, and collision settings."
+tags: [cck, components, world]
+source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
+---
+
+TL;DR: Every world needs exactly one `CVRWorld`. It defines where players spawn and respawn, which camera settings players get, and, with **Use Advanced Settings**, the world's rules, movement values, gravity, and layer collision matrix.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+The component adds a [CVR Asset Info](cvr-asset-info) of type World to its GameObject when you edit it, and the game requires one too. It runs with execution order `int.MinValue` so it initializes before other scripts. If a scene contains a second `CVRWorld`, the game destroys the extra one.
+
+## General settings
+
+| Name                     | Type               | Default (CCK) | Description                                                        |
+|--------------------------|--------------------|---------------|--------------------------------------------------------------------|
+| `referenceCamera`        | `GameObject`       | none          | Camera whose settings are copied to the player cameras. Its Steam Audio listener components are copied as well. Without one, default camera values are used. |
+| `spawns`                 | `GameObject[]`     | empty         | Spawn points (position and rotation). Empty entries are removed at load. With none, the `CVRWorld` transform is used. |
+| `spawnRule`              | `SpawnRule`        | `Random`      | `Sequential` (1) or `Random` (2).                                  |
+| `spawnRadius`            | `float`            | `0.5`         | Random offset around the spawn point. Set to `0.5` when the component is added; can't go below 0. |
+| `respawnHeightY`         | `int`              | `-25`         | Players that fall below this world Y are respawned (see below).   |
+| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn`     | Intended for objects below the respawn height: `Respawn` (1) or `Destroy` (2). The current game build doesn't read it. |
+
+In the editor there is also a `portalReferenceTransform` (editor only) used for the portal preview; it falls back to the first spawn point, then the world object.
+
+:::note
+The game's own class has different field initializers (`-100` and `Destroy`). They only matter for content that never serialized the fields; anything built with the current CCK uses the values above.
+:::
+
+The respawn height the player controller actually uses is the lower of `respawnHeightY` and one meter below the lowest spawn point (or below `y = 0`). Place spawn points slightly above the ground.
+
+## Advanced settings: world rules
+
+All of these apply only when `useAdvancedSettings` is on. Otherwise the game uses its defaults: flying, props, portals, and nameplates allowed, default highlight profile, default collision matrix.
+
+| Name                           | Type               | Default | Description                                                    |
+|--------------------------------|--------------------|---------|----------------------------------------------------------------|
+| `useAdvancedSettings`          | `bool`             | `false` | Master toggle.                                                 |
+| `allowSpawnables`              | `bool`             | `true`  | Players can spawn props.                                       |
+| `allowPortals`                 | `bool`             | `true`  | Players can drop portals.                                      |
+| `allowFlying`                  | `bool`             | `true`  | Players can fly. When off, flying players are put back on the ground. |
+| `showNamePlates`               | `bool`             | `true`  | Show player nameplates.                                        |
+| `enableZoom`                   | `bool`             | `true`  | Desktop zoom. Applied even without advanced settings.          |
+| `enableDepthNormals`           | `bool`             | `false` | Intended to render depth normals for shaders. The current game build doesn't read it. |
+| `allowExtremeFarClippingPlane` | `bool`             | `false` | Copy the reference camera's far clip plane without the usual cap. Formerly `allowCustomFarClippingPlane`. |
+| `highlightProfile`             | `HighlightProfile` | none    | Highlight Plus profile for interactable outlines. Shown only when the Highlight Plus add-in is present. Falls back to the default profile. |
+
+The game shows active rules (no flight, no props, no portals, no nameplates, no zoom, modified physics) in the menu.
+
+`enableBuilder` is still serialized but hidden and unused. The old `fov` field was removed; field of view is now a player accessibility setting.
+
+## Advanced settings: movement and gravity
+
+| Name                                | Default | Description                                         |
+|-------------------------------------|---------|-----------------------------------------------------|
+| `baseMovementSpeed`                 | `2`     | Walk speed.                                         |
+| `sprintMultiplier`                  | `2`     | Sprint multiplier.                                  |
+| `strafeMultiplier`                  | `1`     | Strafe multiplier.                                  |
+| `crouchMultiplier`                  | `0.5`   | Crouch speed multiplier.                            |
+| `proneMultiplier`                   | `0.3`   | Prone speed multiplier.                             |
+| `flyMultiplier`                     | `5`     | Flight speed multiplier.                            |
+| `inAirMovementMultiplier`           | `1`     | Air control multiplier.                             |
+| `jumpHeight`                        | `1`     | Jump impulse.                                       |
+| `airFriction`                       | `0.3`   | Friction while in the air, falling, or floating in zero gravity. |
+| `gravity`                           | `18`    | Player gravity.                                     |
+| `objectGravity`                     | `9.81`  | Gravity for physics objects. Also sets `Physics.gravity`. |
+| `playerGravityAlignmentMode`        | `Auto`  | Default player alignment, same options as [Gravity Zone](gravity-zone). |
+| `playerGravityCustomAlignmentValue` | `0`     | Degrees per second for `Custom`. Clamped to 0 to 3600. |
+
+If any value is NaN or infinite, the game logs a warning and uses the defaults for all of them. If any value differs from the defaults, the world is flagged as having modified physics.
+
+## Advanced settings: collision matrix
+
+| Name                       | Type                             | Description                                                    |
+|----------------------------|----------------------------------|----------------------------------------------------------------|
+| `useCustomCollisionMatrix` | `bool`                           | Apply `collisionMatrix` instead of the default.                |
+| `collisionMatrix`          | `List<CVRCollisionListWrapper>`  | Triangular table of which layers collide with the content layers 16 to 31. All `true` by default. |
+
+`CaptureCollisionMatrix()` fills the table from the project's current physics settings. Collisions with layer 8 (the local player) also update the player controller's collision layers. Without a custom matrix, layers 5 and 15 don't collide with layers 16 to 31.
+
+## Object catalog
+
+`objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) and `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) hold builder catalog data. The builder itself is no longer enabled (`enableBuilder` is unused).
+
+## Methods
+
+Each setter changes the value and calls `ApplyMovementSettings()`, so you can change movement at runtime from a UnityEvent, [CVR Interactable](cvr-interactable), or script:
+
+`SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
+
+The game build adds:
+
+| Method                                       | Description                                             |
+|----------------------------------------------|---------------------------------------------------------|
+| `ApplyMovementSettings()`                    | Re-applies the movement and gravity values.             |
+| `SetPlayerRemotePlayerVisibility(bool)`      | Shows or hides remote players.                          |
+| `SetPlayerPropVisibility(bool)`              | Shows or hides props.                                   |
+| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Bookkeeping for [CVR Video Player](cvr-video-player) instances. |
+| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Resolved respawn thresholds.                          |
+| `GetReferenceCamera()`                       | The `Camera` on `referenceCamera`, if any (CCK).        |
+
+## Related
+
+See [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) and [CVR Warp Point](cvr-warp-point).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRWorld` in `Assembly-CSharp.dll`.

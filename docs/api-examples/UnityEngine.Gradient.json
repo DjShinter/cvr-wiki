@@ -1,0 +1,83 @@
+{
+  "type": "UnityEngine.Gradient",
+  "summary": "A color and alpha ramp you evaluate by a value from 0 to 1. Gradient fields are not serialized on a `WasmBehaviour`, so build one in code with `SetKeys`.",
+  "example": {
+    "title": "Health bar that shifts from green to red",
+    "target": "prop",
+    "code": "using UnityEngine.UI;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HealthBarColor : WasmBehaviour\n{\n    public Image fill;\n    public float maxHealth = 100f;\n    private float health = 100f;\n    private Gradient ramp;\n\n    void Start()\n    {\n        ramp = new Gradient();\n        ramp.SetKeys(\n            new[] { new GradientColorKey(Color.red, 0f), new GradientColorKey(Color.yellow, 0.4f), new GradientColorKey(Color.green, 1f) },\n            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n        Refresh();\n    }\n\n    [ExternallyVisible]\n    public void Damage(float amount)\n    {\n        health = Mathf.Clamp(health - amount, 0f, maxHealth);\n        Refresh();\n    }\n\n    private void Refresh()\n    {\n        float t = health / maxHealth;\n        fill.fillAmount = t;\n        fill.color = ramp.Evaluate(t);\n    }\n}\n",
+    "explanation": "Creates a red, yellow and green gradient at start and colors a filled health bar image by evaluating it at the current health fraction."
+  },
+  "combine": [
+    "UnityEngine.UI.Image",
+    "UnityEngine.UI.Image.fillAmount",
+    "UnityEngine.LineRenderer.colorGradient"
+  ],
+  "members": {
+    "Equals": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RampCompare : WasmBehaviour\n{\n    public Renderer lamp;\n    private Gradient ramp;\n\n\n    void Start()\n    {\n        ramp = new Gradient();\n        ramp.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n        Gradient copy = new Gradient();\n        copy.SetKeys(ramp.colorKeys, ramp.alphaKeys);\n        Debug.Log(\"Copies match: \" + ramp.Equals(copy));\n    }\n}\n",
+      "explanation": "Equals compares two gradients by keys and mode, useful before rebuilding materials from a gradient.",
+      "combine": [
+        "UnityEngine.Gradient.GetHashCode"
+      ]
+    },
+    "Evaluate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Thermometer : WasmBehaviour\n{\n    public Renderer lamp;\n    private Gradient ramp;\n    public float minTemp = -10f;\n    public float maxTemp = 40f;\n\n    void Start()\n    {\n        ramp = new Gradient();\n        ramp.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n    }\n\n    [ExternallyVisible]\n    public void SetTemperature(float t)\n    {\n        lamp.material.color = ramp.Evaluate(Mathf.InverseLerp(minTemp, maxTemp, t));\n    }\n}\n",
+      "explanation": "Evaluate returns the color at a point from 0 to 1. A thermometer lamp goes from blue when cold to red when hot.",
+      "combine": [
+        "UnityEngine.GradientColorKey",
+        "UnityEngine.Gradient.Evaluate"
+      ]
+    },
+    "GetHashCode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RampHash : WasmBehaviour\n{\n    public Renderer lamp;\n    private Gradient ramp;\n\n\n    void Start()\n    {\n        ramp = new Gradient();\n        ramp.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n        Debug.Log(\"Gradient hash \" + ramp.GetHashCode());\n    }\n}\n",
+      "explanation": "GetHashCode returns a hash of the gradient's keys, usable as a cache key for baked ramp textures.",
+      "combine": [
+        "UnityEngine.Gradient.Equals"
+      ]
+    },
+    "SetKeys": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SunsetRamp : WasmBehaviour\n{\n    public Renderer lamp;\n    private Gradient ramp;\n\n\n    void Start()\n    {\n        ramp = new Gradient();\n        ramp.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(new Color(1f, 0.5f, 0.2f), 0f), new GradientColorKey(new Color(0.2f, 0.1f, 0.4f), 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n    }\n\n    void Update()\n    {\n        lamp.material.color = ramp.Evaluate(Mathf.PingPong(Time.time * 0.05f, 1f));\n    }\n}\n",
+      "explanation": "SetKeys sets the color and alpha keys at once. Gradient fields are not serialized on a WasmBehaviour, so build them in Start.",
+      "combine": [
+        "UnityEngine.GradientColorKey",
+        "UnityEngine.Gradient.Evaluate"
+      ]
+    },
+    "alphaKeys": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FadeRamp : WasmBehaviour\n{\n    public Renderer lamp;\n    private Gradient ramp;\n\n\n    void Start()\n    {\n        ramp = new Gradient();\n        ramp.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n        ramp.alphaKeys = new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) };\n        lamp.material.color = ramp.Evaluate(0.5f);\n    }\n}\n",
+      "explanation": "alphaKeys gets or sets the alpha keys alone, here fading the ramp to transparent.",
+      "combine": [
+        "UnityEngine.GradientAlphaKey"
+      ]
+    },
+    "colorKeys": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThreeStop : WasmBehaviour\n{\n    public Renderer lamp;\n    private Gradient ramp;\n\n\n    void Start()\n    {\n        ramp = new Gradient();\n        ramp.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n        ramp.colorKeys = new GradientColorKey[] { new GradientColorKey(Color.green, 0f), new GradientColorKey(Color.yellow, 0.5f), new GradientColorKey(Color.red, 1f) };\n        lamp.material.color = ramp.Evaluate(0.25f);\n    }\n}\n",
+      "explanation": "colorKeys gets or sets the color keys alone without touching alpha. A traffic light ramp gets a yellow middle stop.",
+      "combine": [
+        "UnityEngine.GradientColorKey"
+      ]
+    },
+    "colorSpace": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LinearBlend : WasmBehaviour\n{\n    public Renderer lamp;\n    private Gradient ramp;\n\n\n    void Start()\n    {\n        ramp = new Gradient();\n        ramp.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n        ramp.colorSpace = ColorSpace.Linear;\n        lamp.material.color = ramp.Evaluate(0.5f);\n    }\n}\n",
+      "explanation": "colorSpace sets whether keys blend in gamma or linear space, which changes how the midpoint looks.",
+      "combine": [
+        "UnityEngine.Gradient.mode"
+      ]
+    },
+    "mode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SteppedRamp : WasmBehaviour\n{\n    public Renderer lamp;\n    private Gradient ramp;\n\n\n    void Start()\n    {\n        ramp = new Gradient();\n        ramp.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n        ramp.mode = GradientMode.Fixed;\n        lamp.material.color = ramp.Evaluate(0.4f);\n    }\n}\n",
+      "explanation": "mode switches between blended keys and fixed steps. Fixed gives hard bands, good for a health bar that jumps between colors.",
+      "combine": [
+        "UnityEngine.GradientMode"
+      ]
+    }
+  }
+}

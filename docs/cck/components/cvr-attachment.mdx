@@ -1,0 +1,79 @@
+---
+title: "CVR Attachment"
+description: "Attaches a GameObject to an avatar bone, a tracker, or a snapping point within a maximum distance."
+source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
+---
+
+TL;DR: Snaps a GameObject onto an avatar bone, a tracker, or a [CVR Snapping Point](cvr-snapping-point) within a maximum distance. Call `Attach()` and `DeAttach()` from interactables, animation events or scripts.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Overview
+
+Useful for hats, glasses, or any prop that needs to stick to a specific part of an avatar or another prop. Runs with a high `DefaultExecutionOrder (16000)` so it can update after most IK / animation work.
+
+## Fields
+
+### Attachment Type
+`AttachmentType` flag enum (any combination, default none):
+
+| Value | Matches against |
+|-------|-----------------|
+| `Bone` | An avatar humanoid bone. |
+| `Tracker` | A camera, controller or additional tracker. |
+| `SnappingPoint` | A `CVRSnappingPoint`. |
+
+The internal attach pass prioritises `SnappingPoint`, then `Tracker`, then `Bone`.
+
+### Bone Type
+`BoneType` flag enum. Valid bones: `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand`, `Root` (avatar root transform). Multiple bones can be selected; the closest is picked.
+
+### Tracker Type
+`TrackerType` flag enum: `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. Again, the closest matching transform is picked.
+
+### Snapping Point Types
+`List<string>`. Filters which `CVRSnappingPoint.type` values this attachment will accept.
+
+### Max Attachment Distance
+`float`. Maximum distance from a candidate transform at which the attachment will engage. If set to `0`, distance is ignored.
+
+### Normalize Bone Attachment
+`bool`. When the attachment is made to a humanoid bone, use the IK system's `BoneCalibrationData` to convert the inspector-specified position / rotation offsets into bone-local space scaled by the play-space scale. Produces consistent placement across avatars with different proportions.
+
+### Use Fixed Position Offset
+`bool`. When true, apply `positionOffset` directly instead of sampling the object's current offset from the attachment point.
+
+### Use Fixed Rotation Offset
+`bool`. When true, align to the attachment's rotation times `Quaternion.Euler(rotationOffset)` instead of preserving the current object rotation.
+
+### Position Offset / Rotation Offset
+`Vector3`. Offsets relative to the bone / tracker / snapping point.
+
+### Collision With Player
+`CollisionWithPlayer` enum (default `DisableWhileHeld`). Same values as on [CVR Pickup Object](cvr-pickup-object): `DisableWhileHeldAndColliding`, `DisableWhileHeld`, `DontDisable`.
+
+### On Attach / On DeAttach
+`UnityEvent`. Called when the attachment is made / released. Self-call recursion into the component is disabled at `Start` via `UnityEventsHelper.DisableCallsToSelf`.
+
+## Runtime API
+
+| Member | Description |
+|--------|-------------|
+| `Attach()` | Requests attachment; resolved on the next late-update pass. |
+| `Attach(InteractionContext)` | Variant used by interaction actions. Returns `bool`. |
+| `DeAttach()` | Releases; zeros the attached transform and fires `onDeattach`. |
+| `IsAttached()` | True while attached. For `SnappingPoint` attachments, also requires the target to be active and enabled. |
+| `ShouldSync(int depth = 0)` | Used by `CVRSpawnable` to decide whether this client is authoritative for the carrier prop. Follows `SnappingPoint` chains up to depth 10. |
+| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Animation-event entry points guarded by `InteractionContext.ShouldExecuteAttachment`. |
+
+The read-only properties are `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) and `IsOnTracker`.
+
+`onAttach` and `onDeattach` also pass through the game's serialized-event filter when content loads.
+
+## Related
+
+See [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) and [CVR Snapping Point](cvr-snapping-point).
+
+## Source
+
+`ABI.CCK.Components.CVRAttachment` in `Assembly-CSharp.dll`.

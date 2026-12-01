@@ -1,0 +1,34 @@
+{
+  "type": "UnityEngine.ParticleSystem.ColorOverLifetimeModule",
+  "summary": "Changes particle color across each particle lifetime. Get it from `particleSystem.colorOverLifetime` and assign a MinMaxGradient.",
+  "example": {
+    "title": "Fade smoke to transparent",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmokeFade : WasmBehaviour\n{\n    public ParticleSystem smoke;\n    public Color tint = Color.gray;\n\n    [ExternallyVisible]\n    public void ApplyTint()\n    {\n        Gradient gradient = new Gradient();\n        gradient.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(tint, 0f), new GradientColorKey(Color.white, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });\n\n        ParticleSystem.ColorOverLifetimeModule col = smoke.colorOverLifetime;\n        col.enabled = true;\n        col.color = new ParticleSystem.MinMaxGradient(gradient);\n    }\n}\n",
+    "explanation": "The script builds a `Gradient` from the tint to transparent white and assigns it through a `MinMaxGradient`, so each puff fades out as it ages."
+  },
+  "combine": [
+    "UnityEngine.Gradient",
+    "UnityEngine.ParticleSystem.MinMaxGradient",
+    "UnityEngine.ParticleSystem.ColorBySpeedModule"
+  ],
+  "members": {
+    "color": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EmberFade : WasmBehaviour\n{\n    public ParticleSystem embers;\n\n\n    void Start()\n    {\n        Gradient g = new Gradient();\n        g.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.yellow, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });\n        ParticleSystem.ColorOverLifetimeModule col = embers.colorOverLifetime;\n        col.enabled = true;\n        col.color = new ParticleSystem.MinMaxGradient(g);\n    }\n}\n",
+      "explanation": "color is the gradient particles move through over their lifetime. Embers go from yellow to red and fade out; the Gradient is built in code because Gradient fields are not serialized on a WasmBehaviour.",
+      "combine": [
+        "UnityEngine.Gradient.SetKeys",
+        "UnityEngine.ParticleSystem.MinMaxGradient"
+      ]
+    },
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FadeToggle : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void SetFade(bool on)\n    {\n        ParticleSystem.ColorOverLifetimeModule col = ps.colorOverLifetime;\n        col.enabled = on;\n    }\n}\n",
+      "explanation": "enabled turns the module on or off. Off, particles keep their start color for their whole life.",
+      "combine": [
+        "UnityEngine.ParticleSystem.colorOverLifetime"
+      ]
+    }
+  }
+}

@@ -1,0 +1,98 @@
+---
+title: "Game Instance Controller"
+description: "Enables team-based gamemodes with ready timers, rounds, end conditions, and team events."
+tags: [cck, components, gameplay, world]
+source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
+---
+
+TL;DR: Put one on a world object to run a server-tracked team game: teams, a ready-up phase, rounds, an end condition, and UnityEvents for game and round start and end. Pair it with a [Score Board Controller](score-board-controller) to show state, and with [Combat System](combat-system) for elimination modes.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Global fields
+
+| Name                 | Type                 | Default   | Description                                                                 |
+|----------------------|----------------------|-----------|-----------------------------------------------------------------------------|
+| `referenceID`        | `string`             | new GUID  | Generated in `Reset()`. The server tracks the controller by this ID. Don't edit it by hand. |
+| `teams`              | `List<Team>`         | empty     | The teams, see below.                                                       |
+| `balanceTeamJoin`    | `bool`               | `false`   | New players join the team with the fewest players.                          |
+| `autoBalanceTeams`   | `bool`               | `false`   | Players can be moved to another team as new players join.                   |
+| `readyPercentage`    | `float`              | `0.5`     | Fraction of players that must be ready before the ready timer starts.      |
+| `readyTimer`         | `int`                | `60`      | Seconds between reaching the ready percentage and the game starting.       |
+| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) for score games, `CombatSystemController` (128) for [Combat System](combat-system) games. |
+| `gameType`           | `GameType`           | `Single`  | `Single` (0): one round per game. `Rounds` (1): play until a team wins `roundsToWin` rounds. |
+| `roundsToWin`        | `int`                | `1`       | Rounds a team must win to win the game.                                     |
+| `endCondition`       | `EndCondition`       | `Score`   | See below.                                                                  |
+| `endScore`           | `int`                | `0`       | Score that ends a round.                                                    |
+| `endTime`            | `int`                | `0`       | Seconds before a round ends.                                                |
+
+### End conditions
+
+| Value               | Meaning                                                    |
+|---------------------|------------------------------------------------------------|
+| `Score` (0)         | Round ends when a team reaches `endScore`.                 |
+| `Time` (1)          | Round ends after `endTime` seconds.                        |
+| `TimeOrScore` (2)   | Whichever comes first.                                     |
+| `Elimination` (3)   | Combat System only. Ends when one team remains.            |
+| `TimeOrElimination` (4) | Combat System only. Time or elimination, whichever first. |
+
+## Team fields
+
+| Name             | Type         | Description                                  |
+|------------------|--------------|----------------------------------------------|
+| `index`          | `int`        | Team ID sent to the server.                  |
+| `name`           | `string`     | Display name.                                |
+| `color`          | `Color`      | Team color.                                  |
+| `playerLimit`    | `int`        | Maximum players in the team.                 |
+| `startingScore`  | `int`        | Score the team starts with.                  |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | A player joined or left the team. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Invoked on the winning team when a round or game ends. |
+
+:::note
+The CCK's `Team` class also serializes `teamMemberReadyEvent` and `teamMemberUnReadyEvent`, but the game's `Team` has no such fields, so those events never fire.
+:::
+
+## Global events
+
+| Name           | When                                                                 |
+|----------------|----------------------------------------------------------------------|
+| `gameStarted`  | The server starts the game.                                          |
+| `roundStarted` | A round starts. All team scores are reset to `0` first, and the Combat System respawns players if needed. |
+| `roundEnded`   | A round ends, followed by the winning team's `teamWinRoundEvent`.    |
+| `gameEnded`    | The game ends, followed by the winning team's `teamWinGameEvent`.    |
+
+The game filters these serialized events with the same content filter it uses for other UnityEvents.
+
+## Methods
+
+These are public, so you can call them from a [CVR Interactable](cvr-interactable) custom event or a UnityEvent.
+
+| Method                     | Description                                                         |
+|----------------------------|---------------------------------------------------------------------|
+| `TryJoinTeam(int)`         | Joins the team at that list position, if it exists.                 |
+| `JoinTeamAutoBalance()`    | Lets the server pick a team.                                        |
+| `LeaveTeam()`              | Leaves the current team.                                            |
+| `StartGame()`              | Asks the server to start the game without waiting for ready-up.     |
+| `ToggleReady()`            | Toggles the local player's ready state. The F4 key also calls this. |
+| `OwnScore(int)`            | Adds the value to the local player's team score.                    |
+| `EnemyScore(int)`          | Adds the value to every team the local player is not in.            |
+
+Score changes go to the game server as score modifiers, so they only work while connected to an instance.
+
+## Animator integration
+
+If the same GameObject has an `Animator` with a controller assigned, the game writes these parameters:
+
+| Parameter                     | Value                                                     |
+|-------------------------------|-----------------------------------------------------------|
+| `teamScore0`, `teamScore1`, ... | Each team's current score, by position in `teams`.      |
+| `status`                      | Current game state: `0` waiting for players, `5` ready up, `7` round starting, `10` game in progress. |
+| `timer`                       | Round timer in seconds.                                   |
+
+## Related
+
+See [Score Board Controller](score-board-controller), [Combat System](combat-system) and [Control Point](control-point).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.GameInstanceController` and `ABI.CCK.Components.Team` in `Assembly-CSharp.dll`.

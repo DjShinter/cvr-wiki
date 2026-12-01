@@ -1,0 +1,379 @@
+---
+title: "Texture3D"
+description: "UnityEngine.Texture3D for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A volume texture with width, height and depth, used for fog volumes, color grading lookups and vector fields. Worlds can create and fill one. It has 12 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 11 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.Texture3D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Generate a fog density volume** (world script). A small 3D noise texture with fog thickest near the ground is generated once and handed to a fog shader. Keep the size small, since `SetPixel` crosses into the game per voxel.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FogVolume : WasmBehaviour
+{
+    public Material fogMaterial;
+    public int size = 16;
+
+    void Start()
+    {
+        Texture3D volume = new Texture3D(size, size, size, TextureFormat.RGBA32, false);
+        for (int z = 0; z < size; z++)
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float density = Mathf.Clamp01(1f - y / (float)size) * Mathf.PerlinNoise(x * 0.3f, z * 0.3f);
+                    volume.SetPixel(x, y, z, new Color(density, density, density, density));
+                }
+        volume.Apply();
+        fogMaterial.SetTexture("_Density", volume);
+        Debug.Log($"Fog volume {volume.width}x{volume.height}x{volume.depth}, sample {volume.GetPixelBilinear(0.5f, 0.1f, 0.5f).a:F2}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d) | constructor (7 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`Apply`](#apply) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`depth`](#depth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`format`](#format) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPixel`](#getpixel) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetPixelBilinear`](#getpixelbilinear) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetPixels`](#getpixels) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetPixels32`](#getpixels32) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`isReadable`](#isreadable) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetPixel`](#setpixel) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetPixels`](#setpixels) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetPixels32`](#setpixels32) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### Apply
+
+`Apply` uploads pixel changes to the GPU; nothing you set is visible before it. Passing false skips mipmap regeneration, which is fine for a texture without mips. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PulseVolume : WasmBehaviour
+{
+    public Material volumeMaterial;
+    private Texture3D volume;
+
+    void Start()
+    {
+        volume = new Texture3D(8, 8, 8, TextureFormat.RGBA32, false);
+        volumeMaterial.SetTexture("_Volume", volume);
+    }
+
+    [ExternallyVisible]
+    public void Pulse()
+    {
+        Color c = Color.HSVToRGB(UnityEngine.Random.value, 1f, 1f);
+        for (int z = 0; z < 8; z++) volume.SetPixel(4, 4, z, c);
+        volume.Apply(false);
+    }
+}
+```
+
+Combine with [`Texture3D.SetPixel`](/wasm/api/types/unityengine/texture3d#setpixel), [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/apply).
+
+### depth
+
+`depth` is the third dimension of the volume, next to `width` and `height` from Texture. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VolumeSize : WasmBehaviour
+{
+    public Texture3D volume;
+    public TMPro.TMP_Text info;
+
+    void Start()
+    {
+        info.text = $"{volume.width} x {volume.height} x {volume.depth} voxels";
+    }
+}
+```
+
+Combine with [`Texture.width`](/wasm/api/types/unityengine/texture#width), [`Texture3D.format`](/wasm/api/types/unityengine/texture3d#format). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/depth).
+
+### format
+
+`format` reports the pixel format of the volume, for example whether it can hold values above one. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FormatCheck : WasmBehaviour
+{
+    public Texture3D volume;
+
+    void Start()
+    {
+        TextureFormat f = volume.format;
+        bool hdr = f == TextureFormat.RGBAHalf || f == TextureFormat.RGBAFloat;
+        Debug.Log($"{volume.name} uses {f}, HDR: {hdr}");
+    }
+}
+```
+
+Combine with [`Texture3D.isReadable`](/wasm/api/types/unityengine/texture3d#isreadable). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/format).
+
+### GetPixel
+
+`GetPixel` reads one voxel by integer coordinates. Mapping a probe's position into the volume box gives the fog density where it stands; the texture must be readable. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VoxelProbe : WasmBehaviour
+{
+    public Texture3D density;
+    public Transform probe;
+    public Transform volumeBox;
+
+    void Update()
+    {
+        Vector3 local = volumeBox.InverseTransformPoint(probe.position) + Vector3.one * 0.5f;
+        int x = Mathf.Clamp((int)(local.x * density.width), 0, density.width - 1);
+        int y = Mathf.Clamp((int)(local.y * density.height), 0, density.height - 1);
+        int z = Mathf.Clamp((int)(local.z * density.depth), 0, density.depth - 1);
+        Debug.Log($"Density at probe {density.GetPixel(x, y, z).a:F2}");
+    }
+}
+```
+
+Combine with [`Texture3D.GetPixelBilinear`](/wasm/api/types/unityengine/texture3d#getpixelbilinear), [`Texture3D.isReadable`](/wasm/api/types/unityengine/texture3d#isreadable). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/getpixel).
+
+### GetPixelBilinear
+
+`GetPixelBilinear` samples with normalised 0 to 1 coordinates and blends neighbouring voxels, like a shader would. A color lookup volume tints an object from a warmth value. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmoothSample : WasmBehaviour
+{
+    public Texture3D lut;
+    public Renderer target;
+
+    [ExternallyVisible]
+    public void Tint(float warmth)
+    {
+        Color c = lut.GetPixelBilinear(warmth, 0.5f, 0.5f);
+        target.material.color = c;
+    }
+}
+```
+
+Combine with [`Texture3D.GetPixel`](/wasm/api/types/unityengine/texture3d#getpixel), [`Renderer.material`](/wasm/api/types/unityengine/renderer#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/getpixelbilinear).
+
+### GetPixels
+
+`GetPixels` returns every voxel of a mip level as a flat array ordered x, then y, then z. Averaging the alpha gives the overall fog density. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VolumeStats : WasmBehaviour
+{
+    public Texture3D volume;
+
+    void Start()
+    {
+        Color[] voxels = volume.GetPixels();
+        float sum = 0f;
+        foreach (Color c in voxels) sum += c.a;
+        Debug.Log($"Average density {sum / voxels.Length:F3} over {voxels.Length} voxels");
+    }
+}
+```
+
+Combine with [`Texture3D.SetPixels`](/wasm/api/types/unityengine/texture3d#setpixels), [`Texture3D.GetPixels32`](/wasm/api/types/unityengine/texture3d#getpixels32). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/getpixels).
+
+### GetPixels32
+
+`GetPixels32` reads all voxels as byte colors, which is lighter than `GetPixels`. Copying them into a new texture gives a duplicate the script can edit without touching the original asset. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VolumeCopy : WasmBehaviour
+{
+    public Texture3D source;
+    private Texture3D copy;
+
+    void Start()
+    {
+        Color32[] data = source.GetPixels32();
+        copy = new Texture3D(source.width, source.height, source.depth, TextureFormat.RGBA32, false);
+        copy.SetPixels32(data);
+        copy.Apply();
+    }
+}
+```
+
+Combine with [`Texture3D.SetPixels32`](/wasm/api/types/unityengine/texture3d#setpixels32), [`Texture3D.GetPixels`](/wasm/api/types/unityengine/texture3d#getpixels). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/getpixels32).
+
+### isReadable
+
+`isReadable` tells you whether CPU reads such as `GetPixel` will work. Imported volumes need Read/Write enabled. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReadableGuard : WasmBehaviour
+{
+    public Texture3D volume;
+
+    void Start()
+    {
+        if (!volume.isReadable)
+        {
+            Debug.Log(volume.name + " is not readable; enable Read/Write in its import settings");
+            return;
+        }
+        Debug.Log("Center voxel " + volume.GetPixel(volume.width / 2, volume.height / 2, volume.depth / 2));
+    }
+}
+```
+
+Combine with [`Texture3D.GetPixel`](/wasm/api/types/unityengine/texture3d#getpixel), [`Texture3D.Apply`](/wasm/api/types/unityengine/texture3d#apply). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/isreadable).
+
+### SetPixel
+
+`SetPixel` writes one voxel. A voxel drawing toy fills the touched cell and calls `Apply` so the change shows. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintVoxel : WasmBehaviour
+{
+    public Material volumeMaterial;
+    private Texture3D grid;
+
+    void Start()
+    {
+        grid = new Texture3D(16, 16, 16, TextureFormat.RGBA32, false);
+        volumeMaterial.SetTexture("_Volume", grid);
+    }
+
+    [ExternallyVisible]
+    public void Paint(int x, int y, int z)
+    {
+        grid.SetPixel(x, y, z, Color.white);
+        grid.Apply();
+    }
+}
+```
+
+Combine with [`Texture3D.Apply`](/wasm/api/types/unityengine/texture3d#apply), [`Texture3D.GetPixel`](/wasm/api/types/unityengine/texture3d#getpixel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/setpixel).
+
+### SetPixels
+
+`SetPixels` writes a whole mip level from a flat array, much faster than one `SetPixel` call per voxel. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FillVolume : WasmBehaviour
+{
+    public Material volumeMaterial;
+    public Color fill = new Color(0.5f, 0.7f, 1f, 0.2f);
+
+    void Start()
+    {
+        Texture3D volume = new Texture3D(32, 32, 32, TextureFormat.RGBAHalf, false);
+        Color[] voxels = new Color[32 * 32 * 32];
+        for (int i = 0; i < voxels.Length; i++) voxels[i] = fill;
+        volume.SetPixels(voxels);
+        volume.Apply();
+        volumeMaterial.SetTexture("_Volume", volume);
+    }
+}
+```
+
+Combine with [`Texture3D.GetPixels`](/wasm/api/types/unityengine/texture3d#getpixels), [`Texture3D.Apply`](/wasm/api/types/unityengine/texture3d#apply). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/setpixels).
+
+### SetPixels32
+
+`SetPixels32` fills the volume from byte colors, here random white noise for a cloud shader. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoiseVolume : WasmBehaviour
+{
+    public Material cloudMaterial;
+
+    void Start()
+    {
+        int s = 16;
+        Color32[] data = new Color32[s * s * s];
+        for (int i = 0; i < data.Length; i++)
+            data[i] = new Color32(255, 255, 255, (byte)UnityEngine.Random.Range(0, 255));
+        Texture3D noise = new Texture3D(s, s, s, TextureFormat.RGBA32, false);
+        noise.SetPixels32(data);
+        noise.Apply();
+        cloudMaterial.SetTexture("_Noise", noise);
+    }
+}
+```
+
+Combine with [`Texture3D.GetPixels32`](/wasm/api/types/unityengine/texture3d#getpixels32), [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture3d/setpixels32).
+
+## Combine with
+
+These are often used together with this type: [`Texture2DArray`](/wasm/api/types/unityengine/texture2darray), [`ParticleSystemForceField.vectorField`](/wasm/api/types/unityengine/particlesystemforcefield#vectorfield).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

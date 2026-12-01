@@ -1,0 +1,150 @@
+---
+title: "MeshRenderer"
+description: "UnityEngine.MeshRenderer for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Renders the mesh from the `MeshFilter` on the same GameObject. Scripts mostly use the members it inherits from `Renderer`, plus vertex stream overrides. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.MeshRenderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshrenderer) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Pulse the glow of a crystal prop** (prop script). Put this on a crystal prop that has a `MeshRenderer` and a material with emission enabled. It pulses the emission through a property block and skips the work while nobody can see the crystal.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PulsingCrystal : WasmBehaviour
+{
+    public float speed = 2f;
+    public Color glow = new Color(0.4f, 0.8f, 1f);
+
+    private MeshRenderer crystal;
+    private MaterialPropertyBlock block;
+    private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+
+    void Start()
+    {
+        crystal = GetComponent<MeshRenderer>();
+        block = new MaterialPropertyBlock();
+    }
+
+    void Update()
+    {
+        if (!crystal.isVisible) return;
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * speed);
+        block.SetColor(EmissionId, glow * pulse);
+        crystal.SetPropertyBlock(block);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`additionalVertexStreams`](#additionalvertexstreams) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`enlightenVertexStream`](#enlightenvertexstream) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`subMeshStartIndex`](#submeshstartindex) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### additionalVertexStreams
+
+`additionalVertexStreams` layers a second mesh with extra per vertex data, such as colors, over the mesh in the `MeshFilter`. The vertex count must match. Setting it to `null` removes the override. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintedVertexColors : WasmBehaviour
+{
+    public MeshRenderer statue;
+    public Mesh paintedColors;
+
+    [WasmSerialized] private bool painted;
+
+    [ExternallyVisible]
+    public void TogglePaint()
+    {
+        painted = !painted;
+        // Overrides vertex attributes (here colors) without touching the shared mesh.
+        statue.additionalVertexStreams = painted ? paintedColors : null;
+    }
+}
+```
+
+Combine with [`MeshFilter.sharedMesh`](/wasm/api/types/unityengine/meshfilter#sharedmesh), [`Mesh.colors`](/wasm/api/types/unityengine/mesh#colors). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshrenderer/additionalvertexstreams).
+
+### enlightenVertexStream
+
+`enlightenVertexStream` holds the vertex data Unity generates for realtime global illumination on this renderer. You rarely need it; reading it is mostly a way to check whether realtime GI data exists. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EnlightenStreamCheck : WasmBehaviour
+{
+    public MeshRenderer[] surfaces;
+
+    void Start()
+    {
+        foreach (MeshRenderer r in surfaces)
+        {
+            Mesh stream = r.enlightenVertexStream;
+            if (stream != null)
+                Debug.Log($"{r.gameObject.name} has an Enlighten vertex stream with {stream.vertexCount} vertices");
+        }
+    }
+}
+```
+
+Combine with [`Renderer.realtimeLightmapIndex`](/wasm/api/types/unityengine/renderer#realtimelightmapindex), [`Mesh.vertexCount`](/wasm/api/types/unityengine/mesh#vertexcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshrenderer/enlightenvertexstream).
+
+### subMeshStartIndex
+
+When static batching merges meshes, `subMeshStartIndex` tells you where this renderer's first submesh sits in the combined mesh. It is only meaningful together with `isPartOfStaticBatch`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BatchedSubMeshInfo : WasmBehaviour
+{
+    public MeshRenderer[] pieces;
+
+    void Start()
+    {
+        foreach (MeshRenderer r in pieces)
+        {
+            if (r.isPartOfStaticBatch)
+                Debug.Log($"{r.gameObject.name} starts at combined submesh {r.subMeshStartIndex}");
+        }
+    }
+}
+```
+
+Combine with [`Renderer.isPartOfStaticBatch`](/wasm/api/types/unityengine/renderer#ispartofstaticbatch). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/meshrenderer/submeshstartindex).
+
+## Combine with
+
+These are often used together with this type: [`Renderer`](/wasm/api/types/unityengine/renderer), [`MeshFilter`](/wasm/api/types/unityengine/meshfilter), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

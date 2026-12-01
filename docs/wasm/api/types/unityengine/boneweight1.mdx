@@ -1,0 +1,186 @@
+---
+title: "BoneWeight1"
+description: "UnityEngine.BoneWeight1 for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A single bone index and weight pair, the variable length form of skinning data. No bound mesh member takes or returns it in the current WASM surface, so it is mainly a value type for your own skinning math. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.BoneWeight1](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight1) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Flatten bone weights into pairs** (prop script). Converts the fixed four slot `BoneWeight` array into a list of `BoneWeight1` pairs, dropping empty slots, as you would before running your own per bone math.
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeightFlattener : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Flatten()
+    {
+        List<BoneWeight1> pairs = new List<BoneWeight1>();
+        foreach (BoneWeight w in skin.sharedMesh.boneWeights)
+        {
+            Add(pairs, w.boneIndex0, w.weight0);
+            Add(pairs, w.boneIndex1, w.weight1);
+            Add(pairs, w.boneIndex2, w.weight2);
+            Add(pairs, w.boneIndex3, w.weight3);
+        }
+        Debug.Log(pairs.Count + " non zero weights");
+    }
+
+    private static void Add(List<BoneWeight1> list, int bone, float weight)
+    {
+        if (weight <= 0f) return;
+        BoneWeight1 p = new BoneWeight1();
+        p.boneIndex = bone;
+        p.weight = weight;
+        list.Add(p);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`boneIndex`](#boneindex) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`weight`](#weight) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### boneIndex
+
+`boneIndex` is an index into the renderer's `bones` array. Counting them finds bones that drive no vertices. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BoneUsage : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    void Start()
+    {
+        int[] counts = new int[skin.bones.Length];
+        foreach (BoneWeight w in skin.sharedMesh.boneWeights)
+        {
+            BoneWeight1 p = new BoneWeight1();
+            p.boneIndex = w.boneIndex0;
+            counts[p.boneIndex]++;
+        }
+        for (int i = 0; i < counts.Length; i++) if (counts[i] == 0) Debug.Log(skin.bones[i].name + " drives no vertices");
+    }
+}
+```
+
+Combine with [`BoneWeight1.weight`](/wasm/api/types/unityengine/boneweight1#weight), [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight1/boneindex).
+
+### Equals
+
+`Equals` compares bone index and weight exactly, for example to deduplicate weight pairs. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeightCompare : WasmBehaviour
+{
+    void Start()
+    {
+        BoneWeight1 a = new BoneWeight1();
+        a.boneIndex = 3; a.weight = 0.5f;
+        BoneWeight1 b = new BoneWeight1();
+        b.boneIndex = 3; b.weight = 0.5f;
+        Debug.Log("Same weight pair: " + a.Equals(b));
+    }
+}
+```
+
+Combine with [`BoneWeight1.GetHashCode`](/wasm/api/types/unityengine/boneweight1#gethashcode), [`BoneWeight1.boneIndex`](/wasm/api/types/unityengine/boneweight1#boneindex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight1/equals).
+
+### GetHashCode
+
+`GetHashCode` lets BoneWeight1 values go into hash sets. The script counts distinct primary weight pairs on a mesh. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class UniqueWeights : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    void Start()
+    {
+        HashSet<int> seen = new HashSet<int>();
+        foreach (BoneWeight w in skin.sharedMesh.boneWeights)
+        {
+            BoneWeight1 p = new BoneWeight1();
+            p.boneIndex = w.boneIndex0; p.weight = w.weight0;
+            seen.Add(p.GetHashCode());
+        }
+        Debug.Log(seen.Count + " distinct primary weights");
+    }
+}
+```
+
+Combine with [`BoneWeight1.Equals`](/wasm/api/types/unityengine/boneweight1#equals), [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight1/gethashcode).
+
+### weight
+
+`weight` is the influence of the bone from 0 to 1. Tiny secondary weights cost skinning work for almost no visible effect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeakWeights : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    void Start()
+    {
+        int weak = 0;
+        foreach (BoneWeight w in skin.sharedMesh.boneWeights)
+        {
+            BoneWeight1 p = new BoneWeight1();
+            p.weight = w.weight1;
+            if (p.weight > 0f && p.weight < 0.05f) weak++;
+        }
+        Debug.Log(weak + " vertices have a tiny second influence");
+    }
+}
+```
+
+Combine with [`BoneWeight1.boneIndex`](/wasm/api/types/unityengine/boneweight1#boneindex), [`BoneWeight`](/wasm/api/types/unityengine/boneweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight1/weight).
+
+## Combine with
+
+These are often used together with this type: [`BoneWeight`](/wasm/api/types/unityengine/boneweight), [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

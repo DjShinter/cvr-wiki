@@ -1,0 +1,172 @@
+---
+title: "JointDrive"
+description: "UnityEngine.JointDrive for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The spring, damper and max force of one drive on a `ConfigurableJoint` (or the drives of an articulation). It is a struct: copy it, change it and assign it back. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.JointDrive](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointdrive) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Springy grab handle that stiffens on demand** (prop script). Switches a configurable joint's position and rotation drives between a soft and a hard spring, so a lever prop feels loose or firm. Damping is kept proportional to the spring to avoid wobble.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StiffnessSwitch : WasmBehaviour
+{
+    public ConfigurableJoint handle;
+    public float softSpring = 200f;
+    public float hardSpring = 5000f;
+
+    [ExternallyVisible]
+    public void SetStiff(bool stiff)
+    {
+        JointDrive drive = handle.slerpDrive;
+        drive.positionSpring = stiff ? hardSpring : softSpring;
+        drive.positionDamper = drive.positionSpring * 0.05f;
+        drive.maximumForce = Mathf.Infinity;
+        drive.useAcceleration = false;
+
+        handle.rotationDriveMode = RotationDriveMode.Slerp;
+        handle.slerpDrive = drive;
+        handle.xDrive = drive;
+        handle.yDrive = drive;
+        handle.zDrive = drive;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`maximumForce`](#maximumforce) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`positionDamper`](#positiondamper) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`positionSpring`](#positionspring) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`useAcceleration`](#useacceleration) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### maximumForce
+
+maximumForce caps how hard the drive can push. A low cap lets players overpower a self righting lever. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LimitedStrength : WasmBehaviour
+{
+    public ConfigurableJoint handle;
+
+    [ExternallyVisible]
+    public void Apply(float force)
+    {
+        JointDrive drive = handle.slerpDrive;
+        drive.maximumForce = Mathf.Max(0f, force);
+        handle.rotationDriveMode = RotationDriveMode.Slerp;
+        handle.slerpDrive = drive;
+    }
+}
+```
+
+Combine with [`JointDrive.positionSpring`](/wasm/api/types/unityengine/jointdrive#positionspring), [`ConfigurableJoint.slerpDrive`](/wasm/api/types/unityengine/configurablejoint#slerpdrive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointdrive/maximumforce).
+
+### positionDamper
+
+positionDamper resists motion of the drive, so a returning lever settles instead of oscillating. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CalmReturn : WasmBehaviour
+{
+    public ConfigurableJoint handle;
+
+    [ExternallyVisible]
+    public void Apply(float damper)
+    {
+        JointDrive drive = handle.slerpDrive;
+        drive.positionDamper = Mathf.Max(0f, damper);
+        handle.rotationDriveMode = RotationDriveMode.Slerp;
+        handle.slerpDrive = drive;
+    }
+}
+```
+
+Combine with [`JointDrive.positionSpring`](/wasm/api/types/unityengine/jointdrive#positionspring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointdrive/positiondamper).
+
+### positionSpring
+
+positionSpring is the strength that pulls the joint back to its target rotation. Zero turns the drive off. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpringBack : WasmBehaviour
+{
+    public ConfigurableJoint handle;
+
+    [ExternallyVisible]
+    public void Apply(float spring)
+    {
+        JointDrive drive = handle.slerpDrive;
+        drive.positionSpring = Mathf.Max(0f, spring);
+        handle.rotationDriveMode = RotationDriveMode.Slerp;
+        handle.slerpDrive = drive;
+    }
+}
+```
+
+Combine with [`JointDrive.positionDamper`](/wasm/api/types/unityengine/jointdrive#positiondamper), [`JointDrive.maximumForce`](/wasm/api/types/unityengine/jointdrive#maximumforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointdrive/positionspring).
+
+### useAcceleration
+
+useAcceleration makes the drive ignore the bodies' masses, so a heavy and a light handle respond the same to the same spring values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MassIndependentDrive : WasmBehaviour
+{
+    public ConfigurableJoint handle;
+
+    [ExternallyVisible]
+    public void Apply(bool ignoreMass)
+    {
+        JointDrive drive = handle.slerpDrive;
+        drive.useAcceleration = ignoreMass;
+        handle.rotationDriveMode = RotationDriveMode.Slerp;
+        handle.slerpDrive = drive;
+    }
+}
+```
+
+Combine with [`JointDrive.positionSpring`](/wasm/api/types/unityengine/jointdrive#positionspring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointdrive/useacceleration).
+
+## Combine with
+
+These are often used together with this type: [`ConfigurableJoint`](/wasm/api/types/unityengine/configurablejoint), [`JointMotor`](/wasm/api/types/unityengine/jointmotor), [`Joint`](/wasm/api/types/unityengine/joint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

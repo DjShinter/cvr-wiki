@@ -1,0 +1,47 @@
+---
+title: "CVR Particle Sound"
+description: "Plays audio clips on particle birth or death at the particle's location."
+source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
+---
+
+TL;DR: Plays a random [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) at a particle's position each time a particle of the assigned Particle System is born or dies.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+A viewer's content filter can remove this component when audio is filtered (it's tagged with the `Audio` removable category).
+
+## Fields
+
+| Name                         | Type             | Default | Description |
+|------------------------------|------------------|---------|-------------|
+| `particleSystem`             | `ParticleSystem` |         | The particle system to watch. Required. |
+| `spawnSound`                 | `AudioClip[]`    |         | Clips picked from at random for each new particle. Leave empty for no spawn sounds. |
+| `spawnPlaybackVolume`        | `float`          | `1`     | Volume of spawn sounds. |
+| `spawnAudioSourceReference`  | `AudioSource`    |         | Optional AudioSource whose settings (rolloff, spatial blend, 3D settings) are used for spawn sounds. |
+| `minSpawnAudioPitch`         | `float`          | `1`     | Lower bound of the random pitch for spawn sounds. |
+| `maxSpawnAudioPitch`         | `float`          | `1`     | Upper bound of the random pitch for spawn sounds. |
+| `dieSound`                   | `AudioClip[]`    |         | Clips picked from at random when a particle dies. Leave empty for no death sounds. |
+| `diePlaybackVolume`          | `float`          | `1`     | Volume of death sounds. |
+| `dieAudioSourceReference`    | `AudioSource`    |         | Optional reference AudioSource for death sounds. |
+| `minDieAudioPitch`           | `float`          | `1`     | Lower bound of the random pitch for death sounds. |
+| `maxDieAudioPitch`           | `float`          | `1`     | Upper bound of the random pitch for death sounds. |
+
+The game-side class also has a `simulateSpeedOfSound` bool that delays playback by distance. The CCK doesn't serialize it, so it stays `false` on uploaded content.
+
+## Behaviour
+
+On `Start` the game picks the audio routing type: `Avatar` under a [CVR Avatar](cvr-avatar), `Spawnable` under a [CVR Spawnable](cvr-spawnable) (spawnable wins if both are present), otherwise `World`. This decides which volume category and audio filters apply.
+
+It then destroys the component if `particleSystem` is unset, or if the particle system uses `Custom` simulation space without a custom simulation space transform.
+
+Each `Update` it compares the current particles with the previous frame by their random seed. Every new particle triggers a spawn sound and every missing one a death sound, each through the game's one-shot audio manager with a random pitch between the min and max values. When the particle system simulates in `Local` or `Custom` space, the sound is parented to that transform so it follows the particles; in `World` space it plays at a fixed world position.
+
+The CCK's editor-side `Update` uses `AudioSource.PlayClipAtPoint`, so you can preview the sounds in play mode, but pitch and reference sources only apply in game.
+
+## Related
+
+See [CVR Audio Driver](cvr-audio-driver) and [CVR Audio Material Parser](cvr-audio-material-parser).
+
+## Source
+
+`ABI.CCK.Components.CVRParticleSound` in `Assembly-CSharp.dll`.

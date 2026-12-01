@@ -1,0 +1,212 @@
+---
+title: "Mask"
+description: "UnityEngine.UI.Mask for ChilloutVR WASM scripts: 6 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Clips child UI to the shape of its Graphic using the stencil buffer. Scripts toggle it or hide the mask graphic itself. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.Mask](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Mask.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Reveal a hidden picture** (world script). While the mask is on, the picture only shows through the mask shape. Disabling it reveals the whole picture, and hiding the mask graphic keeps the frame invisible.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RevealPicture : WasmBehaviour
+{
+    public Mask mask;
+
+    [ExternallyVisible]
+    public void Reveal(bool show)
+    {
+        mask.enabled = !show;
+        mask.showMaskGraphic = false;
+        Debug.Log($"Masking active: {mask.MaskEnabled()}, graphic {mask.graphic.name}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetModifiedMaterial`](#getmodifiedmaterial) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`graphic`](#graphic) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`IsRaycastLocationValid`](#israycastlocationvalid) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`MaskEnabled`](#maskenabled) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`rectTransform`](#recttransform) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`showMaskGraphic`](#showmaskgraphic) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### GetModifiedMaterial
+
+GetModifiedMaterial returns the stencil material the mask uses for the given base material. It is mostly useful for debugging masking problems. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskMaterialInfo : WasmBehaviour
+{
+    public Mask mask;
+    public Material baseMaterial;
+
+    void Start()
+    {
+        Material stencil = mask.GetModifiedMaterial(baseMaterial);
+        Debug.Log("Mask renders with " + stencil.name);
+    }
+}
+```
+
+Combine with [`Mask.MaskEnabled`](/wasm/api/types/unityengine-ui/mask#maskenabled). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Mask.html).
+
+### graphic
+
+graphic is the Graphic, usually an Image, whose shape defines the mask. Showing it faintly helps line up a scroll view. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskShapeTint : WasmBehaviour
+{
+    public Mask mask;
+
+    void Start()
+    {
+        mask.graphic.color = new Color(1f, 1f, 1f, 0.2f);
+        mask.showMaskGraphic = true;
+    }
+}
+```
+
+Combine with [`Mask.showMaskGraphic`](/wasm/api/types/unityengine-ui/mask#showmaskgraphic), [`Graphic`](/wasm/api/types/unityengine-ui/graphic). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Mask.html).
+
+### IsRaycastLocationValid
+
+IsRaycastLocationValid tells whether a screen point falls inside the mask's area, the same test the UI uses to ignore clicks on hidden content. In VR most canvases are world space, so the point must come from the event camera's view. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskHitTest : WasmBehaviour
+{
+    public Mask mask;
+    public Camera eventCamera;
+
+    [ExternallyVisible]
+    public void Test(Vector2 screenPoint)
+    {
+        bool inside = mask.IsRaycastLocationValid(screenPoint, eventCamera);
+        Debug.Log(inside ? "Point is inside the mask" : "Point is masked out");
+    }
+}
+```
+
+Combine with [`Mask.rectTransform`](/wasm/api/types/unityengine-ui/mask#recttransform). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Mask.html).
+
+### MaskEnabled
+
+MaskEnabled is true when the mask is active and has a graphic, which is when it actually clips its children. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskStatus : WasmBehaviour
+{
+    public Mask mask;
+    public TMPro.TMP_Text label;
+
+    void Update()
+    {
+        label.text = mask.MaskEnabled() ? "Clipped" : "Full view";
+    }
+}
+```
+
+Combine with [`Mask.showMaskGraphic`](/wasm/api/types/unityengine-ui/mask#showmaskgraphic), [`Mask.graphic`](/wasm/api/types/unityengine-ui/mask#graphic). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Mask.html).
+
+### rectTransform
+
+rectTransform is the mask's RectTransform. Changing its height shows more or less of the content underneath. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskResize : WasmBehaviour
+{
+    public Mask mask;
+
+    [ExternallyVisible]
+    public void SetHeight(float height)
+    {
+        mask.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(20f, height));
+    }
+}
+```
+
+Combine with [`Mask.graphic`](/wasm/api/types/unityengine-ui/mask#graphic). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Mask.html).
+
+### showMaskGraphic
+
+showMaskGraphic decides whether the mask's own graphic is drawn or only used as a stencil. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PortholeFrame : WasmBehaviour
+{
+    public Mask mask;
+
+    [ExternallyVisible]
+    public void SetFrameVisible(bool visible)
+    {
+        mask.showMaskGraphic = visible;
+    }
+}
+```
+
+Combine with [`Mask.graphic`](/wasm/api/types/unityengine-ui/mask#graphic). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Mask.html).
+
+## Combine with
+
+These are often used together with this type: [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d), [`MaskableGraphic`](/wasm/api/types/unityengine-ui/maskablegraphic).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

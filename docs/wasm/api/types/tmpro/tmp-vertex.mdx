@@ -1,0 +1,89 @@
+---
+title: "TMP_Vertex"
+description: "TMPro.TMP_Vertex for ChilloutVR WASM scripts: 1 bound member, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: One vertex of a TextMeshPro character quad: position, UVs and color. Each `TMP_CharacterInfo` has four of them (`vertex_BL`, `vertex_TL`, `vertex_TR`, `vertex_BR`). It has 1 bound member and works in worlds and props. In avatars, 1 member throws in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_Vertex](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Vertex.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Underline the first letter with a marker** (prop script). Reads the bottom left and bottom right `TMP_Vertex` of the first character and stretches a thin marker under it. A vertex equal to `TMP_Vertex.zero` means the character was not drawn.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FirstLetterMarker : WasmBehaviour
+{
+    public TextMeshPro label;
+    public Transform marker;
+
+    [ExternallyVisible]
+    public void PlaceMarker()
+    {
+        label.ForceMeshUpdate(false, false);
+        if (label.textInfo.characterCount == 0) return;
+
+        TMP_CharacterInfo first = label.textInfo.characterInfo[0];
+        TMP_Vertex left = first.vertex_BL;
+        TMP_Vertex right = first.vertex_BR;
+        if (left.position == TMP_Vertex.zero.position) return;
+
+        Vector3 middle = (left.position + right.position) * 0.5f;
+        marker.position = label.transform.TransformPoint(middle);
+        marker.localScale = new Vector3(right.position.x - left.position.x, 0.01f, 0.01f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`zero`](#zero) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### zero
+
+The static `zero` is a vertex with every field zeroed. Comparing against it finds characters such as spaces that produced no geometry. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmptyGlyphCheck : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    void Start()
+    {
+        label.ForceMeshUpdate(false, false);
+        int empty = 0;
+        for (int i = 0; i < label.textInfo.characterCount; i++)
+            if (label.textInfo.characterInfo[i].vertex_TL.position == TMP_Vertex.zero.position) empty++;
+        Debug.Log($"{empty} characters have no geometry");
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo`](/wasm/api/types/tmpro/tmp-characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Vertex.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_CharacterInfo`](/wasm/api/types/tmpro/tmp-characterinfo), [`TMP_MeshInfo`](/wasm/api/types/tmpro/tmp-meshinfo), [`Transform.TransformPoint`](/wasm/api/types/unityengine/transform#transformpoint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

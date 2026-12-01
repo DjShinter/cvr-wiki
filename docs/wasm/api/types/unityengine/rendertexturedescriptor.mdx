@@ -1,0 +1,644 @@
+---
+title: "RenderTextureDescriptor"
+description: "UnityEngine.RenderTextureDescriptor for ChilloutVR WASM scripts: 22 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: All settings needed to create a RenderTexture in one struct: size, formats, depth, MSAA and mipmaps. Pass it to `new RenderTexture(desc)` or `RenderTexture.GetTemporary(desc)`. It has 22 bound members and works in worlds and props. In avatars, 22 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.RenderTextureDescriptor](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Create a camera feed texture** (world script). A security camera in a world renders into a 512 pixel texture with 2x MSAA, shown on a screen material. Keep sizes small, since every player renders the camera.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CameraFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+    public Renderer screen;
+    private RenderTexture feed;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.msaaSamples = 2;
+        desc.useMipMap = false;
+        feed = new RenderTexture(desc);
+        feedCamera.targetTexture = feed;
+        screen.material.mainTexture = feed;
+        Debug.Log($"Feed {desc.width}x{desc.height}, depth {desc.depthBufferBits}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor) | constructor (9 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`autoGenerateMips`](#autogeneratemips) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`bindMS`](#bindms) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colorFormat`](#colorformat) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`depthBufferBits`](#depthbufferbits) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`depthStencilFormat`](#depthstencilformat) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`dimension`](#dimension) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enableRandomWrite`](#enablerandomwrite) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`flags`](#flags) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`graphicsFormat`](#graphicsformat) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`height`](#height) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`memoryless`](#memoryless) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`mipCount`](#mipcount) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`msaaSamples`](#msaasamples) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`shadowSamplingMode`](#shadowsamplingmode) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sRGB`](#srgb) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`stencilFormat`](#stencilformat) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`useDynamicScale`](#usedynamicscale) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`useMipMap`](#usemipmap) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`volumeDepth`](#volumedepth) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`vrUsage`](#vrusage) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`width`](#width) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### autoGenerateMips
+
+With `useMipMap` on, `autoGenerateMips` rebuilds the mip chain after each render, so a camera feed on a far away billboard stays smooth instead of shimmering. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MippedFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.useMipMap = true;
+        desc.autoGenerateMips = true;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.useMipMap`](/wasm/api/types/unityengine/rendertexturedescriptor#usemipmap), [`RenderTextureDescriptor.mipCount`](/wasm/api/types/unityengine/rendertexturedescriptor#mipcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/autogeneratemips).
+
+### bindMS
+
+`bindMS` keeps an MSAA texture unresolved for shaders that read individual samples. Leave it false for normal camera feeds so the texture is resolved before sampling. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResolvedMsaa : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.msaaSamples = 4;
+        desc.bindMS = false;
+        Debug.Log($"MSAA {desc.msaaSamples}, bound multisampled {desc.bindMS}");
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.msaaSamples`](/wasm/api/types/unityengine/rendertexturedescriptor#msaasamples). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/bindms).
+
+### colorFormat
+
+`colorFormat` picks the pixel format. A half float format keeps bright highlights for a bloom heavy security camera, at twice the memory of ARGB32. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HdrFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.colorFormat = RenderTextureFormat.ARGBHalf;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.graphicsFormat`](/wasm/api/types/unityengine/rendertexturedescriptor#graphicsformat), [`RenderTexture`](/wasm/api/types/unityengine/rendertexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/colorformat).
+
+### depthBufferBits
+
+A texture only used as a blit target needs no depth buffer, so `depthBufferBits` 0 saves memory. Cameras rendering 3D scenes need 16 or 24. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoDepthFeed : WasmBehaviour
+{
+    public Material blitTarget;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.depthBufferBits = 0;
+        Debug.Log("Depth bits " + desc.depthBufferBits);
+        RenderTexture rt = new RenderTexture(desc);
+        blitTarget.mainTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.depthStencilFormat`](/wasm/api/types/unityengine/rendertexturedescriptor#depthstencilformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/depthbufferbits).
+
+### depthStencilFormat
+
+`depthStencilFormat` sets depth and stencil precision directly. D24 with an 8 bit stencil suits portal or mask shaders that rely on the stencil buffer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using WasmScripting;
+
+public partial class StencilFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.depthStencilFormat = GraphicsFormat.D24_UNorm_S8_UInt;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.depthBufferBits`](/wasm/api/types/unityengine/rendertexturedescriptor#depthbufferbits), [`RenderTextureDescriptor.stencilFormat`](/wasm/api/types/unityengine/rendertexturedescriptor#stencilformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/depthstencilformat).
+
+### dimension
+
+Setting `dimension` to Cube makes a cube render texture, which `Camera.RenderToCubemap` can fill for a live reflection. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class CubeTarget : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.dimension = TextureDimension.Cube;
+        desc.width = 256;
+        desc.height = 256;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.RenderToCubemap(rt);
+    }
+}
+```
+
+Combine with [`Camera.RenderToCubemap`](/wasm/api/types/unityengine/camera#rendertocubemap), [`ReflectionProbe.realtimeTexture`](/wasm/api/types/unityengine/reflectionprobe#realtimetexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/dimension).
+
+### enableRandomWrite
+
+`enableRandomWrite` lets compute shaders write to the texture, which is needed for a compute driven paint canvas. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ComputeCanvas : WasmBehaviour
+{
+    public Material canvas;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.enableRandomWrite = true;
+        desc.depthBufferBits = 0;
+        RenderTexture rt = new RenderTexture(desc);
+        canvas.mainTexture = rt;
+    }
+}
+```
+
+Combine with [`ComputeShader.SetTexture`](/wasm/api/types/unityengine/computeshader#settexture), [`RenderTextureDescriptor.graphicsFormat`](/wasm/api/types/unityengine/rendertexturedescriptor#graphicsformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/enablerandomwrite).
+
+### flags
+
+`flags` is read only and sums up options such as MipMap, SRGB and EnableRandomWrite as they are set through the other properties. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DescriptorFlags : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.useMipMap = true;
+        Debug.Log("Creation flags: " + desc.flags);
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.useMipMap`](/wasm/api/types/unityengine/rendertexturedescriptor#usemipmap), [`RenderTextureDescriptor.enableRandomWrite`](/wasm/api/types/unityengine/rendertexturedescriptor#enablerandomwrite). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/flags).
+
+### graphicsFormat
+
+`graphicsFormat` is the exact format, more precise than `colorFormat`. An sRGB format gives correct colors on a display screen in a linear project. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using WasmScripting;
+
+public partial class SrgbFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.graphicsFormat = GraphicsFormat.R8G8B8A8_SRGB;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.colorFormat`](/wasm/api/types/unityengine/rendertexturedescriptor#colorformat), [`RenderTextureDescriptor.sRGB`](/wasm/api/types/unityengine/rendertexturedescriptor#srgb). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/graphicsformat).
+
+### height
+
+`width` and `height` set the size in pixels. A 16 by 9 feed fits a TV screen without stretching. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WideFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.width = 1024;
+        desc.height = 576;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.width`](/wasm/api/types/unityengine/rendertexturedescriptor#width), [`Camera.aspect`](/wasm/api/types/unityengine/camera#aspect). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/height).
+
+### memoryless
+
+On mobile GPUs a memoryless depth buffer lives only in tile memory, which saves RAM on standalone headsets. Desktop GPUs ignore the setting. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MemorylessDepth : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.memoryless = RenderTextureMemoryless.Depth;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.depthBufferBits`](/wasm/api/types/unityengine/rendertexturedescriptor#depthbufferbits). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/memoryless).
+
+### mipCount
+
+`mipCount` limits how many mip levels are created, so a feed seen only at medium distance does not waste memory on tiny levels. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LimitedMips : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.useMipMap = true;
+        desc.mipCount = 4;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.useMipMap`](/wasm/api/types/unityengine/rendertexturedescriptor#usemipmap), [`RenderTextureDescriptor.autoGenerateMips`](/wasm/api/types/unityengine/rendertexturedescriptor#autogeneratemips). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/mipcount).
+
+### msaaSamples
+
+`msaaSamples` is the multisample count (1, 2, 4 or 8). Matching the player's anti aliasing setting keeps the feed as smooth as the main view. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmoothFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.msaaSamples = QualitySettings.antiAliasing > 0 ? QualitySettings.antiAliasing : 1;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.bindMS`](/wasm/api/types/unityengine/rendertexturedescriptor#bindms), [`QualitySettings`](/wasm/api/types/unityengine/qualitysettings). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/msaasamples).
+
+### shadowSamplingMode
+
+`shadowSamplingMode` sets how a depth texture is sampled. CompareDepths enables hardware shadow comparison, used for custom shadow map textures. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ShadowMapTarget : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.colorFormat = RenderTextureFormat.Shadowmap;
+        desc.shadowSamplingMode = ShadowSamplingMode.CompareDepths;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.colorFormat`](/wasm/api/types/unityengine/rendertexturedescriptor#colorformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/shadowsamplingmode).
+
+### sRGB
+
+`sRGB` off stores raw linear values, which suits textures holding data such as masks or heights rather than colors. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinearFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.sRGB = false;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.graphicsFormat`](/wasm/api/types/unityengine/rendertexturedescriptor#graphicsformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/srgb).
+
+### stencilFormat
+
+`stencilFormat` lets shaders read the stencil buffer as its own texture. Most feeds leave it at None. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using WasmScripting;
+
+public partial class StencilOnly : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.stencilFormat = GraphicsFormat.R8_UInt;
+        Debug.Log("Stencil format " + desc.stencilFormat);
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.depthStencilFormat`](/wasm/api/types/unityengine/rendertexturedescriptor#depthstencilformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/stencilformat).
+
+### useDynamicScale
+
+With `useDynamicScale` the texture follows dynamic resolution scaling when the platform supports it, which lowers its cost under load. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScaledFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.useDynamicScale = true;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.width`](/wasm/api/types/unityengine/rendertexturedescriptor#width). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/usedynamicscale).
+
+### useMipMap
+
+`useMipMap` creates a mip chain for the texture. Without it, a camera feed on a distant screen aliases badly. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MipFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.useMipMap = true;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.autoGenerateMips`](/wasm/api/types/unityengine/rendertexturedescriptor#autogeneratemips), [`RenderTextureDescriptor.mipCount`](/wasm/api/types/unityengine/rendertexturedescriptor#mipcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/usemipmap).
+
+### volumeDepth
+
+`volumeDepth` is the slice count of a 3D texture or array. A two slice array can hold one image per eye. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SlicedVolume : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.dimension = TextureDimension.Tex2DArray;
+        desc.volumeDepth = 2;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.dimension`](/wasm/api/types/unityengine/rendertexturedescriptor#dimension), [`RenderTextureDescriptor.vrUsage`](/wasm/api/types/unityengine/rendertexturedescriptor#vrusage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/volumedepth).
+
+### vrUsage
+
+`vrUsage` marks a texture as an eye texture. A security camera feed is a normal mono image, so keep it at None. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StereoTarget : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.vrUsage = VRTextureUsage.None;
+        Debug.Log("VR usage " + desc.vrUsage);
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.volumeDepth`](/wasm/api/types/unityengine/rendertexturedescriptor#volumedepth). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/vrusage).
+
+### width
+
+`width` in pixels. A 480 by 270 feed is plenty for a small monitor and costs far less to render than a full size one. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HalfResFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+
+    void Start()
+    {
+        RenderTextureDescriptor desc = new RenderTextureDescriptor(512, 512, RenderTextureFormat.ARGB32, 24);
+        desc.width = 480;
+        desc.height = 270;
+        RenderTexture rt = new RenderTexture(desc);
+        feedCamera.targetTexture = rt;
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor.height`](/wasm/api/types/unityengine/rendertexturedescriptor#height), [`RenderTextureDescriptor.msaaSamples`](/wasm/api/types/unityengine/rendertexturedescriptor#msaasamples). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexturedescriptor/width).
+
+## Combine with
+
+These are often used together with this type: [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targettexture).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,1078 @@
+---
+title: "RenderTexture"
+description: "UnityEngine.RenderTexture for ChilloutVR WASM scripts: 33 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A texture a camera or shader can render into. Props use render textures assigned in the inspector for camera screens and mirrors; worlds can also create them and borrow temporaries, within the game's size guards. It has 33 bound members and works in worlds and props. Of these, 3 members are world-only, so props and avatars get a stub that does nothing. In avatars, 30 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.RenderTexture](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Show a security camera on a monitor** (world script). A world creates a render texture at load, points a camera at it and shows it on a monitor. Release the texture when the script goes away. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SecurityCameraFeed : WasmBehaviour
+{
+    public Camera securityCamera;
+    public Renderer monitor;
+    public int resolution = 512;
+
+    private RenderTexture feed;
+
+    void Start()
+    {
+        // Up to 16384 per side and 1 GiB per texture.
+        feed = new RenderTexture(resolution, resolution, 24);
+        feed.Create();
+        securityCamera.targetTexture = feed;
+        monitor.material.mainTexture = feed;
+    }
+
+    void OnDestroy()
+    {
+        securityCamera.targetTexture = null;
+        feed.Release();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture) | constructor (11 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target and own content only |
+| [`antiAliasing`](#antialiasing) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`autoGenerateMips`](#autogeneratemips) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bindTextureMS`](#bindtexturems) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`colorBuffer`](#colorbuffer) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ConvertToEquirect`](#converttoequirect) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`Create`](#create) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`depth`](#depth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`depthBuffer`](#depthbuffer) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`depthStencilFormat`](#depthstencilformat) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`descriptor`](#descriptor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`dimension`](#dimension) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`DiscardContents`](#discardcontents) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`enableRandomWrite`](#enablerandomwrite) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`format`](#format) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GenerateMips`](#generatemips) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetTemporary`](#gettemporary) | static method (14 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`graphicsFormat`](#graphicsformat) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`height`](#height) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`IsCreated`](#iscreated) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isPowerOfTwo`](#ispoweroftwo) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`memorylessMode`](#memorylessmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Release`](#release) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ReleaseTemporary`](#releasetemporary) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`ResolveAntiAliasedSurface`](#resolveantialiasedsurface) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sRGB`](#srgb) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`stencilFormat`](#stencilformat) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SupportsStencil`](#supportsstencil) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`useDynamicScale`](#usedynamicscale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useMipMap`](#usemipmap) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`volumeDepth`](#volumedepth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`vrUsage`](#vrusage) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`width`](#width) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### antiAliasing
+
+`antiAliasing` is the number of MSAA samples: 1, 2, 4 or 8. It can only change while the texture is released, so the prop releases, changes and recreates it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CameraScreenQuality : WasmBehaviour
+{
+    public RenderTexture screen;
+
+    [ExternallyVisible]
+    public void SetSmooth(bool smooth)
+    {
+        int samples = smooth ? 4 : 1;
+        if (screen.antiAliasing == samples) return;
+        // MSAA cannot change while the texture exists on the GPU.
+        screen.Release();
+        screen.antiAliasing = samples;
+        screen.Create();
+    }
+}
+```
+
+Combine with [`RenderTexture.Release`](/wasm/api/types/unityengine/rendertexture#release), [`RenderTexture.ResolveAntiAliasedSurface`](/wasm/api/types/unityengine/rendertexture#resolveantialiasedsurface). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/antialiasing).
+
+### autoGenerateMips
+
+`autoGenerateMips` rebuilds the mip chain each time the texture is rendered to, which only applies when `useMipMap` is on. Turn it off and call `GenerateMips` yourself to control the cost. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MipSettingsCheck : WasmBehaviour
+{
+    public RenderTexture feed;
+
+    void Start()
+    {
+        if (feed.useMipMap && feed.autoGenerateMips)
+            Debug.Log($"{feed.name} rebuilds mips every time it is rendered");
+    }
+
+    [ExternallyVisible]
+    public void ManualMips()
+    {
+        feed.Release();
+        feed.autoGenerateMips = false;
+        feed.Create();
+    }
+}
+```
+
+Combine with [`RenderTexture.GenerateMips`](/wasm/api/types/unityengine/rendertexture#generatemips), [`RenderTexture.useMipMap`](/wasm/api/types/unityengine/rendertexture#usemipmap). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/autogeneratemips).
+
+### bindTextureMS
+
+`bindTextureMS` binds the multisampled texture directly instead of an automatically resolved copy, for shaders that read samples themselves. Set it before the texture is created. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CustomResolveSetup : WasmBehaviour
+{
+    public Material customResolve;
+
+    private RenderTexture msaa;
+
+    void Start()
+    {
+        msaa = new RenderTexture(1024, 1024, 24);
+        msaa.antiAliasing = 4;
+        // Keep the individual samples so the shader can read them as Texture2DMS.
+        msaa.bindTextureMS = true;
+        msaa.Create();
+        customResolve.SetTexture("_SamplesTex", msaa);
+    }
+}
+```
+
+Combine with [`RenderTexture.antiAliasing`](/wasm/api/types/unityengine/rendertexture#antialiasing), [`RenderTexture.ResolveAntiAliasedSurface`](/wasm/api/types/unityengine/rendertexture#resolveantialiasedsurface). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/bindtexturems).
+
+### colorBuffer
+
+`colorBuffer` is the color surface of a render texture as a `RenderBuffer`. With `Camera.SetTargetBuffers`, which is world only, a camera can draw color and depth into different textures. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SplitBuffers : WasmBehaviour
+{
+    public Camera viewCamera;
+    public Renderer colorView;
+
+    private RenderTexture color;
+    private RenderTexture depth;
+
+    void Start()
+    {
+        color = new RenderTexture(1024, 1024, 0);
+        depth = new RenderTexture(1024, 1024, 24, RenderTextureFormat.Depth);
+        color.Create();
+        depth.Create();
+        // Render color into one texture and depth into another.
+        viewCamera.SetTargetBuffers(color.colorBuffer, depth.depthBuffer);
+        colorView.material.mainTexture = color;
+    }
+}
+```
+
+Combine with [`RenderTexture.depthBuffer`](/wasm/api/types/unityengine/rendertexture#depthbuffer), [`Camera.SetTargetBuffers`](/wasm/api/types/unityengine/camera#settargetbuffers). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/colorbuffer).
+
+### ConvertToEquirect
+
+`ConvertToEquirect` unwraps a cube render texture into a 2:1 equirectangular image. The world captures a 360 degree panorama of the room and shows it on a screen. `RenderToCubemap` is world only too. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class PanoramaCapture : WasmBehaviour
+{
+    public Camera captureCamera;
+    public Renderer panoramaScreen;
+
+    private RenderTexture cube;
+    private RenderTexture equirect;
+
+    void Start()
+    {
+        cube = new RenderTexture(1024, 1024, 24);
+        cube.dimension = TextureDimension.Cube;
+        equirect = new RenderTexture(2048, 1024, 0);
+        panoramaScreen.material.mainTexture = equirect;
+    }
+
+    [ExternallyVisible]
+    public void Capture()
+    {
+        captureCamera.RenderToCubemap(cube, 63, Camera.MonoOrStereoscopicEye.Mono);
+        cube.ConvertToEquirect(equirect, Camera.MonoOrStereoscopicEye.Mono);
+    }
+}
+```
+
+Combine with [`Camera.RenderToCubemap`](/wasm/api/types/unityengine/camera#rendertocubemap), [`RenderTexture.dimension`](/wasm/api/types/unityengine/rendertexture#dimension). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/converttoequirect).
+
+### Create
+
+`Create` allocates the GPU resource right away; otherwise Unity does it on first use. Settings like `antiAliasing` must be set before it is created. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EagerCreate : WasmBehaviour
+{
+    public Camera mirrorCamera;
+    public Renderer mirror;
+
+    private RenderTexture target;
+
+    void Start()
+    {
+        target = new RenderTexture(1024, 1024, 16);
+        target.antiAliasing = 2;
+        // Allocate on the GPU now instead of on first use, so the first frame does not hitch.
+        if (!target.Create()) Debug.LogWarning("Render texture could not be created");
+        mirrorCamera.targetTexture = target;
+        mirror.material.mainTexture = target;
+    }
+}
+```
+
+Combine with [`RenderTexture.IsCreated`](/wasm/api/types/unityengine/rendertexture#iscreated), [`RenderTexture.Release`](/wasm/api/types/unityengine/rendertexture#release). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/create).
+
+### depth
+
+`depth` is the depth buffer precision in bits: 0, 16, 24 or 32. A camera target without depth draws 3D scenes in the wrong order. Change it only while the texture is released. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DepthBitsCheck : WasmBehaviour
+{
+    public RenderTexture cameraTarget;
+
+    void Start()
+    {
+        if (cameraTarget.depth == 0)
+        {
+            // Without a depth buffer, 3D scenes draw in the wrong order.
+            cameraTarget.Release();
+            cameraTarget.depth = 24;
+            cameraTarget.Create();
+        }
+        Debug.Log($"{cameraTarget.name}: {cameraTarget.depth} bit depth");
+    }
+}
+```
+
+Combine with [`RenderTexture.depthStencilFormat`](/wasm/api/types/unityengine/rendertexture#depthstencilformat), [`RenderTexture.SupportsStencil`](/wasm/api/types/unityengine/rendertexture#supportsstencil). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/depth).
+
+### depthBuffer
+
+`depthBuffer` is the depth surface of a render texture. Passing it to another camera with `SetTargetBuffers` lets an overlay be hidden behind objects drawn by the first camera. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SharedDepth : WasmBehaviour
+{
+    public Camera mainView;
+    public Camera overlayView;
+
+    private RenderTexture color;
+    private RenderTexture overlay;
+
+    void Start()
+    {
+        color = new RenderTexture(1024, 1024, 24);
+        overlay = new RenderTexture(1024, 1024, 0);
+        color.Create();
+        overlay.Create();
+        mainView.targetTexture = color;
+        // The overlay camera tests against the main camera's depth.
+        overlayView.SetTargetBuffers(overlay.colorBuffer, color.depthBuffer);
+    }
+}
+```
+
+Combine with [`RenderTexture.colorBuffer`](/wasm/api/types/unityengine/rendertexture#colorbuffer), [`Camera.SetTargetBuffers`](/wasm/api/types/unityengine/camera#settargetbuffers). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/depthbuffer).
+
+### depthStencilFormat
+
+`depthStencilFormat` picks the exact depth and stencil format. `D24_UNorm_S8_UInt` gives a stencil buffer for masking shaders. Change it only while released. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using WasmScripting;
+
+public partial class StencilFormatSetup : WasmBehaviour
+{
+    public RenderTexture portalTarget;
+
+    void Start()
+    {
+        if (portalTarget.depthStencilFormat != GraphicsFormat.D24_UNorm_S8_UInt)
+        {
+            portalTarget.Release();
+            // 24 bit depth with 8 bit stencil for stencil masking shaders.
+            portalTarget.depthStencilFormat = GraphicsFormat.D24_UNorm_S8_UInt;
+            portalTarget.Create();
+        }
+    }
+}
+```
+
+Combine with [`RenderTexture.depth`](/wasm/api/types/unityengine/rendertexture#depth), [`RenderTexture.SupportsStencil`](/wasm/api/types/unityengine/rendertexture#supportsstencil). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/depthstencilformat).
+
+### descriptor
+
+`descriptor` packs every setting of a render texture into a `RenderTextureDescriptor`. Passing it to the constructor or `GetTemporary` makes a matching texture in one step. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MatchingCopy : WasmBehaviour
+{
+    public RenderTexture original;
+    public Renderer copyScreen;
+
+    private RenderTexture copy;
+
+    [ExternallyVisible]
+    public void Snapshot()
+    {
+        if (copy == null)
+        {
+            // Same size, format, depth and MSAA as the original.
+            copy = new RenderTexture(original.descriptor);
+            copyScreen.material.mainTexture = copy;
+        }
+        Graphics.Blit(original, copy);
+    }
+}
+```
+
+Combine with [`RenderTextureDescriptor`](/wasm/api/types/unityengine/rendertexturedescriptor), [`RenderTexture.GetTemporary`](/wasm/api/types/unityengine/rendertexture#gettemporary). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/descriptor).
+
+### dimension
+
+`dimension` decides whether the render texture is 2D, a cube, a 3D volume or an array. Set it before creating the texture. Here it holds a live reflection for a chrome ball. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ReflectionCube : WasmBehaviour
+{
+    public Camera probeCamera;
+    public Renderer chromeBall;
+
+    private RenderTexture cube;
+
+    void Start()
+    {
+        cube = new RenderTexture(256, 256, 16);
+        // A cube render texture can be used as a cubemap in shaders.
+        cube.dimension = TextureDimension.Cube;
+        cube.Create();
+        chromeBall.material.SetTexture("_Cube", cube);
+    }
+
+    [ExternallyVisible]
+    public void Refresh() => probeCamera.RenderToCubemap(cube);
+}
+```
+
+Combine with [`RenderTexture.ConvertToEquirect`](/wasm/api/types/unityengine/rendertexture#converttoequirect), [`Camera.RenderToCubemap`](/wasm/api/types/unityengine/camera#rendertocubemap). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/dimension).
+
+### DiscardContents
+
+`DiscardContents` tells the GPU it does not need to keep the previous contents, which saves bandwidth on tiled GPUs. The overload chooses color and depth separately. Put the script on the camera so `OnPreRender` runs. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScratchBuffer : WasmBehaviour
+{
+    public Camera effectCamera;
+    public RenderTexture scratch;
+
+    void OnPreRender()
+    {
+        // The camera clears and redraws everything, so old contents are not needed.
+        scratch.DiscardContents();
+    }
+
+    [ExternallyVisible]
+    public void DiscardDepthOnly()
+    {
+        scratch.DiscardContents(false, true);
+    }
+}
+```
+
+Combine with [`RenderTexture.memorylessMode`](/wasm/api/types/unityengine/rendertexture#memorylessmode), [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targettexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/discardcontents).
+
+### enableRandomWrite
+
+`enableRandomWrite` lets compute shaders write anywhere in the texture as a `RWTexture2D`. Set it before `Create`. Compute shaders are world only. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ComputeTarget : WasmBehaviour
+{
+    public ComputeShader ripples;
+    public Renderer water;
+
+    private RenderTexture heightField;
+
+    void Start()
+    {
+        heightField = new RenderTexture(256, 256, 0, RenderTextureFormat.RFloat);
+        // Compute shaders write through RWTexture2D, which needs random write.
+        heightField.enableRandomWrite = true;
+        heightField.Create();
+        ripples.SetTexture(0, "Result", heightField);
+        water.material.SetTexture("_HeightTex", heightField);
+    }
+
+    void Update() => ripples.Dispatch(0, 256 / 8, 256 / 8, 1);
+}
+```
+
+Combine with [`ComputeShader`](/wasm/api/types/unityengine/computeshader), [`RenderTexture.Create`](/wasm/api/types/unityengine/rendertexture#create). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/enablerandomwrite).
+
+### format
+
+`format` is the color format as a `RenderTextureFormat`. Half float formats keep values above 1, which bloom and glow effects need. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HdrTargetCheck : WasmBehaviour
+{
+    public RenderTexture bloomTarget;
+
+    void Start()
+    {
+        if (bloomTarget.format != RenderTextureFormat.ARGBHalf)
+        {
+            // Bright emissive values clip in 8 bit formats.
+            bloomTarget.Release();
+            bloomTarget.format = RenderTextureFormat.ARGBHalf;
+            bloomTarget.Create();
+        }
+    }
+}
+```
+
+Combine with [`RenderTexture.graphicsFormat`](/wasm/api/types/unityengine/rendertexture#graphicsformat), [`RenderTexture.sRGB`](/wasm/api/types/unityengine/rendertexture#srgb). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/format).
+
+### GenerateMips
+
+`GenerateMips` builds the mip chain of a render texture on demand. The floor shader samples lower mips for a rough, blurred reflection. It needs `useMipMap` and works best with `autoGenerateMips` off. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlurryReflection : WasmBehaviour
+{
+    public Camera reflectionCamera;
+    public Renderer floor;
+
+    private RenderTexture reflection;
+
+    void Start()
+    {
+        reflection = new RenderTexture(512, 512, 16);
+        reflection.useMipMap = true;
+        // Build mips only when we ask, after the camera has rendered.
+        reflection.autoGenerateMips = false;
+        reflectionCamera.targetTexture = reflection;
+        floor.material.SetTexture("_ReflectionTex", reflection);
+    }
+
+    void LateUpdate()
+    {
+        reflection.GenerateMips();
+    }
+}
+```
+
+Combine with [`RenderTexture.useMipMap`](/wasm/api/types/unityengine/rendertexture#usemipmap), [`RenderTexture.autoGenerateMips`](/wasm/api/types/unityengine/rendertexture#autogeneratemips). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/generatemips).
+
+### GetTemporary
+
+`GetTemporary` borrows a render texture from Unity's pool, which avoids allocating every frame. The game tracks temporaries and releases any you leave behind when the world unloads, but release them yourself. World only, with the usual size guard. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlurPass : WasmBehaviour
+{
+    public RenderTexture source;
+    public RenderTexture blurred;
+    public Material blurMaterial;
+
+    void LateUpdate()
+    {
+        // Pooled half resolution buffer; must be released in the same frame.
+        RenderTexture half = RenderTexture.GetTemporary(source.width / 2, source.height / 2, 0);
+        Graphics.Blit(source, half, blurMaterial, 0);
+        Graphics.Blit(half, blurred, blurMaterial, 1);
+        RenderTexture.ReleaseTemporary(half);
+    }
+}
+```
+
+Combine with [`RenderTexture.ReleaseTemporary`](/wasm/api/types/unityengine/rendertexture#releasetemporary), [`Graphics.Blit`](/wasm/api/types/unityengine/graphics#blit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/gettemporary).
+
+### graphicsFormat
+
+`graphicsFormat` is the exact color format, including whether it is sRGB. It gives more control than `format`, for example choosing a linear 8 bit format for data. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using WasmScripting;
+
+public partial class GraphicsFormatReport : WasmBehaviour
+{
+    public RenderTexture[] targets;
+
+    void Start()
+    {
+        foreach (RenderTexture rt in targets)
+            Debug.Log($"{rt.name}: {rt.graphicsFormat}, {rt.width}x{rt.height}, sRGB {rt.sRGB}");
+    }
+
+    [ExternallyVisible]
+    public void UseLinear(int index)
+    {
+        RenderTexture rt = targets[index];
+        rt.Release();
+        rt.graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm;
+        rt.Create();
+    }
+}
+```
+
+Combine with [`RenderTexture.format`](/wasm/api/types/unityengine/rendertexture#format), [`RenderTexture.sRGB`](/wasm/api/types/unityengine/rendertexture#srgb). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/graphicsformat).
+
+### height
+
+`height` is the texture height in pixels. Size changes only take effect after a `Release`. The prop screen switches between 16:9 and 4:3 and scales its quad to match. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AspectMatchedScreen : WasmBehaviour
+{
+    public RenderTexture screen;
+    public Transform screenQuad;
+
+    [ExternallyVisible]
+    public void SetWidescreen(bool wide)
+    {
+        int h = wide ? 288 : 384;
+        if (screen.height == h) return;
+        screen.Release();
+        screen.width = 512;
+        screen.height = h;
+        screen.Create();
+        screenQuad.localScale = new Vector3(1f, h / 512f, 1f);
+    }
+}
+```
+
+Combine with [`RenderTexture.width`](/wasm/api/types/unityengine/rendertexture#width), [`RenderTexture.Release`](/wasm/api/types/unityengine/rendertexture#release). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/height).
+
+### IsCreated
+
+`IsCreated` tells you whether the GPU resource exists. Render textures can be lost when the graphics device resets, so a prop camera screen recreates its texture when needed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RecreateIfLost : WasmBehaviour
+{
+    public RenderTexture screenTexture;
+    public Camera screenCamera;
+
+    void Update()
+    {
+        // Render textures can lose their contents, for example after a display change.
+        if (!screenTexture.IsCreated())
+        {
+            screenTexture.Create();
+            screenCamera.targetTexture = screenTexture;
+        }
+    }
+}
+```
+
+Combine with [`RenderTexture.Create`](/wasm/api/types/unityengine/rendertexture#create), [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targettexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/iscreated).
+
+### isPowerOfTwo
+
+`isPowerOfTwo` reports whether the render texture is treated as power of two sized. Mipmapped render textures behave best with power of two sizes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PowerOfTwoCheck : WasmBehaviour
+{
+    public RenderTexture[] targets;
+
+    void Start()
+    {
+        foreach (RenderTexture rt in targets)
+        {
+            if (rt.useMipMap && !rt.isPowerOfTwo)
+                Debug.LogWarning($"{rt.name} is {rt.width}x{rt.height}; mipmaps work best with power of two sizes");
+        }
+    }
+}
+```
+
+Combine with [`RenderTexture.useMipMap`](/wasm/api/types/unityengine/rendertexture#usemipmap), [`RenderTexture.width`](/wasm/api/types/unityengine/rendertexture#width). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/ispoweroftwo).
+
+### memorylessMode
+
+`memorylessMode` lets tiled GPUs keep parts of a render texture only in on chip memory. On desktop GPUs it has no effect, so treat it as an optimisation for standalone headsets. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MemorylessDepth : WasmBehaviour
+{
+    public RenderTexture screen;
+
+    void Start()
+    {
+        if (screen.memorylessMode == RenderTextureMemoryless.Depth) return;
+        // The depth is only needed while rendering, never sampled afterwards.
+        screen.Release();
+        screen.memorylessMode = RenderTextureMemoryless.Depth;
+        screen.Create();
+    }
+}
+```
+
+Combine with [`RenderTexture.DiscardContents`](/wasm/api/types/unityengine/rendertexture#discardcontents), [`RenderTexture.depth`](/wasm/api/types/unityengine/rendertexture#depth). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/memorylessmode).
+
+### Release
+
+`Release` frees the GPU memory of a render texture but keeps the object, so it is recreated on next use. A prop mirror frees its memory while switched off. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MirrorPowerSave : WasmBehaviour
+{
+    public Camera mirrorCamera;
+    public RenderTexture mirrorTexture;
+
+    [ExternallyVisible]
+    public void TurnOff()
+    {
+        mirrorCamera.enabled = false;
+        // Frees the GPU memory; the texture is recreated when used again.
+        mirrorTexture.Release();
+    }
+
+    [ExternallyVisible]
+    public void TurnOn()
+    {
+        mirrorCamera.enabled = true;
+    }
+}
+```
+
+Combine with [`RenderTexture.Create`](/wasm/api/types/unityengine/rendertexture#create), [`RenderTexture.IsCreated`](/wasm/api/types/unityengine/rendertexture#iscreated). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/release).
+
+### ReleaseTemporary
+
+`ReleaseTemporary` returns a texture from `GetTemporary` to the pool. A `finally` block makes sure it goes back even if something throws. Both are world only. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TemporaryCopy : WasmBehaviour
+{
+    public RenderTexture liveFeed;
+    public RenderTexture frozenFrame;
+
+    [ExternallyVisible]
+    public void Freeze()
+    {
+        RenderTexture temp = RenderTexture.GetTemporary(liveFeed.descriptor);
+        try
+        {
+            Graphics.Blit(liveFeed, temp);
+            Graphics.Blit(temp, frozenFrame);
+        }
+        finally
+        {
+            RenderTexture.ReleaseTemporary(temp);
+        }
+    }
+}
+```
+
+Combine with [`RenderTexture.GetTemporary`](/wasm/api/types/unityengine/rendertexture#gettemporary), [`RenderTexture.descriptor`](/wasm/api/types/unityengine/rendertexture#descriptor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/releasetemporary).
+
+### ResolveAntiAliasedSurface
+
+`ResolveAntiAliasedSurface` averages the samples of a multisampled texture into a normal one. It is needed when `bindTextureMS` keeps the multisampled data for a shader. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MsaaResolve : WasmBehaviour
+{
+    public Camera photoCamera;
+    public Renderer print;
+
+    private RenderTexture msaa;
+    private RenderTexture resolved;
+
+    void Start()
+    {
+        msaa = new RenderTexture(1024, 1024, 24);
+        msaa.antiAliasing = 4;
+        msaa.bindTextureMS = true;
+        resolved = new RenderTexture(1024, 1024, 0);
+        photoCamera.targetTexture = msaa;
+        print.material.mainTexture = resolved;
+    }
+
+    void LateUpdate()
+    {
+        msaa.ResolveAntiAliasedSurface(resolved);
+    }
+}
+```
+
+Combine with [`RenderTexture.antiAliasing`](/wasm/api/types/unityengine/rendertexture#antialiasing), [`RenderTexture.bindTextureMS`](/wasm/api/types/unityengine/rendertexture#bindtexturems). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/resolveantialiasedsurface).
+
+### sRGB
+
+`sRGB` is true when the texture converts between linear and sRGB on read and write. Data such as masks or heights should use a linear format. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ColorSpaceCheck : WasmBehaviour
+{
+    public RenderTexture maskTarget;
+
+    void Start()
+    {
+        // A mask holds data, not colors; sRGB conversion would distort its values.
+        if (maskTarget.sRGB)
+            Debug.LogWarning($"{maskTarget.name} is sRGB; use a linear format for masks");
+    }
+}
+```
+
+Combine with [`RenderTexture.graphicsFormat`](/wasm/api/types/unityengine/rendertexture#graphicsformat), [`RenderTexture.format`](/wasm/api/types/unityengine/rendertexture#format). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/srgb).
+
+### stencilFormat
+
+`stencilFormat` is the format used when the stencil part of the texture is bound for sampling with `RenderTextureSubElement.Stencil`. It is mostly useful for diagnostics. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StencilViewFormat : WasmBehaviour
+{
+    public RenderTexture target;
+
+    void Start()
+    {
+        // The format a shader sees when it samples the stencil part of the texture.
+        Debug.Log($"{target.name}: depth {target.depthStencilFormat}, stencil view {target.stencilFormat}");
+    }
+}
+```
+
+Combine with [`RenderTexture.depthStencilFormat`](/wasm/api/types/unityengine/rendertexture#depthstencilformat), [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/stencilformat).
+
+### SupportsStencil
+
+`SupportsStencil` checks whether a render texture has a stencil buffer, which needs a depth buffer of 24 bits or more. Stencil based portal and mask shaders depend on it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalStencilCheck : WasmBehaviour
+{
+    public RenderTexture portalView;
+
+    void Start()
+    {
+        // Portal masking shaders need a stencil buffer in the target.
+        if (!RenderTexture.SupportsStencil(portalView))
+            Debug.LogWarning($"{portalView.name} has no stencil; use a 24 bit depth buffer");
+    }
+}
+```
+
+Combine with [`RenderTexture.depth`](/wasm/api/types/unityengine/rendertexture#depth), [`RenderTexture.stencilFormat`](/wasm/api/types/unityengine/rendertexture#stencilformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/supportsstencil).
+
+### useDynamicScale
+
+`useDynamicScale` makes the texture follow Unity's dynamic resolution scaling. Most ChilloutVR content leaves it off. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DynamicScaleCheck : WasmBehaviour
+{
+    public RenderTexture screen;
+
+    void Start()
+    {
+        if (screen.useDynamicScale)
+            Debug.Log($"{screen.name} follows dynamic resolution scaling");
+    }
+}
+```
+
+Combine with [`RenderTexture.width`](/wasm/api/types/unityengine/rendertexture#width), [`RenderTexture.descriptor`](/wasm/api/types/unityengine/rendertexture#descriptor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/usedynamicscale).
+
+### useMipMap
+
+`useMipMap` gives the render texture a mip chain, so a camera feed on a distant screen does not shimmer. Set it before the texture is created. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MippedCameraFeed : WasmBehaviour
+{
+    public Camera feedCamera;
+    public Renderer farScreen;
+
+    private RenderTexture feed;
+
+    void Start()
+    {
+        feed = new RenderTexture(512, 512, 16);
+        // Mipmaps stop shimmering when the screen is seen from far away.
+        feed.useMipMap = true;
+        feed.autoGenerateMips = true;
+        feed.Create();
+        feedCamera.targetTexture = feed;
+        farScreen.material.mainTexture = feed;
+    }
+}
+```
+
+Combine with [`RenderTexture.autoGenerateMips`](/wasm/api/types/unityengine/rendertexture#autogeneratemips), [`RenderTexture.GenerateMips`](/wasm/api/types/unityengine/rendertexture#generatemips). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/usemipmap).
+
+### volumeDepth
+
+`volumeDepth` is the number of slices of a 3D or array render texture. Every slice adds memory, so keep it small. Creating render textures is world only, and the game refuses sizes above 16384 per side or 1 GiB. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SliceArray : WasmBehaviour
+{
+    public Renderer viewer;
+
+    private RenderTexture slices;
+
+    void Start()
+    {
+        slices = new RenderTexture(256, 256, 0);
+        slices.dimension = TextureDimension.Tex2DArray;
+        // Eight layers; each layer counts toward the 1 GiB limit.
+        slices.volumeDepth = 8;
+        slices.Create();
+        viewer.material.SetTexture("_Slices", slices);
+    }
+}
+```
+
+Combine with [`RenderTexture.dimension`](/wasm/api/types/unityengine/rendertexture#dimension), [`Graphics.Blit`](/wasm/api/types/unityengine/graphics#blit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/volumedepth).
+
+### vrUsage
+
+`vrUsage` says whether the texture is meant for one or both eyes of a VR display. Scripted camera screens normally use `None`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VrUsageReport : WasmBehaviour
+{
+    public RenderTexture[] targets;
+
+    void Start()
+    {
+        foreach (RenderTexture rt in targets)
+        {
+            if (rt.vrUsage != VRTextureUsage.None)
+                Debug.Log($"{rt.name} is set up for VR use: {rt.vrUsage}");
+        }
+    }
+}
+```
+
+Combine with [`RenderTexture.descriptor`](/wasm/api/types/unityengine/rendertexture#descriptor), [`RenderTexture.dimension`](/wasm/api/types/unityengine/rendertexture#dimension). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/vrusage).
+
+### width
+
+`width` is the texture width in pixels. Release the texture before you resize it. The prop camera screen cycles through three resolutions to trade sharpness against cost. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScreenResolution : WasmBehaviour
+{
+    public RenderTexture screen;
+    public int[] presets = { 256, 512, 1024 };
+
+    [WasmSerialized] private int preset = 1;
+
+    [ExternallyVisible]
+    public void NextResolution()
+    {
+        preset = (preset + 1) % presets.Length;
+        int size = presets[preset];
+        // Size changes need the GPU copy released first.
+        screen.Release();
+        screen.width = size;
+        screen.height = size;
+        screen.Create();
+    }
+}
+```
+
+Combine with [`RenderTexture.height`](/wasm/api/types/unityengine/rendertexture#height), [`RenderTexture.Release`](/wasm/api/types/unityengine/rendertexture#release). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendertexture/width).
+
+## Combine with
+
+These are often used together with this type: [`Camera`](/wasm/api/types/unityengine/camera), [`Material`](/wasm/api/types/unityengine/material), [`Texture2D`](/wasm/api/types/unityengine/texture2d), [`Graphics`](/wasm/api/types/unityengine/graphics).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

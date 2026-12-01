@@ -1,0 +1,106 @@
+{
+  "type": "UnityEngine.Font",
+  "summary": "A legacy font asset used by `UnityEngine.UI.Text`. You can check characters, request glyphs and read metrics; TextMeshPro text uses `TMP_FontAsset` instead.",
+  "example": {
+    "title": "Fallback for legacy UI text",
+    "target": "prop",
+    "code": "using UnityEngine.UI;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LegacyFontFallback : WasmBehaviour\n{\n    public Text label;\n    public Font fallback;\n\n    [ExternallyVisible]\n    public void ShowMessage(string message)\n    {\n        Font font = label.font;\n        bool ok = true;\n        foreach (char c in message)\n            if (!char.IsWhiteSpace(c) && !font.HasCharacter(c)) { ok = false; break; }\n\n        label.font = ok ? font : fallback;\n        label.font.RequestCharactersInTexture(message, label.fontSize);\n        label.text = message;\n        Debug.Log(\"Line height \" + label.font.lineHeight);\n    }\n}\n",
+    "explanation": "Checks every character of a message against the label's legacy font and switches to a fallback font if one is missing, then asks the font to rasterise the glyphs before showing the text."
+  },
+  "combine": [
+    "UnityEngine.UI.Text",
+    "TMPro.TMP_FontAsset",
+    "UnityEngine.Font.HasCharacter"
+  ],
+  "members": {
+    "GetCharacterInfo": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class GlyphReady : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Check(string text)\n    {\n        Font font = label.font;\n        font.RequestCharactersInTexture(text, label.fontSize);\n        foreach (char c in text)\n            if (!font.GetCharacterInfo(c, out CharacterInfo info, label.fontSize))\n                Debug.LogWarning($\"'{c}' is not in the font atlas\");\n    }\n}\n",
+      "explanation": "`GetCharacterInfo` returns true when the glyph is in the atlas at that size. Its CharacterInfo result has no members bound in scripts, so only the return value is useful.",
+      "combine": [
+        "UnityEngine.Font.RequestCharactersInTexture",
+        "UnityEngine.Font.HasCharacter"
+      ]
+    },
+    "GetMaxVertsForString": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class VertexBudget : WasmBehaviour\n{\n    public Text label;\n    public int budget = 4000;\n\n    [ExternallyVisible]\n    public void SetText(string text)\n    {\n        if (Font.GetMaxVertsForString(text) > budget) text = text.Substring(0, budget / 4);\n        label.text = text;\n    }\n}\n",
+      "explanation": "The static `GetMaxVertsForString` is the worst case vertex count for a string (four per character). It caps very long messages on a world sign.",
+      "combine": [
+        "UnityEngine.UI.Text.text"
+      ]
+    },
+    "HasCharacter": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class EmojiFilter : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Show(string text)\n    {\n        var clean = new System.Text.StringBuilder();\n        foreach (char c in text) clean.Append(label.font.HasCharacter(c) || c == ' ' ? c : '?');\n        label.text = clean.ToString();\n    }\n}\n",
+      "explanation": "`HasCharacter` is true when the font contains the glyph. Missing characters are replaced so a sign never shows empty boxes.",
+      "combine": [
+        "UnityEngine.Font.GetCharacterInfo",
+        "UnityEngine.UI.Text.font"
+      ]
+    },
+    "RequestCharactersInTexture": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PrewarmGlyphs : WasmBehaviour\n{\n    public Text label;\n    public string glyphs = \"0123456789:\";\n\n    void Start()\n    {\n        label.font.RequestCharactersInTexture(glyphs, label.fontSize, label.fontStyle);\n    }\n}\n",
+      "explanation": "A dynamic font renders glyphs into its atlas on demand. Requesting the digits up front avoids a hitch the first time a timer shows them.",
+      "combine": [
+        "UnityEngine.Font.GetCharacterInfo",
+        "UnityEngine.Font.dynamic"
+      ]
+    },
+    "ascent": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BaselineOffset : WasmBehaviour\n{\n    public Text label;\n    public RectTransform underline;\n\n    void Start()\n    {\n        Font font = label.font;\n        float scale = label.fontSize / (float)font.fontSize;\n        underline.anchoredPosition = new Vector2(0f, -(font.lineHeight - font.ascent) * scale);\n    }\n}\n",
+      "explanation": "`ascent` is the distance from the baseline to the top of the line in font units. Combined with `lineHeight` it places an underline just below the text.",
+      "combine": [
+        "UnityEngine.Font.lineHeight",
+        "UnityEngine.Font.fontSize"
+      ]
+    },
+    "characterInfo": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AtlasGlyphCount : WasmBehaviour\n{\n    public Text label;\n\n    void Start()\n    {\n        CharacterInfo[] glyphs = label.font.characterInfo;\n        Debug.Log($\"{label.font.name} has {glyphs.Length} glyphs in its atlas\");\n    }\n}\n",
+      "explanation": "`characterInfo` lists the glyphs currently in the atlas. CharacterInfo has no members bound in scripts, so the array length is the useful part.",
+      "combine": [
+        "UnityEngine.Font.RequestCharactersInTexture",
+        "UnityEngine.Font.GetCharacterInfo"
+      ]
+    },
+    "dynamic": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class DynamicFontCheck : WasmBehaviour\n{\n    public Text label;\n\n    void Start()\n    {\n        if (!label.font.dynamic)\n            Debug.LogWarning($\"{label.font.name} is not dynamic; only its imported characters can be shown\");\n    }\n}\n",
+      "explanation": "`dynamic` is true when the font renders glyphs on demand. A static font can only show the characters it was imported with.",
+      "combine": [
+        "UnityEngine.Font.HasCharacter",
+        "UnityEngine.Font.RequestCharactersInTexture"
+      ]
+    },
+    "fontSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NativeSize : WasmBehaviour\n{\n    public Text label;\n\n    void Start()\n    {\n        if (label.font.fontSize > 0) label.fontSize = label.font.fontSize;\n    }\n}\n",
+      "explanation": "`fontSize` is the size the font asset was imported at. Using it for the label avoids scaling the atlas glyphs. Dynamic fonts report 0.",
+      "combine": [
+        "UnityEngine.UI.Text.fontSize",
+        "UnityEngine.Font.dynamic"
+      ]
+    },
+    "lineHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ExactRows : WasmBehaviour\n{\n    public Text log;\n    public RectTransform box;\n    public int rows = 6;\n\n    void Start()\n    {\n        float scale = log.fontSize / (float)Mathf.Max(1, log.font.fontSize);\n        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, log.font.lineHeight * scale * rows);\n    }\n}\n",
+      "explanation": "`lineHeight` is the height of one line in font units. Scaling it to the label size sizes a log box to exactly six rows.",
+      "combine": [
+        "UnityEngine.Font.ascent",
+        "UnityEngine.UI.Text.lineSpacing"
+      ]
+    },
+    "material": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FontMaterialTint : WasmBehaviour\n{\n    public Text label;\n    public Material glowText;\n\n    void Start()\n    {\n        Font font = label.font;\n        Debug.Log(\"Default font material \" + font.material.name);\n        label.material = glowText;\n    }\n}\n",
+      "explanation": "`material` is the font's default material, which samples its atlas. Assigning another material to the Text instead changes only that label.",
+      "combine": [
+        "UnityEngine.UI.Text.mainTexture",
+        "UnityEngine.UI.Graphic.material"
+      ]
+    }
+  }
+}

@@ -1,0 +1,340 @@
+---
+title: "FileStorage"
+description: "CVR.FileStorage for ChilloutVR WASM scripts: 9 bound members, usable in worlds only."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: Persistent per world file storage for world scripts, addressed by file name. Every call needs the `FileStorageApiAllowed` world permission and writes count against the approved quota. It has 9 bound members and works in worlds only.
+
+<ApiAvailability world="works" prop="noop" avatar="noop" />
+
+## Example
+
+**Save and load a counter** (world script). Requests file storage, loads a saved count once the permission arrives, and writes the new value every time the button calls `Increment`. The count survives rejoining the world on the same machine.
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PersistentCounter : WasmBehaviour
+{
+    public TMP_Text label;
+    int count;
+
+    void Start() => WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+
+    void OnWorldPermissionsChanged()
+    {
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        if (FileStorage.FileExists("count.bin"))
+            count = System.BitConverter.ToInt32(FileStorage.ReadFile("count.bin").Bytes);
+        label.text = count.ToString();
+    }
+
+    [ExternallyVisible]
+    public void Increment()
+    {
+        count++;
+        label.text = count.ToString();
+        if (WorldPermissions.CurrentPermissions.FileStorageApiAllowed)
+            FileStorage.WriteFile("count.bin", System.BitConverter.GetBytes(count));
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`DeleteFile`](#deletefile) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`FileExists`](#fileexists) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`GetFiles`](#getfiles) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`GetFileSize`](#getfilesize) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`GetTotalCapacity`](#gettotalcapacity) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`GetTotalSize`](#gettotalsize) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`ReadFile`](#readfile) | static method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`RenameFile`](#renamefile) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`WriteFile`](#writefile) | static method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+
+## Member examples
+
+### DeleteFile
+
+`DeleteFile(name)` removes a saved file. A reset button deletes the world's save files and logs what is left. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetProgress : WasmBehaviour
+{
+    public string[] saveFiles = { "best.bin", "unlocks.json", "settings.json" };
+
+    [ExternallyVisible]
+    public void WipeSave()
+    {
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        foreach (string name in saveFiles)
+            if (FileStorage.FileExists(name)) FileStorage.DeleteFile(name);
+        Debug.Log("Save wiped, " + FileStorage.GetTotalSize() + " bytes still used");
+    }
+}
+```
+
+Combine with [`FileStorage.FileExists`](/wasm/api/types/cvr/filestorage#fileexists), [`FileStorage.GetTotalSize`](/wasm/api/types/cvr/filestorage#gettotalsize).
+
+### FileExists
+
+`FileExists(name)` checks for a file without reading it. The world shows its tutorial only on the first visit. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FirstVisit : WasmBehaviour
+{
+    public GameObject tutorial;
+
+    void OnWorldPermissionsChanged()
+    {
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        bool seen = FileStorage.FileExists("tutorial_done");
+        tutorial.SetActive(!seen);
+        if (!seen) FileStorage.WriteFile("tutorial_done", new byte[] { 1 });
+    }
+}
+```
+
+Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile), [`WorldPermissions.Request`](/wasm/api/types/cvr/worldpermissions#request).
+
+### GetFiles
+
+`GetFiles()` returns the names of every file in the world's storage. A save slot menu lists the files that start with `slot_` and their sizes. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlotList : WasmBehaviour
+{
+    public TMP_Text list;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        string text = "";
+        foreach (string name in FileStorage.GetFiles())
+            if (name.StartsWith("slot_")) text += name + "  " + FileStorage.GetFileSize(name) + " B\n";
+        list.text = text.Length > 0 ? text : "No saves yet";
+    }
+}
+```
+
+Combine with [`FileStorage.GetFileSize`](/wasm/api/types/cvr/filestorage#getfilesize), [`FileStorage.ReadFile`](/wasm/api/types/cvr/filestorage#readfile).
+
+### GetFileSize
+
+`GetFileSize(name)` returns a file's length in bytes. The logger appends at the current end and starts over once the file passes a size cap. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LogTrimmer : WasmBehaviour
+{
+    public int maxLogBytes = 16 * 1024;
+
+    public void AppendLog(string line)
+    {
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(line + "\n");
+        int size = FileStorage.FileExists("log.txt") ? FileStorage.GetFileSize("log.txt") : 0;
+        if (size + bytes.Length > maxLogBytes)
+        {
+            FileStorage.DeleteFile("log.txt");
+            size = 0;
+        }
+        FileStorage.WriteFile("log.txt", bytes, size);
+    }
+}
+```
+
+Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile), [`FileStorage.GetTotalCapacity`](/wasm/api/types/cvr/filestorage#gettotalcapacity).
+
+### GetTotalCapacity
+
+`GetTotalCapacity()` is the quota the user approved for this world. Before a large write the script checks free space and asks for a bigger limit when it would not fit. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScreenshotStore : WasmBehaviour
+{
+    public void Store(string name, byte[] data)
+    {
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        long free = FileStorage.GetTotalCapacity() - FileStorage.GetTotalSize();
+        if (data.Length > free)
+        {
+            Debug.LogWarning("Not enough space, asking for more");
+            WorldPermissions.Request(new WorldPermissions
+            {
+                FileStorageApiAllowed = true,
+                FileStorageStorageLimit = FileStorage.GetTotalCapacity() * 2,
+            });
+            return;
+        }
+        FileStorage.WriteFile(name, data);
+    }
+}
+```
+
+Combine with [`FileStorage.GetTotalSize`](/wasm/api/types/cvr/filestorage#gettotalsize), [`WorldPermissions.Request`](/wasm/api/types/cvr/worldpermissions#request).
+
+### GetTotalSize
+
+`GetTotalSize()` is the number of bytes this world currently stores. Together with `GetTotalCapacity()` it drives a storage bar in a settings menu. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StorageMeter : WasmBehaviour
+{
+    public Transform bar;
+
+    void OnWorldPermissionsChanged() => Refresh();
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        long used = FileStorage.GetTotalSize();
+        long cap = FileStorage.GetTotalCapacity();
+        float fill = cap > 0 ? (float)used / cap : 1f;
+        bar.localScale = new Vector3(Mathf.Clamp01(fill), 1f, 1f);
+    }
+}
+```
+
+Combine with [`FileStorage.GetTotalCapacity`](/wasm/api/types/cvr/filestorage#gettotalcapacity), [`FileStorage.GetFiles`](/wasm/api/types/cvr/filestorage#getfiles).
+
+### ReadFile
+
+`ReadFile(name)` returns the whole file as a `CVRFile`; the `(name, offset, length)` overload reads a range. Read only after `FileStorageApiAllowed` is granted, otherwise the call throws. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HighScore : WasmBehaviour
+{
+    public TMP_Text label;
+    int best;
+
+    void OnWorldPermissionsChanged()
+    {
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        if (!FileStorage.FileExists("best.bin")) return;
+        CVRFile file = FileStorage.ReadFile("best.bin");
+        best = System.BitConverter.ToInt32(file.Bytes);
+        CVRFile head = FileStorage.ReadFile("best.bin", 0, 4);
+        label.text = "Best " + best + " (" + head.Length + " bytes read)";
+    }
+}
+```
+
+Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile), [`FileStorage.FileExists`](/wasm/api/types/cvr/filestorage#fileexists).
+
+### RenameFile
+
+`RenameFile(old, new)` renames a file in the world's storage. Writing to a temporary name and renaming keeps the previous save as a backup if something goes wrong. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeSave : WasmBehaviour
+{
+    public void Save(byte[] data)
+    {
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        FileStorage.WriteFile("save.new", data);
+        if (FileStorage.FileExists("save.bak")) FileStorage.DeleteFile("save.bak");
+        if (FileStorage.FileExists("save.dat")) FileStorage.RenameFile("save.dat", "save.bak");
+        FileStorage.RenameFile("save.new", "save.dat");
+    }
+}
+```
+
+Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile), [`FileStorage.DeleteFile`](/wasm/api/types/cvr/filestorage#deletefile).
+
+### WriteFile
+
+`WriteFile(name, bytes)` replaces a file and `WriteFile(name, bytes, offset)` writes at an offset, here appending a timestamp to a history file. Writes count against the approved quota. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScoreSaver : WasmBehaviour
+{
+    int best;
+
+    [ExternallyVisible]
+    public void Submit(int score)
+    {
+        if (score <= best) return;
+        best = score;
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;
+        FileStorage.WriteFile("best.bin", System.BitConverter.GetBytes(best));
+        byte[] stamp = System.BitConverter.GetBytes(System.DateTime.UtcNow.Ticks);
+        FileStorage.WriteFile("history.bin", stamp, FileStorage.FileExists("history.bin") ? FileStorage.GetFileSize("history.bin") : 0);
+    }
+}
+```
+
+Combine with [`FileStorage.ReadFile`](/wasm/api/types/cvr/filestorage#readfile), [`FileStorage.GetFileSize`](/wasm/api/types/cvr/filestorage#getfilesize).
+
+## Combine with
+
+These are often used together with this type: [`WorldPermissions`](/wasm/api/types/cvr/worldpermissions), [`WorldPermissions.Request`](/wasm/api/types/cvr/worldpermissions#request).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

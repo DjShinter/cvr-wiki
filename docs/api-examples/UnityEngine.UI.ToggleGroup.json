@@ -1,0 +1,79 @@
+{
+  "type": "UnityEngine.UI.ToggleGroup",
+  "summary": "Makes a set of toggles behave like radio buttons, so only one is on at a time.",
+  "example": {
+    "title": "Pick a game mode with radio toggles",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ModePicker : WasmBehaviour\n{\n    public ToggleGroup group;\n    public Toggle[] modes;\n\n    void Start()\n    {\n        group.allowSwitchOff = false;\n        foreach (Toggle t in modes) t.group = group;\n        group.EnsureValidState();\n    }\n\n    [ExternallyVisible]\n    public void ReportMode()\n    {\n        Toggle active = group.GetFirstActiveToggle();\n        Debug.Log(group.AnyTogglesOn() ? $\"Selected mode: {active.name}\" : \"No mode selected\");\n    }\n}\n",
+    "explanation": "Every mode toggle joins the group, so choosing one turns the others off. `EnsureValidState` turns one on if none is."
+  },
+  "combine": [
+    "UnityEngine.UI.Toggle",
+    "UnityEngine.UI.Toggle.isOn"
+  ],
+  "members": {
+    "AnyTogglesOn": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class StartGate : WasmBehaviour\n{\n    public ToggleGroup difficulty;\n    public Selectable startButton;\n\n    void Update()\n    {\n        startButton.interactable = difficulty.AnyTogglesOn();\n    }\n}\n",
+      "explanation": "`AnyTogglesOn` is true when any toggle in the group is on. The start button stays disabled until a difficulty is picked.",
+      "combine": [
+        "UnityEngine.UI.ToggleGroup.GetFirstActiveToggle",
+        "UnityEngine.UI.Selectable.interactable"
+      ]
+    },
+    "EnsureValidState": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class DefaultSelection : WasmBehaviour\n{\n    public ToggleGroup group;\n\n    void Start()\n    {\n        group.allowSwitchOff = false;\n        group.EnsureValidState();\n    }\n}\n",
+      "explanation": "`EnsureValidState` fixes the group so exactly one toggle is on when switching off is not allowed, turning on the first toggle if none is.",
+      "combine": [
+        "UnityEngine.UI.ToggleGroup.allowSwitchOff",
+        "UnityEngine.UI.ToggleGroup.AnyTogglesOn"
+      ]
+    },
+    "GetFirstActiveToggle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ColorPickerGroup : WasmBehaviour\n{\n    public ToggleGroup colors;\n    public Renderer paint;\n\n    [ExternallyVisible]\n    public void ApplyColor()\n    {\n        Toggle chosen = colors.GetFirstActiveToggle();\n        if (chosen == null) return;\n        paint.material.color = chosen.GetComponent<Image>().color;\n    }\n}\n",
+      "explanation": "`GetFirstActiveToggle` returns the toggle that is on. Its Image color becomes the paint color.",
+      "combine": [
+        "UnityEngine.UI.ToggleGroup.AnyTogglesOn",
+        "UnityEngine.UI.Toggle"
+      ]
+    },
+    "RegisterToggle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LateToggle : WasmBehaviour\n{\n    public ToggleGroup group;\n    public Toggle extraOption;\n\n    [ExternallyVisible]\n    public void Unlock()\n    {\n        extraOption.gameObject.SetActive(true);\n        extraOption.group = group;\n        group.RegisterToggle(extraOption);\n    }\n}\n",
+      "explanation": "`RegisterToggle` adds a toggle to the group's list. Setting `Toggle.group` registers it for you, so the explicit call mainly documents the unlock step.",
+      "combine": [
+        "UnityEngine.UI.ToggleGroup.UnregisterToggle",
+        "UnityEngine.UI.Toggle.group"
+      ]
+    },
+    "SetAllTogglesOff": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ClearAnswers : WasmBehaviour\n{\n    public ToggleGroup answers;\n\n    [ExternallyVisible]\n    public void NextQuestion()\n    {\n        answers.allowSwitchOff = true;\n        answers.SetAllTogglesOff(false);\n    }\n}\n",
+      "explanation": "`SetAllTogglesOff` turns every toggle off; pass false to skip their onValueChanged callbacks. It needs `allowSwitchOff` on to stay cleared.",
+      "combine": [
+        "UnityEngine.UI.ToggleGroup.allowSwitchOff",
+        "UnityEngine.UI.Toggle.isOn"
+      ]
+    },
+    "UnregisterToggle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LockOption : WasmBehaviour\n{\n    public ToggleGroup group;\n    public Toggle lockedOption;\n\n    [ExternallyVisible]\n    public void Lock()\n    {\n        lockedOption.isOn = false;\n        group.UnregisterToggle(lockedOption);\n        lockedOption.interactable = false;\n    }\n}\n",
+      "explanation": "`UnregisterToggle` removes a toggle from the group so it no longer affects which option is selected.",
+      "combine": [
+        "UnityEngine.UI.ToggleGroup.RegisterToggle",
+        "UnityEngine.UI.Toggle.isOn"
+      ]
+    },
+    "allowSwitchOff": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class OptionalFilter : WasmBehaviour\n{\n    public ToggleGroup filters;\n\n    void Start()\n    {\n        filters.allowSwitchOff = true;\n    }\n}\n",
+      "explanation": "With `allowSwitchOff` on, players can untick the selected toggle so no filter is active, instead of the group forcing one on.",
+      "combine": [
+        "UnityEngine.UI.ToggleGroup.SetAllTogglesOff",
+        "UnityEngine.UI.ToggleGroup.EnsureValidState"
+      ]
+    }
+  }
+}

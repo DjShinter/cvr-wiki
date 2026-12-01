@@ -1,0 +1,334 @@
+---
+title: "EdgeCollider2D"
+description: "UnityEngine.EdgeCollider2D for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A 2D collider made of a line of connected segments, not closed. Good for terrain lines and drawn tracks. Only kept on world content. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.EdgeCollider2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Draw a ramp for a 2D marble** (world script). Adds a point every ten centimeters as the player moves a pen across a board, rebuilds the edge collider from the list and mirrors it with a line renderer so marbles roll along what was drawn.
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class DrawnRamp : WasmBehaviour
+{
+    public EdgeCollider2D ramp;
+    public LineRenderer line;
+    public Transform pen;
+    public float spacing = 0.1f;
+    private List<Vector2> points = new List<Vector2>();
+
+    [ExternallyVisible]
+    public void ClearRamp()
+    {
+        points.Clear();
+        ramp.Reset();
+        line.positionCount = 0;
+    }
+
+    void Update()
+    {
+        Vector2 p = ramp.transform.InverseTransformPoint(pen.position);
+        if (points.Count > 0 && Vector2.Distance(points[points.Count - 1], p) < spacing) return;
+
+        points.Add(p);
+        if (points.Count >= 2) ramp.SetPoints(points);
+        ramp.edgeRadius = 0.02f;
+        line.positionCount = points.Count;
+        line.SetPosition(points.Count - 1, pen.position);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`adjacentEndPoint`](#adjacentendpoint) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`adjacentStartPoint`](#adjacentstartpoint) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`edgeCount`](#edgecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`edgeRadius`](#edgeradius) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`pointCount`](#pointcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`points`](#points) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Reset`](#reset) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetPoints`](#setpoints) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`useAdjacentEndPoint`](#useadjacentendpoint) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useAdjacentStartPoint`](#useadjacentstartpoint) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### adjacentEndPoint
+
+adjacentEndPoint is a ghost point after the last one, used so a ball rolls smoothly onto the next edge piece instead of catching on the seam. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class JoinedEnd : WasmBehaviour
+{
+    public EdgeCollider2D edge;
+    public EdgeCollider2D next;
+
+    void Start()
+    {
+        edge.useAdjacentEndPoint = true;
+        edge.adjacentEndPoint = next.points[1];
+    }
+}
+```
+
+Combine with [`EdgeCollider2D.useAdjacentEndPoint`](/wasm/api/types/unityengine/edgecollider2d#useadjacentendpoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d/adjacentendpoint).
+
+### adjacentStartPoint
+
+adjacentStartPoint is a ghost point before the first one, the counterpart of adjacentEndPoint for the start of the edge. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class JoinedStart : WasmBehaviour
+{
+    public EdgeCollider2D edge;
+    public EdgeCollider2D previous;
+
+    void Start()
+    {
+        Vector2[] prev = previous.points;
+        edge.useAdjacentStartPoint = true;
+        edge.adjacentStartPoint = prev[prev.Length - 2];
+    }
+}
+```
+
+Combine with [`EdgeCollider2D.useAdjacentStartPoint`](/wasm/api/types/unityengine/edgecollider2d#useadjacentstartpoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d/adjacentstartpoint).
+
+### edgeCount
+
+edgeCount is the number of line segments, always one less than pointCount. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SegmentReport : WasmBehaviour
+{
+    public EdgeCollider2D edge;
+
+
+    void Start()
+    {
+        Debug.Log(edge.name + " has " + edge.edgeCount + " segments");
+    }
+}
+```
+
+Combine with [`EdgeCollider2D.pointCount`](/wasm/api/types/unityengine/edgecollider2d#pointcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d/edgecount).
+
+### edgeRadius
+
+edgeRadius gives the line a rounded thickness, so fast objects tunnel through it less. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThickLine : WasmBehaviour
+{
+    public EdgeCollider2D edge;
+
+
+    [ExternallyVisible]
+    public void SetThickness(float thickness)
+    {
+        edge.edgeRadius = Mathf.Lerp(0f, 0.2f, thickness);
+    }
+}
+```
+
+Combine with [`EdgeCollider2D.SetPoints`](/wasm/api/types/unityengine/edgecollider2d#setpoints). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d/edgeradius).
+
+### pointCount
+
+pointCount is the number of points. A drawing toy stops accepting new points when the limit is reached. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PointLimit : WasmBehaviour
+{
+    public EdgeCollider2D edge;
+    public int maxPoints = 200;
+    public Collider2D pen;
+
+    void Update()
+    {
+        pen.enabled = edge.pointCount < maxPoints;
+    }
+}
+```
+
+Combine with [`EdgeCollider2D.SetPoints`](/wasm/api/types/unityengine/edgecollider2d#setpoints). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d/pointcount).
+
+### points
+
+points is the array of local space points. The script draws the collider shape with a LineRenderer so players can see the track. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MatchLine : WasmBehaviour
+{
+    public EdgeCollider2D edge;
+    public LineRenderer line;
+
+    void Start()
+    {
+        Vector2[] pts = edge.points;
+        line.positionCount = pts.Length;
+        for (int i = 0; i < pts.Length; i++)
+            line.SetPosition(i, edge.transform.TransformPoint(pts[i]));
+    }
+}
+```
+
+Combine with [`LineRenderer.SetPosition`](/wasm/api/types/unityengine/linerenderer#setposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d/points).
+
+### Reset
+
+Reset puts the collider back to its default two point line. The button wipes a player drawn track. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClearTrack : WasmBehaviour
+{
+    public EdgeCollider2D edge;
+
+
+    [ExternallyVisible]
+    public void Clear()
+    {
+        edge.Reset();
+    }
+}
+```
+
+Combine with [`EdgeCollider2D.SetPoints`](/wasm/api/types/unityengine/edgecollider2d#setpoints). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d/reset).
+
+### SetPoints
+
+SetPoints replaces the points from a list and returns whether it worked. A wavy floor for a 2D marble game is built in code. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WaveFloor : WasmBehaviour
+{
+    public EdgeCollider2D edge;
+    public int count = 20;
+
+    void Start()
+    {
+        List<Vector2> pts = new List<Vector2>();
+        for (int i = 0; i < count; i++)
+            pts.Add(new Vector2(i * 0.5f, Mathf.Sin(i * 0.6f) * 0.3f));
+        edge.SetPoints(pts);
+    }
+}
+```
+
+Combine with [`EdgeCollider2D.pointCount`](/wasm/api/types/unityengine/edgecollider2d#pointcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d/setpoints).
+
+### useAdjacentEndPoint
+
+useAdjacentEndPoint turns the end ghost point on or off. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EndSeam : WasmBehaviour
+{
+    public EdgeCollider2D edge;
+
+
+    [ExternallyVisible]
+    public void SetSmooth(bool smooth)
+    {
+        edge.useAdjacentEndPoint = smooth;
+    }
+}
+```
+
+Combine with [`EdgeCollider2D.adjacentEndPoint`](/wasm/api/types/unityengine/edgecollider2d#adjacentendpoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d/useadjacentendpoint).
+
+### useAdjacentStartPoint
+
+useAdjacentStartPoint turns the start ghost point on or off. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StartSeam : WasmBehaviour
+{
+    public EdgeCollider2D edge;
+
+
+    [ExternallyVisible]
+    public void SetSmooth(bool smooth)
+    {
+        edge.useAdjacentStartPoint = smooth;
+    }
+}
+```
+
+Combine with [`EdgeCollider2D.adjacentStartPoint`](/wasm/api/types/unityengine/edgecollider2d#adjacentstartpoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/edgecollider2d/useadjacentstartpoint).
+
+## Combine with
+
+These are often used together with this type: [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`LineRenderer`](/wasm/api/types/unityengine/linerenderer), [`CompositeCollider2D`](/wasm/api/types/unityengine/compositecollider2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

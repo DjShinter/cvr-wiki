@@ -1,0 +1,86 @@
+---
+title: "CVR LTCGI Adapter"
+description: "Bridges LTCGI (linearly transformed cosines global illumination) into a ChilloutVR world and exposes runtime controls for it."
+tags: [cck, components, rendering, lighting, worlds]
+source: "ABI.CCK.Components.CVRLTCGIAdapter (Assembly-CSharp.dll)"
+---
+
+TL;DR: Add this to your world to use [LTCGI](https://ltcgi.dev/) area lighting from screens and video players. At build time the CCK copies the LTCGI Controller's data into the adapter, and the game rebuilds the LTCGI runtime from it.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+:::caution[Use the compatible LTCGI fork]
+The CCK editor points to a fork of LTCGI (`https://github.com/kafeijao/ltcgi/`) rather than the original package. The inspector's install buttons use that fork. Releases: [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest).
+:::
+
+## Setup
+
+The inspector walks you through the setup.
+
+1. Add **ChilloutVR/CVR LTCGI Adapter** to any GameObject. Without LTCGI in the project, the inspector shows a **Missing LTCGI** section with an error that LTCGI wasn't found.
+2. Click **Import LTCGI via UPM** to install the package (package name `at.pimaker.ltcgi`). Skip this if it's already installed. If the install fails, for example because git isn't installed, use **Download Unity 2021 LTCGI UnityPackage** and import it by hand. **Open LTCGI Repo** opens the fork's repository.
+3. With LTCGI installed, the inspector warns that no LTCGI Controller is in the scene.
+4. Click **Create LTCGI Controller** to add the controller (from `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`) to the same GameObject.
+5. Configure the LTCGI Controller as usual, for example by assigning your video player texture.
+
+Keep one adapter per scene. Adding a second one shows a dialog offering to delete the new one and ping the existing one, and the build step warns about duplicates.
+
+## Fields
+
+You don't edit these by hand; the build step fills them.
+
+| Name               | Type       | Description |
+|--------------------|------------|-------------|
+| `version`          | `Versions` | Data layout version. `Invalid` (0) until the build step sets it to `V1` (1). |
+| `ltgciVersion`     | `string`   | Version of the installed `at.pimaker.ltcgi` package, recorded at build. |
+| `serializedDataV1` | `DataV1`   | Snapshot of the LTCGI controller's runtime inputs. |
+
+`DataV1` holds what LTCGI needs at runtime: the opted-in renderers, default and per-renderer lightmaps with their ST vectors, avatar and renderer masks, the lightmap multiplier, screen GameObjects and transforms, screen counts (total, masked, masked for avatars, dynamic), the two LUT textures, LOD textures plus four static LOD texture arrays, four screen vertex arrays, extra data, the static uniforms texture, and the blur `CustomRenderTexture` input.
+
+## Runtime
+
+When the world loads, the game checks `version`. For `V1` it adds a runtime LTCGI component to the same GameObject and fills it from `serializedDataV1`. Any other version logs a warning and the adapter is removed.
+
+Two public methods can be called from UnityEvents (for example a UI button or a [CVR Interactable](cvr-interactable)). They're optional; LTCGI works without them.
+
+| Method                            | Description |
+|-----------------------------------|-------------|
+| `SetGlobalState(bool state)`      | Turns LTCGI on or off globally. For the best performance, also swap to materials with LTCGI disabled. |
+| `SetVideoTexture(Texture texture)` | Changes the realtime video texture input. Fairly expensive, so only call it when the source changes. |
+
+In the editor (with LTCGI installed) both methods forward to the scene's LTCGI controller, so you can test them in play mode.
+
+## LTCGI on avatars
+
+Some shaders, such as Poiyomi, support LTCGI but only show the option once the LTCGI package is installed in the project. LTCGI has a noticeable performance cost, so give players a toggle to turn it off on your avatar.
+
+## Removing the LTCGI package
+
+1. Open **Window > Package Manager**, select the LTCGI package and click **Remove**.
+2. If you get compile errors afterwards, open **Edit > Project Settings > Player**, find **Scripting Define Symbols**, and remove `LTCGI_INCLUDED`.
+
+## Troubleshooting
+
+### Incompatible LTCGI package
+
+```text
+LTCGI_Controller.cs(151,58): error CS0117: 'SceneManager' does not contain a definition for 'loadedSceneCount'
+```
+
+You installed an LTCGI version that doesn't match the CCK's expectations. Remove it in the Package Manager and install the compatible release from the fork.
+
+### Broken or incomplete installation
+
+```text
+CVRLTCGIAdapter.cs(103,27): error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
+```
+
+The `LTCGI_INCLUDED` define is set but the package is missing. Install LTCGI, or remove it fully as described above.
+
+## Related
+
+See [CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater) and [CVR Video Player](cvr-video-player).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRLTCGIAdapter` and `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` in `Assembly-CSharp.dll`, plus the editor code in namespace `ABI.CCK.Components` in `Assembly-CSharp-Editor.dll`.

@@ -1,0 +1,306 @@
+{
+  "type": "UnityEngine.Light",
+  "summary": "A realtime light in your world or prop. Scripts switch lights on and off, change their color and brightness, and tune shadows, for example a lamp prop with a dimmer or club lighting that follows the music.",
+  "example": {
+    "title": "Lamp prop with a synced on and off switch",
+    "target": "prop",
+    "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SyncedLamp : WasmBehaviour\n{\n    public Light lamp;\n\n    [WasmSerialized] private bool isOn = true;\n\n    void Start()\n    {\n        Networking.OnReceiveMessage += OnMessage;\n        Apply();\n    }\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        isOn = !isOn;\n        Apply();\n        Networking.SendMessage(new byte[] { (byte)(isOn ? 1 : 0) }, null, SendType.Reliable);\n    }\n\n    void OnMessage(Player sender, System.Span<byte> message)\n    {\n        if (message.Length < 1) return;\n        isOn = message[0] == 1;\n        Apply();\n    }\n\n    void Apply()\n    {\n        lamp.enabled = isOn;\n        lamp.intensity = isOn ? 2f : 0f;\n    }\n}\n",
+    "explanation": "Toggle flips the lamp and sends the new state to everyone else with the prop, so all players see the same thing. Wire Toggle to a CVR Interactable on the lamp and drag the Light into the inspector."
+  },
+  "combine": [
+    "UnityEngine.Behaviour.enabled",
+    "CVR.Networking"
+  ],
+  "members": {
+    "color": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MoodLight : WasmBehaviour\n{\n    public Light lamp;\n    public Color[] palette;\n\n    [WasmSerialized] private int index;\n\n    [ExternallyVisible]\n    public void NextColor()\n    {\n        if (palette == null || palette.Length == 0) return;\n        index = (index + 1) % palette.Length;\n        lamp.color = palette[index];\n    }\n}\n",
+      "explanation": "Setting color tints the light. Each press of a button wired to NextColor moves the lamp to the next color in the palette you fill in the inspector.",
+      "combine": [
+        "UnityEngine.Light.intensity",
+        "UnityEngine.Light.useColorTemperature"
+      ]
+    },
+    "intensity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SunsetDimmer : WasmBehaviour\n{\n    public Light sun;\n    public float dayIntensity = 1.2f;\n    public float cycleSeconds = 600f;\n\n    void Update()\n    {\n        float t = (Time.time % cycleSeconds) / cycleSeconds;\n        float height = Mathf.Sin(t * Mathf.PI * 2f);\n        sun.intensity = Mathf.Max(0f, height) * dayIntensity;\n        sun.color = Color.Lerp(new Color(1f, 0.45f, 0.2f), Color.white, height);\n        sun.transform.rotation = Quaternion.Euler(t * 360f, 30f, 0f);\n    }\n}\n",
+      "explanation": "intensity scales the brightness of the light. This world script runs a day and night cycle on a directional light, fading it out below the horizon and warming its color near sunrise and sunset.",
+      "combine": [
+        "UnityEngine.Light.color",
+        "UnityEngine.Transform.rotation"
+      ]
+    },
+    "range": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlickerTorch : WasmBehaviour\n{\n    public Light flame;\n    public float baseRange = 6f;\n    public float baseIntensity = 1.5f;\n\n    void Update()\n    {\n        float n = Mathf.PerlinNoise(Time.time * 4f, 0f);\n        flame.range = baseRange * (0.85f + n * 0.3f);\n        flame.intensity = baseIntensity * (0.7f + n * 0.6f);\n    }\n}\n",
+      "explanation": "range is how far a point or spot light reaches. The torch uses Perlin noise to make the range and brightness breathe like a real flame.",
+      "combine": [
+        "UnityEngine.Light.intensity",
+        "UnityEngine.Light.type"
+      ]
+    },
+    "type": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlashlightModes : WasmBehaviour\n{\n    public Light beam;\n\n    [WasmSerialized] private bool wide;\n\n    [ExternallyVisible]\n    public void SwitchMode()\n    {\n        wide = !wide;\n        beam.type = wide ? LightType.Point : LightType.Spot;\n        beam.range = wide ? 4f : 15f;\n    }\n}\n",
+      "explanation": "type switches between spot, point and directional behaviour at runtime. The flashlight prop toggles between a long focused beam and a short lantern glow.",
+      "combine": [
+        "UnityEngine.Light.spotAngle",
+        "UnityEngine.Light.range"
+      ]
+    },
+    "spotAngle": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ZoomFlashlight : WasmBehaviour\n{\n    public Light beam;\n    public float minAngle = 15f;\n    public float maxAngle = 80f;\n\n    [WasmSerialized] private float zoom = 0.5f;\n\n    [ExternallyVisible]\n    public void SetZoom(float value)\n    {\n        zoom = Mathf.Clamp01(value);\n        beam.spotAngle = Mathf.Lerp(maxAngle, minAngle, zoom);\n        beam.innerSpotAngle = beam.spotAngle * 0.6f;\n        beam.intensity = Mathf.Lerp(1f, 3f, zoom);\n    }\n}\n",
+      "explanation": "spotAngle is the full cone width of a spot light in degrees. A UI slider calls SetZoom to narrow the beam, and the script raises the intensity so a tight beam looks brighter.",
+      "combine": [
+        "UnityEngine.Light.innerSpotAngle",
+        "UnityEngine.Light.intensity",
+        "UnityEngine.UI.Slider"
+      ]
+    },
+    "innerSpotAngle": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftSpot : WasmBehaviour\n{\n    public Light spot;\n\n    [ExternallyVisible]\n    public void SetSoftness(float softness)\n    {\n        softness = Mathf.Clamp01(softness);\n        spot.innerSpotAngle = spot.spotAngle * (1f - softness);\n    }\n}\n",
+      "explanation": "innerSpotAngle is the part of the cone that stays at full brightness, so the gap to spotAngle controls how soft the edge looks. A slider bound to SetSoftness goes from a hard stage spotlight to a soft glow.",
+      "combine": [
+        "UnityEngine.Light.spotAngle",
+        "UnityEngine.UI.Slider"
+      ]
+    },
+    "shadows": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowToggle : WasmBehaviour\n{\n    public Light[] lights;\n\n    [WasmSerialized] private bool shadowsOn = true;\n\n    [ExternallyVisible]\n    public void ToggleShadows()\n    {\n        shadowsOn = !shadowsOn;\n        foreach (Light l in lights)\n            l.shadows = shadowsOn ? LightShadows.Soft : LightShadows.None;\n    }\n}\n",
+      "explanation": "shadows picks no shadows, hard shadows or soft shadows. A world performance button runs ToggleShadows to turn realtime shadows off on every listed light for players on slower machines.",
+      "combine": [
+        "UnityEngine.Light.shadowStrength",
+        "UnityEngine.Light.shadowResolution"
+      ]
+    },
+    "shadowStrength": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CloudShadows : WasmBehaviour\n{\n    public Light sun;\n\n    void Update()\n    {\n        float cloud = Mathf.PerlinNoise(Time.time * 0.05f, 3.7f);\n        sun.shadowStrength = Mathf.Lerp(0.3f, 1f, cloud);\n        sun.intensity = Mathf.Lerp(0.6f, 1.2f, cloud);\n    }\n}\n",
+      "explanation": "shadowStrength goes from 0 (invisible shadows) to 1 (fully dark shadows). The world fades both the sun and its shadows with slow noise to fake passing clouds.",
+      "combine": [
+        "UnityEngine.Light.shadows",
+        "UnityEngine.Light.intensity"
+      ]
+    },
+    "shadowBias": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowTuning : WasmBehaviour\n{\n    public Light sun;\n    public float bias = 0.05f;\n    public float normalBias = 0.4f;\n\n    void Start()\n    {\n        sun.shadowBias = bias;\n        sun.shadowNormalBias = normalBias;\n        Debug.Log($\"Sun bias {sun.shadowBias}, normal bias {sun.shadowNormalBias}\");\n    }\n}\n",
+      "explanation": "shadowBias pushes shadows away from surfaces to stop shadow acne. Setting it from a script lets you tune values per quality level without rebaking anything.",
+      "combine": [
+        "UnityEngine.Light.shadowNormalBias",
+        "UnityEngine.Light.shadowNearPlane"
+      ]
+    },
+    "shadowNormalBias": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowQualityPreset : WasmBehaviour\n{\n    public Light sun;\n\n    [ExternallyVisible]\n    public void SetHighQuality()\n    {\n        sun.shadowResolution = UnityEngine.Rendering.LightShadowResolution.VeryHigh;\n        sun.shadowNormalBias = 0.2f;\n    }\n\n    [ExternallyVisible]\n    public void SetLowQuality()\n    {\n        sun.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;\n        sun.shadowNormalBias = 0.8f;\n    }\n}\n",
+      "explanation": "shadowNormalBias shrinks shadow casters along their normals. Low resolution shadow maps need more of it to hide artifacts, so the two quality buttons change both values together.",
+      "combine": [
+        "UnityEngine.Light.shadowResolution",
+        "UnityEngine.Light.shadowBias"
+      ]
+    },
+    "shadowNearPlane": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LanternShadows : WasmBehaviour\n{\n    public Light lantern;\n\n    void Start()\n    {\n        lantern.shadows = LightShadows.Hard;\n        lantern.shadowNearPlane = 0.25f;\n    }\n}\n",
+      "explanation": "shadowNearPlane is the distance from a point or spot light at which objects start casting shadows. Raising it stops the lantern's own glass and frame from throwing big shadows over the room.",
+      "combine": [
+        "UnityEngine.Light.shadows",
+        "UnityEngine.Light.shadowBias"
+      ]
+    },
+    "shadowResolution": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowResolutionPicker : WasmBehaviour\n{\n    public Light sun;\n\n    [ExternallyVisible]\n    public void SetLevel(int level)\n    {\n        sun.shadowResolution = (UnityEngine.Rendering.LightShadowResolution)Mathf.Clamp(level, -1, 3);\n        Debug.Log($\"Shadow resolution is now {sun.shadowResolution}\");\n    }\n}\n",
+      "explanation": "shadowResolution picks the shadow map size for this light, from Low to VeryHigh, or FromQualitySettings (minus one) to follow the player's settings. A settings panel can pass the level from a dropdown.",
+      "combine": [
+        "UnityEngine.Light.shadowCustomResolution",
+        "UnityEngine.Light.shadows"
+      ]
+    },
+    "shadowCustomResolution": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CustomShadowMap : WasmBehaviour\n{\n    public Light keyLight;\n    public int resolution = 2048;\n\n    void Start()\n    {\n        keyLight.shadowCustomResolution = Mathf.ClosestPowerOfTwo(resolution);\n        Debug.Log($\"Custom shadow map size: {keyLight.shadowCustomResolution}\");\n    }\n}\n",
+      "explanation": "shadowCustomResolution sets an exact shadow map size and overrides shadowResolution when it is above zero. Keep it a power of two; this script rounds the inspector value to the nearest one.",
+      "combine": [
+        "UnityEngine.Light.shadowResolution"
+      ]
+    },
+    "cullingMask": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StageOnlyLight : WasmBehaviour\n{\n    public Light stageLight;\n    public LayerMask stageLayers;\n\n    void Start()\n    {\n        stageLight.cullingMask = stageLayers.value;\n        Debug.Log($\"Stage light mask: {stageLight.cullingMask}\");\n    }\n}\n",
+      "explanation": "cullingMask chooses which layers the light affects. In ChilloutVR a write always clears layers 13 to 15, so a script light can't be aimed at those reserved layers.",
+      "combine": [
+        "UnityEngine.LayerMask",
+        "UnityEngine.Light.renderingLayerMask"
+      ]
+    },
+    "renderingLayerMask": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RenderingLayerLight : WasmBehaviour\n{\n    public Light accent;\n    public int layerBit = 1;\n\n    [ExternallyVisible]\n    public void LightOnlyAccentObjects()\n    {\n        accent.renderingLayerMask = 1 << layerBit;\n    }\n\n    [ExternallyVisible]\n    public void LightEverything()\n    {\n        accent.renderingLayerMask = -1;\n    }\n}\n",
+      "explanation": "renderingLayerMask limits a light to renderers whose rendering layer mask overlaps it, independent of GameObject layers. It only has an effect in render pipelines that use rendering layers.",
+      "combine": [
+        "UnityEngine.Renderer.renderingLayerMask",
+        "UnityEngine.Light.cullingMask"
+      ]
+    },
+    "renderMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImportantLight : WasmBehaviour\n{\n    public Light headlight;\n\n    void Start()\n    {\n        headlight.renderMode = LightRenderMode.ForcePixel;\n        Debug.Log($\"Headlight render mode: {headlight.renderMode}\");\n    }\n}\n",
+      "explanation": "renderMode marks a light as Important (ForcePixel) or Not Important (ForceVertex) for the forward renderer. Forcing pixel lighting keeps a vehicle headlight sharp even when many other lights are near.",
+      "combine": [
+        "UnityEngine.Light.intensity"
+      ]
+    },
+    "bounceIntensity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IndirectBounce : WasmBehaviour\n{\n    public Light sun;\n\n    [ExternallyVisible]\n    public void SetBounce(float value)\n    {\n        sun.bounceIntensity = Mathf.Clamp(value, 0f, 2f);\n    }\n}\n",
+      "explanation": "bounceIntensity scales how much indirect light this light contributes. It mostly matters for baked or realtime global illumination, so in most worlds you set it before baking and only fine tune it at runtime.",
+      "combine": [
+        "UnityEngine.Light.bakingOutput",
+        "UnityEngine.Light.intensity"
+      ]
+    },
+    "colorTemperature": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WarmWhiteLamp : WasmBehaviour\n{\n    public Light lamp;\n\n    void Start()\n    {\n        lamp.useColorTemperature = true;\n        lamp.color = Color.white;\n    }\n\n    [ExternallyVisible]\n    public void SetWarmth(float t)\n    {\n        lamp.colorTemperature = Mathf.Lerp(6500f, 2700f, Mathf.Clamp01(t));\n    }\n}\n",
+      "explanation": "colorTemperature sets the light color in Kelvin, from warm 2700 K bulbs to cool 6500 K daylight. It only applies while useColorTemperature is on, and it multiplies with color, so leave color white.",
+      "combine": [
+        "UnityEngine.Light.useColorTemperature",
+        "UnityEngine.Light.color"
+      ]
+    },
+    "useColorTemperature": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TemperatureSwitch : WasmBehaviour\n{\n    public Light lamp;\n    public Color partyColor = Color.magenta;\n\n    [ExternallyVisible]\n    public void PartyMode(bool party)\n    {\n        lamp.useColorTemperature = !party;\n        lamp.color = party ? partyColor : Color.white;\n    }\n}\n",
+      "explanation": "useColorTemperature turns the Kelvin based color on or off. The lamp uses its natural temperature normally and switches to a flat RGB color for party mode.",
+      "combine": [
+        "UnityEngine.Light.colorTemperature",
+        "UnityEngine.Light.color"
+      ]
+    },
+    "cookie": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ProjectorLight : WasmBehaviour\n{\n    public Light projector;\n    public Texture[] slides;\n\n    [WasmSerialized] private int index;\n\n    [ExternallyVisible]\n    public void NextSlide()\n    {\n        if (slides.Length == 0) return;\n        index = (index + 1) % slides.Length;\n        projector.cookie = slides[index];\n    }\n}\n",
+      "explanation": "cookie is a texture that masks the light, like a gobo in a stage light. The slide projector swaps the cookie on a spot light to show the next image on the wall.",
+      "combine": [
+        "UnityEngine.Light.spotAngle",
+        "UnityEngine.Texture"
+      ]
+    },
+    "cookieSize": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindowCookie : WasmBehaviour\n{\n    public Light sun;\n    public Texture windowPattern;\n    public float driftSpeed = 2f;\n\n    void Start()\n    {\n        sun.cookie = windowPattern;\n    }\n\n    void Update()\n    {\n        sun.transform.Rotate(Vector3.up, driftSpeed * Time.deltaTime, Space.World);\n    }\n}\n",
+      "explanation": "`cookieSize` is not bound in the current game build, so the call does nothing and returns a default value. Set the cookie size on the Light in the editor instead. A script can still assign the `cookie` texture, so this world projects a window pane pattern across the floor and slowly turns the light so the pattern drifts.",
+      "combine": [
+        "UnityEngine.Light.cookie"
+      ]
+    },
+    "flare": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LensFlareSwap : WasmBehaviour\n{\n    public Light sun;\n    public Flare dayFlare;\n    public Flare nightFlare;\n\n    [ExternallyVisible]\n    public void SetNight(bool night)\n    {\n        sun.flare = night ? nightFlare : dayFlare;\n        sun.intensity = night ? 0.2f : 1.2f;\n    }\n}\n",
+      "explanation": "flare sets the legacy lens flare asset drawn for this light. It needs a Flare Layer on the camera, so it does little on the player camera; use it for cameras you own.",
+      "combine": [
+        "UnityEngine.Light.intensity",
+        "UnityEngine.Camera"
+      ]
+    },
+    "shape": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpotShape : WasmBehaviour\n{\n    public Light boxSpot;\n    public Light coneSpot;\n\n    [ExternallyVisible]\n    public void UseBox()\n    {\n        boxSpot.enabled = true;\n        coneSpot.enabled = false;\n    }\n\n    [ExternallyVisible]\n    public void UseCone()\n    {\n        boxSpot.enabled = false;\n        coneSpot.enabled = true;\n    }\n}\n",
+      "explanation": "`shape` is not bound in the current game build, so the call does nothing and returns a default value. Pick cone, pyramid or box on the Light in the editor instead. To switch shapes at runtime, set up one light per shape and toggle `enabled`, as this example does. Box and pyramid shapes are only drawn by render pipelines that support them.",
+      "combine": [
+        "UnityEngine.Light.spotAngle",
+        "UnityEngine.Behaviour.enabled"
+      ]
+    },
+    "bakingOutput": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BakedLightCheck : WasmBehaviour\n{\n    public Light[] lights;\n\n    void Start()\n    {\n        foreach (Light l in lights)\n        {\n            if (l.bakingOutput.isBaked)\n                Debug.Log($\"{l.name} is baked as {l.bakingOutput.lightmapBakeType}, changes won't show on static objects\");\n        }\n    }\n}\n",
+      "explanation": "bakingOutput reports how a light was baked. A baked light keeps lighting static geometry from the lightmap, so the script warns about lights that won't react to runtime changes.",
+      "combine": [
+        "UnityEngine.Light.intensity"
+      ]
+    },
+    "boundingSphereOverride": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightCullSphere : WasmBehaviour\n{\n    public Light roomLight;\n    public float radius = 10f;\n\n    void Start()\n    {\n        Vector3 c = roomLight.transform.position;\n        roomLight.boundingSphereOverride = new Vector4(c.x, c.y, c.z, radius);\n        roomLight.useBoundingSphereOverride = true;\n    }\n}\n",
+      "explanation": "boundingSphereOverride gives the light a custom culling sphere (xyz centre, w radius), which takes effect once useBoundingSphereOverride is on. Render pipelines use it to decide where the light can be skipped.",
+      "combine": [
+        "UnityEngine.Light.useBoundingSphereOverride"
+      ]
+    },
+    "useBoundingSphereOverride": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightCullReset : WasmBehaviour\n{\n    public Light roomLight;\n\n    [ExternallyVisible]\n    public void UseDefaultBounds()\n    {\n        roomLight.useBoundingSphereOverride = false;\n        Debug.Log($\"Custom bounds now {roomLight.useBoundingSphereOverride}\");\n    }\n}\n",
+      "explanation": "useBoundingSphereOverride switches between the custom culling sphere and the one Unity computes from the light's range. Turn it off again after moving the light far from the stored centre.",
+      "combine": [
+        "UnityEngine.Light.boundingSphereOverride",
+        "UnityEngine.Light.range"
+      ]
+    },
+    "commandBufferCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightBufferInfo : WasmBehaviour\n{\n    public Light lamp;\n\n    void Start()\n    {\n        Debug.Log($\"{lamp.name} has {lamp.commandBufferCount} command buffers attached\");\n    }\n}\n",
+      "explanation": "commandBufferCount reports how many command buffers are attached to the light. Scripts can't attach command buffers to lights, so this is mainly useful for debugging content.",
+      "combine": [
+        "UnityEngine.Camera.commandBufferCount"
+      ]
+    },
+    "layerShadowCullDistances": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowCullDistances : WasmBehaviour\n{\n    public Light sun;\n    public int smallPropsLayer = 20;\n    public float smallPropsDistance = 25f;\n\n    void Start()\n    {\n        float[] distances = new float[32];\n        distances[smallPropsLayer] = smallPropsDistance;\n        sun.layerShadowCullDistances = distances;\n    }\n}\n",
+      "explanation": "layerShadowCullDistances sets a per layer distance after which objects stop casting shadows from this light (zero means use the default). The world stops small clutter far from the player from casting sun shadows.",
+      "combine": [
+        "UnityEngine.Camera.layerCullDistances",
+        "UnityEngine.Light.shadows"
+      ]
+    },
+    "lightShadowCasterMode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MixedShadowCasters : WasmBehaviour\n{\n    public Light sun;\n\n    void Start()\n    {\n        sun.lightShadowCasterMode = LightShadowCasterMode.NonLightmappedOnly;\n        Debug.Log($\"Sun shadow casters: {sun.lightShadowCasterMode}\");\n    }\n}\n",
+      "explanation": "lightShadowCasterMode decides which objects cast realtime shadows from a mixed light. NonLightmappedOnly lets dynamic objects such as avatars and props cast shadows while baked scenery relies on its lightmap.",
+      "combine": [
+        "UnityEngine.Light.bakingOutput"
+      ]
+    },
+    "shadowMatrixOverride": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowMatrix : WasmBehaviour\n{\n    public Light spot;\n    public Camera shadowView;\n\n    void Start()\n    {\n        spot.shadowMatrixOverride = shadowView.projectionMatrix * shadowView.worldToCameraMatrix;\n        spot.useShadowMatrixOverride = true;\n    }\n}\n",
+      "explanation": "shadowMatrixOverride supplies the matrix used to render this light's shadows, here taken from a helper camera. Only custom render pipelines read it, so the built in renderer ignores it.",
+      "combine": [
+        "UnityEngine.Light.useShadowMatrixOverride",
+        "UnityEngine.Camera.projectionMatrix"
+      ]
+    },
+    "useShadowMatrixOverride": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowMatrixToggle : WasmBehaviour\n{\n    public Light spot;\n\n    [ExternallyVisible]\n    public void ResetShadowMatrix()\n    {\n        spot.useShadowMatrixOverride = false;\n        Debug.Log($\"Spot uses override: {spot.useShadowMatrixOverride}\");\n    }\n}\n",
+      "explanation": "useShadowMatrixOverride turns the custom shadow matrix on or off. Turn it off to return to the matrix Unity computes from the light.",
+      "combine": [
+        "UnityEngine.Light.shadowMatrixOverride"
+      ]
+    },
+    "useViewFrustumForShadowCasterCull": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowCasterCulling : WasmBehaviour\n{\n    public Light sun;\n\n    void Start()\n    {\n        sun.useViewFrustumForShadowCasterCull = true;\n        Debug.Log($\"Frustum shadow culling: {sun.useViewFrustumForShadowCasterCull}\");\n    }\n}\n",
+      "explanation": "useViewFrustumForShadowCasterCull lets the renderer skip shadow casters outside the camera view. Turn it off if tall objects behind the player lose shadows they should cast into view.",
+      "combine": [
+        "UnityEngine.Light.shadows",
+        "UnityEngine.Light.layerShadowCullDistances"
+      ]
+    },
+    "Reset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightReset : WasmBehaviour\n{\n    public Light lamp;\n\n    [ExternallyVisible]\n    public void RestoreDefaults()\n    {\n        lamp.Reset();\n        lamp.range = 5f;\n        lamp.color = Color.white;\n    }\n}\n",
+      "explanation": "Reset puts every light setting back to Unity's defaults, the same as the Reset menu in the inspector. The script then reapplies the few values the prop relies on.",
+      "combine": [
+        "UnityEngine.Light.color",
+        "UnityEngine.Light.range"
+      ]
+    }
+  }
+}

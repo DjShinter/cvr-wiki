@@ -1,0 +1,10 @@
+{
+  "pages": [
+    "index",
+    "cck",
+    "avatars",
+    "lua",
+    "wasm",
+    "about"
+  ]
+}

@@ -1,0 +1,1480 @@
+---
+title: "Physics"
+description: "UnityEngine.Physics for ChilloutVR WASM scripts: 45 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Static physics queries and global physics settings. Use it to raycast, sweep shapes and test overlaps from a prop or world script, for things like laser pointers, ground checks, area pickups and line of sight. It has 45 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 42 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.Physics](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Laser pointer that shows where it hits** (prop script). Casts a ray from the muzzle of a held prop every frame and places a small dot on whatever it hits, oriented to the surface. Assign the muzzle and the dot (a child of the prop) in the inspector; triggers are ignored so invisible zones do not block the beam.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LaserPointer : WasmBehaviour
+{
+    public Transform muzzle;
+    public Transform dot;
+    public float range = 25f;
+    public LayerMask hitLayers = -1;
+
+    void Update()
+    {
+        Ray ray = new Ray(muzzle.position, muzzle.forward);
+        if (Physics.Raycast(ray, out RaycastHit hit, range, hitLayers, QueryTriggerInteraction.Ignore))
+        {
+            dot.gameObject.SetActive(true);
+            dot.position = hit.point + hit.normal * 0.002f;
+            dot.rotation = Quaternion.LookRotation(hit.normal);
+        }
+        else
+        {
+            dot.gameObject.SetActive(false);
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`autoSyncTransforms`](#autosynctransforms) | static property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`BakeMesh`](#bakemesh) | static method (2 overloads) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`bounceThreshold`](#bouncethreshold) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`BoxCast`](#boxcast) | static method (10 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`BoxCastAll`](#boxcastall) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`BoxCastNonAlloc`](#boxcastnonalloc) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CapsuleCast`](#capsulecast) | static method (8 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CapsuleCastAll`](#capsulecastall) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CapsuleCastNonAlloc`](#capsulecastnonalloc) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CheckBox`](#checkbox) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CheckCapsule`](#checkcapsule) | static method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CheckSphere`](#checksphere) | static method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ClosestPoint`](#closestpoint) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`clothGravity`](#clothgravity) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ComputePenetration`](#computepenetration) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`defaultContactOffset`](#defaultcontactoffset) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`defaultMaxAngularSpeed`](#defaultmaxangularspeed) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`defaultMaxDepenetrationVelocity`](#defaultmaxdepenetrationvelocity) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`defaultPhysicsScene`](#defaultphysicsscene) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`defaultSolverIterations`](#defaultsolveriterations) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`defaultSolverVelocityIterations`](#defaultsolvervelocityiterations) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetIgnoreCollision`](#getignorecollision) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetIgnoreLayerCollision`](#getignorelayercollision) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`gravity`](#gravity) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`IgnoreCollision`](#ignorecollision) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`improvedPatchFriction`](#improvedpatchfriction) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`interCollisionDistance`](#intercollisiondistance) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`interCollisionSettingsToggle`](#intercollisionsettingstoggle) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`interCollisionStiffness`](#intercollisionstiffness) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`invokeCollisionCallbacks`](#invokecollisioncallbacks) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Linecast`](#linecast) | static method (6 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`OverlapBox`](#overlapbox) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`OverlapCapsule`](#overlapcapsule) | static method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`OverlapSphere`](#overlapsphere) | static method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`queriesHitBackfaces`](#querieshitbackfaces) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`queriesHitTriggers`](#querieshittriggers) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Raycast`](#raycast) | static method (16 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`RaycastAll`](#raycastall) | static method (8 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`RaycastNonAlloc`](#raycastnonalloc) | static method (8 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`reuseCollisionCallbacks`](#reusecollisioncallbacks) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`simulationMode`](#simulationmode) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sleepThreshold`](#sleepthreshold) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SphereCast`](#spherecast) | static method (12 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SphereCastAll`](#spherecastall) | static method (8 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SphereCastNonAlloc`](#spherecastnonalloc) | static method (8 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### autoSyncTransforms
+
+`autoSyncTransforms` is not bound in the current game build, so the call does nothing and returns a default value. Assume that a query right after moving a Transform may still see colliders at their positions from the last physics step. Query at the position you just computed, as this example does, or move bodies through `Rigidbody.position` and query in `FixedUpdate`. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MoveThenQuery : WasmBehaviour
+{
+    public Transform probe;
+    public float radius = 0.1f;
+
+    void Update()
+    {
+        Vector3 next = probe.position + Vector3.up * Mathf.Sin(Time.time) * 0.01f;
+        probe.position = next;
+
+        // Query at the new point itself, so the result does not depend on
+        // whether the probe's own collider has been synced yet.
+        bool touching = Physics.CheckSphere(next, radius);
+        if (touching) Debug.Log("Probe is touching something");
+    }
+}
+```
+
+Combine with [`Physics.CheckSphere`](/wasm/api/types/unityengine/physics#checksphere), [`Transform.position`](/wasm/api/types/unityengine/transform#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/autosynctransforms).
+
+### BakeMesh
+
+`BakeMesh` is not bound in the current game build, so the call does nothing and returns a default value. Assigning a mesh to a MeshCollider cooks it on the spot, so do that once in `Start` while the content loads, as this example does, or assign the mesh on the collider in the editor. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PrebakeCollider : WasmBehaviour
+{
+    public MeshFilter source;
+    public MeshCollider target;
+
+    void Start()
+    {
+        Mesh mesh = source.sharedMesh;
+        if (mesh == null) return;
+
+        // Assign once while the content loads, so the cooking hitch
+        // happens at load and not in the middle of play.
+        target.convex = true;
+        target.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollider#sharedmesh), [`MeshCollider.convex`](/wasm/api/types/unityengine/meshcollider#convex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/bakemesh).
+
+### bounceThreshold
+
+bounceThreshold is the relative speed below which colliding objects stop bouncing. Reading it lets a ball play its bounce sound only for impacts that actually bounce. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BouncyBall : WasmBehaviour
+{
+    public AudioSource bounceSound;
+
+    void OnCollisionEnter(Collision c)
+    {
+        float speed = c.relativeVelocity.magnitude;
+
+        // Below the threshold the engine stops bouncing, so skip the sound too.
+        if (speed < Physics.bounceThreshold) return;
+        bounceSound.volume = Mathf.Clamp01(speed / 10f);
+        bounceSound.Play();
+    }
+}
+```
+
+Combine with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/bouncethreshold).
+
+### BoxCast
+
+BoxCast sweeps a box along a direction and reports the first collider it would hit. Here a door checks that the space in front of it is clear before opening; wire TryOpen to an Interactable or button. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorClearanceCheck : WasmBehaviour
+{
+    public Transform door;
+    public Vector3 halfSize = new Vector3(0.5f, 1f, 0.05f);
+    public float swingDistance = 1f;
+
+    [ExternallyVisible]
+    public void TryOpen()
+    {
+        bool blocked = Physics.BoxCast(door.position, halfSize, door.forward,
+            out RaycastHit hit, door.rotation, swingDistance);
+
+        if (blocked)
+        {
+            Debug.Log("Door blocked by " + hit.collider.name + " at " + hit.distance.ToString("F2") + " m");
+            return;
+        }
+        door.Rotate(0f, 90f, 0f);
+    }
+}
+```
+
+Combine with [`RaycastHit.distance`](/wasm/api/types/unityengine/raycasthit#distance), [`Physics.CheckBox`](/wasm/api/types/unityengine/physics#checkbox), [`Transform.Rotate`](/wasm/api/types/unityengine/transform#rotate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/boxcast).
+
+### BoxCastAll
+
+BoxCastAll returns every collider the swept box passes through, not just the first. The example counts loose rigidbodies along a conveyor belt; it allocates a new array per call, so prefer BoxCastNonAlloc for frequent scans. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ConveyorScanner : WasmBehaviour
+{
+    public Transform scanner;
+    public Vector3 halfExtents = new Vector3(0.5f, 0.3f, 0.05f);
+    public float length = 3f;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        RaycastHit[] hits = Physics.BoxCastAll(scanner.position, halfExtents, scanner.forward,
+            scanner.rotation, length, -1, QueryTriggerInteraction.Ignore);
+
+        int bodies = 0;
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.rigidbody != null) bodies++;
+        }
+        Debug.Log("Items on the belt: " + bodies);
+    }
+}
+```
+
+Combine with [`Physics.BoxCastNonAlloc`](/wasm/api/types/unityengine/physics#boxcastnonalloc), [`RaycastHit.rigidbody`](/wasm/api/types/unityengine/raycasthit#rigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/boxcastall).
+
+### BoxCastNonAlloc
+
+BoxCastNonAlloc fills an array you own and returns how many hits it wrote, so repeated scans create no garbage. Only the first count entries are valid; the buffer size caps how many hits you get. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShelfCounter : WasmBehaviour
+{
+    public Transform shelf;
+    public Vector3 halfExtents = new Vector3(0.6f, 0.02f, 0.2f);
+    private readonly RaycastHit[] results = new RaycastHit[16];
+    private float nextScan;
+
+    void Update()
+    {
+        if (Time.time < nextScan) return;
+        nextScan = Time.time + 0.5f;
+
+        int count = Physics.BoxCastNonAlloc(shelf.position, halfExtents, Vector3.up,
+            results, shelf.rotation, 0.4f);
+        for (int i = 0; i < count; i++)
+        {
+            Debug.Log("On shelf: " + results[i].transform.name);
+        }
+    }
+}
+```
+
+Combine with [`Physics.BoxCastAll`](/wasm/api/types/unityengine/physics#boxcastall), [`RaycastHit.transform`](/wasm/api/types/unityengine/raycasthit#transform), [`Time.time`](/wasm/api/types/unityengine/time#time). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/boxcastnonalloc).
+
+### CapsuleCast
+
+CapsuleCast sweeps a capsule shaped like a character and stops at the first obstacle. A small robot prop walks forward and turns when its body would bump into something, which a thin ray could miss. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RobotPathCheck : WasmBehaviour
+{
+    public Rigidbody robot;
+    public float radius = 0.3f;
+    public float height = 1.2f;
+    public float speed = 1.5f;
+
+    void FixedUpdate()
+    {
+        Vector3 bottom = robot.position + Vector3.up * radius;
+        Vector3 top = robot.position + Vector3.up * (height - radius);
+        Vector3 dir = robot.transform.forward;
+
+        if (Physics.CapsuleCast(bottom, top, radius, dir, out RaycastHit hit, 0.5f))
+        {
+            robot.MoveRotation(robot.rotation * Quaternion.Euler(0f, 90f, 0f));
+            return;
+        }
+        robot.MovePosition(robot.position + dir * speed * Time.fixedDeltaTime);
+    }
+}
+```
+
+Combine with [`Rigidbody.MovePosition`](/wasm/api/types/unityengine/rigidbody#moveposition), [`Rigidbody.MoveRotation`](/wasm/api/types/unityengine/rigidbody#moverotation), [`Time.fixedDeltaTime`](/wasm/api/types/unityengine/time#fixeddeltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/capsulecast).
+
+### CapsuleCastAll
+
+CapsuleCastAll lists every collider a capsule would pass through between two points. Use it for one off checks such as verifying that a slide or tunnel is free before letting a player ride it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlideTunnelSweep : WasmBehaviour
+{
+    public Transform start;
+    public Transform end;
+    public float radius = 0.4f;
+
+    [ExternallyVisible]
+    public void ReportBlockers()
+    {
+        Vector3 dir = end.position - start.position;
+        Vector3 p1 = start.position;
+        Vector3 p2 = start.position + Vector3.up * 1.4f;
+
+        RaycastHit[] hits = Physics.CapsuleCastAll(p1, p2, radius, dir.normalized, dir.magnitude);
+        foreach (RaycastHit hit in hits)
+        {
+            Debug.LogWarning("Something blocks the slide: " + hit.collider.name);
+        }
+        if (hits.Length == 0) Debug.Log("Slide path is clear");
+    }
+}
+```
+
+Combine with [`Physics.CapsuleCastNonAlloc`](/wasm/api/types/unityengine/physics#capsulecastnonalloc), [`RaycastHit.collider`](/wasm/api/types/unityengine/raycasthit#collider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/capsulecastall).
+
+### CapsuleCastNonAlloc
+
+CapsuleCastNonAlloc sweeps a capsule into a reusable buffer, which suits checks that run every physics step. A coin pusher blade shoves the rigidbodies in front of it without allocating. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PusherBlade : WasmBehaviour
+{
+    public Transform blade;
+    public float radius = 0.1f;
+    public float push = 4f;
+    private readonly RaycastHit[] hits = new RaycastHit[8];
+
+    void FixedUpdate()
+    {
+        Vector3 a = blade.position - blade.right * 0.5f;
+        Vector3 b = blade.position + blade.right * 0.5f;
+        int n = Physics.CapsuleCastNonAlloc(a, b, radius, blade.forward, hits, 0.2f);
+
+        for (int i = 0; i < n; i++)
+        {
+            Rigidbody body = hits[i].rigidbody;
+            if (body != null && !body.isKinematic)
+                body.AddForce(blade.forward * push, ForceMode.VelocityChange);
+        }
+    }
+}
+```
+
+Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce), [`Rigidbody.isKinematic`](/wasm/api/types/unityengine/rigidbody#iskinematic). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/capsulecastnonalloc).
+
+### CheckBox
+
+CheckBox only answers whether anything overlaps a box, which is cheaper than collecting the colliders. The pad refuses to place a crate while something already sits on it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeSpawnPad : WasmBehaviour
+{
+    public Transform pad;
+    public GameObject crate;
+    public Vector3 halfExtents = new Vector3(0.4f, 0.4f, 0.4f);
+
+    [ExternallyVisible]
+    public void PlaceCrate()
+    {
+        Vector3 center = pad.position + Vector3.up * halfExtents.y;
+        if (Physics.CheckBox(center, halfExtents, pad.rotation, -1, QueryTriggerInteraction.Ignore))
+        {
+            Debug.Log("Pad is occupied");
+            return;
+        }
+        crate.transform.SetPositionAndRotation(center, pad.rotation);
+        crate.SetActive(true);
+    }
+}
+```
+
+Combine with [`Physics.OverlapBox`](/wasm/api/types/unityengine/physics#overlapbox), [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/transform#setpositionandrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/checkbox).
+
+### CheckCapsule
+
+CheckCapsule tests a capsule volume for any overlap and returns a bool. Here a seat prop only shows its stand button when a person sized capsule above it is free. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StandUpCheck : WasmBehaviour
+{
+    public Transform seat;
+    public GameObject standButton;
+
+    void Update()
+    {
+        Vector3 feet = seat.position + Vector3.up * 0.35f;
+        Vector3 head = seat.position + Vector3.up * 1.6f;
+
+        // Hide the stand button while the ceiling is too low to stand.
+        bool blocked = Physics.CheckCapsule(feet, head, 0.3f, -1, QueryTriggerInteraction.Ignore);
+        if (standButton.activeSelf == blocked) standButton.SetActive(!blocked);
+    }
+}
+```
+
+Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive), [`Physics.OverlapCapsule`](/wasm/api/types/unityengine/physics#overlapcapsule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/checkcapsule).
+
+### CheckSphere
+
+CheckSphere is the usual grounded test: a small sphere at the bottom of an object either overlaps the ground layers or not. The ball only hops when it is resting on something, and the hop sets its upward speed with `AddForce` in `VelocityChange` mode. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BallGroundCheck : WasmBehaviour
+{
+    public Rigidbody ball;
+    public float radius = 0.12f;
+    public float jumpSpeed = 3f;
+    public LayerMask ground = 1;
+
+    [ExternallyVisible]
+    public void Hop()
+    {
+        Vector3 below = ball.position + Vector3.down * radius;
+        if (!Physics.CheckSphere(below, radius * 0.5f, ground)) return;
+
+        Vector3 v = ball.GetPointVelocity(ball.worldCenterOfMass);
+        ball.AddForce(Vector3.up * (jumpSpeed - v.y), ForceMode.VelocityChange);
+    }
+}
+```
+
+Combine with [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity), [`LayerMask`](/wasm/api/types/unityengine/layermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/checksphere).
+
+### ClosestPoint
+
+Physics.ClosestPoint returns the nearest point on a collider placed at a pose you pass in, so you can also test hypothetical positions. The magnet snaps onto the surface once it is close enough. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MagnetSnap : WasmBehaviour
+{
+    public Transform magnet;
+    public Collider surface;
+    public float snapDistance = 0.1f;
+
+    void LateUpdate()
+    {
+        Transform t = surface.transform;
+        Vector3 closest = Physics.ClosestPoint(magnet.position, surface, t.position, t.rotation);
+
+        if ((closest - magnet.position).sqrMagnitude < snapDistance * snapDistance)
+        {
+            magnet.position = closest;
+        }
+    }
+}
+```
+
+Combine with [`Collider.ClosestPoint`](/wasm/api/types/unityengine/collider#closestpoint), [`Physics.ComputePenetration`](/wasm/api/types/unityengine/physics#computepenetration). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/closestpoint).
+
+### clothGravity
+
+clothGravity is the gravity vector applied to Cloth components, separate from rigidbody gravity. It is read only for scripts and mostly useful for debugging why a flag or cape hangs the way it does. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlagWindHint : WasmBehaviour
+{
+    public Transform arrow;
+
+    void Start()
+    {
+        // Point an indicator along the gravity that cloth uses in this scene.
+        Vector3 g = Physics.clothGravity;
+        if (g.sqrMagnitude > 0.0001f)
+        {
+            arrow.rotation = Quaternion.LookRotation(g.normalized);
+        }
+        Debug.Log("Cloth gravity: " + g);
+    }
+}
+```
+
+Combine with [`Physics.gravity`](/wasm/api/types/unityengine/physics#gravity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/clothgravity).
+
+### ComputePenetration
+
+ComputePenetration tells you whether two colliders overlap and gives the direction and distance that separate them. It is handy for kinematic props that you move by hand and want to keep out of walls. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Depenetrate : WasmBehaviour
+{
+    public Collider piece;
+    public Collider wall;
+
+    void FixedUpdate()
+    {
+        Transform a = piece.transform;
+        Transform b = wall.transform;
+        if (Physics.ComputePenetration(piece, a.position, a.rotation, wall, b.position, b.rotation,
+            out Vector3 direction, out float distance))
+        {
+            // Push the piece out along the shortest separating direction.
+            a.position += direction * distance;
+        }
+    }
+}
+```
+
+Combine with [`Physics.ClosestPoint`](/wasm/api/types/unityengine/physics#closestpoint), [`Collider`](/wasm/api/types/unityengine/collider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/computepenetration).
+
+### defaultContactOffset
+
+defaultContactOffset is the distance at which the engine starts generating contacts for new colliders. Compare it with your geometry to spot parts that are too thin to collide cleanly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThinPlateSetup : WasmBehaviour
+{
+    public Collider plate;
+
+    void Start()
+    {
+        // Thin plates can jitter when the contact offset is large compared to their thickness.
+        float offset = Physics.defaultContactOffset;
+        float thickness = plate.bounds.size.y;
+        if (thickness < offset * 4f)
+        {
+            Debug.LogWarning("Plate is only " + thickness + " m thick; contact offset is " + offset);
+        }
+    }
+}
+```
+
+Combine with [`Collider.bounds`](/wasm/api/types/unityengine/collider#bounds), [`Collider.contactOffset`](/wasm/api/types/unityengine/collider#contactoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/defaultcontactoffset).
+
+### defaultMaxAngularSpeed
+
+defaultMaxAngularSpeed is the angular speed limit new rigidbodies get, in radians per second. A spinner prop raises its own limit above it so a flick can spin it fast. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FidgetSpinner : WasmBehaviour
+{
+    public Rigidbody spinner;
+    public float spinBoost = 20f;
+
+    [ExternallyVisible]
+    public void Flick()
+    {
+        // Rigidbodies are clamped to this angular speed unless you raise it per body.
+        float limit = Physics.defaultMaxAngularSpeed;
+        spinner.maxAngularVelocity = Mathf.Max(limit, 50f);
+        spinner.AddRelativeTorque(Vector3.up * spinBoost, ForceMode.VelocityChange);
+    }
+}
+```
+
+Combine with [`Rigidbody.maxAngularVelocity`](/wasm/api/types/unityengine/rigidbody#maxangularvelocity), [`Rigidbody.AddRelativeTorque`](/wasm/api/types/unityengine/rigidbody#addrelativetorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/defaultmaxangularspeed).
+
+### defaultMaxDepenetrationVelocity
+
+defaultMaxDepenetrationVelocity caps how fast the solver pushes overlapping bodies apart. A prop that often spawns inside furniture lowers its own limit below the default so it slides out instead of flying off. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GentleSpawn : WasmBehaviour
+{
+    public Rigidbody body;
+
+    void Start()
+    {
+        // Keep the prop from shooting out if it spawns inside a table.
+        float global = Physics.defaultMaxDepenetrationVelocity;
+        body.maxDepenetrationVelocity = Mathf.Min(global, 1f);
+        Debug.Log("Depenetration speed limited to " + body.maxDepenetrationVelocity);
+    }
+}
+```
+
+Combine with [`Rigidbody.maxDepenetrationVelocity`](/wasm/api/types/unityengine/rigidbody#maxdepenetrationvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/defaultmaxdepenetrationvelocity).
+
+### defaultPhysicsScene
+
+defaultPhysicsScene returns the PhysicsScene handle that the static Physics queries run against. Its query methods take every argument explicitly, which some people prefer for clarity. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SceneRaycast : WasmBehaviour
+{
+    public Transform sensor;
+
+    void Update()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        if (!scene.IsValid()) return;
+
+        bool hit = scene.Raycast(sensor.position, sensor.forward, out RaycastHit info, 3f,
+            -1, QueryTriggerInteraction.Ignore);
+        if (hit) Debug.Log("Sensor sees " + info.collider.name);
+    }
+}
+```
+
+Combine with [`PhysicsScene.Raycast`](/wasm/api/types/unityengine/physicsscene#raycast), [`PhysicsScene.IsValid`](/wasm/api/types/unityengine/physicsscene#isvalid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/defaultphysicsscene).
+
+### defaultSolverIterations
+
+defaultSolverIterations is the position solver iteration count new rigidbodies start with. A block tower prop raises it per body so the stack does not wobble apart. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StackStabilizer : WasmBehaviour
+{
+    public Rigidbody[] blocks;
+
+    void Start()
+    {
+        // Tall stacks need more solver iterations than the default to stay still.
+        int iterations = Mathf.Max(Physics.defaultSolverIterations, 12);
+        foreach (Rigidbody block in blocks)
+        {
+            block.solverIterations = iterations;
+        }
+    }
+}
+```
+
+Combine with [`Rigidbody.solverIterations`](/wasm/api/types/unityengine/rigidbody#solveriterations), [`Physics.defaultSolverVelocityIterations`](/wasm/api/types/unityengine/physics#defaultsolvervelocityiterations). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/defaultsolveriterations).
+
+### defaultSolverVelocityIterations
+
+defaultSolverVelocityIterations is the velocity solver iteration count new rigidbodies use. Raising it on the links of a chain or rope makes swinging and bouncing look more natural. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChainSetup : WasmBehaviour
+{
+    public Rigidbody[] links;
+
+    void Start()
+    {
+        // Jointed chains lose less energy with extra velocity iterations.
+        int velocity = Physics.defaultSolverVelocityIterations + 4;
+        foreach (Rigidbody link in links)
+        {
+            link.solverVelocityIterations = velocity;
+        }
+        Debug.Log("Chain uses " + velocity + " velocity iterations");
+    }
+}
+```
+
+Combine with [`Rigidbody.solverVelocityIterations`](/wasm/api/types/unityengine/rigidbody#solvervelocityiterations), [`Physics.defaultSolverIterations`](/wasm/api/types/unityengine/physics#defaultsolveriterations). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/defaultsolvervelocityiterations).
+
+### GetIgnoreCollision
+
+GetIgnoreCollision reports whether collision between two specific colliders is currently switched off. Read it to flip the state with IgnoreCollision from a single toggle button. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GhostToggle : WasmBehaviour
+{
+    public Collider ball;
+    public Collider net;
+
+    [ExternallyVisible]
+    public void ToggleGhost()
+    {
+        bool ignoring = Physics.GetIgnoreCollision(ball, net);
+        Physics.IgnoreCollision(ball, net, !ignoring);
+        Debug.Log(ignoring ? "Ball collides with the net again" : "Ball passes through the net");
+    }
+}
+```
+
+Combine with [`Physics.IgnoreCollision`](/wasm/api/types/unityengine/physics#ignorecollision). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/getignorecollision).
+
+### GetIgnoreLayerCollision
+
+GetIgnoreLayerCollision reads the game's layer collision matrix for two layers. Scripts cannot change that matrix, but checking it explains why a prop passes through some objects. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerMatrixReport : WasmBehaviour
+{
+    public string layerA = "Default";
+    public string layerB = "PlayerLocal";
+
+    void Start()
+    {
+        int a = LayerMask.NameToLayer(layerA);
+        int b = LayerMask.NameToLayer(layerB);
+        if (a < 0 || b < 0) return;
+
+        bool ignored = Physics.GetIgnoreLayerCollision(a, b);
+        Debug.Log(layerA + " vs " + layerB + (ignored ? " do not collide" : " collide"));
+    }
+}
+```
+
+Combine with [`LayerMask.NameToLayer`](/wasm/api/types/unityengine/layermask#nametolayer), [`Physics.GetIgnoreCollision`](/wasm/api/types/unityengine/physics#getignorecollision). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/getignorelayercollision).
+
+### gravity
+
+Physics.gravity is the global acceleration for every rigidbody. Any script can read it, but only a world script can set it, so a world can offer a low gravity mode from a button and restore the original afterwards. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MoonGravityZone : WasmBehaviour
+{
+    public float moonFactor = 0.165f;
+    private Vector3 normalGravity;
+
+    void Start()
+    {
+        normalGravity = Physics.gravity;
+    }
+
+    [ExternallyVisible]
+    public void EnableMoonMode()
+    {
+        Physics.gravity = normalGravity * moonFactor;
+    }
+
+    [ExternallyVisible]
+    public void RestoreGravity()
+    {
+        Physics.gravity = normalGravity;
+    }
+}
+```
+
+Combine with [`Rigidbody.useGravity`](/wasm/api/types/unityengine/rigidbody#usegravity), [`Player.GetGravity`](/wasm/api/types/cvr/player#getgravity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/gravity).
+
+### IgnoreCollision
+
+IgnoreCollision turns contact between two colliders off, or back on with the bool overload. Both colliders must belong to your own content, so it suits parts of one prop such as a holster and the tools it carries. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HolsterNoCollide : WasmBehaviour
+{
+    public Collider holster;
+    public Collider[] tools;
+
+    void Start()
+    {
+        // Tools sit inside the holster without fighting its collider.
+        foreach (Collider tool in tools)
+        {
+            if (tool != null) Physics.IgnoreCollision(holster, tool);
+        }
+    }
+
+    [ExternallyVisible]
+    public void EjectAll()
+    {
+        foreach (Collider tool in tools) Physics.IgnoreCollision(holster, tool, false);
+    }
+}
+```
+
+Combine with [`Physics.GetIgnoreCollision`](/wasm/api/types/unityengine/physics#getignorecollision), [`Collider`](/wasm/api/types/unityengine/collider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/ignorecollision).
+
+### improvedPatchFriction
+
+improvedPatchFriction reports whether the engine uses the more accurate friction model for large flat contacts. Scripts can only read it, which helps when tuning sliding props like air hockey pucks. Drag is set on the Rigidbody in the editor, because scripts cannot change it in the current game build. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlidingPuck : WasmBehaviour
+{
+    public Rigidbody puck;
+
+    void Start()
+    {
+        // Patch friction changes how sliding on wide flat contacts slows down.
+        if (Physics.improvedPatchFriction)
+            Debug.Log("Improved patch friction is on; tune puck drag lower in the editor");
+        puck.WakeUp();
+    }
+}
+```
+
+Combine with [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sharedmaterial), [`Rigidbody.WakeUp`](/wasm/api/types/unityengine/rigidbody#wakeup). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/improvedpatchfriction).
+
+### interCollisionDistance
+
+interCollisionDistance is the minimum spacing kept between particles of different cloths when inter collision is on. It is read only for scripts and mostly useful for diagnosing overlapping capes or curtains. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClothSettingsReport : WasmBehaviour
+{
+    void Start()
+    {
+        if (!Physics.interCollisionSettingsToggle)
+        {
+            Debug.Log("Cloth inter collision is off");
+            return;
+        }
+        Debug.Log("Cloth particles keep " + Physics.interCollisionDistance + " m apart");
+    }
+}
+```
+
+Combine with [`Physics.interCollisionSettingsToggle`](/wasm/api/types/unityengine/physics#intercollisionsettingstoggle), [`Physics.interCollisionStiffness`](/wasm/api/types/unityengine/physics#intercollisionstiffness). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/intercollisiondistance).
+
+### interCollisionSettingsToggle
+
+interCollisionSettingsToggle says whether cloth inter collision is enabled in the scene. A prop with two layered curtains hides the inner one when they would clip through each other. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CurtainCheck : WasmBehaviour
+{
+    public GameObject innerCurtain;
+
+    void Start()
+    {
+        // Without cloth inter collision two curtains clip through each other, so hide one.
+        bool clothCollides = Physics.interCollisionSettingsToggle;
+        innerCurtain.SetActive(clothCollides);
+    }
+}
+```
+
+Combine with [`Physics.interCollisionDistance`](/wasm/api/types/unityengine/physics#intercollisiondistance), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/intercollisionsettingstoggle).
+
+### interCollisionStiffness
+
+interCollisionStiffness is how strongly cloth particles push each other apart when inter collision is on. Scripts can only read it, so log it while testing layered cloth. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClothStiffnessLog : WasmBehaviour
+{
+    public float warnBelow = 0.2f;
+
+    void Start()
+    {
+        float stiffness = Physics.interCollisionStiffness;
+        if (Physics.interCollisionSettingsToggle && stiffness < warnBelow)
+        {
+            Debug.LogWarning("Cloth inter collision is soft (" + stiffness + "); layers may sink into each other");
+        }
+    }
+}
+```
+
+Combine with [`Physics.interCollisionSettingsToggle`](/wasm/api/types/unityengine/physics#intercollisionsettingstoggle), [`Physics.interCollisionDistance`](/wasm/api/types/unityengine/physics#intercollisiondistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/intercollisionstiffness).
+
+### invokeCollisionCallbacks
+
+invokeCollisionCallbacks reports whether the engine sends collision messages such as OnCollisionEnter at all. Check it once when collision handlers never seem to fire. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ImpactCounter : WasmBehaviour
+{
+    private int impacts;
+
+    void Start()
+    {
+        if (!Physics.invokeCollisionCallbacks)
+            Debug.LogWarning("Collision callbacks are disabled; OnCollisionEnter will not run");
+    }
+
+    void OnCollisionEnter(Collision c)
+    {
+        impacts++;
+        Debug.Log("Impact " + impacts + " with " + c.gameObject.name);
+    }
+}
+```
+
+Combine with [`Collision.gameObject`](/wasm/api/types/unityengine/collision#gameobject), [`Physics.reuseCollisionCallbacks`](/wasm/api/types/unityengine/physics#reusecollisioncallbacks). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/invokecollisioncallbacks).
+
+### Linecast
+
+Linecast checks for colliders on the straight segment between two points, which is the natural line of sight test. The turret aims at the local player's head only when the view is unobstructed; the small tolerance ignores the player's own colliders near the head. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class TurretSight : WasmBehaviour
+{
+    public Transform eye;
+    public Transform barrel;
+
+    void Update()
+    {
+        Player me = LocalPlayer.PlayerObject;
+        if (me == null) return;
+        Vector3 head = me.GetViewPoint().GetPointPosition();
+
+        // Only track the player while nothing solid is between the turret and their head.
+        if (!Physics.Linecast(eye.position, head, out RaycastHit hit, -1, QueryTriggerInteraction.Ignore)
+            || hit.distance > Vector3.Distance(eye.position, head) - 0.3f)
+        {
+            barrel.LookAt(head);
+        }
+    }
+}
+```
+
+Combine with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#playerobject), [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint), [`Transform.LookAt`](/wasm/api/types/unityengine/transform#lookat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/linecast).
+
+### OverlapBox
+
+OverlapBox returns every collider inside a box at a pose. A world delivery zone counts tagged crates in it when a button is pressed and shows the total on a label. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CrateDeliveryZone : WasmBehaviour
+{
+    public Transform zone;
+    public Vector3 halfExtents = new Vector3(1f, 0.5f, 1f);
+    public TMPro.TextMeshPro scoreLabel;
+
+    [ExternallyVisible]
+    public void CountDeliveries()
+    {
+        Collider[] inside = Physics.OverlapBox(zone.position, halfExtents, zone.rotation);
+        int crates = 0;
+        foreach (Collider c in inside)
+        {
+            if (c.CompareTag("Crate")) crates++;
+        }
+        scoreLabel.text = "Delivered: " + crates;
+    }
+}
+```
+
+Combine with [`Component.CompareTag`](/wasm/api/types/unityengine/component#comparetag), [`Physics.CheckBox`](/wasm/api/types/unityengine/physics#checkbox). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/overlapbox).
+
+### OverlapCapsule
+
+OverlapCapsule collects the colliders inside a capsule, which fits tall narrow volumes such as a tractor beam. Every free rigidbody caught in the beam gets lifted. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PillarPickup : WasmBehaviour
+{
+    public Transform beam;
+    public float radius = 0.25f;
+
+    [ExternallyVisible]
+    public void Lift()
+    {
+        Vector3 bottom = beam.position;
+        Vector3 top = beam.position + beam.up * 2f;
+
+        foreach (Collider c in Physics.OverlapCapsule(bottom, top, radius))
+        {
+            Rigidbody body = c.attachedRigidbody;
+            if (body != null && !body.isKinematic)
+                body.AddForce(Vector3.up * 5f, ForceMode.VelocityChange);
+        }
+    }
+}
+```
+
+Combine with [`Collider.attachedRigidbody`](/wasm/api/types/unityengine/collider#attachedrigidbody), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/overlapcapsule).
+
+### OverlapSphere
+
+OverlapSphere finds every collider within a radius, the standard way to build area effects. The grenade prop pushes all nearby rigidbodies away from its center. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Grenade : WasmBehaviour
+{
+    public float radius = 4f;
+    public float force = 600f;
+    public GameObject effect;
+
+    [ExternallyVisible]
+    public void Explode()
+    {
+        Vector3 center = transform.position;
+        foreach (Collider c in Physics.OverlapSphere(center, radius, -1, QueryTriggerInteraction.Ignore))
+        {
+            Rigidbody body = c.attachedRigidbody;
+            if (body != null) body.AddExplosionForce(force, center, radius, 0.5f);
+        }
+        effect.SetActive(true);
+    }
+}
+```
+
+Combine with [`Rigidbody.AddExplosionForce`](/wasm/api/types/unityengine/rigidbody#addexplosionforce), [`Collider.attachedRigidbody`](/wasm/api/types/unityengine/collider#attachedrigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/overlapsphere).
+
+### queriesHitBackfaces
+
+queriesHitBackfaces tells you whether raycasts hit the back side of mesh collider triangles. Scripts can only read it, so account for it when you cast from inside a mesh. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class InsideRoomCheck : WasmBehaviour
+{
+    public Transform probe;
+
+    [ExternallyVisible]
+    public void Check()
+    {
+        // From inside a mesh collider, upward rays only hit the ceiling's back face
+        // when backface queries are enabled.
+        bool hit = Physics.Raycast(probe.position, Vector3.up, 50f);
+        if (!Physics.queriesHitBackfaces && !hit)
+            Debug.Log("No hit, but backface queries are off, so the probe may still be inside");
+        else
+            Debug.Log(hit ? "Covered" : "Open sky");
+    }
+}
+```
+
+Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [`MeshCollider`](/wasm/api/types/unityengine/meshcollider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/querieshitbackfaces).
+
+### queriesHitTriggers
+
+queriesHitTriggers is the global default for whether queries report trigger colliders. Since scripts cannot change it, pass QueryTriggerInteraction.Ignore when invisible trigger zones would get in the way. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PointerFilter : WasmBehaviour
+{
+    public Transform pointer;
+
+    void Update()
+    {
+        // Pass the trigger rule explicitly instead of depending on the global default.
+        QueryTriggerInteraction rule = Physics.queriesHitTriggers
+            ? QueryTriggerInteraction.Ignore
+            : QueryTriggerInteraction.UseGlobal;
+
+        if (Physics.Raycast(pointer.position, pointer.forward, out RaycastHit hit, 10f, -1, rule))
+            Debug.Log("Pointing at " + hit.collider.name);
+    }
+}
+```
+
+Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/querieshittriggers).
+
+### Raycast
+
+Raycast traces a line and reports the first hit, with overloads for a Ray or an origin and direction, optional distance, layer mask and trigger handling. The hoverboard pushes itself up harder the closer the ground gets. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoverBoard : WasmBehaviour
+{
+    public Rigidbody board;
+    public float hoverHeight = 0.5f;
+    public float spring = 30f;
+    public LayerMask ground = 1;
+
+    void FixedUpdate()
+    {
+        Vector3 origin = board.position;
+        if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, hoverHeight * 2f, ground))
+        {
+            float compression = hoverHeight - hit.distance;
+            board.AddForce(Vector3.up * compression * spring, ForceMode.Acceleration);
+        }
+    }
+}
+```
+
+Combine with [`RaycastHit.distance`](/wasm/api/types/unityengine/raycasthit#distance), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce), [`LayerMask`](/wasm/api/types/unityengine/layermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/raycast).
+
+### RaycastAll
+
+RaycastAll returns every collider along the ray, in no guaranteed order, so sort by distance when order matters. A handheld scanner lists everything behind its lens. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class XRayScanner : WasmBehaviour
+{
+    public Transform lens;
+    public TMPro.TextMeshPro readout;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        RaycastHit[] hits = Physics.RaycastAll(lens.position, lens.forward, 20f);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        string text = "";
+        foreach (RaycastHit hit in hits)
+        {
+            text += hit.collider.name + "  " + hit.distance.ToString("F1") + " m\n";
+        }
+        readout.text = hits.Length == 0 ? "Nothing" : text;
+    }
+}
+```
+
+Combine with [`Physics.RaycastNonAlloc`](/wasm/api/types/unityengine/physics#raycastnonalloc), [`RaycastHit.distance`](/wasm/api/types/unityengine/raycasthit#distance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/raycastall).
+
+### RaycastNonAlloc
+
+RaycastNonAlloc writes all hits along a ray into your own buffer and returns the count. A piercing shot nudges every rigidbody it passes through at the exact hit point. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PierceCounter : WasmBehaviour
+{
+    public Transform muzzle;
+    private readonly RaycastHit[] hits = new RaycastHit[10];
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        Ray ray = new Ray(muzzle.position, muzzle.forward);
+        int count = Physics.RaycastNonAlloc(ray, hits, 50f, -1, QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < count; i++)
+        {
+            Rigidbody body = hits[i].rigidbody;
+            if (body != null) body.AddForceAtPosition(ray.direction * 3f, hits[i].point, ForceMode.Impulse);
+        }
+        Debug.Log("Pierced " + count + " objects");
+    }
+}
+```
+
+Combine with [`Rigidbody.AddForceAtPosition`](/wasm/api/types/unityengine/rigidbody#addforceatposition), [`RaycastHit.point`](/wasm/api/types/unityengine/raycasthit#point), [`Physics.RaycastAll`](/wasm/api/types/unityengine/physics#raycastall). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/raycastnonalloc).
+
+### reuseCollisionCallbacks
+
+reuseCollisionCallbacks reports whether the engine reuses one Collision object between callbacks. If it does, copy the values you need inside the handler rather than storing the Collision. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ContactLogger : WasmBehaviour
+{
+    private Vector3 lastPoint;
+
+    void OnCollisionEnter(Collision c)
+    {
+        // When collisions are reused, copy what you need instead of keeping the Collision.
+        if (Physics.reuseCollisionCallbacks && c.contactCount > 0)
+        {
+            lastPoint = c.GetContact(0).point;
+        }
+        Debug.Log("Hit at " + lastPoint);
+    }
+}
+```
+
+Combine with [`Collision.GetContact`](/wasm/api/types/unityengine/collision#getcontact), [`Physics.invokeCollisionCallbacks`](/wasm/api/types/unityengine/physics#invokecollisioncallbacks). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/reusecollisioncallbacks).
+
+### simulationMode
+
+simulationMode tells you when the engine steps physics, normally in FixedUpdate. Apply forces in FixedUpdate in that case, and remember that in ChilloutVR the fixed timestep follows the display refresh rate. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PhysicsTimingInfo : WasmBehaviour
+{
+    void Start()
+    {
+        SimulationMode mode = Physics.simulationMode;
+        if (mode == SimulationMode.FixedUpdate)
+            Debug.Log("Physics steps in FixedUpdate every " + Time.fixedDeltaTime + " s");
+        else
+            Debug.Log("Physics simulation mode: " + mode);
+    }
+}
+```
+
+Combine with [`Time.fixedDeltaTime`](/wasm/api/types/unityengine/time#fixeddeltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/simulationmode).
+
+### sleepThreshold
+
+sleepThreshold is the energy level below which a rigidbody goes to sleep. A dice prop uses it together with IsSleeping to report the result as soon as the die has settled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DiceSettled : WasmBehaviour
+{
+    public Rigidbody die;
+    private bool reported;
+
+    void FixedUpdate()
+    {
+        // Energy per unit mass below the sleep threshold means the die is about to sleep.
+        float energy = 0.5f * die.GetPointVelocity(die.worldCenterOfMass).sqrMagnitude;
+        if (!reported && (die.IsSleeping() || energy < Physics.sleepThreshold))
+        {
+            reported = true;
+            Debug.Log("Rolled, top face up: " + die.transform.up);
+        }
+    }
+}
+```
+
+Combine with [`Rigidbody.IsSleeping`](/wasm/api/types/unityengine/rigidbody#issleeping), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/sleepthreshold).
+
+### SphereCast
+
+SphereCast is a raycast with thickness, which makes small objects much easier to point at with a VR hand. The beam highlights the rigidbody it would grab. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GrabberBeam : WasmBehaviour
+{
+    public Transform hand;
+    public Transform highlight;
+    public float radius = 0.15f;
+
+    void Update()
+    {
+        // A thick ray is much easier to aim in VR than a thin one.
+        if (Physics.SphereCast(hand.position, radius, hand.forward, out RaycastHit hit, 5f)
+            && hit.rigidbody != null)
+        {
+            highlight.gameObject.SetActive(true);
+            highlight.position = hit.rigidbody.position;
+        }
+        else
+        {
+            highlight.gameObject.SetActive(false);
+        }
+    }
+}
+```
+
+Combine with [`RaycastHit.rigidbody`](/wasm/api/types/unityengine/raycasthit#rigidbody), [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/spherecast).
+
+### SphereCastAll
+
+SphereCastAll sweeps a sphere and returns everything along the way. A bowling lane uses it once per roll to count the pins that are still upright. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BowlingLaneSweep : WasmBehaviour
+{
+    public Transform laneStart;
+    public float laneLength = 18f;
+
+    [ExternallyVisible]
+    public void CountStandingPins()
+    {
+        RaycastHit[] hits = Physics.SphereCastAll(laneStart.position, 0.6f, laneStart.forward, laneLength);
+        int standing = 0;
+        foreach (RaycastHit hit in hits)
+        {
+            if (!hit.collider.CompareTag("Pin")) continue;
+            if (Vector3.Dot(hit.transform.up, Vector3.up) > 0.9f) standing++;
+        }
+        Debug.Log("Pins standing: " + standing);
+    }
+}
+```
+
+Combine with [`Component.CompareTag`](/wasm/api/types/unityengine/component#comparetag), [`Transform.up`](/wasm/api/types/unityengine/transform#up), [`Physics.SphereCastNonAlloc`](/wasm/api/types/unityengine/physics#spherecastnonalloc). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/spherecastall).
+
+### SphereCastNonAlloc
+
+SphereCastNonAlloc sweeps a sphere into a reused buffer, suitable for every physics step. A plow prop pushes snowballs forward and to the side. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Snowplow : WasmBehaviour
+{
+    public Transform blade;
+    private readonly RaycastHit[] hits = new RaycastHit[12];
+
+    void FixedUpdate()
+    {
+        int n = Physics.SphereCastNonAlloc(blade.position, 0.4f, blade.forward, hits, 0.5f);
+        for (int i = 0; i < n; i++)
+        {
+            Rigidbody body = hits[i].rigidbody;
+            if (body == null || body.isKinematic) continue;
+            Vector3 side = Vector3.ProjectOnPlane(body.position - blade.position, blade.forward).normalized;
+            body.AddForce((blade.forward + side) * 2f, ForceMode.VelocityChange);
+        }
+    }
+}
+```
+
+Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce), [`Physics.SphereCastAll`](/wasm/api/types/unityengine/physics#spherecastall). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/spherecastnonalloc).
+
+## Combine with
+
+These are often used together with this type: [`RaycastHit`](/wasm/api/types/unityengine/raycasthit), [`Collider`](/wasm/api/types/unityengine/collider), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`LayerMask`](/wasm/api/types/unityengine/layermask).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

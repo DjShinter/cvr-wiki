@@ -1,0 +1,709 @@
+---
+title: "Canvas"
+description: "UnityEngine.Canvas for ChilloutVR WASM scripts: 23 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The root component of any Unity UI in your content. In ChilloutVR almost every canvas is world space: menus on a prop, scoreboards and control panels in a world. Scripts mostly use it to toggle a panel, adjust sorting so one panel draws over another, or read its size. It has 23 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 22 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.Canvas](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Toggle a prop menu and keep it on top** (prop script). A button or CVR Interactable on the prop calls ToggleMenu, which shows or hides the world space canvas by enabling the component. Disabling the Canvas component hides the UI without deactivating the GameObject, so scripts on it keep running.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropMenuToggle : WasmBehaviour
+{
+    public Canvas menu;
+    public int sortingOrderWhenOpen = 10;
+
+    void Start()
+    {
+        menu.overrideSorting = true;
+        menu.enabled = false;
+    }
+
+    [ExternallyVisible]
+    public void ToggleMenu()
+    {
+        bool open = !menu.enabled;
+        menu.enabled = open;
+        menu.sortingOrder = open ? sortingOrderWhenOpen : 0;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`additionalShaderChannels`](#additionalshaderchannels) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`cachedSortingLayerValue`](#cachedsortinglayervalue) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ForceUpdateCanvases`](#forceupdatecanvases) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`isRootCanvas`](#isrootcanvas) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`normalizedSortingGridSize`](#normalizedsortinggridsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`overridePixelPerfect`](#overridepixelperfect) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`overrideSorting`](#overridesorting) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`pixelPerfect`](#pixelperfect) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`pixelRect`](#pixelrect) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`planeDistance`](#planedistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`referencePixelsPerUnit`](#referencepixelsperunit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`renderingDisplaySize`](#renderingdisplaysize) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`renderMode`](#rendermode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`renderOrder`](#renderorder) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`rootCanvas`](#rootcanvas) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`scaleFactor`](#scalefactor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sortingLayerID`](#sortinglayerid) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sortingLayerName`](#sortinglayername) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sortingOrder`](#sortingorder) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`targetDisplay`](#targetdisplay) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`updateRectTransformForStandalone`](#updaterecttransformforstandalone) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`vertexColorAlwaysGammaSpace`](#vertexcoloralwaysgammaspace) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`worldCamera`](#worldcamera) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### additionalShaderChannels
+
+additionalShaderChannels controls which extra vertex data the canvas passes to UI shaders. TextMeshPro effects need TexCoord1, Normal and Tangent, so this script turns them on when the canvas was set up without them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TmpChannelFix : WasmBehaviour
+{
+    public Canvas canvas;
+
+    void Start()
+    {
+        // TextMeshPro outlines and soft shadows read TexCoord1, Normal and Tangent.
+        AdditionalCanvasShaderChannels needed = AdditionalCanvasShaderChannels.TexCoord1
+            | AdditionalCanvasShaderChannels.Normal
+            | AdditionalCanvasShaderChannels.Tangent;
+        if ((canvas.additionalShaderChannels & needed) != needed)
+        {
+            canvas.additionalShaderChannels |= needed;
+            Debug.Log("Enabled extra shader channels on " + canvas.name);
+        }
+    }
+}
+```
+
+Combine with [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/additionalshaderchannels).
+
+### cachedSortingLayerValue
+
+cachedSortingLayerValue is the numeric position of the canvas sorting layer in the layer list, which is what Unity actually compares when it sorts. Logging it next to the layer name and order helps you work out why one panel draws over another. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SortingLayerReport : WasmBehaviour
+{
+    public Canvas[] panels;
+
+    void Start()
+    {
+        foreach (Canvas panel in panels)
+        {
+            Debug.Log(panel.name + " layer " + panel.sortingLayerName
+                + " (value " + panel.cachedSortingLayerValue + ") order " + panel.sortingOrder);
+        }
+    }
+}
+```
+
+Combine with [`Canvas.sortingLayerName`](/wasm/api/types/unityengine/canvas#sortinglayername), [`Canvas.sortingOrder`](/wasm/api/types/unityengine/canvas#sortingorder). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/cachedsortinglayervalue).
+
+### ForceUpdateCanvases
+
+Canvas.ForceUpdateCanvases is static and world only. It flushes pending layout and graphic rebuilds so a rect you read right after changing text is already up to date, which matters when you size a background to fit a label in the same frame. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScoreboardResizer : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public RectTransform background;
+
+    [ExternallyVisible]
+    public void SetScore(int score)
+    {
+        label.text = "Score: " + score;
+        // Rebuild layouts now so the label rect reflects the new text this frame.
+        Canvas.ForceUpdateCanvases();
+        RectTransform textRect = label.rectTransform;
+        background.sizeDelta = new Vector2(textRect.rect.width + 40f, background.sizeDelta.y);
+    }
+}
+```
+
+Combine with [`RectTransform.rect`](/wasm/api/types/unityengine/recttransform#rect), [`RectTransform.sizeDelta`](/wasm/api/types/unityengine/recttransform#sizedelta), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/forceupdatecanvases).
+
+### isRootCanvas
+
+isRootCanvas is false for a canvas nested inside another canvas. A nested popup inherits sorting from its root unless overrideSorting is set, so the script lifts it one step above the root when needed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NestedCanvasSorter : WasmBehaviour
+{
+    public Canvas popup;
+
+    [ExternallyVisible]
+    public void ShowPopup()
+    {
+        popup.gameObject.SetActive(true);
+        if (!popup.isRootCanvas)
+        {
+            // A nested canvas only sorts on its own when overrideSorting is on.
+            popup.overrideSorting = true;
+            popup.sortingOrder = popup.rootCanvas.sortingOrder + 1;
+        }
+    }
+}
+```
+
+Combine with [`Canvas.rootCanvas`](/wasm/api/types/unityengine/canvas#rootcanvas), [`Canvas.overrideSorting`](/wasm/api/types/unityengine/canvas#overridesorting), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/isrootcanvas).
+
+### normalizedSortingGridSize
+
+normalizedSortingGridSize sets the grid the canvas uses when it decides which UI elements overlap for batching. It is a rare tweak for long scrolling lists, such as a player list in a world, where draw calls climb. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DenseListCanvas : WasmBehaviour
+{
+    public Canvas listCanvas;
+    [Range(0f, 1f)] public float gridSize = 0.25f;
+
+    void Start()
+    {
+        // A smaller grid lets the batcher merge more overlapping list items.
+        listCanvas.normalizedSortingGridSize = gridSize;
+        Debug.Log("Sorting grid size now " + listCanvas.normalizedSortingGridSize);
+    }
+}
+```
+
+Combine with [`Canvas.renderOrder`](/wasm/api/types/unityengine/canvas#renderorder). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/normalizedsortinggridsize).
+
+### overridePixelPerfect
+
+overridePixelPerfect lets a nested canvas use its own pixelPerfect value instead of the root's. Pixel snapping only applies to screen space canvases, so on a world space prop menu this is mostly kept for parity with desktop UI. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class IconPanelCrisp : WasmBehaviour
+{
+    public Canvas iconPanel;
+
+    void Start()
+    {
+        if (!iconPanel.isRootCanvas)
+        {
+            // Let this nested panel snap to pixels even if the root does not.
+            iconPanel.overridePixelPerfect = true;
+            iconPanel.pixelPerfect = true;
+        }
+        Debug.Log("Override pixel perfect: " + iconPanel.overridePixelPerfect);
+    }
+}
+```
+
+Combine with [`Canvas.pixelPerfect`](/wasm/api/types/unityengine/canvas#pixelperfect), [`Canvas.isRootCanvas`](/wasm/api/types/unityengine/canvas#isrootcanvas). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/overridepixelperfect).
+
+### overrideSorting
+
+overrideSorting makes a nested canvas sort independently of its parent so its sortingOrder takes effect. Hook ShowTooltip and HideTooltip to pointer enter and exit events on a button to draw a tooltip above the rest of the menu. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TooltipOnTop : WasmBehaviour
+{
+    public Canvas tooltip;
+
+    [ExternallyVisible]
+    public void ShowTooltip()
+    {
+        tooltip.overrideSorting = true;
+        tooltip.sortingOrder = 100;
+        tooltip.enabled = true;
+    }
+
+    [ExternallyVisible]
+    public void HideTooltip()
+    {
+        tooltip.enabled = false;
+        tooltip.overrideSorting = false;
+    }
+}
+```
+
+Combine with [`Canvas.sortingOrder`](/wasm/api/types/unityengine/canvas#sortingorder), [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/overridesorting).
+
+### pixelPerfect
+
+pixelPerfect snaps UI elements to whole pixels on screen space canvases for sharper sprites. World space canvases ignore it, which is why most ChilloutVR menus never change it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PixelPerfectToggle : WasmBehaviour
+{
+    public Canvas canvas;
+
+    [ExternallyVisible]
+    public void TogglePixelPerfect()
+    {
+        canvas.pixelPerfect = !canvas.pixelPerfect;
+        Debug.Log(canvas.name + " pixel perfect " + (canvas.pixelPerfect ? "on" : "off"));
+    }
+}
+```
+
+Combine with [`Canvas.overridePixelPerfect`](/wasm/api/types/unityengine/canvas#overridepixelperfect), [`Canvas.renderMode`](/wasm/api/types/unityengine/canvas#rendermode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/pixelperfect).
+
+### pixelRect
+
+pixelRect is the area of the canvas in pixels. It is meaningful for screen space canvases; for a world space canvas it reflects the canvas rect, so use it mainly for debugging layouts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CanvasSizeLogger : WasmBehaviour
+{
+    public Canvas canvas;
+
+    void Start()
+    {
+        Rect r = canvas.pixelRect;
+        Debug.Log(canvas.name + " covers " + r.width + " x " + r.height + " pixels, mode " + canvas.renderMode);
+    }
+}
+```
+
+Combine with [`Canvas.renderingDisplaySize`](/wasm/api/types/unityengine/canvas#renderingdisplaysize), [`RectTransform.rect`](/wasm/api/types/unityengine/recttransform#rect). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/pixelrect).
+
+### planeDistance
+
+planeDistance is how far in front of worldCamera a Screen Space Camera canvas is placed. This world script sets up an overlay canvas for a camera the world owns, such as a security monitor camera that renders to a texture. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CameraHudDistance : WasmBehaviour
+{
+    public Canvas hud;
+    public Camera hudCamera;
+    public float distance = 0.5f;
+
+    void Start()
+    {
+        hud.renderMode = RenderMode.ScreenSpaceCamera;
+        hud.worldCamera = hudCamera;
+        hud.planeDistance = distance;
+    }
+}
+```
+
+Combine with [`Canvas.renderMode`](/wasm/api/types/unityengine/canvas#rendermode), [`Canvas.worldCamera`](/wasm/api/types/unityengine/canvas#worldcamera), [`Camera`](/wasm/api/types/unityengine/camera). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/planedistance).
+
+### referencePixelsPerUnit
+
+referencePixelsPerUnit is the sprite density the canvas treats as one unit. Matching it to your sprites' Pixels Per Unit keeps sliced button borders the size you designed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpriteDensity : WasmBehaviour
+{
+    public Canvas canvas;
+    public float spritePixelsPerUnit = 200f;
+
+    void Start()
+    {
+        // Match the import setting of the sprites so 9 slice borders keep their size.
+        if (!Mathf.Approximately(canvas.referencePixelsPerUnit, spritePixelsPerUnit))
+            canvas.referencePixelsPerUnit = spritePixelsPerUnit;
+    }
+}
+```
+
+Combine with [`Canvas.scaleFactor`](/wasm/api/types/unityengine/canvas#scalefactor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/referencepixelsperunit).
+
+### renderingDisplaySize
+
+renderingDisplaySize is the size of the display the canvas renders to. It is read only and mostly useful for logging when you need to understand how a screen space canvas scales on a given desktop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DisplaySizeCheck : WasmBehaviour
+{
+    public Canvas canvas;
+
+    void Start()
+    {
+        Vector2 size = canvas.renderingDisplaySize;
+        Debug.Log("Canvas renders to a display of " + size.x + " x " + size.y + " on display " + canvas.targetDisplay);
+    }
+}
+```
+
+Combine with [`Canvas.targetDisplay`](/wasm/api/types/unityengine/canvas#targetdisplay), [`Canvas.pixelRect`](/wasm/api/types/unityengine/canvas#pixelrect). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/renderingdisplaysize).
+
+### renderMode
+
+renderMode chooses between overlay, camera and world space rendering. In VR only a world space canvas is visible as an object in the scene, so this script makes sure a prop menu is world space and scaled to a sensible size. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ForceWorldSpace : WasmBehaviour
+{
+    public Canvas canvas;
+    public float worldScale = 0.001f;
+
+    void Start()
+    {
+        if (canvas.renderMode != RenderMode.WorldSpace)
+        {
+            Debug.LogWarning(canvas.name + " was " + canvas.renderMode + ", switching to world space");
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.transform.localScale = Vector3.one * worldScale;
+        }
+    }
+}
+```
+
+Combine with [`Transform.localScale`](/wasm/api/types/unityengine/transform#localscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/rendermode).
+
+### renderOrder
+
+renderOrder is the order in which the canvas was rendered relative to others, read only. Compare it with sortingOrder when a panel on your prop flickers behind another one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DrawOrderDebug : WasmBehaviour
+{
+    public Canvas[] canvases;
+
+    [ExternallyVisible]
+    public void LogDrawOrder()
+    {
+        foreach (Canvas c in canvases)
+            Debug.Log(c.name + " render order " + c.renderOrder + ", sorting order " + c.sortingOrder);
+    }
+}
+```
+
+Combine with [`Canvas.sortingOrder`](/wasm/api/types/unityengine/canvas#sortingorder), [`Canvas.overrideSorting`](/wasm/api/types/unityengine/canvas#overridesorting). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/renderorder).
+
+### rootCanvas
+
+rootCanvas returns the top canvas in the hierarchy, or the canvas itself when it is already the root. A close button on a nested panel can use it to hide the whole menu without a separate reference. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HideWholeMenu : WasmBehaviour
+{
+    public Canvas anyChildCanvas;
+
+    [ExternallyVisible]
+    public void CloseMenu()
+    {
+        // Close the whole menu from a button on any nested panel.
+        Canvas root = anyChildCanvas.rootCanvas;
+        root.enabled = false;
+        Debug.Log("Closed " + root.name);
+    }
+}
+```
+
+Combine with [`Canvas.isRootCanvas`](/wasm/api/types/unityengine/canvas#isrootcanvas), [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/rootcanvas).
+
+### scaleFactor
+
+scaleFactor scales every element on a screen space canvas. On world space canvases resize with the transform instead, since the factor only changes the internal UI scale there. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UiZoom : WasmBehaviour
+{
+    public Canvas canvas;
+    public float step = 0.25f;
+
+    [ExternallyVisible]
+    public void ZoomIn() { canvas.scaleFactor = Mathf.Min(canvas.scaleFactor + step, 3f); }
+
+    [ExternallyVisible]
+    public void ZoomOut() { canvas.scaleFactor = Mathf.Max(canvas.scaleFactor - step, 0.5f); }
+}
+```
+
+Combine with [`Canvas.referencePixelsPerUnit`](/wasm/api/types/unityengine/canvas#referencepixelsperunit), [`Transform.localScale`](/wasm/api/types/unityengine/transform#localscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/scalefactor).
+
+### sortingLayerID
+
+sortingLayerID is the unique id of the canvas sorting layer. Copying the id from one canvas to others is safer than typing layer names, and puts the followers just above the source. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MatchSortingLayer : WasmBehaviour
+{
+    public Canvas source;
+    public Canvas[] followers;
+
+    void Start()
+    {
+        foreach (Canvas c in followers)
+        {
+            c.overrideSorting = true;
+            c.sortingLayerID = source.sortingLayerID;
+            c.sortingOrder = source.sortingOrder + 1;
+        }
+    }
+}
+```
+
+Combine with [`Canvas.sortingLayerName`](/wasm/api/types/unityengine/canvas#sortinglayername), [`Canvas.sortingOrder`](/wasm/api/types/unityengine/canvas#sortingorder). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/sortinglayerid).
+
+### sortingLayerName
+
+sortingLayerName gets or sets the sorting layer by name. Sorting layers come from the project settings of whoever built the content, so prefer Default unless you know the layer exists in the game. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SortingLayerByName : WasmBehaviour
+{
+    public Canvas canvas;
+    public string layerName = "Default";
+
+    void Start()
+    {
+        canvas.overrideSorting = true;
+        canvas.sortingLayerName = layerName;
+        Debug.Log(canvas.name + " now on sorting layer " + canvas.sortingLayerName);
+    }
+}
+```
+
+Combine with [`Canvas.sortingLayerID`](/wasm/api/types/unityengine/canvas#sortinglayerid), [`Canvas.overrideSorting`](/wasm/api/types/unityengine/canvas#overridesorting). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/sortinglayername).
+
+### sortingOrder
+
+sortingOrder decides which canvas draws on top within a sorting layer, higher values in front. Bind each tab button to BringToFront with its index as the int argument. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TabStack : WasmBehaviour
+{
+    public Canvas[] tabs;
+
+    [ExternallyVisible]
+    public void BringToFront(int index)
+    {
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            tabs[i].overrideSorting = true;
+            tabs[i].sortingOrder = i == index ? 10 : 0;
+        }
+    }
+}
+```
+
+Combine with [`Canvas.overrideSorting`](/wasm/api/types/unityengine/canvas#overridesorting), [`Canvas.sortingLayerID`](/wasm/api/types/unityengine/canvas#sortinglayerid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/sortingorder).
+
+### targetDisplay
+
+targetDisplay picks which monitor an overlay canvas draws on. ChilloutVR renders to the primary display, so a canvas set to another index would be invisible; this resets it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PrimaryDisplayOnly : WasmBehaviour
+{
+    public Canvas canvas;
+
+    void Start()
+    {
+        if (canvas.targetDisplay != 0)
+        {
+            Debug.LogWarning(canvas.name + " targeted display " + canvas.targetDisplay + ", resetting to 0");
+            canvas.targetDisplay = 0;
+        }
+    }
+}
+```
+
+Combine with [`Canvas.renderMode`](/wasm/api/types/unityengine/canvas#rendermode), [`Canvas.renderingDisplaySize`](/wasm/api/types/unityengine/canvas#renderingdisplaysize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/targetdisplay).
+
+### updateRectTransformForStandalone
+
+updateRectTransformForStandalone controls whether a screen space canvas rewrites its RectTransform to match the screen. Setting it to Disabled keeps a size you set from script; it is rarely needed on world space menus. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeepManualCanvasSize : WasmBehaviour
+{
+    public Canvas canvas;
+
+    void Start()
+    {
+        // Stop the canvas from resizing its RectTransform to the screen.
+        canvas.updateRectTransformForStandalone = StandaloneRenderResize.Disabled;
+        Debug.Log("Standalone resize: " + canvas.updateRectTransformForStandalone);
+    }
+}
+```
+
+Combine with [`RectTransform.sizeDelta`](/wasm/api/types/unityengine/recttransform#sizedelta). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/updaterecttransformforstandalone).
+
+### vertexColorAlwaysGammaSpace
+
+vertexColorAlwaysGammaSpace makes the canvas pass UI vertex colors in gamma space. ChilloutVR renders in linear space, so turning this on keeps button tints matching the colors you picked in the editor. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GammaUiColors : WasmBehaviour
+{
+    public Canvas canvas;
+    public bool gammaColors = true;
+
+    void Start()
+    {
+        // Keep UI colors looking like the picker in a linear color space project.
+        canvas.vertexColorAlwaysGammaSpace = gammaColors;
+        Debug.Log("Gamma vertex colors: " + canvas.vertexColorAlwaysGammaSpace);
+    }
+}
+```
+
+Combine with [`Canvas.additionalShaderChannels`](/wasm/api/types/unityengine/canvas#additionalshaderchannels). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/vertexcoloralwaysgammaspace).
+
+### worldCamera
+
+worldCamera is the camera a Screen Space Camera canvas renders through, and the event camera for a world space canvas. Assign a camera from your own content, such as one on the prop that renders a screen texture. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AssignEventCamera : WasmBehaviour
+{
+    public Canvas canvas;
+    public Camera propCamera;
+
+    void Start()
+    {
+        if (canvas.worldCamera == null)
+        {
+            canvas.worldCamera = propCamera;
+            Debug.Log(canvas.name + " event camera set to " + propCamera.name);
+        }
+    }
+}
+```
+
+Combine with [`Canvas.renderMode`](/wasm/api/types/unityengine/canvas#rendermode), [`Canvas.planeDistance`](/wasm/api/types/unityengine/canvas#planedistance), [`Camera`](/wasm/api/types/unityengine/camera). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas/worldcamera).
+
+## Combine with
+
+These are often used together with this type: [`RectTransform`](/wasm/api/types/unityengine/recttransform), [`CanvasGroup`](/wasm/api/types/unityengine/canvasgroup), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

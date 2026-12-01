@@ -1,0 +1,62 @@
+{
+  "type": "UnityEngine.HumanLimit",
+  "summary": "The muscle range of one humanoid bone (min, max, center and axis length), or a flag saying the defaults are used. Read it from `HumanBone.limit`.",
+  "example": {
+    "title": "Find bones with custom limits",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CustomLimitFinder : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n\n        foreach (HumanBone bone in rig.humanDescription.human)\n        {\n            HumanLimit limit = bone.limit;\n            if (limit.useDefaultValues) continue;\n            Debug.Log(bone.humanName + \": min \" + limit.min + \", max \" + limit.max + \", center \" + limit.center);\n        }\n    }\n}\n",
+    "explanation": "Logs every humanoid bone whose muscle limits were changed from the defaults, with their ranges."
+  },
+  "combine": [
+    "UnityEngine.HumanBone",
+    "UnityEngine.HumanTrait",
+    "UnityEngine.HumanDescription"
+  ],
+  "members": {
+    "axisLength": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AxisLengths : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        foreach (HumanBone bone in rig.humanDescription.human)\n        {\n            HumanLimit limit = bone.limit;\n            Debug.Log($\"{bone.humanName} axis length {limit.axisLength:F3}\");\n        }\n    }\n}\n",
+      "explanation": "`axisLength` is the length of the bone along its main axis as stored in the avatar, which Unity uses when solving muscles.",
+      "combine": [
+        "UnityEngine.HumanBone",
+        "UnityEngine.HumanDescription"
+      ]
+    },
+    "center": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CenterPose : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        foreach (HumanBone bone in rig.humanDescription.human)\n        {\n            HumanLimit limit = bone.limit;\n            if (!limit.useDefaultValues) Debug.Log($\"{bone.humanName} rest centre {limit.center}\");\n        }\n    }\n}\n",
+      "explanation": "`center` is the custom default rotation of the bone in degrees per axis, only meaningful when `useDefaultValues` is false.",
+      "combine": [
+        "UnityEngine.HumanLimit.useDefaultValues",
+        "UnityEngine.HumanBone.limit"
+      ]
+    },
+    "max": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MaxLimits : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        foreach (HumanBone bone in rig.humanDescription.human)\n        {\n            HumanLimit limit = bone.limit;\n            if (!limit.useDefaultValues && limit.max.x > 60f) Debug.Log($\"{bone.humanName} has a wide max {limit.max}\");\n        }\n    }\n}\n",
+      "explanation": "`max` holds the custom upper rotation limits in degrees for the three muscle axes. The script flags bones with unusually wide ranges.",
+      "combine": [
+        "UnityEngine.HumanTrait.GetMuscleDefaultMax",
+        "UnityEngine.HumanLimit.min"
+      ]
+    },
+    "min": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MinLimits : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        foreach (HumanBone bone in rig.humanDescription.human)\n        {\n            HumanLimit limit = bone.limit;\n            if (!limit.useDefaultValues) Debug.Log($\"{bone.humanName} min {limit.min}\");\n        }\n    }\n}\n",
+      "explanation": "`min` holds the custom lower rotation limits in degrees per axis, typically negative values.",
+      "combine": [
+        "UnityEngine.HumanTrait.GetMuscleDefaultMin",
+        "UnityEngine.HumanLimit.max"
+      ]
+    },
+    "useDefaultValues": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DefaultLimitCount : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        foreach (HumanBone bone in rig.humanDescription.human)\n        {\n            HumanLimit limit = bone.limit;\n            if (limit.useDefaultValues) Debug.Log(bone.humanName + \" uses Unity default limits\");\n        }\n    }\n}\n",
+      "explanation": "`useDefaultValues` is true when the bone uses Unity's default muscle limits; `min`, `max` and `center` only matter when it is false.",
+      "combine": [
+        "UnityEngine.HumanTrait.GetMuscleDefaultMin",
+        "UnityEngine.HumanBone"
+      ]
+    }
+  }
+}

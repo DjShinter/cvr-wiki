@@ -1,0 +1,464 @@
+---
+title: "AudioReverbFilter"
+description: "UnityEngine.AudioReverbFilter for ChilloutVR WASM scripts: 15 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: An audio filter that adds room reverb to one `AudioSource`, either from a preset (cave, hallway, bathroom and so on) or from individual settings. It has 15 bound members and works in worlds and props. In avatars, 15 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.AudioReverbFilter](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Boombox room size switch** (prop script). Cycles the boombox's reverb through off, two presets and a custom huge hall. Custom values only apply while `reverbPreset` is `User`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BoomboxRoom : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+    private int mode;
+
+    [ExternallyVisible]
+    public void NextRoom()
+    {
+        mode = (mode + 1) % 4;
+        switch (mode)
+        {
+            case 0: reverb.reverbPreset = AudioReverbPreset.Off; break;
+            case 1: reverb.reverbPreset = AudioReverbPreset.Bathroom; break;
+            case 2: reverb.reverbPreset = AudioReverbPreset.Hallway; break;
+            case 3:
+                reverb.reverbPreset = AudioReverbPreset.User;
+                reverb.room = -500f;
+                reverb.decayTime = 6f;
+                reverb.reverbLevel = 400f;
+                break;
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`decayHFRatio`](#decayhfratio) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`decayTime`](#decaytime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`density`](#density) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`diffusion`](#diffusion) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`dryLevel`](#drylevel) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`hfReference`](#hfreference) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`lfReference`](#lfreference) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`reflectionsDelay`](#reflectionsdelay) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`reflectionsLevel`](#reflectionslevel) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`reverbDelay`](#reverbdelay) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`reverbLevel`](#reverblevel) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`reverbPreset`](#reverbpreset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`room`](#room) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`roomHF`](#roomhf) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`roomLF`](#roomlf) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### decayHFRatio
+
+decayHFRatio is how fast high frequencies die out compared to lows. A carpet toggle makes the room sound softer by lowering it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DampRoom : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    [ExternallyVisible]
+    public void SetCarpet(bool soft)
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.decayHFRatio = soft ? 0.3f : 1.2f;
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.reverbPreset`](/wasm/api/types/unityengine/audioreverbfilter#reverbpreset), [`AudioSource`](/wasm/api/types/unityengine/audiosource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/decayhfratio).
+
+### decayTime
+
+decayTime is the reverb tail length in seconds. A slider grows the echo from a small room to a huge cave. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CaveSize : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    [ExternallyVisible]
+    public void SetSize(float size)
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.decayTime = Mathf.Lerp(0.5f, 10f, size);
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.reverbLevel`](/wasm/api/types/unityengine/audioreverbfilter#reverblevel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/decaytime).
+
+### density
+
+density is the modal density of the tail in percent. Low values give a grainy, sparse echo for a metal tank. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SparseEcho : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    void Start()
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.density = 30f;
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.diffusion`](/wasm/api/types/unityengine/audioreverbfilter#diffusion). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/density).
+
+### diffusion
+
+diffusion is the echo density of the tail in percent. Lowering it makes separate echoes audible, like a canyon. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClearEcho : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    void Start()
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.diffusion = 20f;
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.density`](/wasm/api/types/unityengine/audioreverbfilter#density). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/diffusion).
+
+### dryLevel
+
+dryLevel is the mix level of the original signal in millibels. Dropping it leaves mostly reverb, as if the speaker were behind a wall. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WetOnly : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    [ExternallyVisible]
+    public void SetMuffled(bool muffled)
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.dryLevel = muffled ? -2000f : 0f;
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.reverbLevel`](/wasm/api/types/unityengine/audioreverbfilter#reverblevel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/drylevel).
+
+### hfReference
+
+hfReference is the frequency in Hz where roomHF and decayHFRatio start acting. Raising it keeps more treble before damping kicks in. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HighRef : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    void Start()
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.hfReference = 4000f;
+        reverb.roomHF = -800f;
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.roomHF`](/wasm/api/types/unityengine/audioreverbfilter#roomhf). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/hfreference).
+
+### lfReference
+
+lfReference is the frequency in Hz below which roomLF applies. Together they thin out the bass in a tiled bathroom. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LowRef : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    void Start()
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.lfReference = 200f;
+        reverb.roomLF = -600f;
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.roomLF`](/wasm/api/types/unityengine/audioreverbfilter#roomlf). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/lfreference).
+
+### reflectionsDelay
+
+reflectionsDelay is the delay before the first reflection in seconds. The script derives it from the distance to a wall and the speed of sound. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WallDistance : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+    public Transform wall;
+
+    void Start()
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        float meters = Vector3.Distance(transform.position, wall.position);
+        reverb.reflectionsDelay = Mathf.Clamp(meters * 2f / 343f, 0f, 0.3f);
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.reflectionsLevel`](/wasm/api/types/unityengine/audioreverbfilter#reflectionslevel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/reflectionsdelay).
+
+### reflectionsLevel
+
+reflectionsLevel is the loudness of early reflections in millibels. Hard concrete walls give strong early reflections. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HardWalls : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    [ExternallyVisible]
+    public void SetHardWalls(bool hard)
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.reflectionsLevel = hard ? 500f : -2000f;
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.reflectionsDelay`](/wasm/api/types/unityengine/audioreverbfilter#reflectionsdelay). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/reflectionslevel).
+
+### reverbDelay
+
+reverbDelay is the gap between the early reflections and the late reverb in seconds. A longer gap makes a space feel bigger. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LateTail : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    void Start()
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.reverbDelay = 0.08f;
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.decayTime`](/wasm/api/types/unityengine/audioreverbfilter#decaytime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/reverbdelay).
+
+### reverbLevel
+
+reverbLevel is the loudness of the late reverb in millibels. A DJ booth knob fades the reverb from off to heavy. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReverbFader : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    [ExternallyVisible]
+    public void SetAmount(float amount)
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.reverbLevel = Mathf.Lerp(-10000f, 2000f, amount);
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.dryLevel`](/wasm/api/types/unityengine/audioreverbfilter#drylevel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/reverblevel).
+
+### reverbPreset
+
+reverbPreset applies a built in environment like Bathroom or Hangar, or User to use your own values. A button cycles through presets set in the inspector. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RoomPresets : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+    public AudioReverbPreset[] presets;
+    private int index;
+
+    [ExternallyVisible]
+    public void Next()
+    {
+        index = (index + 1) % presets.Length;
+        reverb.reverbPreset = presets[index];
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.room`](/wasm/api/types/unityengine/audioreverbfilter#room). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/reverbpreset).
+
+### room
+
+room is the overall room effect level in millibels. It is the main wet level control in User mode. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RoomVolume : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    [ExternallyVisible]
+    public void SetRoom(float amount)
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.room = Mathf.Lerp(-10000f, 0f, amount);
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.roomHF`](/wasm/api/types/unityengine/audioreverbfilter#roomhf). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/room).
+
+### roomHF
+
+roomHF lowers the room effect at high frequencies in millibels, making the reverb sound darker, like a room full of curtains. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DarkRoom : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    void Start()
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.roomHF = -3000f;
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.hfReference`](/wasm/api/types/unityengine/audioreverbfilter#hfreference). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/roomhf).
+
+### roomLF
+
+roomLF lowers the room effect at low frequencies, which removes boom from a small tiled room. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThinRoom : WasmBehaviour
+{
+    public AudioReverbFilter reverb;
+
+
+    void Start()
+    {
+        reverb.reverbPreset = AudioReverbPreset.User;
+        reverb.roomLF = -2000f;
+    }
+}
+```
+
+Combine with [`AudioReverbFilter.lfReference`](/wasm/api/types/unityengine/audioreverbfilter#lfreference). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioreverbfilter/roomlf).
+
+## Combine with
+
+These are often used together with this type: [`AudioReverbZone`](/wasm/api/types/unityengine/audioreverbzone), [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`AudioEchoFilter`](/wasm/api/types/unityengine/audioechofilter).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

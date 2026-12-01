@@ -1,0 +1,288 @@
+---
+title: "CubemapArray"
+description: "UnityEngine.CubemapArray for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: An array of cubemaps in one texture that a shader indexes by slice, for example to blend between several reflection or sky cubemaps. It has 9 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.CubemapArray](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemaparray) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Pack day and night skies for a shader** (world script). Copies every face of several readable cubemaps into one `CubemapArray` and gives it to a material whose shader blends between slices for a day night cycle. The source cubemaps need Read/Write enabled and the same size.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkyArrayBuilder : WasmBehaviour
+{
+    public Cubemap[] skies;
+    public Material blendMaterial;
+
+    void Start()
+    {
+        int size = skies[0].width;
+        CubemapArray array = new CubemapArray(size, skies.Length, TextureFormat.RGBA32, false);
+        for (int s = 0; s < skies.Length; s++)
+            for (int f = 0; f < 6; f++)
+            {
+                CubemapFace face = (CubemapFace)f;
+                array.SetPixels(skies[s].GetPixels(face), face, s);
+            }
+        array.Apply(false);
+        blendMaterial.SetTexture("_Skies", array);
+        Debug.Log("Packed " + array.cubemapCount + " skies, " + array.format);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemaparray) | constructor (9 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`Apply`](#apply) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`cubemapCount`](#cubemapcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`format`](#format) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPixels`](#getpixels) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetPixels32`](#getpixels32) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`isReadable`](#isreadable) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetPixels`](#setpixels) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetPixels32`](#setpixels32) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### Apply
+
+`Apply` uploads all face changes. With makeNoLongerReadable true, the CPU copy is freed afterwards, saving memory. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TintedSkyArray : WasmBehaviour
+{
+    public Material mat;
+
+    void Start()
+    {
+        CubemapArray arr = new CubemapArray(16, 2, TextureFormat.RGBA32, false);
+        for (int f = 0; f < 6; f++)
+        {
+            arr.SetPixels(Fill(Color.cyan), (CubemapFace)f, 0);
+            arr.SetPixels(Fill(Color.magenta), (CubemapFace)f, 1);
+        }
+        arr.Apply(false, true);
+        mat.SetTexture("_Skies", arr);
+    }
+
+    private static Color[] Fill(Color c)
+    {
+        Color[] px = new Color[16 * 16];
+        for (int i = 0; i < px.Length; i++) px[i] = c;
+        return px;
+    }
+}
+```
+
+Combine with [`CubemapArray.SetPixels`](/wasm/api/types/unityengine/cubemaparray#setpixels), [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemaparray/apply).
+
+### cubemapCount
+
+`cubemapCount` is how many cubemaps the array holds. A button steps through them in a shader. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkyIndex : WasmBehaviour
+{
+    public CubemapArray skies;
+    public Material mat;
+    private int index;
+
+    [ExternallyVisible]
+    public void NextSky()
+    {
+        index = (index + 1) % skies.cubemapCount;
+        mat.SetFloat("_SkyIndex", index);
+    }
+}
+```
+
+Combine with [`CubemapArray.SetPixels`](/wasm/api/types/unityengine/cubemaparray#setpixels), [`Material.SetFloat`](/wasm/api/types/unityengine/material#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemaparray/cubemapcount).
+
+### format
+
+`format` is the pixel format of the array, shared by every face. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkyFormat : WasmBehaviour
+{
+    public CubemapArray skies;
+
+    void Start()
+    {
+        Debug.Log(skies.name + " uses " + skies.format);
+    }
+}
+```
+
+Combine with [`CubemapArray.isReadable`](/wasm/api/types/unityengine/cubemaparray#isreadable). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemaparray/format).
+
+### GetPixels
+
+`GetPixels` reads one face of one cubemap in the array. Averaging the top face estimates how bright the sky is. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FaceBrightness : WasmBehaviour
+{
+    public CubemapArray skies;
+
+    void Start()
+    {
+        Color[] px = skies.GetPixels(CubemapFace.PositiveY, 0);
+        float sum = 0f;
+        foreach (Color c in px) sum += c.grayscale;
+        Debug.Log("Sky top brightness " + sum / px.Length);
+    }
+}
+```
+
+Combine with [`CubemapArray.GetPixels32`](/wasm/api/types/unityengine/cubemaparray#getpixels32), [`CubemapArray.isReadable`](/wasm/api/types/unityengine/cubemaparray#isreadable). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemaparray/getpixels).
+
+### GetPixels32
+
+`GetPixels32` reads a face as Color32. The front face of the second sky is shown on a screen as a postcard. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FaceCopy : WasmBehaviour
+{
+    public CubemapArray skies;
+    public Renderer screen;
+
+    void Start()
+    {
+        Color32[] px = skies.GetPixels32(CubemapFace.PositiveZ, 1);
+        Texture2D tex = new Texture2D(skies.width, skies.height, TextureFormat.RGBA32, false);
+        tex.SetPixels32(px);
+        tex.Apply();
+        screen.material.mainTexture = tex;
+    }
+}
+```
+
+Combine with [`CubemapArray.GetPixels`](/wasm/api/types/unityengine/cubemaparray#getpixels), [`Texture2D`](/wasm/api/types/unityengine/texture2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemaparray/getpixels32).
+
+### isReadable
+
+`isReadable` tells whether the CPU copy exists; reading pixels needs it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReadableSkies : WasmBehaviour
+{
+    public CubemapArray skies;
+
+    void Start()
+    {
+        if (!skies.isReadable) { Debug.LogWarning("Enable Read/Write on " + skies.name); return; }
+        Debug.Log(skies.GetPixels(CubemapFace.PositiveX, 0).Length + " pixels per face");
+    }
+}
+```
+
+Combine with [`CubemapArray.GetPixels`](/wasm/api/types/unityengine/cubemaparray#getpixels), [`CubemapArray.format`](/wasm/api/types/unityengine/cubemaparray#format). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemaparray/isreadable).
+
+### SetPixels
+
+`SetPixels` writes one face of one cubemap in the array. Each face of a readable cubemap is copied into slot 0. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CopyCubemaps : WasmBehaviour
+{
+    public Cubemap source;
+    public Material mat;
+
+    void Start()
+    {
+        CubemapArray arr = new CubemapArray(source.width, 1, TextureFormat.RGBA32, false);
+        for (int f = 0; f < 6; f++)
+            arr.SetPixels(source.GetPixels((CubemapFace)f), (CubemapFace)f, 0);
+        arr.Apply();
+        mat.SetTexture("_Skies", arr);
+    }
+}
+```
+
+Combine with [`CubemapArray.Apply`](/wasm/api/types/unityengine/cubemaparray#apply), [`Cubemap.GetPixels`](/wasm/api/types/unityengine/cubemap#getpixels). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemaparray/setpixels).
+
+### SetPixels32
+
+`SetPixels32` fills a face from Color32 bytes, here a flat night blue on all six faces as a placeholder sky. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SolidSkies : WasmBehaviour
+{
+    public Material mat;
+
+    void Start()
+    {
+        CubemapArray arr = new CubemapArray(8, 1, TextureFormat.RGBA32, false);
+        Color32[] px = new Color32[8 * 8];
+        for (int i = 0; i < px.Length; i++) px[i] = new Color32(30, 40, 90, 255);
+        for (int f = 0; f < 6; f++) arr.SetPixels32(px, (CubemapFace)f, 0);
+        arr.Apply();
+        mat.SetTexture("_Skies", arr);
+    }
+}
+```
+
+Combine with [`CubemapArray.SetPixels`](/wasm/api/types/unityengine/cubemaparray#setpixels), [`CubemapArray.Apply`](/wasm/api/types/unityengine/cubemaparray#apply). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemaparray/setpixels32).
+
+## Combine with
+
+These are often used together with this type: [`Cubemap`](/wasm/api/types/unityengine/cubemap), [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture), [`Texture2DArray`](/wasm/api/types/unityengine/texture2darray).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

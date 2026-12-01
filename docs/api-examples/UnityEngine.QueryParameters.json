@@ -1,0 +1,25 @@
+{
+  "type": "UnityEngine.QueryParameters",
+  "summary": "Settings for batched physics queries such as RaycastCommand: layer mask, trigger handling and back faces. No bound API accepts it in the current game build, so it has no practical use in scripts yet.",
+  "example": {
+    "title": "Build query parameters",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class QuerySettingsDemo : WasmBehaviour\n{\n    public LayerMask layers;\n\n    void Start()\n    {\n        QueryParameters defaults = QueryParameters.Default;\n        QueryParameters custom = new QueryParameters(layers, false, QueryTriggerInteraction.Ignore, false);\n        Debug.Log(\"Query parameters built; use Physics.Raycast with the same layer mask for real queries\");\n        Physics.Raycast(transform.position, Vector3.down, 10f, layers, QueryTriggerInteraction.Ignore);\n    }\n}\n",
+    "explanation": "The struct can be built, but batched queries that consume it are not bound. Pass the same layer mask and `QueryTriggerInteraction` to `Physics.Raycast` instead."
+  },
+  "combine": [
+    "UnityEngine.Physics.Raycast",
+    "UnityEngine.QueryTriggerInteraction"
+  ],
+  "members": {
+    "Default": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class QueryDefaults : WasmBehaviour\n{\n    public LayerMask floor;\n\n    void Start()\n    {\n        QueryParameters defaults = QueryParameters.Default;\n        QueryParameters floorOnly = new QueryParameters(floor, false, QueryTriggerInteraction.Ignore, false);\n        if (Physics.Raycast(transform.position, Vector3.down, out RaycastHit hit, 5f, floor, QueryTriggerInteraction.Ignore))\n            Debug.Log(\"Floor below at \" + hit.distance);\n    }\n}\n",
+      "explanation": "Default returns query settings that hit every layer, use the project's trigger setting and ignore backfaces. QueryParameters is meant for batched raycast commands, which are not bound in the current game build, so the actual query here is a normal Physics.Raycast with the same settings.",
+      "combine": [
+        "UnityEngine.Physics.Raycast",
+        "UnityEngine.QueryTriggerInteraction"
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "TMPro.TMP_StyleSheet",
+  "summary": "A TextMeshPro style sheet asset, a set of named rich text styles. Read it from a text's `styleSheet` and fetch styles from it by name or hash code.",
+  "example": {
+    "title": "Toggle a label between title and normal style",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TitleToggle : WasmBehaviour\n{\n    public TextMeshPro label;\n    private bool isTitle;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        TMP_StyleSheet sheet = label.styleSheet;\n        TMP_Style title = sheet != null ? sheet.GetStyle(\"Title\") : null;\n        if (title == null) return;\n\n        isTitle = !isTitle;\n        label.textStyle = isTitle ? title : TMP_Style.NormalStyle;\n    }\n}\n",
+    "explanation": "Reads the text's style sheet, fetches the `Title` style with `GetStyle` and switches the whole label between it and the normal style. Wire a button to `Toggle`."
+  },
+  "combine": [
+    "TMPro.TMP_Style",
+    "TMPro.TMP_Text.textStyle",
+    "TMPro.TMP_Text.styleSheet"
+  ],
+  "members": {
+    "GetStyle": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StyleCycler : WasmBehaviour\n{\n    public TextMeshPro label;\n    public string[] styleNames = { \"Title\", \"Quote\", \"Warning\" };\n    private int index;\n\n    [ExternallyVisible]\n    public void Next()\n    {\n        index = (index + 1) % styleNames.Length;\n        TMP_Style style = label.styleSheet.GetStyle(styleNames[index]);\n        label.textStyle = style ?? TMP_Style.NormalStyle;\n    }\n}\n",
+      "explanation": "`GetStyle` looks up a style by name or by hash and returns null when it does not exist. The button cycles the label through several styles.",
+      "combine": [
+        "TMPro.TMP_Style",
+        "TMPro.TMP_Text.textStyle"
+      ]
+    }
+  }
+}

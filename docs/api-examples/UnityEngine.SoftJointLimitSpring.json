@@ -1,0 +1,34 @@
+{
+  "type": "UnityEngine.SoftJointLimitSpring",
+  "summary": "Makes a joint limit springy instead of hard. Used for `CharacterJoint.swingLimitSpring`, `twistLimitSpring` and the configurable joint limit springs.",
+  "example": {
+    "title": "Springy limits on a hanging sign",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpringySign : WasmBehaviour\n{\n    public CharacterJoint hinge;\n\n    void Start()\n    {\n        SoftJointLimitSpring spring = hinge.swingLimitSpring;\n        spring.spring = 80f;\n        spring.damper = 4f;\n        hinge.swingLimitSpring = spring;\n\n        SoftJointLimit swing = hinge.swing1Limit;\n        swing.limit = 25f;\n        hinge.swing1Limit = swing;\n    }\n}\n",
+    "explanation": "When wind pushes the sign past 25 degrees, the spring pulls it back smoothly instead of stopping it dead. The damper keeps it from oscillating for long."
+  },
+  "combine": [
+    "UnityEngine.SoftJointLimit",
+    "UnityEngine.CharacterJoint"
+  ],
+  "members": {
+    "damper": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SettlingTail : WasmBehaviour\n{\n    public CharacterJoint tail;\n\n    void Start()\n    {\n        SoftJointLimitSpring s = tail.twistLimitSpring;\n        s.damper = 10f;\n        tail.twistLimitSpring = s;\n    }\n}\n",
+      "explanation": "How strongly motion is damped when the joint hits its soft limit. It is a struct, so read it, change it and assign it back to the joint.",
+      "combine": [
+        "UnityEngine.SoftJointLimitSpring.spring",
+        "UnityEngine.CharacterJoint.twistLimitSpring"
+      ]
+    },
+    "spring": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpringyLimit : WasmBehaviour\n{\n    public ConfigurableJoint door;\n\n    void Start()\n    {\n        SoftJointLimitSpring s = door.angularXLimitSpring;\n        s.spring = 200f;\n        s.damper = 5f;\n        door.angularXLimitSpring = s;\n    }\n}\n",
+      "explanation": "The spring strength pulling the joint back once it passes its limit. Zero makes the limit hard, a positive value lets a door bounce softly off its stop.",
+      "combine": [
+        "UnityEngine.SoftJointLimitSpring.damper",
+        "UnityEngine.ConfigurableJoint.angularXLimitSpring"
+      ]
+    }
+  }
+}

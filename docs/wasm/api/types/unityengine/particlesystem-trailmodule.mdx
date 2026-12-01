@@ -1,0 +1,661 @@
+---
+title: "ParticleSystem.TrailModule"
+description: "UnityEngine.ParticleSystem.TrailModule for ChilloutVR WASM scripts: 22 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Draws trails behind particles or ribbons between them. Get it from `particleSystem.trails`; the renderer needs a trail material. It has 22 bound members and works in worlds and props. In avatars, 22 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.TrailModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Light painting with particle trails** (prop script). A light painting pen leaves trails that taper to nothing. `lifetime` is a fraction of the particle lifetime, so longer trails also need longer lived particles.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightPainter : WasmBehaviour
+{
+    public ParticleSystem brush;
+
+    [ExternallyVisible]
+    public void SetTrailLength(float seconds)
+    {
+        ParticleSystem.TrailModule trails = brush.trails;
+        trails.enabled = true;
+        trails.mode = ParticleSystemTrailMode.PerParticle;
+        trails.lifetime = new ParticleSystem.MinMaxCurve(Mathf.Clamp(seconds, 0.1f, 5f));
+        trails.minVertexDistance = 0.02f;
+        trails.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+        trails.inheritParticleColor = true;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`attachRibbonsToTransform`](#attachribbonstotransform) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colorOverLifetime`](#coloroverlifetime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colorOverTrail`](#colorovertrail) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`dieWithParticles`](#diewithparticles) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`generateLightingData`](#generatelightingdata) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`inheritParticleColor`](#inheritparticlecolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`lifetime`](#lifetime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`lifetimeMultiplier`](#lifetimemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`minVertexDistance`](#minvertexdistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`mode`](#mode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ratio`](#ratio) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ribbonCount`](#ribboncount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`shadowBias`](#shadowbias) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sizeAffectsLifetime`](#sizeaffectslifetime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sizeAffectsWidth`](#sizeaffectswidth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`splitSubEmitterRibbons`](#splitsubemitterribbons) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textureMode`](#texturemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textureScale`](#texturescale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`widthOverTrail`](#widthovertrail) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`widthOverTrailMultiplier`](#widthovertrailmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`worldSpace`](#worldspace) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### attachRibbonsToTransform
+
+attachRibbonsToTransform starts every ribbon at the particle system's own transform, so the ribbon from a wand tip stays connected to the wand as it moves. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WandRibbon : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.mode = ParticleSystemTrailMode.Ribbon;
+        trails.attachRibbonsToTransform = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.mode`](/wasm/api/types/unityengine/particlesystem-trailmodule#mode), [`ParticleSystem.TrailModule.ribbonCount`](/wasm/api/types/unityengine/particlesystem-trailmodule#ribboncount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### colorOverLifetime
+
+colorOverLifetime tints the whole trail by the particle's age. Using two colors picks a random tint between them for each trail; the module struct writes straight through to the particle system. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FadingTrails : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Color hot = new Color(1f, 0.6f, 0.1f);
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.colorOverLifetime = new ParticleSystem.MinMaxGradient(hot, Color.clear);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.colorOverTrail`](/wasm/api/types/unityengine/particlesystem-trailmodule#colorovertrail), [`ParticleSystem.MinMaxGradient`](/wasm/api/types/unityengine/particlesystem-minmaxgradient). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### colorOverTrail
+
+colorOverTrail colors the trail along its length, from the particle (time 0) to the tail (time 1). The gradient is built in code because Gradient fields on a WasmBehaviour are not serialized. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrailTipFade : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        Gradient fade = new Gradient();
+        fade.SetKeys(
+            new GradientColorKey[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.cyan, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+        trails.colorOverTrail = new ParticleSystem.MinMaxGradient(fade);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.colorOverLifetime`](/wasm/api/types/unityengine/particlesystem-trailmodule#coloroverlifetime), [`Gradient.SetKeys`](/wasm/api/types/unityengine/gradient#setkeys). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### dieWithParticles
+
+dieWithParticles decides whether a trail vanishes the moment its particle dies. Turning it off lets smoke trails linger and fade out after the sparks are gone. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LingeringSmoke : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.dieWithParticles = false;
+        trails.lifetime = new ParticleSystem.MinMaxCurve(1.5f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.lifetime`](/wasm/api/types/unityengine/particlesystem-trailmodule#lifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+enabled switches the trail module on or off. A toggle on the prop turns the comet trails on and off at runtime; the particle system also needs a trail material on its renderer. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrailToggle : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetTrails(bool on)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.enabled = on;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.mode`](/wasm/api/types/unityengine/particlesystem-trailmodule#mode), [`ParticleSystemRenderer`](/wasm/api/types/unityengine/particlesystemrenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### generateLightingData
+
+generateLightingData builds normals and tangents for the trail mesh so lit materials shade it correctly. Leave it off for unlit trails to save work. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LitTrails : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetLit(bool lit)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.generateLightingData = lit;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.shadowBias`](/wasm/api/types/unityengine/particlesystem-trailmodule#shadowbias). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### inheritParticleColor
+
+inheritParticleColor multiplies the trail color by the particle color, so trails behind rainbow particles match each one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RainbowTrails : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetMatch(bool matchParticles)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.inheritParticleColor = matchParticles;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.colorOverTrail`](/wasm/api/types/unityengine/particlesystem-trailmodule#colorovertrail), [`ParticleSystem.MainModule.startColor`](/wasm/api/types/unityengine/particlesystem-mainmodule#startcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### lifetime
+
+lifetime is how long each trail point lives, which sets the length of the trail. A slider value from 0 to 1 maps to between a tenth of a second and two seconds. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrailLengthSlider : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetLength(float amount)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.lifetime = new ParticleSystem.MinMaxCurve(Mathf.Lerp(0.1f, 2f, amount));
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.lifetimeMultiplier`](/wasm/api/types/unityengine/particlesystem-trailmodule#lifetimemultiplier), [`ParticleSystem.TrailModule.minVertexDistance`](/wasm/api/types/unityengine/particlesystem-trailmodule#minvertexdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### lifetimeMultiplier
+
+lifetimeMultiplier scales the lifetime curve without replacing it. A boost button makes the engine trails three times longer. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BoostTrails : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetBoost(bool boosting)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.lifetimeMultiplier = boosting ? 3f : 1f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.lifetime`](/wasm/api/types/unityengine/particlesystem-trailmodule#lifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### minVertexDistance
+
+minVertexDistance is how far a particle must move before a new trail point is added. Smaller values give smoother curves at the cost of more vertices. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmoothTrails : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetSmooth(bool smooth)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.minVertexDistance = smooth ? 0.01f : 0.2f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.lifetime`](/wasm/api/types/unityengine/particlesystem-trailmodule#lifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### mode
+
+mode chooses between one trail per particle and ribbons that connect particles in order of age. The toggle switches a sparkler between the two looks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrailStyle : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetRibbons(bool ribbons)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.mode = ribbons ? ParticleSystemTrailMode.Ribbon : ParticleSystemTrailMode.PerParticle;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.ribbonCount`](/wasm/api/types/unityengine/particlesystem-trailmodule#ribboncount), [`ParticleSystem.TrailModule.ratio`](/wasm/api/types/unityengine/particlesystem-trailmodule#ratio). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ratio
+
+ratio is the share of particles that get a trail, from 0 to 1. Giving only a quarter of the sparks a trail keeps a busy effect readable. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SparseTrails : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetRatio(float fraction)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.mode = ParticleSystemTrailMode.PerParticle;
+        trails.ratio = Mathf.Clamp01(fraction);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.mode`](/wasm/api/types/unityengine/particlesystem-trailmodule#mode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ribbonCount
+
+ribbonCount splits the particles into several ribbons in ribbon mode. More ribbons turn one streamer into a braid. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MultiRibbon : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetCount(int count)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.mode = ParticleSystemTrailMode.Ribbon;
+        trails.ribbonCount = Mathf.Clamp(count, 1, 8);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.mode`](/wasm/api/types/unityengine/particlesystem-trailmodule#mode), [`ParticleSystem.TrailModule.splitSubEmitterRibbons`](/wasm/api/types/unityengine/particlesystem-trailmodule#splitsubemitterribbons). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### shadowBias
+
+shadowBias pushes the trail's shadow away from the trail itself to avoid self shadowing artifacts on thin ribbons that cast shadows. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowedRibbons : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.shadowBias = 0.5f;
+        trails.generateLightingData = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.generateLightingData`](/wasm/api/types/unityengine/particlesystem-trailmodule#generatelightingdata). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### sizeAffectsLifetime
+
+sizeAffectsLifetime makes bigger particles leave longer trails, which suits a meteor shower where the large rocks should stand out. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeBasedTrails : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.sizeAffectsLifetime = true;
+        trails.sizeAffectsWidth = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.sizeAffectsWidth`](/wasm/api/types/unityengine/particlesystem-trailmodule#sizeaffectswidth), [`ParticleSystem.TrailModule.lifetime`](/wasm/api/types/unityengine/particlesystem-trailmodule#lifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### sizeAffectsWidth
+
+sizeAffectsWidth multiplies the trail width by the particle size. Turning it off gives every trail the same width no matter how large its particle is. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WidthFromSize : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetFollow(bool follow)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.sizeAffectsWidth = follow;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.widthOverTrail`](/wasm/api/types/unityengine/particlesystem-trailmodule#widthovertrail). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### splitSubEmitterRibbons
+
+splitSubEmitterRibbons, on a sub emitter's trails, gives each parent particle's children their own ribbon instead of joining all of them, so every firework burst gets separate streamers. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FireworkRibbons : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.mode = ParticleSystemTrailMode.Ribbon;
+        trails.splitSubEmitterRibbons = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.ribbonCount`](/wasm/api/types/unityengine/particlesystem-trailmodule#ribboncount), [`ParticleSystem.SubEmittersModule`](/wasm/api/types/unityengine/particlesystem-subemittersmodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### textureMode
+
+textureMode decides whether the trail texture is stretched over the whole trail or tiled along it. Tiling a dash texture makes a dotted line that does not smear as the trail grows. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DashedTrail : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetDashed(bool dashed)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.textureMode = dashed ? ParticleSystemTrailTextureMode.Tile : ParticleSystemTrailTextureMode.Stretch;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.textureScale`](/wasm/api/types/unityengine/particlesystem-trailmodule#texturescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### textureScale
+
+textureScale scales the texture coordinates of the trail, which with Tile mode sets how often the texture repeats along it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DashSpacing : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetSpacing(float dashesPerMeter)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.textureMode = ParticleSystemTrailTextureMode.Tile;
+        trails.textureScale = new Vector2(Mathf.Max(0.1f, dashesPerMeter), 1f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.textureMode`](/wasm/api/types/unityengine/particlesystem-trailmodule#texturemode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### widthOverTrail
+
+widthOverTrail is the width along the trail from head to tail. A linear curve from 1 to 0 times 0.2 tapers the trail to a point; the curve is built in code because curve fields are not serialized. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TaperedTrail : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.widthOverTrail = new ParticleSystem.MinMaxCurve(0.2f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.widthOverTrailMultiplier`](/wasm/api/types/unityengine/particlesystem-trailmodule#widthovertrailmultiplier), [`ParticleSystem.TrailModule.sizeAffectsWidth`](/wasm/api/types/unityengine/particlesystem-trailmodule#sizeaffectswidth). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### widthOverTrailMultiplier
+
+widthOverTrailMultiplier scales the width curve as a single number, which is easy to drive from a slider. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrailWidthSlider : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetWidth(float amount)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.widthOverTrailMultiplier = Mathf.Lerp(0.01f, 0.5f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.widthOverTrail`](/wasm/api/types/unityengine/particlesystem-trailmodule#widthovertrail). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### worldSpace
+
+worldSpace keeps trail points where they were emitted in the world even when the system uses local simulation. With it on, a spinning prop leaves trails in the air instead of dragging them along. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WorldSpaceTrails : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetWorldSpace(bool leaveBehind)
+    {
+        ParticleSystem.TrailModule trails = effect.trails;
+        trails.enabled = true;
+        trails.worldSpace = leaveBehind;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TrailModule.attachRibbonsToTransform`](/wasm/api/types/unityengine/particlesystem-trailmodule#attachribbonstotransform), [`ParticleSystem.MainModule.simulationSpace`](/wasm/api/types/unityengine/particlesystem-mainmodule#simulationspace). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystemRenderer.trailMaterial`](/wasm/api/types/unityengine/particlesystemrenderer#trailmaterial), [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

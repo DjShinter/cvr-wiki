@@ -1,0 +1,123 @@
+---
+title: "TMP_Dropdown.OptionData"
+description: "TMPro.TMP_Dropdown.OptionData for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: One entry of a `TMP_Dropdown`: a label and an optional sprite. Build a list of them to fill a dropdown from script and read them back from `dropdown.options` when the selection changes. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="fails" />
+
+Unity reference: [TMPro.TMP_Dropdown.OptionData](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Fill a destination dropdown** (world script). Creates one `OptionData` per destination transform, using its name and a pin sprite, then moves a map marker when the player picks one. Wire the dropdown's On Value Changed (int) to `OnDestinationChanged`.
+
+```csharp
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class DestinationPicker : WasmBehaviour
+{
+    public TMP_Dropdown dropdown;
+    public Transform[] destinations;
+    public Sprite pinIcon;
+    public Transform marker;
+
+    void Start()
+    {
+        List<TMP_Dropdown.OptionData> items = new List<TMP_Dropdown.OptionData>();
+        foreach (Transform t in destinations)
+            items.Add(new TMP_Dropdown.OptionData(t.name, pinIcon));
+        dropdown.ClearOptions();
+        dropdown.AddOptions(items);
+    }
+
+    [ExternallyVisible]
+    public void OnDestinationChanged(int index)
+    {
+        TMP_Dropdown.OptionData picked = dropdown.options[index];
+        marker.position = destinations[index].position;
+        Debug.Log("Showing " + picked.text);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html) | constructor (4 overloads) | <ApiAvailability world="limited" prop="limited" avatar="fails" note="One of the 4 overloads (OptionData(string text, Sprite image)) is no longer bound by the current game build, so that overload does nothing and return a default value." compact /> | any target and own content only |
+| [`image`](#image) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`text`](#text) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### image
+
+`image` is the option's sprite. When the player picks a color swatch, its icon also shows on a large preview image. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class OptionIcon : WasmBehaviour
+{
+    public TMP_Dropdown dropdown;
+    public Image preview;
+
+    [ExternallyVisible]
+    public void OnPicked(int index)
+    {
+        TMP_Dropdown.OptionData option = dropdown.options[index];
+        preview.sprite = option.image;
+        preview.enabled = option.image != null;
+    }
+}
+```
+
+Combine with [`TMP_Dropdown.OptionData.text`](/wasm/api/types/tmpro/tmp-dropdown-optiondata#text), [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html).
+
+### text
+
+`text` is the label of the option. Changing it and calling `RefreshShownValue` updates the caption. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RenameOption : WasmBehaviour
+{
+    public TMP_Dropdown dropdown;
+
+    [ExternallyVisible]
+    public void MarkSelected()
+    {
+        TMP_Dropdown.OptionData option = dropdown.options[dropdown.value];
+        if (!option.text.EndsWith(" (fav)")) option.text += " (fav)";
+        dropdown.RefreshShownValue();
+    }
+}
+```
+
+Combine with [`TMP_Dropdown.OptionData.image`](/wasm/api/types/tmpro/tmp-dropdown-optiondata#image), [`TMP_Dropdown.RefreshShownValue`](/wasm/api/types/tmpro/tmp-dropdown#refreshshownvalue). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Dropdown`](/wasm/api/types/tmpro/tmp-dropdown), [`TMP_Dropdown.AddOptions`](/wasm/api/types/tmpro/tmp-dropdown#addoptions), [`TMP_Dropdown.options`](/wasm/api/types/tmpro/tmp-dropdown#options).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

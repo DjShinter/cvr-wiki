@@ -1,0 +1,575 @@
+---
+title: "CustomRenderTexture"
+description: "UnityEngine.CustomRenderTexture for ChilloutVR WASM scripts: 20 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A render texture updated by a material shader, optionally double buffered so each update reads the previous frame. Use it for ripples, paint and simple GPU simulations without a camera. It has 20 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 19 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.CustomRenderTexture](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Water ripples on demand** (prop script). Runs the ripple shader at a fixed 30 steps per second regardless of frame rate, capped at four steps per frame, and clears the pond back to the initialization color on request.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RipplePond : WasmBehaviour
+{
+    public CustomRenderTexture ripples;
+    public Material rippleMaterial;
+    public float stepsPerSecond = 30f;
+    private float accumulator;
+
+    void Start()
+    {
+        ripples.material = rippleMaterial;
+        ripples.doubleBuffered = true;
+        ripples.updateMode = CustomRenderTextureUpdateMode.OnDemand;
+        ripples.initializationColor = Color.black;
+        ripples.Initialize();
+    }
+
+    void Update()
+    {
+        accumulator += Time.deltaTime * stepsPerSecond;
+        int steps = Mathf.Min(4, (int)accumulator);
+        if (steps == 0) return;
+        accumulator -= steps;
+        ripples.Update(steps);
+    }
+
+    [ExternallyVisible]
+    public void Clear() { ripples.Initialize(); }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture) | constructor (5 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`ClearUpdateZones`](#clearupdatezones) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`cubemapFaceMask`](#cubemapfacemask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`doubleBuffered`](#doublebuffered) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`EnsureDoubleBufferConsistency`](#ensuredoublebufferconsistency) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetDoubleBufferRenderTexture`](#getdoublebufferrendertexture) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`initializationColor`](#initializationcolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`initializationMaterial`](#initializationmaterial) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`initializationMode`](#initializationmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`initializationSource`](#initializationsource) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`initializationTexture`](#initializationtexture) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Initialize`](#initialize) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`material`](#material) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetUpdateZones`](#setupdatezones) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`shaderPass`](#shaderpass) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Update`](#update) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`updateMode`](#updatemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`updatePeriod`](#updateperiod) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`updateZoneSpace`](#updatezonespace) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wrapUpdateZones`](#wrapupdatezones) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### ClearUpdateZones
+
+`ClearUpdateZones` removes any zones set with `SetUpdateZones`, so the next update covers the whole texture again. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FullUpdate : WasmBehaviour
+{
+    public CustomRenderTexture crt;
+
+    [ExternallyVisible]
+    public void StopBrush()
+    {
+        crt.ClearUpdateZones();
+        crt.Update();
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.SetUpdateZones`](/wasm/api/types/unityengine/customrendertexture#setupdatezones), [`CustomRenderTexture.Update`](/wasm/api/types/unityengine/customrendertexture#update). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/clearupdatezones).
+
+### cubemapFaceMask
+
+For a cube custom texture, `cubemapFaceMask` picks which faces update. Updating only the top face animates clouds without redrawing the sides. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TopFaceOnly : WasmBehaviour
+{
+    public CustomRenderTexture skyCrt;
+
+    void Start()
+    {
+        skyCrt.cubemapFaceMask = 1u << (int)CubemapFace.PositiveY;
+        skyCrt.Update();
+    }
+}
+```
+
+Combine with [`Cubemap.GetPixels`](/wasm/api/types/unityengine/cubemap#getpixels), [`CustomRenderTexture.Update`](/wasm/api/types/unityengine/customrendertexture#update). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/cubemapfacemask).
+
+### doubleBuffered
+
+A double buffered texture lets its shader read the previous step while writing the next, which wave and life simulations need. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WaveSim : WasmBehaviour
+{
+    public CustomRenderTexture waves;
+
+    void Start()
+    {
+        waves.doubleBuffered = true;
+        waves.EnsureDoubleBufferConsistency();
+        waves.Initialize();
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.EnsureDoubleBufferConsistency`](/wasm/api/types/unityengine/customrendertexture#ensuredoublebufferconsistency), [`CustomRenderTexture.GetDoubleBufferRenderTexture`](/wasm/api/types/unityengine/customrendertexture#getdoublebufferrendertexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/doublebuffered).
+
+### EnsureDoubleBufferConsistency
+
+After switching `doubleBuffered` on at runtime, `EnsureDoubleBufferConsistency` creates the second buffer so the first update reads valid data. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeDoubleBuffer : WasmBehaviour
+{
+    public CustomRenderTexture sim;
+
+    void Start()
+    {
+        sim.doubleBuffered = true;
+        sim.EnsureDoubleBufferConsistency();
+        sim.Initialize();
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.doubleBuffered`](/wasm/api/types/unityengine/customrendertexture#doublebuffered), [`CustomRenderTexture.GetDoubleBufferRenderTexture`](/wasm/api/types/unityengine/customrendertexture#getdoublebufferrendertexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/ensuredoublebufferconsistency).
+
+### GetDoubleBufferRenderTexture
+
+`GetDoubleBufferRenderTexture` returns the other buffer of a double buffered texture, the previous step of the simulation. A debug quad shows it beside the live one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PreviousFrameView : WasmBehaviour
+{
+    public CustomRenderTexture sim;
+    public Renderer debugQuad;
+
+    void Update()
+    {
+        RenderTexture previous = sim.GetDoubleBufferRenderTexture();
+        if (previous != null) debugQuad.material.mainTexture = previous;
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.doubleBuffered`](/wasm/api/types/unityengine/customrendertexture#doublebuffered). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/getdoublebufferrendertexture).
+
+### initializationColor
+
+`initializationColor` is what `Initialize` fills the texture with when the source is TextureAndColor. A capture zone floor resets to the winning team's color. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeamColorCanvas : WasmBehaviour
+{
+    public CustomRenderTexture canvas;
+    public Color[] teamColors = { Color.red, Color.blue };
+
+    [ExternallyVisible]
+    public void ResetTo(int team)
+    {
+        canvas.initializationSource = CustomRenderTextureInitializationSource.TextureAndColor;
+        canvas.initializationColor = teamColors[team];
+        canvas.Initialize();
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.Initialize`](/wasm/api/types/unityengine/customrendertexture#initialize), [`CustomRenderTexture.initializationSource`](/wasm/api/types/unityengine/customrendertexture#initializationsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/initializationcolor).
+
+### initializationMaterial
+
+With a Material source, `Initialize` renders `initializationMaterial` into the texture, for example random noise to seed a simulation. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoiseStart : WasmBehaviour
+{
+    public CustomRenderTexture sim;
+    public Material noiseInit;
+
+    void Start()
+    {
+        sim.initializationSource = CustomRenderTextureInitializationSource.Material;
+        sim.initializationMaterial = noiseInit;
+        sim.Initialize();
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.initializationSource`](/wasm/api/types/unityengine/customrendertexture#initializationsource), [`CustomRenderTexture.material`](/wasm/api/types/unityengine/customrendertexture#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/initializationmaterial).
+
+### initializationMode
+
+`initializationMode` decides when initialization runs: once on load, every frame (Realtime) or only when `Initialize` is called (OnDemand). (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AutoInit : WasmBehaviour
+{
+    public CustomRenderTexture crt;
+
+    void Start()
+    {
+        crt.initializationMode = CustomRenderTextureUpdateMode.OnLoad;
+        Debug.Log($"{crt.name} initializes {crt.initializationMode}");
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.Initialize`](/wasm/api/types/unityengine/customrendertexture#initialize), [`CustomRenderTexture.updateMode`](/wasm/api/types/unityengine/customrendertexture#updatemode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/initializationmode).
+
+### initializationSource
+
+`initializationSource` chooses between a texture tinted by a color and a material. Here a coloring book page is loaded as the starting image. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ImageStart : WasmBehaviour
+{
+    public CustomRenderTexture canvas;
+    public Texture startImage;
+
+    [ExternallyVisible]
+    public void LoadTemplate()
+    {
+        canvas.initializationSource = CustomRenderTextureInitializationSource.TextureAndColor;
+        canvas.initializationTexture = startImage;
+        canvas.initializationColor = Color.white;
+        canvas.Initialize();
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.initializationTexture`](/wasm/api/types/unityengine/customrendertexture#initializationtexture), [`CustomRenderTexture.initializationMaterial`](/wasm/api/types/unityengine/customrendertexture#initializationmaterial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/initializationsource).
+
+### initializationTexture
+
+`initializationTexture` is copied in by `Initialize` (tinted by the initialization color). Cycling it flips through drawing templates. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TemplateSwap : WasmBehaviour
+{
+    public CustomRenderTexture canvas;
+    public Texture[] pages;
+    private int page;
+
+    [ExternallyVisible]
+    public void NextPage()
+    {
+        page = (page + 1) % pages.Length;
+        canvas.initializationTexture = pages[page];
+        canvas.Initialize();
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.initializationSource`](/wasm/api/types/unityengine/customrendertexture#initializationsource), [`CustomRenderTexture.Initialize`](/wasm/api/types/unityengine/customrendertexture#initialize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/initializationtexture).
+
+### Initialize
+
+`Initialize` fills the texture from its initialization color, texture or material. A wipe button resets a paint wall to white. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetPaint : WasmBehaviour
+{
+    public CustomRenderTexture canvas;
+
+    [ExternallyVisible]
+    public void Wipe()
+    {
+        canvas.initializationColor = Color.white;
+        canvas.Initialize();
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.initializationColor`](/wasm/api/types/unityengine/customrendertexture#initializationcolor), [`CustomRenderTexture.initializationSource`](/wasm/api/types/unityengine/customrendertexture#initializationsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/initialize).
+
+### material
+
+`material` is the shader that runs on each update. Swapping it changes what the texture does from the next update on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwapEffect : WasmBehaviour
+{
+    public CustomRenderTexture crt;
+    public Material blur;
+    public Material sharpen;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        crt.material = crt.material == blur ? sharpen : blur;
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.shaderPass`](/wasm/api/types/unityengine/customrendertexture#shaderpass), [`Material`](/wasm/api/types/unityengine/material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/material).
+
+### SetUpdateZones
+
+`SetUpdateZones` limits the next update to small rectangles, so the brush shader only runs where the brush touched instead of on the whole canvas. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BrushZone : WasmBehaviour
+{
+    public CustomRenderTexture canvas;
+    public Vector2 brushUv = new Vector2(0.5f, 0.5f);
+    public float brushSize = 0.05f;
+
+    [ExternallyVisible]
+    public void Stamp()
+    {
+        CustomRenderTextureUpdateZone zone = new CustomRenderTextureUpdateZone();
+        zone.updateZoneCenter = new Vector3(brushUv.x, brushUv.y, 0f);
+        zone.updateZoneSize = new Vector3(brushSize, brushSize, 1f);
+        canvas.updateZoneSpace = CustomRenderTextureUpdateZoneSpace.Normalized;
+        canvas.SetUpdateZones(new[] { zone });
+        canvas.Update();
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.ClearUpdateZones`](/wasm/api/types/unityengine/customrendertexture#clearupdatezones), [`CustomRenderTexture.updateZoneSpace`](/wasm/api/types/unityengine/customrendertexture#updatezonespace). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/setupdatezones).
+
+### shaderPass
+
+`shaderPass` selects which pass of the update material runs, so one shader can hold several modes such as draw and erase. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PassSelect : WasmBehaviour
+{
+    public CustomRenderTexture crt;
+
+    [ExternallyVisible]
+    public void UsePass(int pass)
+    {
+        crt.shaderPass = pass;
+        crt.Update();
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.material`](/wasm/api/types/unityengine/customrendertexture#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/shaderpass).
+
+### Update
+
+In OnDemand mode the texture only updates when `Update` is called. The count overload runs several simulation steps in one frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TickSimulation : WasmBehaviour
+{
+    public CustomRenderTexture sim;
+    public int stepsPerFrame = 2;
+
+    void Start()
+    {
+        sim.updateMode = CustomRenderTextureUpdateMode.OnDemand;
+    }
+
+    void Update()
+    {
+        sim.Update(stepsPerFrame);
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.updateMode`](/wasm/api/types/unityengine/customrendertexture#updatemode), [`CustomRenderTexture.doubleBuffered`](/wasm/api/types/unityengine/customrendertexture#doublebuffered). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/update).
+
+### updateMode
+
+Realtime updates the texture on its own; OnDemand only updates when `Update` is called. A pause button switches between them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PauseSimulation : WasmBehaviour
+{
+    public CustomRenderTexture sim;
+
+    [ExternallyVisible]
+    public void SetPaused(bool paused)
+    {
+        sim.updateMode = paused ? CustomRenderTextureUpdateMode.OnDemand : CustomRenderTextureUpdateMode.Realtime;
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.updatePeriod`](/wasm/api/types/unityengine/customrendertexture#updateperiod), [`CustomRenderTexture.Update`](/wasm/api/types/unityengine/customrendertexture#update). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/updatemode).
+
+### updatePeriod
+
+`updatePeriod` is the time between realtime updates in seconds. Ten steps per second keeps a cellular automaton readable and cheap. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlowTick : WasmBehaviour
+{
+    public CustomRenderTexture sim;
+    public float stepsPerSecond = 10f;
+
+    void Start()
+    {
+        sim.updateMode = CustomRenderTextureUpdateMode.Realtime;
+        sim.updatePeriod = 1f / stepsPerSecond;
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.updateMode`](/wasm/api/types/unityengine/customrendertexture#updatemode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/updateperiod).
+
+### updateZoneSpace
+
+`updateZoneSpace` sets whether update zone centres and sizes are in pixels or normalized 0 to 1 coordinates. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PixelZones : WasmBehaviour
+{
+    public CustomRenderTexture canvas;
+
+    void Start()
+    {
+        canvas.updateZoneSpace = CustomRenderTextureUpdateZoneSpace.Pixel;
+        Debug.Log($"Zones are in {canvas.updateZoneSpace} units on a {canvas.width}px canvas");
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.SetUpdateZones`](/wasm/api/types/unityengine/customrendertexture#setupdatezones). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/updatezonespace).
+
+### wrapUpdateZones
+
+With `wrapUpdateZones` on, a zone that crosses an edge continues on the opposite side, which keeps paint on a tiling texture seamless. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WrappingBrush : WasmBehaviour
+{
+    public CustomRenderTexture tile;
+
+    void Start()
+    {
+        tile.wrapUpdateZones = true;
+    }
+}
+```
+
+Combine with [`CustomRenderTexture.SetUpdateZones`](/wasm/api/types/unityengine/customrendertexture#setupdatezones). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/customrendertexture/wrapupdatezones).
+
+## Combine with
+
+These are often used together with this type: [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Material`](/wasm/api/types/unityengine/material), [`Graphics.Blit`](/wasm/api/types/unityengine/graphics#blit).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,37 @@
+---
+title: "CVR Nav Controller"
+description: "Drives a Unity NavMeshAgent along a target list or patrol route."
+source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
+---
+
+TL;DR: Sets the destination of a [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) every frame, either to a selected target or along a looping list of patrol points.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Fields
+
+| Name                       | Type           | Default | Description |
+|----------------------------|----------------|---------|-------------|
+| `navMeshAgent`             | `NavMeshAgent` |         | The agent this component controls. Nothing happens while it's unset. |
+| `navTargetList`            | `Transform[]`  |         | Targets the agent can navigate to. |
+| `navTargetIndex`           | `int`          | `0`     | Index into `navTargetList` of the current target. |
+| `patrolPoints`             | `Transform[]`  |         | Patrol checkpoints, visited in order. |
+| `patrolPointIndex`         | `int`          | `0`     | Index of the current patrol point. Advances on its own during patrol; you can also set it. |
+| `patrolPointCheckDistance` | `float`        | `0.5`   | Distance in meters at which a patrol point counts as reached. |
+| `patrolEnabled`            | `bool`         | `false` | Enables patrol mode. While on, `navTargetList` is ignored. |
+
+## Behaviour
+
+Each `Update`, with **Patrol Enabled**, the destination is `patrolPoints[patrolPointIndex]`. When the Nav Controller's own transform is within `patrolPointCheckDistance` of that point, the index advances, wrapping back to `0` past the end. Put the component on the agent's GameObject so the distance check measures the agent.
+
+Otherwise the destination is `navTargetList[navTargetIndex]`. This index never advances by itself; drive it with an animation, a [CVR Interactable](cvr-interactable) or a script.
+
+If the current index is out of range or points at an empty entry, the destination isn't updated that frame, and in patrol mode the index stops advancing. Keep the lists free of empty slots.
+
+## Related
+
+See [CVR Movement Driver](cvr-movement-driver) and [CVR Parameter Stream](cvr-parameter-stream).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRNavController` in `Assembly-CSharp.dll`.

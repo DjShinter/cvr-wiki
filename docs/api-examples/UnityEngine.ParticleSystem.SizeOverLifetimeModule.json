@@ -1,0 +1,106 @@
+{
+  "type": "UnityEngine.ParticleSystem.SizeOverLifetimeModule",
+  "summary": "Scales particle size over their lifetime, for puffs that grow or sparks that shrink. Get it from `particleSystem.sizeOverLifetime`.",
+  "example": {
+    "title": "Smoke puffs that grow then shrink",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PuffSize : WasmBehaviour\n{\n    public ParticleSystem puffs;\n\n    void Start()\n    {\n        AnimationCurve curve = new AnimationCurve(new Keyframe[]\n        {\n            new Keyframe(0f, 0.2f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0f)\n        });\n        ParticleSystem.SizeOverLifetimeModule size = puffs.sizeOverLifetime;\n        size.enabled = true;\n        size.size = new ParticleSystem.MinMaxCurve(1f, curve);\n        size.sizeMultiplier = 1.5f;\n    }\n}\n",
+    "explanation": "Puffs start at a fifth of their size, swell to full size in the first 30 percent of their life, then shrink away. `sizeMultiplier` scales the whole curve."
+  },
+  "combine": [
+    "UnityEngine.Keyframe",
+    "UnityEngine.ParticleSystem.MinMaxCurve"
+  ],
+  "members": {
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShrinkingSparks : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void SetShrink(bool on)\n    {\n        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;\n\n        size.enabled = on;\n        size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe[] { new Keyframe(0f, 1f), new Keyframe(1f, 0f) }));\n    }\n}\n",
+      "explanation": "`enabled` turns size over lifetime on or off. With it on, sparks shrink to nothing by the end of their life.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.size",
+        "UnityEngine.AnimationCurve"
+      ]
+    },
+    "separateAxes": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StretchedRain : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;\n\n        size.enabled = true;\n        size.separateAxes = true;\n        size.x = new ParticleSystem.MinMaxCurve(0.2f);\n        size.y = new ParticleSystem.MinMaxCurve(1f);\n        size.z = new ParticleSystem.MinMaxCurve(0.2f);\n    }\n}\n",
+      "explanation": "`separateAxes` lets x, y and z scale independently. Raindrops become thin streaks. The particle main module needs 3D start size for the axes to matter.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.x",
+        "UnityEngine.ParticleSystem.MainModule.startSize3D"
+      ]
+    },
+    "size": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PopInBubbles : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;\n\n        AnimationCurve grow = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), new Keyframe(0.1f, 1.2f), new Keyframe(0.2f, 1f) });\n        size.enabled = true;\n        size.size = new ParticleSystem.MinMaxCurve(1f, grow);\n    }\n}\n",
+      "explanation": "`size` is the curve multiplied onto each particle's start size over its life. Bubbles pop into view with a small overshoot and then stay at full size. Build the curve in code.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.sizeMultiplier",
+        "UnityEngine.Keyframe"
+      ]
+    },
+    "sizeMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PowerUpGlow : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void SetPower(float power)\n    {\n        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;\n\n        size.enabled = true;\n        size.sizeMultiplier = Mathf.Lerp(0.5f, 2f, power);\n    }\n}\n",
+      "explanation": "`sizeMultiplier` scales the size curve without replacing it, so a power slider makes the glow bigger or smaller.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.size",
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.enabled"
+      ]
+    },
+    "x": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeXCurve : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;\n\n        size.enabled = true;\n        size.separateAxes = true;\n        size.x = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0.2f), new Keyframe(1f, 1.5f) }));\n    }\n}\n",
+      "explanation": "`x` is the size curve for width when `separateAxes` is on. Here particles start narrow on that axis and stretch out as they age.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.separateAxes",
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.xMultiplier"
+      ]
+    },
+    "xMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeXSquash : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void Squash(float amount)\n    {\n        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;\n\n        size.separateAxes = true;\n        size.xMultiplier = Mathf.Lerp(1f, 0.2f, amount);\n    }\n}\n",
+      "explanation": "`xMultiplier` scales the x size curve on its own, which squashes particle width from a slider.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.x",
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.separateAxes"
+      ]
+    },
+    "y": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeYCurve : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;\n\n        size.enabled = true;\n        size.separateAxes = true;\n        size.y = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0.2f), new Keyframe(1f, 1.5f) }));\n    }\n}\n",
+      "explanation": "`y` is the size curve for height when `separateAxes` is on. Here particles start narrow on that axis and stretch out as they age.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.separateAxes",
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.yMultiplier"
+      ]
+    },
+    "yMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeYSquash : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void Squash(float amount)\n    {\n        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;\n\n        size.separateAxes = true;\n        size.yMultiplier = Mathf.Lerp(1f, 0.2f, amount);\n    }\n}\n",
+      "explanation": "`yMultiplier` scales the y size curve on its own, which squashes particle height from a slider.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.y",
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.separateAxes"
+      ]
+    },
+    "z": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeZCurve : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;\n\n        size.enabled = true;\n        size.separateAxes = true;\n        size.z = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0.2f), new Keyframe(1f, 1.5f) }));\n    }\n}\n",
+      "explanation": "`z` is the size curve for depth when `separateAxes` is on. Here particles start narrow on that axis and stretch out as they age.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.separateAxes",
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.zMultiplier"
+      ]
+    },
+    "zMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeZSquash : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void Squash(float amount)\n    {\n        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;\n\n        size.separateAxes = true;\n        size.zMultiplier = Mathf.Lerp(1f, 0.2f, amount);\n    }\n}\n",
+      "explanation": "`zMultiplier` scales the z size curve on its own, which squashes particle depth from a slider.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.z",
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule.separateAxes"
+      ]
+    }
+  }
+}

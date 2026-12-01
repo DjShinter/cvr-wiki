@@ -1,0 +1,1239 @@
+---
+title: "Renderer"
+description: "UnityEngine.Renderer for ChilloutVR WASM scripts: 37 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Base class of every renderer. In a ChilloutVR script you use it to show or hide meshes, swap materials, set per object overrides with property blocks, and read bounds and visibility. It has 37 bound members and works in worlds and props. In avatars, 37 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Renderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Switch a lamp prop on and off** (prop script). A lamp prop with an interactable that calls `Toggle`. The script swaps the bulb renderer between two materials you assign in the inspector and turns its shadow off while it glows. Every renderer setter needs the renderer to belong to the prop itself.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class LampSwitch : WasmBehaviour
+{
+    public Renderer bulb;
+    public Material onMaterial;
+    public Material offMaterial;
+
+    [WasmSerialized] private bool isOn;
+
+    void Start()
+    {
+        Apply();
+    }
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        isOn = !isOn;
+        Apply();
+    }
+
+    private void Apply()
+    {
+        bulb.sharedMaterial = isOn ? onMaterial : offMaterial;
+        bulb.shadowCastingMode = isOn ? ShadowCastingMode.Off : ShadowCastingMode.On;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`allowOcclusionWhenDynamic`](#allowocclusionwhendynamic) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bounds`](#bounds) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`forceRenderingOff`](#forcerenderingoff) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetPropertyBlock`](#getpropertyblock) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasPropertyBlock`](#haspropertyblock) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isPartOfStaticBatch`](#ispartofstaticbatch) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isVisible`](#isvisible) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`lightmapIndex`](#lightmapindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`lightmapScaleOffset`](#lightmapscaleoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`lightProbeProxyVolumeOverride`](#lightprobeproxyvolumeoverride) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`lightProbeUsage`](#lightprobeusage) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`localBounds`](#localbounds) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`localToWorldMatrix`](#localtoworldmatrix) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`material`](#material) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`materials`](#materials) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`motionVectorGenerationMode`](#motionvectorgenerationmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`probeAnchor`](#probeanchor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`realtimeLightmapIndex`](#realtimelightmapindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`realtimeLightmapScaleOffset`](#realtimelightmapscaleoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`receiveShadows`](#receiveshadows) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`reflectionProbeUsage`](#reflectionprobeusage) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rendererPriority`](#rendererpriority) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`renderingLayerMask`](#renderinglayermask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ResetBounds`](#resetbounds) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ResetLocalBounds`](#resetlocalbounds) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMaterials`](#setmaterials) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetPropertyBlock`](#setpropertyblock) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSharedMaterials`](#setsharedmaterials) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`shadowCastingMode`](#shadowcastingmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sharedMaterial`](#sharedmaterial) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sharedMaterials`](#sharedmaterials) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sortingLayerID`](#sortinglayerid) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sortingLayerName`](#sortinglayername) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sortingOrder`](#sortingorder) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`staticShadowCaster`](#staticshadowcaster) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`worldToLocalMatrix`](#worldtolocalmatrix) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### allowOcclusionWhenDynamic
+
+Dynamic renderers take part in baked occlusion culling by default. Turning `allowOcclusionWhenDynamic` off keeps large moving objects from flickering when they move through areas the occlusion data was baked without them. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StageScreenSetup : WasmBehaviour
+{
+    public Renderer[] movingScreens;
+
+    void Start()
+    {
+        // These screens slide in front of occluders and popped in and out.
+        foreach (Renderer r in movingScreens)
+        {
+            if (r.allowOcclusionWhenDynamic)
+                r.allowOcclusionWhenDynamic = false;
+        }
+    }
+}
+```
+
+Combine with [`Renderer.isVisible`](/wasm/api/types/unityengine/renderer#isvisible), [`Renderer.forceRenderingOff`](/wasm/api/types/unityengine/renderer#forcerenderingoff). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/allowocclusionwhendynamic).
+
+### bounds
+
+`bounds` is the world space box around the renderer. The script keeps a name tag floating just above the top of the model no matter how the prop is scaled or rotated. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FloatingLabel : WasmBehaviour
+{
+    public Renderer model;
+    public Transform label;
+    public float gap = 0.1f;
+
+    void LateUpdate()
+    {
+        Bounds b = model.bounds;
+        Vector3 top = b.max;
+        Vector3 center = b.center;
+        label.position = new Vector3(center.x, top.y + gap, center.z);
+    }
+}
+```
+
+Combine with [`Renderer.localBounds`](/wasm/api/types/unityengine/renderer#localbounds). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/bounds).
+
+### enabled
+
+Setting `enabled` on a renderer hides the mesh while the GameObject, its colliders and its scripts keep running. That makes it the usual choice for a hide button on a prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VisibilityToggle : WasmBehaviour
+{
+    public Renderer[] parts;
+
+    [WasmSerialized] private bool hidden;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        hidden = !hidden;
+        foreach (Renderer r in parts)
+            r.enabled = !hidden;
+    }
+
+    void Start()
+    {
+        foreach (Renderer r in parts)
+            r.enabled = !hidden;
+    }
+}
+```
+
+Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive), [`Renderer.forceRenderingOff`](/wasm/api/types/unityengine/renderer#forcerenderingoff). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/enabled).
+
+### forceRenderingOff
+
+`forceRenderingOff` stops drawing the renderer while leaving `enabled` untouched, so other scripts that toggle `enabled` do not fight with this one. The lid vanishes for a few seconds and then returns. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PeekabooBox : WasmBehaviour
+{
+    public Renderer lid;
+    public float hideSeconds = 3f;
+
+    private float showAt;
+
+    [ExternallyVisible]
+    public void HideLid()
+    {
+        lid.forceRenderingOff = true;
+        showAt = Time.time + hideSeconds;
+    }
+
+    void Update()
+    {
+        if (lid.forceRenderingOff && Time.time >= showAt)
+            lid.forceRenderingOff = false;
+    }
+}
+```
+
+Combine with [`Renderer.enabled`](/wasm/api/types/unityengine/renderer#enabled), [`Time.time`](/wasm/api/types/unityengine/time#time). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/forcerenderingoff).
+
+### GetPropertyBlock
+
+`GetPropertyBlock` copies the renderer's current overrides into your block, so you can change one value without wiping values another script set. The second overload reads the block of a single material slot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TintKeeper : WasmBehaviour
+{
+    public Renderer target;
+    public Color tint = Color.cyan;
+
+    private MaterialPropertyBlock block;
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    void Start()
+    {
+        block = new MaterialPropertyBlock();
+    }
+
+    [ExternallyVisible]
+    public void ApplyTint()
+    {
+        // Read what is already on the renderer so other overrides survive.
+        target.GetPropertyBlock(block);
+        block.SetColor(ColorId, tint);
+        target.SetPropertyBlock(block);
+    }
+
+    [ExternallyVisible]
+    public void TintSecondSlot()
+    {
+        target.GetPropertyBlock(block, 1);
+        block.SetColor(ColorId, tint);
+        target.SetPropertyBlock(block, 1);
+    }
+}
+```
+
+Combine with [`Renderer.SetPropertyBlock`](/wasm/api/types/unityengine/renderer#setpropertyblock), [`MaterialPropertyBlock.SetColor`](/wasm/api/types/unityengine/materialpropertyblock#setcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/getpropertyblock).
+
+### HasPropertyBlock
+
+`HasPropertyBlock` tells you whether a renderer carries any property block overrides. The reset button only touches renderers that have one and applies an empty block to return them to their material values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetOverrides : WasmBehaviour
+{
+    public Renderer[] targets;
+
+    private MaterialPropertyBlock empty;
+
+    void Start()
+    {
+        empty = new MaterialPropertyBlock();
+    }
+
+    [ExternallyVisible]
+    public void ResetAll()
+    {
+        int cleared = 0;
+        foreach (Renderer r in targets)
+        {
+            if (!r.HasPropertyBlock()) continue;
+            r.SetPropertyBlock(empty);
+            cleared++;
+        }
+        Debug.Log($"Cleared overrides on {cleared} renderers");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.isEmpty`](/wasm/api/types/unityengine/materialpropertyblock#isempty), [`Renderer.SetPropertyBlock`](/wasm/api/types/unityengine/renderer#setpropertyblock). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/haspropertyblock).
+
+### isPartOfStaticBatch
+
+A renderer combined into a static batch no longer follows its Transform. The world script warns at load time when something you plan to animate was accidentally marked static. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StaticBatchAudit : WasmBehaviour
+{
+    public Renderer[] movables;
+
+    void Start()
+    {
+        foreach (Renderer r in movables)
+        {
+            if (r.isPartOfStaticBatch)
+                Debug.LogWarning($"{r.gameObject.name} is static batched and will not move");
+        }
+    }
+}
+```
+
+Combine with [`Renderer.isVisible`](/wasm/api/types/unityengine/renderer#isvisible), [`Debug.LogWarning`](/wasm/api/types/unityengine/debug#logwarning). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/ispartofstaticbatch).
+
+### isVisible
+
+`isVisible` is true while any camera, including shadow and mirror cameras, renders the renderer. Skipping cosmetic work while it is false saves compute budget, which matters on props. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinWhenSeen : WasmBehaviour
+{
+    public Renderer body;
+    public Transform spinner;
+    public float degreesPerSecond = 90f;
+
+    void Update()
+    {
+        // Skip the work while no camera renders the prop.
+        if (!body.isVisible) return;
+        spinner.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f);
+    }
+}
+```
+
+Combine with [`Renderer.bounds`](/wasm/api/types/unityengine/renderer#bounds), [`Transform.Rotate`](/wasm/api/types/unityengine/transform#rotate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/isvisible).
+
+### lightmapIndex
+
+`lightmapIndex` selects which baked lightmap the renderer samples. Copying it together with `lightmapScaleOffset` lets a broken or alternate version of a mesh keep the lighting baked for the original. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightmapSwap : WasmBehaviour
+{
+    public Renderer baked;
+    public Renderer replacement;
+
+    [ExternallyVisible]
+    public void Swap()
+    {
+        // Give the replacement the same baked lighting as the original.
+        replacement.lightmapIndex = baked.lightmapIndex;
+        replacement.lightmapScaleOffset = baked.lightmapScaleOffset;
+        baked.enabled = false;
+        replacement.enabled = true;
+    }
+}
+```
+
+Combine with [`Renderer.lightmapScaleOffset`](/wasm/api/types/unityengine/renderer#lightmapscaleoffset), [`Renderer.enabled`](/wasm/api/types/unityengine/renderer#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/lightmapindex).
+
+### lightmapScaleOffset
+
+`lightmapScaleOffset` is the region of the lightmap atlas the renderer uses, packed as scale in x and y and offset in z and w. Logging it helps when a duplicated object shows the wrong baked shadows. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightmapInfo : WasmBehaviour
+{
+    public Renderer[] checkList;
+
+    void Start()
+    {
+        foreach (Renderer r in checkList)
+        {
+            if (r.lightmapIndex < 0) continue;
+            Vector4 so = r.lightmapScaleOffset;
+            Debug.Log($"{r.gameObject.name}: lightmap {r.lightmapIndex}, scale {so.x}x{so.y}, offset {so.z},{so.w}");
+        }
+    }
+}
+```
+
+Combine with [`Renderer.lightmapIndex`](/wasm/api/types/unityengine/renderer#lightmapindex), [`Renderer.realtimeLightmapScaleOffset`](/wasm/api/types/unityengine/renderer#realtimelightmapscaleoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/lightmapscaleoffset).
+
+### lightProbeProxyVolumeOverride
+
+`lightProbeProxyVolumeOverride` points renderers at a GameObject that has a `LightProbeProxyVolume`, so several pieces share one volume instead of each needing their own. It only takes effect with `LightProbeUsage.UseProxyVolume`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SharedProbeVolume : WasmBehaviour
+{
+    public Renderer[] pieces;
+    public GameObject proxyVolume;
+
+    void Start()
+    {
+        // All pieces of the big statue sample one Light Probe Proxy Volume.
+        foreach (Renderer r in pieces)
+        {
+            r.lightProbeUsage = LightProbeUsage.UseProxyVolume;
+            r.lightProbeProxyVolumeOverride = proxyVolume;
+        }
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume`](/wasm/api/types/unityengine/lightprobeproxyvolume), [`Renderer.lightProbeUsage`](/wasm/api/types/unityengine/renderer#lightprobeusage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/lightprobeproxyvolumeoverride).
+
+### lightProbeUsage
+
+`lightProbeUsage` controls whether a dynamic renderer is lit by baked light probes. Turning probes off for an emissive object keeps it looking bright inside a dark world. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class GlowStickSetup : WasmBehaviour
+{
+    public Renderer stick;
+
+    [ExternallyVisible]
+    public void Crack()
+    {
+        // A glowing stick should not be darkened by the room's probes.
+        stick.lightProbeUsage = LightProbeUsage.Off;
+        stick.reflectionProbeUsage = ReflectionProbeUsage.Off;
+    }
+}
+```
+
+Combine with [`Renderer.reflectionProbeUsage`](/wasm/api/types/unityengine/renderer#reflectionprobeusage), [`Renderer.probeAnchor`](/wasm/api/types/unityengine/renderer#probeanchor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/lightprobeusage).
+
+### localBounds
+
+`localBounds` is the renderer's culling box in its own space, so a rotated box still tests correctly once you move the point into that space. The indicator lights up while the probe sits inside the box. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LocalPointCheck : WasmBehaviour
+{
+    public Renderer zone;
+    public Transform probe;
+    public Renderer indicator;
+
+    void Update()
+    {
+        Vector3 p = zone.worldToLocalMatrix.MultiplyPoint3x4(probe.position);
+        Bounds b = zone.localBounds;
+        Vector3 min = b.min;
+        Vector3 max = b.max;
+        indicator.enabled = p.x >= min.x && p.x <= max.x
+            && p.y >= min.y && p.y <= max.y
+            && p.z >= min.z && p.z <= max.z;
+    }
+}
+```
+
+Combine with [`Renderer.worldToLocalMatrix`](/wasm/api/types/unityengine/renderer#worldtolocalmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/localbounds).
+
+### localToWorldMatrix
+
+`localToWorldMatrix` turns a point in the renderer's local space into world space. The script pins a marker to the top corner of the box as the prop moves. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CornerMarker : WasmBehaviour
+{
+    public Renderer box;
+    public Transform marker;
+
+    void LateUpdate()
+    {
+        Vector3 corner = box.localBounds.max;
+        marker.position = box.localToWorldMatrix.MultiplyPoint3x4(corner);
+    }
+}
+```
+
+Combine with [`Renderer.worldToLocalMatrix`](/wasm/api/types/unityengine/renderer#worldtolocalmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/localtoworldmatrix).
+
+### material
+
+Reading `material` gives this renderer its own copy of the material, so changing it does not affect other objects using the same asset. Cache the instance once in `Start` rather than reading the property every frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HitFlash : WasmBehaviour
+{
+    public Renderer body;
+    public Color hitColor = Color.red;
+
+    private Material mat;
+    private Color baseColor;
+
+    void Start()
+    {
+        // First access creates an instance used only by this renderer.
+        mat = body.material;
+        baseColor = mat.color;
+    }
+
+    void OnCollisionEnter(Collision c)
+    {
+        mat.color = hitColor;
+    }
+
+    void Update()
+    {
+        mat.color = Color.Lerp(mat.color, baseColor, Time.deltaTime * 4f);
+    }
+}
+```
+
+Combine with [`Material.color`](/wasm/api/types/unityengine/material#color), [`Renderer.sharedMaterial`](/wasm/api/types/unityengine/renderer#sharedmaterial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/material).
+
+### materials
+
+`materials` returns instanced copies of every slot, so a multi material mesh can be animated as a whole. Read it once and keep the array, because each read returns a new array. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DissolveAll : WasmBehaviour
+{
+    public Renderer body;
+    public float speed = 0.5f;
+
+    private Material[] mats;
+    private float amount;
+    private static readonly int DissolveId = Shader.PropertyToID("_Dissolve");
+
+    void Start()
+    {
+        mats = body.materials;
+    }
+
+    void Update()
+    {
+        amount = Mathf.PingPong(Time.time * speed, 1f);
+        foreach (Material mat in mats)
+            if (mat.HasFloat(DissolveId)) mat.SetFloat(DissolveId, amount);
+    }
+}
+```
+
+Combine with [`Material.SetFloat`](/wasm/api/types/unityengine/material#setfloat), [`Renderer.SetMaterials`](/wasm/api/types/unityengine/renderer#setmaterials). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/materials).
+
+### motionVectorGenerationMode
+
+`motionVectorGenerationMode` decides whether the renderer writes motion vectors for effects like motion blur and temporal anti aliasing. `ForceNoMotion` avoids a streak when an object teleports. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeleportingCube : WasmBehaviour
+{
+    public Renderer body;
+    public Transform[] spots;
+
+    private int next;
+
+    void Start()
+    {
+        // Jumping objects smear with motion blur; do not write motion vectors.
+        body.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+    }
+
+    [ExternallyVisible]
+    public void Jump()
+    {
+        next = (next + 1) % spots.Length;
+        body.transform.position = spots[next].position;
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.skinnedMotionVectors`](/wasm/api/types/unityengine/skinnedmeshrenderer#skinnedmotionvectors), [`Transform.position`](/wasm/api/types/unityengine/transform#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/motionvectorgenerationmode).
+
+### probeAnchor
+
+`probeAnchor` sets the point used to pick light and reflection probes. For a long object whose pivot sits at one end, anchoring to its middle gives more even lighting. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LongTableLighting : WasmBehaviour
+{
+    public Renderer table;
+    public Transform lightingCenter;
+
+    void Start()
+    {
+        // Sample probes from the middle of the table, not its pivot at one end.
+        table.probeAnchor = lightingCenter;
+    }
+}
+```
+
+Combine with [`Renderer.lightProbeUsage`](/wasm/api/types/unityengine/renderer#lightprobeusage), [`Renderer.reflectionProbeUsage`](/wasm/api/types/unityengine/renderer#reflectionprobeusage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/probeanchor).
+
+### realtimeLightmapIndex
+
+`realtimeLightmapIndex` is the Enlighten realtime lightmap the renderer uses, or a negative value when it has none. Most ChilloutVR worlds bake their lighting, so this is mainly useful for diagnostics. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RealtimeGiReport : WasmBehaviour
+{
+    public Renderer[] surfaces;
+
+    void Start()
+    {
+        foreach (Renderer r in surfaces)
+        {
+            if (r.realtimeLightmapIndex < 0)
+                Debug.Log($"{r.gameObject.name} has no realtime GI lightmap");
+            else
+                Debug.Log($"{r.gameObject.name} uses realtime lightmap {r.realtimeLightmapIndex}");
+        }
+    }
+}
+```
+
+Combine with [`Renderer.realtimeLightmapScaleOffset`](/wasm/api/types/unityengine/renderer#realtimelightmapscaleoffset), [`Renderer.lightmapIndex`](/wasm/api/types/unityengine/renderer#lightmapindex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/realtimelightmapindex).
+
+### realtimeLightmapScaleOffset
+
+`realtimeLightmapScaleOffset` is the area of the realtime lightmap atlas the renderer samples. Copying it along with the index lets a stand in mesh use the realtime GI computed for the original. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RealtimeGiCopy : WasmBehaviour
+{
+    public Renderer source;
+    public Renderer copy;
+
+    void Start()
+    {
+        copy.realtimeLightmapIndex = source.realtimeLightmapIndex;
+        copy.realtimeLightmapScaleOffset = source.realtimeLightmapScaleOffset;
+    }
+}
+```
+
+Combine with [`Renderer.realtimeLightmapIndex`](/wasm/api/types/unityengine/renderer#realtimelightmapindex), [`Renderer.lightmapScaleOffset`](/wasm/api/types/unityengine/renderer#lightmapscaleoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/realtimelightmapscaleoffset).
+
+### receiveShadows
+
+`receiveShadows` turns shadows cast onto the renderer on or off. Combined with `shadowCastingMode`, a display prop can switch between a solid screen and a floating hologram. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class HologramMode : WasmBehaviour
+{
+    public Renderer display;
+
+    [WasmSerialized] private bool hologram;
+
+    [ExternallyVisible]
+    public void ToggleHologram()
+    {
+        hologram = !hologram;
+        // A hologram should not show shadows cast onto it.
+        display.receiveShadows = !hologram;
+        display.shadowCastingMode = hologram ? ShadowCastingMode.Off : ShadowCastingMode.On;
+    }
+}
+```
+
+Combine with [`Renderer.shadowCastingMode`](/wasm/api/types/unityengine/renderer#shadowcastingmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/receiveshadows).
+
+### reflectionProbeUsage
+
+`reflectionProbeUsage` picks how reflection probes are applied: off, the nearest probe only, or blended. Blending looks smoother on shiny moving objects but costs more. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class MirrorBallSetup : WasmBehaviour
+{
+    public Renderer mirrorBall;
+    public Renderer[] floorTiles;
+
+    void Start()
+    {
+        // Blend between room probes on the ball, keep the floor on the nearest one.
+        mirrorBall.reflectionProbeUsage = ReflectionProbeUsage.BlendProbesAndSkybox;
+        foreach (Renderer tile in floorTiles)
+            tile.reflectionProbeUsage = ReflectionProbeUsage.Simple;
+    }
+}
+```
+
+Combine with [`ReflectionProbe`](/wasm/api/types/unityengine/reflectionprobe), [`Renderer.probeAnchor`](/wasm/api/types/unityengine/renderer#probeanchor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/reflectionprobeusage).
+
+### rendererPriority
+
+`rendererPriority` sorts renderers within the same render queue; higher values draw later. It fixes transparent objects drawing in the wrong order without editing materials. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScreenOnTop : WasmBehaviour
+{
+    public Renderer screen;
+    public Renderer glassCase;
+
+    void Start()
+    {
+        // Draw the screen after the glass so the transparent case does not hide it.
+        glassCase.rendererPriority = 0;
+        screen.rendererPriority = 10;
+    }
+}
+```
+
+Combine with [`Material.renderQueue`](/wasm/api/types/unityengine/material#renderqueue), [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sortingorder). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/rendererpriority).
+
+### renderingLayerMask
+
+`renderingLayerMask` is a bit mask separate from GameObject layers that render pipelines use for light layers and similar filtering. The script adds one bit to a set of stage objects. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightLayerAssign : WasmBehaviour
+{
+    public Renderer[] stageProps;
+    public int stageLayerBit = 1;
+
+    void Start()
+    {
+        foreach (Renderer r in stageProps)
+        {
+            // Keep the default layer and add the stage layer.
+            r.renderingLayerMask = r.renderingLayerMask | (1u << stageLayerBit);
+        }
+    }
+}
+```
+
+Combine with [`Light`](/wasm/api/types/unityengine/light), [`Renderer.shadowCastingMode`](/wasm/api/types/unityengine/renderer#shadowcastingmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/renderinglayermask).
+
+### ResetBounds
+
+Shader driven animation can push vertices outside the mesh bounds and make the renderer cull too early. The script widens the world bounds while active and calls `ResetBounds` to hand control back to Unity when it is disabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WavingFlag : WasmBehaviour
+{
+    public Renderer flag;
+    public float extraHeight = 2f;
+
+    void OnEnable()
+    {
+        // The vertex shader moves the cloth, so grow the culling box.
+        Bounds b = flag.bounds;
+        b.Expand(new Vector3(0f, extraHeight, extraHeight));
+        flag.bounds = b;
+    }
+
+    void OnDisable()
+    {
+        // Go back to the bounds Unity computes from the mesh.
+        flag.ResetBounds();
+    }
+}
+```
+
+Combine with [`Renderer.bounds`](/wasm/api/types/unityengine/renderer#bounds), [`Renderer.ResetLocalBounds`](/wasm/api/types/unityengine/renderer#resetlocalbounds). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/resetbounds).
+
+### ResetLocalBounds
+
+`localBounds` is the culling box in the renderer's own space, so it follows the prop as it moves. `ResetLocalBounds` drops the override once the wobble shader is idle again. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BouncingJelly : WasmBehaviour
+{
+    public Renderer jelly;
+    public float wobble = 0.3f;
+
+    [ExternallyVisible]
+    public void StartWobble()
+    {
+        Bounds local = jelly.localBounds;
+        local.Expand(wobble * 2f);
+        jelly.localBounds = local;
+    }
+
+    [ExternallyVisible]
+    public void StopWobble()
+    {
+        jelly.ResetLocalBounds();
+    }
+}
+```
+
+Combine with [`Renderer.localBounds`](/wasm/api/types/unityengine/renderer#localbounds), [`Renderer.ResetBounds`](/wasm/api/types/unityengine/renderer#resetbounds). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/resetlocalbounds).
+
+### SetMaterials
+
+`SetMaterials` replaces every material slot at once from a list and gives the renderer its own instances, the same as assigning `materials`. Use it when a script will tint the result afterwards. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OutfitPicker : WasmBehaviour
+{
+    public Renderer body;
+    public Material[] casual;
+    public Material[] formal;
+
+    private readonly List<Material> slots = new List<Material>();
+
+    [ExternallyVisible]
+    public void WearCasual() => Wear(casual);
+
+    [ExternallyVisible]
+    public void WearFormal() => Wear(formal);
+
+    private void Wear(Material[] set)
+    {
+        slots.Clear();
+        slots.AddRange(set);
+        // Instanced copies: later SetColor calls only affect this prop.
+        body.SetMaterials(slots);
+    }
+}
+```
+
+Combine with [`Renderer.SetSharedMaterials`](/wasm/api/types/unityengine/renderer#setsharedmaterials), [`Renderer.materials`](/wasm/api/types/unityengine/renderer#materials). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/setmaterials).
+
+### SetPropertyBlock
+
+One shared material can show a different color on every tile because each renderer gets its own property block. This keeps batching friendly materials and avoids creating material instances. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RainbowRow : WasmBehaviour
+{
+    public Renderer[] tiles;
+
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        for (int i = 0; i < tiles.Length; i++)
+        {
+            float hue = (float)i / tiles.Length;
+            block.SetColor(ColorId, Color.HSVToRGB(hue, 0.8f, 1f));
+            tiles[i].SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock), [`Renderer.GetPropertyBlock`](/wasm/api/types/unityengine/renderer#getpropertyblock), [`Shader.PropertyToID`](/wasm/api/types/unityengine/shader#propertytoid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/setpropertyblock).
+
+### SetSharedMaterials
+
+`SetSharedMaterials` assigns the material assets themselves to every slot, so all walls keep sharing the same materials and no instances are created. A world button switches the whole room between two themes. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThemeSwitcher : WasmBehaviour
+{
+    public Renderer[] walls;
+    public Material[] dayTheme;
+    public Material[] nightTheme;
+
+    private readonly List<Material> buffer = new List<Material>();
+
+    [ExternallyVisible]
+    public void Day() => ApplyTheme(dayTheme);
+
+    [ExternallyVisible]
+    public void Night() => ApplyTheme(nightTheme);
+
+    private void ApplyTheme(Material[] theme)
+    {
+        buffer.Clear();
+        buffer.AddRange(theme);
+        foreach (Renderer wall in walls)
+            wall.SetSharedMaterials(buffer);
+    }
+}
+```
+
+Combine with [`Renderer.sharedMaterials`](/wasm/api/types/unityengine/renderer#sharedmaterials), [`Renderer.SetMaterials`](/wasm/api/types/unityengine/renderer#setmaterials). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/setsharedmaterials).
+
+### shadowCastingMode
+
+`shadowCastingMode` controls whether the renderer casts shadows and whether it is drawn at all. `ShadowsOnly` hides the mesh while its shadow keeps falling on the ground, a common trick for spooky props. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class InvisibleShadowCaster : WasmBehaviour
+{
+    public Renderer figure;
+
+    [WasmSerialized] private bool ghost;
+
+    [ExternallyVisible]
+    public void ToggleGhost()
+    {
+        ghost = !ghost;
+        // Ghost mode: the figure disappears but its shadow stays.
+        figure.shadowCastingMode = ghost ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+    }
+}
+```
+
+Combine with [`Renderer.receiveShadows`](/wasm/api/types/unityengine/renderer#receiveshadows), [`Renderer.enabled`](/wasm/api/types/unityengine/renderer#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/shadowcastingmode).
+
+### sharedMaterial
+
+Assigning `sharedMaterial` swaps the asset without creating an instance, which is cheaper than changing `material`. Each press cycles the prop through prepared materials. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ColorCycler : WasmBehaviour
+{
+    public Renderer target;
+    public Material[] palette;
+
+    [WasmSerialized] private int index;
+
+    [ExternallyVisible]
+    public void Next()
+    {
+        index = (index + 1) % palette.Length;
+        target.sharedMaterial = palette[index];
+    }
+
+    void Start()
+    {
+        if (palette.Length > 0) target.sharedMaterial = palette[index];
+    }
+}
+```
+
+Combine with [`Renderer.material`](/wasm/api/types/unityengine/renderer#material), [`Renderer.sharedMaterials`](/wasm/api/types/unityengine/renderer#sharedmaterials). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/sharedmaterial).
+
+### sharedMaterials
+
+`sharedMaterials` returns a copy of the slot array. To change one slot, edit the copy and assign the whole array back, as this TV does for its screen slot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScreenSlotSwap : WasmBehaviour
+{
+    public Renderer tv;
+    public int screenSlot = 1;
+    public Material offScreen;
+    public Material onScreen;
+
+    [ExternallyVisible]
+    public void PowerOn() => SetScreen(onScreen);
+
+    [ExternallyVisible]
+    public void PowerOff() => SetScreen(offScreen);
+
+    private void SetScreen(Material mat)
+    {
+        // Changing an element of the returned array does nothing; assign it back.
+        Material[] mats = tv.sharedMaterials;
+        mats[screenSlot] = mat;
+        tv.sharedMaterials = mats;
+    }
+}
+```
+
+Combine with [`Renderer.SetSharedMaterials`](/wasm/api/types/unityengine/renderer#setsharedmaterials), [`Renderer.sharedMaterial`](/wasm/api/types/unityengine/renderer#sharedmaterial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/sharedmaterials).
+
+### sortingLayerID
+
+`sortingLayerID` is the numeric id of the renderer's sorting layer, mostly used for sprites and particles. The script puts a set of renderers on the same layer as a reference and one step in front of it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MatchSorting : WasmBehaviour
+{
+    public Renderer reference;
+    public Renderer[] followers;
+
+    void Start()
+    {
+        foreach (Renderer r in followers)
+        {
+            r.sortingLayerID = reference.sortingLayerID;
+            r.sortingOrder = reference.sortingOrder + 1;
+        }
+    }
+}
+```
+
+Combine with [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sortingorder), [`Renderer.sortingLayerName`](/wasm/api/types/unityengine/renderer#sortinglayername). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/sortinglayerid).
+
+### sortingLayerName
+
+`sortingLayerName` reads or sets the sorting layer by name. Only layers that exist in the project you built the content with are valid. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SortingDebug : WasmBehaviour
+{
+    public Renderer[] sprites;
+
+    void Start()
+    {
+        foreach (Renderer r in sprites)
+            Debug.Log($"{r.gameObject.name}: layer {r.sortingLayerName}, order {r.sortingOrder}");
+    }
+
+    [ExternallyVisible]
+    public void MoveToDefault()
+    {
+        foreach (Renderer r in sprites)
+            r.sortingLayerName = "Default";
+    }
+}
+```
+
+Combine with [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#sortinglayerid), [`SpriteRenderer`](/wasm/api/types/unityengine/spriterenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/sortinglayername).
+
+### sortingOrder
+
+`sortingOrder` orders renderers within one sorting layer; higher values draw on top. A card table prop raises whichever card was picked last above the rest. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BringToFront : WasmBehaviour
+{
+    public Renderer[] cards;
+
+    private int top;
+
+    [ExternallyVisible]
+    public void Raise(int index)
+    {
+        if (index < 0 || index >= cards.Length) return;
+        top++;
+        cards[index].sortingOrder = top;
+    }
+}
+```
+
+Combine with [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#sortinglayerid), [`Renderer.rendererPriority`](/wasm/api/types/unityengine/renderer#rendererpriority). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/sortingorder).
+
+### staticShadowCaster
+
+`staticShadowCaster` marks a renderer as a caster that does not move, which lets render pipelines that cache shadows reuse it. Only set it on objects that stay still. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StaticShadowSetup : WasmBehaviour
+{
+    public Renderer[] buildings;
+
+    void Start()
+    {
+        // These never move, so they can be cached in static shadow maps.
+        foreach (Renderer r in buildings)
+            r.staticShadowCaster = true;
+    }
+}
+```
+
+Combine with [`Renderer.shadowCastingMode`](/wasm/api/types/unityengine/renderer#shadowcastingmode), [`Renderer.isPartOfStaticBatch`](/wasm/api/types/unityengine/renderer#ispartofstaticbatch). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/staticshadowcaster).
+
+### worldToLocalMatrix
+
+`worldToLocalMatrix` moves a world position into the renderer's own space. Combined with `localBounds` it gives a 0 to 1 position across a flat canvas, the first step of a paint prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintCanvasUv : WasmBehaviour
+{
+    public Renderer canvas;
+    public Transform brushTip;
+
+    void Update()
+    {
+        Vector3 local = canvas.worldToLocalMatrix.MultiplyPoint3x4(brushTip.position);
+        Bounds b = canvas.localBounds;
+        float u = Mathf.InverseLerp(b.min.x, b.max.x, local.x);
+        float v = Mathf.InverseLerp(b.min.y, b.max.y, local.y);
+        Debug.Log($"Brush at canvas UV {u:F2}, {v:F2}");
+    }
+}
+```
+
+Combine with [`Renderer.localToWorldMatrix`](/wasm/api/types/unityengine/renderer#localtoworldmatrix), [`Renderer.localBounds`](/wasm/api/types/unityengine/renderer#localbounds), [`Texture2D.SetPixel`](/wasm/api/types/unityengine/texture2d#setpixel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderer/worldtolocalmatrix).
+
+## Combine with
+
+These are often used together with this type: [`MeshRenderer`](/wasm/api/types/unityengine/meshrenderer), [`SkinnedMeshRenderer`](/wasm/api/types/unityengine/skinnedmeshrenderer), [`Material`](/wasm/api/types/unityengine/material), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

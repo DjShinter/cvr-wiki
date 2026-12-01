@@ -1,0 +1,64 @@
+---
+title: "CVR Spawnable Trigger"
+description: "Spawnable equivalent of the Advanced Avatar Trigger; modifies a spawnable's synced value on enter, exit, or stay events."
+source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
+---
+
+TL;DR: A trigger volume that changes a [CVR Spawnable](cvr-spawnable) sync value when a [CVR Pointer](cvr-pointer) enters, stays in, or leaves it. It's the prop version of the [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+The trigger needs a [CVR Spawnable](cvr-spawnable) on the same GameObject or a parent. Sync values are picked by index into the spawnable's `syncValues`.
+
+## Fields
+
+| Name                       | Type                                | Default              | Description |
+|----------------------------|-------------------------------------|----------------------|-------------|
+| `areaSize`                 | `Vector3`                           | `(0.05, 0.05, 0.05)` | Size of the trigger box when there's no collider. |
+| `areaOffset`               | `Vector3`                           | `(0, 0, 0)`          | Offset of the trigger box. |
+| `settingIndex`             | `int`                               | `-1`                 | Simple mode: sync value to set on enter. |
+| `settingValue`             | `float`                             | `0`                  | Simple mode: value to set. |
+| `useAdvancedTrigger`       | `bool`                              | `false`              | Enables the task lists and pointer type filter below. |
+| `allowedTypes`             | `string[]`                          | empty                | Advanced mode: pointer types that activate the trigger. Only the first 16 are used. Empty accepts any pointer. |
+| `allowParticleInteraction` | `bool`                              | `false`              | Particles with a pointer can activate the trigger. |
+| `enterTasks`               | `List<CVRSpawnableTriggerTask>`     | empty                | Advanced mode: tasks run when a pointer enters. |
+| `exitTasks`                | `List<CVRSpawnableTriggerTask>`     | empty                | Advanced mode: tasks run when a pointer leaves. |
+| `stayTasks`                | `List<CVRSpawnableTriggerTaskStay>` | empty                | Advanced mode: tasks run every frame while a pointer is inside. |
+| `sampleDirection`          | `SampleDirection`                   | `XPositive`          | Axis used by `SetFromPosition` stay tasks: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
+
+### Enter and exit tasks
+
+| Name           | Type           | Default    | Description |
+|----------------|----------------|------------|-------------|
+| `settingIndex` | `int`          | `-1`       | Sync value to change. |
+| `settingValue` | `float`        | `0`        | Value used by the update method. |
+| `delay`        | `float`        | `0`        | Seconds to wait before running. |
+| `holdTime`     | `float`        | `0`        | Seconds the pointer must stay before the task runs. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) sets the value, `Add` (2) and `Subtract` (3) change it by `settingValue`, `Toggle` (4) switches between `0` and `settingValue`, `SetFromPointer` (5) copies the pointer's `value`. |
+
+### Stay tasks
+
+| Name           | Type           | Default           | Description |
+|----------------|----------------|-------------------|-------------|
+| `settingIndex` | `int`          | `-1`              | Sync value to change. |
+| `minValue`     | `float`        | `0`               | Lower bound for `SetFromPosition`, or the per-second rate for `Add` and `Subtract`. |
+| `maxValue`     | `float`        | `1`               | Upper bound for `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) lerps between min and max by the pointer's position along `sampleDirection`, `Add` (2) and `Subtract` (3) change the value by `minValue` per second, `SetFromDistance` (4) uses the pointer's proximity, `SetFromPointer` (5) copies the pointer's `value`. |
+
+## Behaviour
+
+On `Start` the game disables the component and replaces it with a contact receiver (`TriggerToContact.Create`). If the GameObject has a collider, the receiver takes its shape and the collider is disabled unless another component may need it; otherwise the `areaOffset`/`areaSize` box is used. The game-side class shares its fields with `CVRTrigger`.
+
+Without `useAdvancedTrigger`, a pointer entering the volume overrides sync value `settingIndex` with `settingValue`. With it, the enter, exit and stay task lists run as described above, and `allowedTypes` filters pointers.
+
+A value only changes when your client probably has authority over the prop: you're holding or syncing the prop the pointer belongs to, the pointer is on your own avatar, or a world pointer hits a prop you're syncing.
+
+In the editor, the selected trigger draws its box (or a sphere when it only has `SetFromDistance` stay tasks) in cyan, with arrows for the sample direction.
+
+## Related
+
+See [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) and [CVR Pointer](cvr-pointer).
+
+## Source
+
+`ABI.CCK.Components.CVRSpawnableTrigger` in `Assembly-CSharp.dll`, `ABI.CCK.Components.CVRTrigger` in `Assembly-CSharp.dll` and `NAK.Contacts.TriggerToContact` in `Assembly-CSharp.dll`.

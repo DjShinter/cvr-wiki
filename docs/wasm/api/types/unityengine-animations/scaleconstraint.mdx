@@ -1,0 +1,408 @@
+---
+title: "ScaleConstraint"
+description: "UnityEngine.Animations.ScaleConstraint for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Animations"]
+---
+
+TL;DR: A constraint that drives its object's scale from the weighted scale of its sources, per axis, with an offset multiplier. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.Animations.ScaleConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Shadow blob that scales with a balloon** (prop script). Makes a flat shadow quad copy the balloon's width on X and Z, and shrinks it through `scaleOffset` as the balloon floats higher.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class BalloonShadow : WasmBehaviour
+{
+    public ScaleConstraint shadow;
+    public Transform balloon;
+
+    void Start()
+    {
+        ConstraintSource src = new ConstraintSource();
+        src.sourceTransform = balloon;
+        src.weight = 1f;
+        shadow.AddSource(src);
+        shadow.scalingAxis = Axis.X | Axis.Z;
+        shadow.scaleAtRest = Vector3.one;
+        shadow.constraintActive = true;
+    }
+
+    void Update()
+    {
+        float height = balloon.position.y - transform.position.y;
+        float fade = Mathf.Clamp01(1f - height / 5f);
+        shadow.scaleOffset = new Vector3(fade, 1f, fade);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddSource`](#addsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`constraintActive`](#constraintactive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetSource`](#getsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`locked`](#locked) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RemoveSource`](#removesource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`scaleAtRest`](#scaleatrest) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`scaleOffset`](#scaleoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`scalingAxis`](#scalingaxis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetSource`](#setsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSources`](#setsources) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sourceCount`](#sourcecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`weight`](#weight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddSource
+
+`AddSource` appends a source and returns its index. The new target takes part in the scale with full weight as soon as the constraint is active. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class AddScaleSource : WasmBehaviour
+{
+    public ScaleConstraint scaler;
+    public Transform target;
+
+    [ExternallyVisible]
+    public void Follow()
+    {
+        ConstraintSource source = new ConstraintSource();
+        source.sourceTransform = target;
+        source.weight = 1f;
+        scaler.AddSource(source);
+        scaler.constraintActive = true;
+    }
+}
+```
+
+Combine with [`ScaleConstraint.RemoveSource`](/wasm/api/types/unityengine-animations/scaleconstraint#removesource), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/addsource).
+
+### constraintActive
+
+`constraintActive` switches the constraint on and off. While off, the object keeps whatever transform it had, and animations or scripts can move it freely. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class ToggleScaleLink : WasmBehaviour
+{
+    public ScaleConstraint scaler;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        scaler.constraintActive = !scaler.constraintActive;
+    }
+}
+```
+
+Combine with [`ScaleConstraint.weight`](/wasm/api/types/unityengine-animations/scaleconstraint#weight), [`ScaleConstraint.locked`](/wasm/api/types/unityengine-animations/scaleconstraint#locked). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/constraintactive).
+
+### GetSource
+
+`GetSource` returns a copy of one source. Change the copy and pass it to `SetSource` to apply it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class StrongestScale : WasmBehaviour
+{
+    public ScaleConstraint scaler;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        for (int i = 0; i < scaler.sourceCount; i++)
+        {
+            ConstraintSource s = scaler.GetSource(i);
+            Debug.Log($"Source {i}: {s.sourceTransform.name} weight {s.weight}");
+        }
+    }
+}
+```
+
+Combine with [`ScaleConstraint.SetSource`](/wasm/api/types/unityengine-animations/scaleconstraint#setsource), [`ScaleConstraint.sourceCount`](/wasm/api/types/unityengine-animations/scaleconstraint#sourcecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/getsource).
+
+### locked
+
+Activating while unlocked lets Unity compute the offset from the current pose; locking afterwards keeps that offset fixed and stops the at rest values being edited. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class LockScaleOffset : WasmBehaviour
+{
+    public ScaleConstraint scaler;
+
+    [ExternallyVisible]
+    public void Activate()
+    {
+        scaler.locked = false;
+        scaler.constraintActive = true;
+        scaler.locked = true;
+    }
+}
+```
+
+Combine with [`ScaleConstraint.constraintActive`](/wasm/api/types/unityengine-animations/scaleconstraint#constraintactive), [`ScaleConstraint.scaleOffset`](/wasm/api/types/unityengine-animations/scaleconstraint#scaleoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/locked).
+
+### RemoveSource
+
+`RemoveSource` deletes the source at an index. When the last one is gone the constraint is switched off so the object keeps its own transform. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class DropScaleSource : WasmBehaviour
+{
+    public ScaleConstraint scaler;
+
+    [ExternallyVisible]
+    public void RemoveLast()
+    {
+        if (scaler.sourceCount == 0) return;
+        scaler.RemoveSource(scaler.sourceCount - 1);
+        if (scaler.sourceCount == 0) scaler.constraintActive = false;
+    }
+}
+```
+
+Combine with [`ScaleConstraint.AddSource`](/wasm/api/types/unityengine-animations/scaleconstraint#addsource), [`ScaleConstraint.constraintActive`](/wasm/api/types/unityengine-animations/scaleconstraint#constraintactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/removesource).
+
+### scaleAtRest
+
+`scaleAtRest` is the scale used while the constraint is inactive. The shadow shrinks to half size when it stops following. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class RestScale : WasmBehaviour
+{
+    public ScaleConstraint shadow;
+
+    [ExternallyVisible]
+    public void Release()
+    {
+        shadow.scaleAtRest = Vector3.one * 0.5f;
+        shadow.constraintActive = false;
+    }
+}
+```
+
+Combine with [`ScaleConstraint.constraintActive`](/wasm/api/types/unityengine-animations/scaleconstraint#constraintactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/scaleatrest).
+
+### scaleOffset
+
+`scaleOffset` multiplies the constrained scale, so a hologram copy of a prop is always one and a half times the size of the original. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class BiggerCopy : WasmBehaviour
+{
+    public ScaleConstraint copy;
+    public float factor = 1.5f;
+
+    void Start()
+    {
+        copy.scaleOffset = Vector3.one * factor;
+    }
+}
+```
+
+Combine with [`ScaleConstraint.locked`](/wasm/api/types/unityengine-animations/scaleconstraint#locked), [`ScaleConstraint.scalingAxis`](/wasm/api/types/unityengine-animations/scaleconstraint#scalingaxis). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/scaleoffset).
+
+### scalingAxis
+
+`scalingAxis` limits which axes follow the source. Y only lets a level meter grow taller while keeping its width. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class HeightOnly : WasmBehaviour
+{
+    public ScaleConstraint bar;
+
+    void Start()
+    {
+        bar.scalingAxis = Axis.Y;
+    }
+}
+```
+
+Combine with [`ScaleConstraint.scaleOffset`](/wasm/api/types/unityengine-animations/scaleconstraint#scaleoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/scalingaxis).
+
+### SetSource
+
+Sources are copies, so weights only change after `SetSource` writes them back. Blending the two weights cross fades between two sources. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class FadeScaleSources : WasmBehaviour
+{
+    public ScaleConstraint scaler;
+    [Range(0f, 1f)] public float blend;
+
+    void Update()
+    {
+        if (scaler.sourceCount < 2) return;
+        ConstraintSource a = scaler.GetSource(0);
+        ConstraintSource b = scaler.GetSource(1);
+        a.weight = 1f - blend;
+        b.weight = blend;
+        scaler.SetSource(0, a);
+        scaler.SetSource(1, b);
+    }
+}
+```
+
+Combine with [`ScaleConstraint.GetSource`](/wasm/api/types/unityengine-animations/scaleconstraint#getsource), [`ConstraintSource.weight`](/wasm/api/types/unityengine-animations/constraintsource#weight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/setsource).
+
+### SetSources
+
+`SetSources` replaces every source at once. Equal weights make the result the average of all targets. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class ReplaceScaleSources : WasmBehaviour
+{
+    public ScaleConstraint scaler;
+    public Transform[] targets;
+
+    [ExternallyVisible]
+    public void UseTargets()
+    {
+        var list = new System.Collections.Generic.List<ConstraintSource>();
+        foreach (Transform t in targets)
+        {
+            ConstraintSource s = new ConstraintSource();
+            s.sourceTransform = t;
+            s.weight = 1f / targets.Length;
+            list.Add(s);
+        }
+        scaler.SetSources(list);
+    }
+}
+```
+
+Combine with [`ScaleConstraint.AddSource`](/wasm/api/types/unityengine-animations/scaleconstraint#addsource), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/setsources).
+
+### sourceCount
+
+`sourceCount` is the number of sources. Loop up to it when reading or changing sources by index. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class ScaleSourceCounter : WasmBehaviour
+{
+    public ScaleConstraint scaler;
+    public TMPro.TMP_Text label;
+
+    void Update()
+    {
+        label.text = scaler.sourceCount == 0 ? "No targets" : $"Tracking {scaler.sourceCount}";
+    }
+}
+```
+
+Combine with [`ScaleConstraint.GetSource`](/wasm/api/types/unityengine-animations/scaleconstraint#getsource), [`ScaleConstraint.AddSource`](/wasm/api/types/unityengine-animations/scaleconstraint#addsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/sourcecount).
+
+### weight
+
+`weight` blends the whole constraint with the object's own transform. Easing it avoids a sudden snap when the constraint turns on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class EaseInScale : WasmBehaviour
+{
+    public ScaleConstraint scaler;
+    public float speed = 2f;
+    private float goal;
+
+    [ExternallyVisible]
+    public void SetOn(bool on) { goal = on ? 1f : 0f; }
+
+    void Update()
+    {
+        scaler.weight = Mathf.MoveTowards(scaler.weight, goal, speed * Time.deltaTime);
+    }
+}
+```
+
+Combine with [`ScaleConstraint.constraintActive`](/wasm/api/types/unityengine-animations/scaleconstraint#constraintactive), [`ConstraintSource.weight`](/wasm/api/types/unityengine-animations/constraintsource#weight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/scaleconstraint/weight).
+
+## Combine with
+
+These are often used together with this type: [`PositionConstraint`](/wasm/api/types/unityengine-animations/positionconstraint), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`ParentConstraint`](/wasm/api/types/unityengine-animations/parentconstraint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

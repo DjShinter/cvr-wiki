@@ -1,0 +1,487 @@
+---
+title: "PhysicsScene2D"
+description: "UnityEngine.PhysicsScene2D for ChilloutVR WASM scripts: 15 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The 2D physics world of a scene. `Physics2D.defaultPhysicsScene` gives the main one, with raycasts, casts and overlap queries. It has 15 bound members and works in worlds and props. In avatars, 15 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.PhysicsScene2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Check a 2D minigame board** (world script). A 2D board game in a world checks which piece sits under the cursor with `OverlapPoint` and what lies below it with `Raycast`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BoardChecker : WasmBehaviour
+{
+    public Transform cursor;
+    public LayerMask pieces;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        Vector2 p = cursor.position;
+        Collider2D under = scene.OverlapPoint(p, pieces);
+        RaycastHit2D below = scene.Raycast(p, Vector2.down, 5f, pieces);
+        Debug.Log($"Under cursor: {(under != null ? under.name : "nothing")}, below: {(below.collider != null ? below.collider.name : "nothing")}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`BoxCast`](#boxcast) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CapsuleCast`](#capsulecast) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CircleCast`](#circlecast) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetRayIntersection`](#getrayintersection) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsEmpty`](#isempty) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsValid`](#isvalid) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Linecast`](#linecast) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`OverlapArea`](#overlaparea) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`OverlapBox`](#overlapbox) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`OverlapCapsule`](#overlapcapsule) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`OverlapCircle`](#overlapcircle) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`OverlapPoint`](#overlappoint) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Raycast`](#raycast) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Simulate`](#simulate) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### BoxCast
+
+`BoxCast` sweeps a box through the 2D scene and returns the first hit. A Sokoban style puzzle only moves the crate one tile if nothing on the wall layers is in the way. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CratePusher2D : WasmBehaviour
+{
+    public Transform crate;
+    public Vector2 crateSize = new Vector2(1f, 1f);
+    public LayerMask walls;
+
+    [ExternallyVisible]
+    public void PushRight()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        RaycastHit2D hit = scene.BoxCast(crate.position, crateSize * 0.95f, 0f, Vector2.right, 1f, walls);
+        if (hit.collider == null) crate.position += Vector3.right;
+        else Debug.Log("Blocked by " + hit.collider.name);
+    }
+}
+```
+
+Combine with [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`PhysicsScene2D.OverlapBox`](/wasm/api/types/unityengine/physicsscene2d#overlapbox). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/boxcast).
+
+### CapsuleCast
+
+`CapsuleCast` sweeps a capsule, the usual character shape. The dash moves the hero up to three metres and stops just before the first obstacle. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CharacterSweep2D : WasmBehaviour
+{
+    public Transform hero;
+    public Vector2 size = new Vector2(0.5f, 1.8f);
+    public LayerMask ground;
+
+    [ExternallyVisible]
+    public void Dash()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        RaycastHit2D hit = scene.CapsuleCast(hero.position, size, CapsuleDirection2D.Vertical, 0f, Vector2.right, 3f, ground);
+        float distance = hit.collider != null ? hit.distance - 0.05f : 3f;
+        hero.position += Vector3.right * distance;
+    }
+}
+```
+
+Combine with [`PhysicsScene2D.BoxCast`](/wasm/api/types/unityengine/physicsscene2d#boxcast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/capsulecast).
+
+### CircleCast
+
+`CircleCast` sweeps a circle the size of the ball. `centroid` is where the ball's centre would be on impact, which is the right end point for a billiards aiming guide. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BallAim2D : WasmBehaviour
+{
+    public Transform ball;
+    public Transform aim;
+    public LineRenderer guide;
+    public LayerMask table;
+
+    void Update()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        Vector2 dir = aim.right;
+        RaycastHit2D hit = scene.CircleCast(ball.position, 0.1f, dir, 5f, table);
+        guide.SetPosition(0, ball.position);
+        guide.SetPosition(1, hit.collider != null ? hit.centroid : (Vector2)ball.position + dir * 5f);
+    }
+}
+```
+
+Combine with [`RaycastHit2D.centroid`](/wasm/api/types/unityengine/raycasthit2d#centroid), [`LineRenderer.SetPosition`](/wasm/api/types/unityengine/linerenderer#setposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/circlecast).
+
+### Equals
+
+`Equals` compares two physics scene handles. Scripts can only reach the default 2D scene, so in practice this confirms a cached handle still refers to it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SceneCompare2D : WasmBehaviour
+{
+    private PhysicsScene2D cached;
+
+    void Start()
+    {
+        cached = Physics2D.defaultPhysicsScene;
+    }
+
+    [ExternallyVisible]
+    public void Check()
+    {
+        bool same = cached.Equals(Physics2D.defaultPhysicsScene);
+        Debug.Log($"Cached 2D physics scene is still the default: {same}");
+    }
+}
+```
+
+Combine with [`Physics2D.defaultPhysicsScene`](/wasm/api/types/unityengine/physics2d#defaultphysicsscene), [`PhysicsScene2D.IsValid`](/wasm/api/types/unityengine/physicsscene2d#isvalid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/equals).
+
+### GetRayIntersection
+
+`GetRayIntersection` casts a 3D ray against 2D colliders, so a player's 3D pointer can pick pieces on a 2D board standing in the world. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PointAt2DBoard : WasmBehaviour
+{
+    public Transform pointer;
+    public LayerMask board;
+
+    [ExternallyVisible]
+    public void Select()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        Ray ray = new Ray(pointer.position, pointer.forward);
+        RaycastHit2D hit = scene.GetRayIntersection(ray, 10f, board);
+        if (hit.collider != null) Debug.Log("Selected " + hit.collider.name);
+    }
+}
+```
+
+Combine with [`PhysicsScene2D.Raycast`](/wasm/api/types/unityengine/physicsscene2d#raycast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/getrayintersection).
+
+### IsEmpty
+
+`IsEmpty` is true when the physics scene contains no bodies or colliders, a cheap way to skip 2D logic in worlds without 2D content. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmptySceneCheck : WasmBehaviour
+{
+    void Start()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        if (scene.IsEmpty())
+            Debug.Log("No 2D physics objects in this world");
+    }
+}
+```
+
+Combine with [`PhysicsScene2D.IsValid`](/wasm/api/types/unityengine/physicsscene2d#isvalid), [`Physics2D`](/wasm/api/types/unityengine/physics2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/isempty).
+
+### IsValid
+
+`IsValid` checks the handle still points to a live physics scene before querying it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ValidSceneCheck : WasmBehaviour
+{
+    public Transform cursor;
+
+    void Update()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        if (!scene.IsValid()) return;
+        Collider2D under = scene.OverlapPoint(cursor.position, ~0);
+        if (under != null) Debug.Log("Hovering " + under.name);
+    }
+}
+```
+
+Combine with [`PhysicsScene2D.IsEmpty`](/wasm/api/types/unityengine/physicsscene2d#isempty), [`PhysicsScene2D.OverlapPoint`](/wasm/api/types/unityengine/physicsscene2d#overlappoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/isvalid).
+
+### Linecast
+
+`Linecast` checks the segment between two points. If no wall is in between, the guard sees the player and the alert icon shows. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LineOfSight2D : WasmBehaviour
+{
+    public Transform guard;
+    public Transform player;
+    public LayerMask walls;
+    public SpriteRenderer alert;
+
+    void Update()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        RaycastHit2D hit = scene.Linecast(guard.position, player.position, walls);
+        alert.enabled = hit.collider == null;
+    }
+}
+```
+
+Combine with [`PhysicsScene2D.Raycast`](/wasm/api/types/unityengine/physicsscene2d#raycast), [`SpriteRenderer`](/wasm/api/types/unityengine/spriterenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/linecast).
+
+### OverlapArea
+
+`OverlapArea` returns a collider inside the axis aligned rectangle between two corners, the basis of a drag selection box on a strategy table. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SelectionBox2D : WasmBehaviour
+{
+    public Transform cornerA;
+    public Transform cornerB;
+    public LayerMask units;
+
+    [ExternallyVisible]
+    public void SelectFirst()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        Collider2D unit = scene.OverlapArea(cornerA.position, cornerB.position, units);
+        Debug.Log(unit != null ? "Selected " + unit.name : "Nothing in the box");
+    }
+}
+```
+
+Combine with [`PhysicsScene2D.OverlapBox`](/wasm/api/types/unityengine/physicsscene2d#overlapbox), [`ContactFilter2D`](/wasm/api/types/unityengine/contactfilter2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/overlaparea).
+
+### OverlapBox
+
+`OverlapBox` checks a rotated box for colliders. The parking spot sign turns red while any car overlaps it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ParkingSpot : WasmBehaviour
+{
+    public Transform spot;
+    public Vector2 size = new Vector2(2f, 4f);
+    public LayerMask cars;
+    public SpriteRenderer sign;
+
+    void FixedUpdate()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        Collider2D car = scene.OverlapBox(spot.position, size, spot.eulerAngles.z, cars);
+        sign.color = car != null ? Color.red : Color.green;
+    }
+}
+```
+
+Combine with [`PhysicsScene2D.OverlapArea`](/wasm/api/types/unityengine/physicsscene2d#overlaparea), [`PhysicsScene2D.OverlapCircle`](/wasm/api/types/unityengine/physicsscene2d#overlapcircle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/overlapbox).
+
+### OverlapCapsule
+
+`OverlapCapsule` checks a capsule shaped area, which matches a standing character. The door refuses to close while someone stands in it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorwayClear : WasmBehaviour
+{
+    public Transform doorway;
+    public LayerMask players;
+    public Animator door;
+
+    void FixedUpdate()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        Collider2D blocker = scene.OverlapCapsule(doorway.position, new Vector2(0.8f, 2f), CapsuleDirection2D.Vertical, 0f, players);
+        door.SetBool("Blocked", blocker != null);
+    }
+}
+```
+
+Combine with [`PhysicsScene2D.OverlapBox`](/wasm/api/types/unityengine/physicsscene2d#overlapbox), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/overlapcapsule).
+
+### OverlapCircle
+
+`OverlapCircle` finds a collider within a radius. The bomb destroys the breakable block in range and plays the explosion sound. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Bomb2D : WasmBehaviour
+{
+    public float radius = 2f;
+    public LayerMask breakable;
+    public AudioSource boom;
+
+    [ExternallyVisible]
+    public void Explode()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        Collider2D hit = scene.OverlapCircle(transform.position, radius, breakable);
+        boom.Play();
+        if (hit != null) hit.gameObject.SetActive(false);
+    }
+}
+```
+
+Combine with [`PhysicsScene2D.OverlapPoint`](/wasm/api/types/unityengine/physicsscene2d#overlappoint), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/overlapcircle).
+
+### OverlapPoint
+
+`OverlapPoint` returns the collider at a single point on the given layers. The label names the map tile under the cursor. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TileHover : WasmBehaviour
+{
+    public Transform cursor;
+    public LayerMask tiles;
+    public TMPro.TMP_Text label;
+
+    void Update()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        Collider2D tile = scene.OverlapPoint(cursor.position, tiles);
+        label.text = tile != null ? tile.name : "";
+    }
+}
+```
+
+Combine with [`Collider2D.OverlapPoint`](/wasm/api/types/unityengine/collider2d#overlappoint), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/overlappoint).
+
+### Raycast
+
+`Raycast` casts a 2D ray and returns the first hit. The laser puzzle draws its beam up to the first mirror it reaches. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Laser2D : WasmBehaviour
+{
+    public Transform emitter;
+    public LineRenderer beam;
+    public LayerMask mirrors;
+
+    void Update()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        Vector2 dir = emitter.right;
+        RaycastHit2D hit = scene.Raycast(emitter.position, dir, 20f, mirrors);
+        beam.SetPosition(0, emitter.position);
+        beam.SetPosition(1, hit.collider != null ? hit.point : (Vector2)emitter.position + dir * 20f);
+    }
+}
+```
+
+Combine with [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`PhysicsScene2D.Linecast`](/wasm/api/types/unityengine/physicsscene2d#linecast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/raycast).
+
+### Simulate
+
+`Simulate` steps the 2D physics scene by hand. It only has an effect when the 2D simulation mode is set to Script; otherwise Unity already steps it every physics frame. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Physics2DReplay : WasmBehaviour
+{
+    public Rigidbody2D ball;
+    public int steps = 50;
+
+    [ExternallyVisible]
+    public void FastForward()
+    {
+        PhysicsScene2D scene = Physics2D.defaultPhysicsScene;
+        for (int i = 0; i < steps; i++)
+            scene.Simulate(Time.fixedDeltaTime);
+        Debug.Log($"Ball after {steps} steps: {ball.position}");
+    }
+}
+```
+
+Combine with [`Physics2D.simulationMode`](/wasm/api/types/unityengine/physics2d#simulationmode), [`Rigidbody2D.position`](/wasm/api/types/unityengine/rigidbody2d#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene2d/simulate).
+
+## Combine with
+
+These are often used together with this type: [`RaycastHit2D`](/wasm/api/types/unityengine/raycasthit2d), [`Physics2D`](/wasm/api/types/unityengine/physics2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,75 @@
+{
+  "type": "UnityEngine.UI.Scrollbar",
+  "summary": "A UI scrollbar with a handle whose size and value scripts can set. Often paired with a ScrollRect, or used alone as a stepped selector.",
+  "example": {
+    "title": "Scroll a chat log to the bottom",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ChatScroll : WasmBehaviour\n{\n    public Scrollbar bar;\n\n    [ExternallyVisible]\n    public void ScrollToNewest()\n    {\n        bar.direction = Scrollbar.Direction.BottomToTop;\n        bar.value = 0f;\n    }\n\n    [ExternallyVisible]\n    public void UsePages(int pages)\n    {\n        bar.numberOfSteps = Mathf.Max(0, pages);\n        bar.size = pages > 0 ? 1f / pages : 0.2f;\n        bar.SetValueWithoutNotify(1f);\n    }\n}\n",
+    "explanation": "With a bottom to top direction a `value` of 0 shows the newest chat line. `UsePages` turns the bar into a stepped page selector without firing its event."
+  },
+  "combine": [
+    "UnityEngine.UI.ScrollRect",
+    "UnityEngine.UI.Slider"
+  ],
+  "members": {
+    "SetDirection": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FlipScroll : WasmBehaviour\n{\n    public Scrollbar bar;\n\n    [ExternallyVisible]\n    public void SetHorizontal(bool horizontal)\n    {\n        bar.SetDirection(horizontal ? Scrollbar.Direction.LeftToRight : Scrollbar.Direction.BottomToTop, true);\n    }\n}\n",
+      "explanation": "SetDirection changes the direction and, with the second argument true, also flips the RectTransform layout so the handle stays in place visually.",
+      "combine": [
+        "UnityEngine.UI.Scrollbar.direction"
+      ]
+    },
+    "SetValueWithoutNotify": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SyncedScroll : WasmBehaviour\n{\n    public Scrollbar bar;\n\n    [ExternallyVisible]\n    public void OnRemoteScroll(float value)\n    {\n        bar.SetValueWithoutNotify(Mathf.Clamp01(value));\n    }\n}\n",
+      "explanation": "SetValueWithoutNotify moves the handle without firing onValueChanged, which avoids feedback loops when a value received from the network is applied.",
+      "combine": [
+        "UnityEngine.UI.Scrollbar.value",
+        "CVR.Networking"
+      ]
+    },
+    "direction": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class DirectionLabel : WasmBehaviour\n{\n    public Scrollbar bar;\n\n    void Start()\n    {\n        Debug.Log(\"Scrollbar runs \" + bar.direction);\n        bar.direction = Scrollbar.Direction.TopToBottom;\n    }\n}\n",
+      "explanation": "direction is which way the value increases. Setting it directly does not flip the layout; use SetDirection for that.",
+      "combine": [
+        "UnityEngine.UI.Scrollbar.SetDirection"
+      ]
+    },
+    "handleRect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class HandleColor : WasmBehaviour\n{\n    public Scrollbar bar;\n\n    void Update()\n    {\n        Image handle = bar.handleRect.GetComponent<Image>();\n        if (handle != null) handle.color = Color.Lerp(Color.white, Color.cyan, bar.value);\n    }\n}\n",
+      "explanation": "handleRect is the RectTransform of the draggable handle. Its Image is tinted by how far the bar is scrolled.",
+      "combine": [
+        "UnityEngine.UI.Scrollbar.size",
+        "UnityEngine.UI.Image"
+      ]
+    },
+    "numberOfSteps": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PagedScroll : WasmBehaviour\n{\n    public Scrollbar bar;\n\n    [ExternallyVisible]\n    public void SetPages(int pages)\n    {\n        bar.numberOfSteps = Mathf.Max(0, pages);\n    }\n}\n",
+      "explanation": "numberOfSteps snaps the value to that many positions; 0 means smooth scrolling. A page count makes the handle click between pages.",
+      "combine": [
+        "UnityEngine.UI.Scrollbar.size"
+      ]
+    },
+    "size": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ContentRatio : WasmBehaviour\n{\n    public Scrollbar bar;\n\n    [ExternallyVisible]\n    public void SetVisibleShare(float share)\n    {\n        bar.size = Mathf.Clamp(share, 0.05f, 1f);\n    }\n}\n",
+      "explanation": "size is the handle's length as a share of the bar from 0 to 1, usually how much of the content is visible.",
+      "combine": [
+        "UnityEngine.UI.Scrollbar.handleRect"
+      ]
+    },
+    "value": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class VolumeBar : WasmBehaviour\n{\n    public Scrollbar bar;\n    public AudioSource music;\n\n    void Update()\n    {\n        music.volume = bar.value;\n    }\n}\n",
+      "explanation": "value is the scroll position from 0 to 1. A scrollbar used as a slider sets the music volume.",
+      "combine": [
+        "UnityEngine.UI.Scrollbar.SetValueWithoutNotify",
+        "UnityEngine.AudioSource.volume"
+      ]
+    }
+  }
+}

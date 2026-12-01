@@ -1,0 +1,269 @@
+---
+title: "Pose"
+description: "UnityEngine.Pose for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A position and rotation pair. `GetTransformedBy` converts a pose from local to world space with a transform, which is handy for attachment points. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Pose](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Place an object at a local attach pose** (prop script). A local pose relative to the holder is turned into a world pose every frame and applied to the item, so it rides along at the attach point.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AttachPoint : WasmBehaviour
+{
+    public Transform holder;
+    public Transform item;
+    public Vector3 localOffset = new Vector3(0f, 0.1f, 0.2f);
+
+    void LateUpdate()
+    {
+        Pose local = new Pose(localOffset, Quaternion.Euler(0f, 90f, 0f));
+        Pose world = local.GetTransformedBy(holder);
+        item.SetPositionAndRotation(world.position, world.rotation);
+        Debug.DrawRay(world.position, world.forward * 0.2f, Color.blue);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`forward`](#forward) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetTransformedBy`](#gettransformedby) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own or other content |
+| [`identity`](#identity) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`right`](#right) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ToString`](#tostring) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`up`](#up) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### Equals
+
+`Equals` compares position and rotation exactly. Here it detects any movement of an item between frames. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SnapDetector : WasmBehaviour
+{
+    public Transform item;
+    private Pose last;
+
+    void Update()
+    {
+        Pose now = new Pose(item.position, item.rotation);
+        if (!now.Equals(last)) { last = now; Debug.Log("Item moved"); }
+    }
+}
+```
+
+Combine with [`Pose.GetHashCode`](/wasm/api/types/unityengine/pose#gethashcode), [`Transform.position`](/wasm/api/types/unityengine/transform#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose/equals).
+
+### forward
+
+`forward` is the pose's rotation applied to the forward axis. A laser pointer casts a ray along it and moves a dot to the hit point. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PoseRay : WasmBehaviour
+{
+    public Transform muzzle;
+    public Transform dot;
+
+    void Update()
+    {
+        Pose pose = new Pose(muzzle.position, muzzle.rotation);
+        if (Physics.Raycast(pose.position, pose.forward, out RaycastHit hit, 20f))
+            dot.position = hit.point;
+    }
+}
+```
+
+Combine with [`Pose.up`](/wasm/api/types/unityengine/pose#up), [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose/forward).
+
+### GetHashCode
+
+`GetHashCode` gives a hash of the pose so poses can be used in sets. Two spawn points at the same pose are reported. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PoseSet : WasmBehaviour
+{
+    public Transform[] spots;
+
+    void Start()
+    {
+        HashSet<int> seen = new HashSet<int>();
+        foreach (Transform s in spots)
+        {
+            Pose pose = new Pose(s.position, s.rotation);
+            if (!seen.Add(pose.GetHashCode())) Debug.Log(s.name + " duplicates another spot");
+        }
+    }
+}
+```
+
+Combine with [`Pose.Equals`](/wasm/api/types/unityengine/pose#equals), [`Transform`](/wasm/api/types/unityengine/transform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose/gethashcode).
+
+### GetTransformedBy
+
+`GetTransformedBy` converts a pose from a parent's local space to world space, from a Transform or another Pose. A tool rides in a holster on the hip. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target and own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HolsterPose : WasmBehaviour
+{
+    public Transform hip;
+    public Transform tool;
+
+    void LateUpdate()
+    {
+        Pose local = new Pose(new Vector3(0.15f, -0.1f, 0f), Quaternion.Euler(0f, 0f, 90f));
+        Pose world = local.GetTransformedBy(hip);
+        tool.SetPositionAndRotation(world.position, world.rotation);
+    }
+}
+```
+
+Combine with [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/transform#setpositionandrotation), [`Pose.forward`](/wasm/api/types/unityengine/pose#forward). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose/gettransformedby).
+
+### identity
+
+`identity` is the pose at the origin with no rotation. Applying it locally snaps an item back to its parent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetPose : WasmBehaviour
+{
+    public Transform item;
+
+    [ExternallyVisible]
+    public void ResetItem()
+    {
+        Pose pose = Pose.identity;
+        item.SetLocalPositionAndRotation(pose.position, pose.rotation);
+    }
+}
+```
+
+Combine with [`Pose.GetTransformedBy`](/wasm/api/types/unityengine/pose#gettransformedby), [`Transform.SetLocalPositionAndRotation`](/wasm/api/types/unityengine/transform#setlocalpositionandrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose/identity).
+
+### right
+
+`right` is the pose's right axis in world space. The platform steps half a metre to its own right. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SideStep : WasmBehaviour
+{
+    public Transform platform;
+
+    [ExternallyVisible]
+    public void StepRight()
+    {
+        Pose pose = new Pose(platform.position, platform.rotation);
+        platform.position = pose.position + pose.right * 0.5f;
+    }
+}
+```
+
+Combine with [`Pose.forward`](/wasm/api/types/unityengine/pose#forward), [`Pose.up`](/wasm/api/types/unityengine/pose#up). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose/right).
+
+### ToString
+
+`ToString` formats the position and rotation, optionally with a number format. The pose is shown on a debug label. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PoseLogger : WasmBehaviour
+{
+    public Transform target;
+    public TMP_Text label;
+
+    [ExternallyVisible]
+    public void Log()
+    {
+        Pose pose = new Pose(target.position, target.rotation);
+        label.text = pose.ToString("F2");
+    }
+}
+```
+
+Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text), [`Pose.Equals`](/wasm/api/types/unityengine/pose#equals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose/tostring).
+
+### up
+
+`up` is the pose's up axis. When a cup tilts more than 60 degrees, the spill effect turns on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TiltAlarm : WasmBehaviour
+{
+    public Transform cup;
+    public GameObject spilling;
+
+    void Update()
+    {
+        Pose pose = new Pose(cup.position, cup.rotation);
+        spilling.SetActive(Vector3.Dot(pose.up, Vector3.up) < 0.5f);
+    }
+}
+```
+
+Combine with [`Pose.forward`](/wasm/api/types/unityengine/pose#forward). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pose/up).
+
+## Combine with
+
+These are often used together with this type: [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/transform#setpositionandrotation).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

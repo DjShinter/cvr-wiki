@@ -1,0 +1,862 @@
+---
+title: "ParticleSystem.EmitParams"
+description: "UnityEngine.ParticleSystem.EmitParams for ChilloutVR WASM scripts: 25 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Overrides for particles spawned with `ParticleSystem.Emit(emitParams, count)`: position, velocity, color, size and lifetime. Fields you leave unset keep the system defaults. It has 25 bound members and works in worlds and props. In avatars, 25 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.EmitParams](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Spawn impact sparks where a raycast hits** (world script). Each shot raycasts from the muzzle and emits twelve sparks at the hit point flying out along the surface normal. Set the system simulation space to World so the sparks stay where they were emitted.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ImpactSparks : WasmBehaviour
+{
+    public ParticleSystem sparks;
+    public Transform muzzle;
+
+    [ExternallyVisible]
+    public void Shoot()
+    {
+        if (!Physics.Raycast(muzzle.position, muzzle.forward, out RaycastHit hit, 50f)) return;
+
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.position = hit.point;
+        emit.velocity = hit.normal * 2f;
+        emit.startColor = new Color32(255, 200, 80, 255);
+        emit.startSize = 0.05f;
+        emit.applyShapeToPosition = true;
+        sparks.Emit(emit, 12);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`angularVelocity`](#angularvelocity) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`angularVelocity3D`](#angularvelocity3d) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`applyShapeToPosition`](#applyshapetoposition) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`axisOfRotation`](#axisofrotation) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`meshIndex`](#meshindex) | static property (write) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`particle`](#particle) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`position`](#position) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`randomSeed`](#randomseed) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetAngularVelocity`](#resetangularvelocity) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetAxisOfRotation`](#resetaxisofrotation) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetMeshIndex`](#resetmeshindex) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetPosition`](#resetposition) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetRandomSeed`](#resetrandomseed) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetRotation`](#resetrotation) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetStartColor`](#resetstartcolor) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetStartLifetime`](#resetstartlifetime) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetStartSize`](#resetstartsize) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetVelocity`](#resetvelocity) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rotation`](#rotation) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rotation3D`](#rotation3d) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startColor`](#startcolor) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startLifetime`](#startlifetime) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSize`](#startsize) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSize3D`](#startsize3d) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`velocity`](#velocity) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### angularVelocity
+
+`angularVelocity` sets the 2D spin speed of the emitted particle in degrees per second. Each petal from the flower prop gets a random spin. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinningPetals : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Scatter()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.angularVelocity = UnityEngine.Random.Range(-180f, 180f);
+        emit.startSize = 0.04f;
+        effect.Emit(emit, 5);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.rotation`](/wasm/api/types/unityengine/particlesystem-emitparams#rotation), [`ParticleSystem.EmitParams.angularVelocity3D`](/wasm/api/types/unityengine/particlesystem-emitparams#angularvelocity3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### angularVelocity3D
+
+`angularVelocity3D` spins a mesh particle around all three axes in degrees per second, which makes dice shaped particles tumble as they are thrown. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TumblingDice : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Roll()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.angularVelocity3D = new Vector3(UnityEngine.Random.Range(-360f, 360f), UnityEngine.Random.Range(-360f, 360f), 0f);
+        emit.velocity = Vector3.up * 3f;
+        effect.Emit(emit, 1);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.rotation3D`](/wasm/api/types/unityengine/particlesystem-emitparams#rotation3d), [`ParticleSystem.EmitParams.axisOfRotation`](/wasm/api/types/unityengine/particlesystem-emitparams#axisofrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### applyShapeToPosition
+
+With `applyShapeToPosition` on, the emitter shape is still applied around the custom position, so a sphere shaped burst forms around the chosen spot instead of all particles starting at one point. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShapedBurst : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Transform spot;
+
+    [ExternallyVisible]
+    public void Burst()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.position = spot.position - effect.transform.position;
+        emit.applyShapeToPosition = true;
+        effect.Emit(emit, 20);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.position`](/wasm/api/types/unityengine/particlesystem-emitparams#position), [`ParticleSystem.ShapeModule`](/wasm/api/types/unityengine/particlesystem-shapemodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### axisOfRotation
+
+`axisOfRotation` is the axis a mesh particle spins around. Matching it to the propeller's forward axis keeps the sparks spinning in the same plane. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropellerSparks : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Transform propeller;
+
+    [ExternallyVisible]
+    public void Spark()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.axisOfRotation = propeller.forward;
+        emit.angularVelocity = 540f;
+        effect.Emit(emit, 3);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.angularVelocity`](/wasm/api/types/unityengine/particlesystem-emitparams#angularvelocity), [`ParticleSystem.EmitParams.ResetAxisOfRotation`](/wasm/api/types/unityengine/particlesystem-emitparams#resetaxisofrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### meshIndex
+
+`meshIndex` picks which of the renderer's meshes the particle uses. Each dropped gem picks one of the configured gem meshes at random. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GemDrop : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public int gemCount = 3;
+
+    [ExternallyVisible]
+    public void Drop()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.meshIndex = UnityEngine.Random.Range(0, gemCount);
+        emit.velocity = Vector3.up * 2f;
+        effect.Emit(emit, 1);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.ResetMeshIndex`](/wasm/api/types/unityengine/particlesystem-emitparams#resetmeshindex), [`ParticleSystemRenderer`](/wasm/api/types/unityengine/particlesystemrenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### particle
+
+`particle` sets every value at once from a full `ParticleSystem.Particle`, handy when you already build particles for `SetParticles` and want to emit the same template. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ParticleTemplate : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SpawnCopy()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        ParticleSystem.Particle p = new ParticleSystem.Particle();
+        p.position = effect.transform.position + Vector3.up;
+        p.startLifetime = 2f;
+        p.remainingLifetime = 2f;
+        p.startSize = 0.1f;
+        p.startColor = Color.cyan;
+        emit.particle = p;
+        effect.Emit(emit, 1);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle`](/wasm/api/types/unityengine/particlesystem-particle), [`ParticleSystem.SetParticles`](/wasm/api/types/unityengine/particlesystem#setparticles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### position
+
+`position` places the emitted particle at an exact point. The sparks appear where a raycast from the muzzle hits the world. In world simulation space this is a world position. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClickSparks : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Transform muzzle;
+
+    [ExternallyVisible]
+    public void Shoot()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        if (!Physics.Raycast(muzzle.position, muzzle.forward, out RaycastHit hit, 30f)) return;
+        emit.position = hit.point;
+        effect.Emit(emit, 8);
+    }
+}
+```
+
+Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [`RaycastHit.point`](/wasm/api/types/unityengine/raycasthit#point). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### randomSeed
+
+`randomSeed` fixes the randomness of the emitted particle so the same seed always gives the same random values; incrementing it gives a reproducible sequence every player sees the same way. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SeededSnowflake : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public uint seed = 42;
+
+    [ExternallyVisible]
+    public void Emit()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.randomSeed = seed;
+        seed++;
+        effect.Emit(emit, 1);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.ResetRandomSeed`](/wasm/api/types/unityengine/particlesystem-emitparams#resetrandomseed), [`ParticleSystem.randomSeed`](/wasm/api/types/unityengine/particlesystem#randomseed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ResetAngularVelocity
+
+`ResetAngularVelocity` drops the override so the next emits use the system's own rotation settings again. The reused EmitParams alternates between fast spinning sparks and the normal look. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinToggle : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    private ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+    private bool special;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        special = !special;
+        if (special)
+        {
+            emit.angularVelocity = 720f;
+        }
+        else
+        {
+            emit.ResetAngularVelocity();
+        }
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.angularVelocity`](/wasm/api/types/unityengine/particlesystem-emitparams#angularvelocity), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ResetAxisOfRotation
+
+`ResetAxisOfRotation` clears a custom rotation axis so mesh particles rotate around the axis the system configures. Every other shot here spins leaves around world up. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AxisToggle : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    private ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+    private bool special;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        special = !special;
+        if (special)
+        {
+            emit.axisOfRotation = Vector3.up;
+        }
+        else
+        {
+            emit.ResetAxisOfRotation();
+        }
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.axisOfRotation`](/wasm/api/types/unityengine/particlesystem-emitparams#axisofrotation), [`ParticleSystem.EmitParams.angularVelocity`](/wasm/api/types/unityengine/particlesystem-emitparams#angularvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ResetMeshIndex
+
+`ResetMeshIndex` stops forcing one mesh so the renderer chooses meshes as configured again. Alternate shots emit only the crystal mesh. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MeshPicker : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public int crystalMesh = 2;
+    private ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+    private bool special;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        special = !special;
+        if (special)
+        {
+            emit.meshIndex = crystalMesh;
+        }
+        else
+        {
+            emit.ResetMeshIndex();
+        }
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.meshIndex`](/wasm/api/types/unityengine/particlesystem-emitparams#meshindex), [`ParticleSystemRenderer`](/wasm/api/types/unityengine/particlesystemrenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ResetPosition
+
+`ResetPosition` removes a position override, so particles spawn from the emitter shape again. One shot spawns at the target, the next at the gun. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MuzzleOrHit : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Transform target;
+    private ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+    private bool special;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        special = !special;
+        if (special)
+        {
+            emit.position = target.position;
+        }
+        else
+        {
+            emit.ResetPosition();
+        }
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.position`](/wasm/api/types/unityengine/particlesystem-emitparams#position), [`ParticleSystem.EmitParams.applyShapeToPosition`](/wasm/api/types/unityengine/particlesystem-emitparams#applyshapetoposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ResetRandomSeed
+
+`ResetRandomSeed` goes back to a fresh random seed per emit. With the fixed seed the same burst pattern repeats exactly, which is good for a choreographed show. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RepeatablePattern : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    private ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+    private bool special;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        special = !special;
+        if (special)
+        {
+            emit.randomSeed = 1234;
+        }
+        else
+        {
+            emit.ResetRandomSeed();
+        }
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.randomSeed`](/wasm/api/types/unityengine/particlesystem-emitparams#randomseed), [`ParticleSystem.useAutoRandomSeed`](/wasm/api/types/unityengine/particlesystem#useautorandomseed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ResetRotation
+
+`ResetRotation` drops the start rotation override (degrees here) so the main module's start rotation applies again. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FixedRotation : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    private ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+    private bool special;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        special = !special;
+        if (special)
+        {
+            emit.rotation = 45f;
+        }
+        else
+        {
+            emit.ResetRotation();
+        }
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.rotation`](/wasm/api/types/unityengine/particlesystem-emitparams#rotation), [`ParticleSystem.EmitParams.rotation3D`](/wasm/api/types/unityengine/particlesystem-emitparams#rotation3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ResetStartColor
+
+`ResetStartColor` returns to the system's configured start color after a red override, so the reused EmitParams can flash a warning color every other shot. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ColorFlash : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Color32 flash = new Color32(255, 60, 60, 255);
+    private ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+    private bool special;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        special = !special;
+        if (special)
+        {
+            emit.startColor = flash;
+        }
+        else
+        {
+            emit.ResetStartColor();
+        }
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.startColor`](/wasm/api/types/unityengine/particlesystem-emitparams#startcolor), [`ParticleSystem.MainModule.startColor`](/wasm/api/types/unityengine/particlesystem-mainmodule#startcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ResetStartLifetime
+
+`ResetStartLifetime` hands lifetime back to the main module after a long lived override of five seconds. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LongShot : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    private ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+    private bool special;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        special = !special;
+        if (special)
+        {
+            emit.startLifetime = 5f;
+        }
+        else
+        {
+            emit.ResetStartLifetime();
+        }
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.startLifetime`](/wasm/api/types/unityengine/particlesystem-emitparams#startlifetime), [`ParticleSystem.MainModule.startLifetime`](/wasm/api/types/unityengine/particlesystem-mainmodule#startlifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ResetStartSize
+
+`ResetStartSize` removes the size override so particles use the main module start size again. Alternate shots are big. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BigShot : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    private ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+    private bool special;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        special = !special;
+        if (special)
+        {
+            emit.startSize = 0.5f;
+        }
+        else
+        {
+            emit.ResetStartSize();
+        }
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.startSize`](/wasm/api/types/unityengine/particlesystem-emitparams#startsize), [`ParticleSystem.EmitParams.startSize3D`](/wasm/api/types/unityengine/particlesystem-emitparams#startsize3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ResetVelocity
+
+`ResetVelocity` gives velocity back to the shape and start speed settings. Every other burst here shoots straight up instead. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UpBurst : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    private ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+    private bool special;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        special = !special;
+        if (special)
+        {
+            emit.velocity = Vector3.up * 5f;
+        }
+        else
+        {
+            emit.ResetVelocity();
+        }
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.velocity`](/wasm/api/types/unityengine/particlesystem-emitparams#velocity), [`ParticleSystem.MainModule.startSpeed`](/wasm/api/types/unityengine/particlesystem-mainmodule#startspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rotation
+
+`rotation` is the start rotation of a billboard particle in degrees. The arrow particle points the same way as the pointer when it is dropped. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ArrowMarker : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Transform pointer;
+
+    [ExternallyVisible]
+    public void Mark()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.rotation = pointer.eulerAngles.y;
+        emit.startLifetime = 3f;
+        effect.Emit(emit, 1);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.rotation3D`](/wasm/api/types/unityengine/particlesystem-emitparams#rotation3d), [`ParticleSystem.EmitParams.angularVelocity`](/wasm/api/types/unityengine/particlesystem-emitparams#angularvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rotation3D
+
+`rotation3D` sets the start rotation of a mesh particle around all three axes in degrees, so a broken shard starts aligned with the object it came from. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AlignedDebris : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Transform source;
+
+    [ExternallyVisible]
+    public void Break()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.rotation3D = source.eulerAngles;
+        emit.position = source.position;
+        effect.Emit(emit, 1);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.angularVelocity3D`](/wasm/api/types/unityengine/particlesystem-emitparams#angularvelocity3d), [`Transform.eulerAngles`](/wasm/api/types/unityengine/transform#eulerangles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startColor
+
+`startColor` is a `Color32` override for the emitted particles, here gold sparks that fly off in random directions when a player scores. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScoreSparks : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Color32 gold = new Color32(255, 210, 60, 255);
+
+    [ExternallyVisible]
+    public void Celebrate()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.startColor = gold;
+        emit.velocity = UnityEngine.Random.insideUnitSphere * 2f;
+        effect.Emit(emit, 15);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.ResetStartColor`](/wasm/api/types/unityengine/particlesystem-emitparams#resetstartcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startLifetime
+
+`startLifetime` sets how long the emitted particle lives in seconds, giving each mist puff a random life of three to six seconds. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LingeringMist : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Puff()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.startLifetime = UnityEngine.Random.Range(3f, 6f);
+        emit.startSize = 0.6f;
+        effect.Emit(emit, 4);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.ResetStartLifetime`](/wasm/api/types/unityengine/particlesystem-emitparams#resetstartlifetime), [`ParticleSystem.MainModule.startLifetime`](/wasm/api/types/unityengine/particlesystem-mainmodule#startlifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSize
+
+`startSize` sets a uniform size in metres. The dust cloud grows with the speed of the Rigidbody that just landed. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ImpactDust : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Rigidbody falling;
+
+    [ExternallyVisible]
+    public void Land()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.position = falling.position;
+        emit.startSize = Mathf.Clamp(falling.GetPointVelocity(falling.worldCenterOfMass).magnitude * 0.05f, 0.05f, 0.5f);
+        effect.Emit(emit, 10);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.startSize3D`](/wasm/api/types/unityengine/particlesystem-emitparams#startsize3d), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSize3D
+
+`startSize3D` gives each axis its own size, so a falling particle can be a long thin streak. The system's renderer or main module must allow 3D size for it to show. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Streaks : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Streak()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        emit.startSize3D = new Vector3(0.02f, 0.6f, 0.02f);
+        emit.velocity = Vector3.down * 10f;
+        effect.Emit(emit, 6);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.startSize`](/wasm/api/types/unityengine/particlesystem-emitparams#startsize), [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### velocity
+
+`velocity` sets the start velocity of the emitted particle in metres per second, here an upward spray with a little random spread. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Fountain : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public float power = 6f;
+
+    [ExternallyVisible]
+    public void Spray()
+    {
+        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+        Vector2 spread = UnityEngine.Random.insideUnitCircle * 0.5f;
+        emit.velocity = new Vector3(spread.x, 1f, spread.y) * power;
+        effect.Emit(emit, 12);
+    }
+}
+```
+
+Combine with [`ParticleSystem.EmitParams.ResetVelocity`](/wasm/api/types/unityengine/particlesystem-emitparams#resetvelocity), [`Random.insideUnitCircle`](/wasm/api/types/unityengine/random#insideunitcircle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit), [`RaycastHit`](/wasm/api/types/unityengine/raycasthit), [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

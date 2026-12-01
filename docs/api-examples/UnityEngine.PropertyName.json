@@ -1,0 +1,47 @@
+{
+  "type": "UnityEngine.PropertyName",
+  "summary": "A hashed name used by playables and timelines to identify exposed references. Scripts mostly build one from a string and compare it.",
+  "example": {
+    "title": "Compare exposed reference names",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ExposedNameCheck : WasmBehaviour\n{\n    public string referenceName = \"MainCamera\";\n\n    void Start()\n    {\n        PropertyName wanted = new PropertyName(referenceName);\n        PropertyName empty = new PropertyName(\"\");\n        Debug.Log($\"Empty name: {PropertyName.IsNullOrEmpty(empty)}\");\n        Debug.Log($\"Same as MainCamera: {wanted.Equals(new PropertyName(\"MainCamera\"))}, {wanted}\");\n    }\n}\n",
+    "explanation": "Names are hashed, so equal strings give equal `PropertyName` values and comparisons are cheap. `IsNullOrEmpty` checks for an unset name."
+  },
+  "combine": [
+    "UnityEngine.Playables.PlayableDirector"
+  ],
+  "members": {
+    "Equals": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SameKey : WasmBehaviour\n{\n    public string a = \"Door\";\n    public string b = \"Door\";\n\n    void Start()\n    {\n        PropertyName ka = new PropertyName(a);\n        PropertyName kb = new PropertyName(b);\n        Debug.Log($\"Same key: {ka.Equals(kb)}\");\n    }\n}\n",
+      "explanation": "Compares two names by their id, which is cheaper than comparing strings once both are created. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id.",
+      "combine": [
+        "UnityEngine.PropertyName.GetHashCode"
+      ]
+    },
+    "GetHashCode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KeyHash : WasmBehaviour\n{\n    public string key = \"Lever\";\n\n    void Start()\n    {\n        PropertyName name = new PropertyName(key);\n        Debug.Log($\"{key} hashes to {name.GetHashCode()}\");\n    }\n}\n",
+      "explanation": "The hash of the name, equal for equal names, so it works as a dictionary key. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id.",
+      "combine": [
+        "UnityEngine.PropertyName.Equals"
+      ]
+    },
+    "IsNullOrEmpty": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EmptyKey : WasmBehaviour\n{\n    public string key;\n\n    void Start()\n    {\n        if (PropertyName.IsNullOrEmpty(new PropertyName(key ?? \"\")))\n            Debug.Log(\"No key set in the inspector\");\n    }\n}\n",
+      "explanation": "True for a name built from an empty string, a quick check for an inspector field that was left blank. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id.",
+      "combine": [
+        "UnityEngine.PropertyName.ToString"
+      ]
+    },
+    "ToString": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class KeyText : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        PropertyName name = new PropertyName(\"Spawn\");\n        label.text = name.ToString();\n    }\n}\n",
+      "explanation": "Returns a text form of the name for logging. In players it may show the id rather than the original string. PropertyName is a small key type; nothing bound in the current game build takes one, so scripts mostly use it as a cheap comparable id.",
+      "combine": [
+        "UnityEngine.PropertyName.IsNullOrEmpty"
+      ]
+    }
+  }
+}

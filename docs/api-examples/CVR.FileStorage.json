@@ -1,0 +1,97 @@
+{
+  "type": "CVR.FileStorage",
+  "summary": "Persistent per world file storage for world scripts, addressed by file name. Every call needs the `FileStorageApiAllowed` world permission and writes count against the approved quota.",
+  "example": {
+    "title": "Save and load a counter",
+    "target": "world",
+    "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PersistentCounter : WasmBehaviour\n{\n    public TMP_Text label;\n    int count;\n\n    void Start() => WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });\n\n    void OnWorldPermissionsChanged()\n    {\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;\n        if (FileStorage.FileExists(\"count.bin\"))\n            count = System.BitConverter.ToInt32(FileStorage.ReadFile(\"count.bin\").Bytes);\n        label.text = count.ToString();\n    }\n\n    [ExternallyVisible]\n    public void Increment()\n    {\n        count++;\n        label.text = count.ToString();\n        if (WorldPermissions.CurrentPermissions.FileStorageApiAllowed)\n            FileStorage.WriteFile(\"count.bin\", System.BitConverter.GetBytes(count));\n    }\n}\n",
+    "explanation": "Requests file storage, loads a saved count once the permission arrives, and writes the new value every time the button calls `Increment`. The count survives rejoining the world on the same machine."
+  },
+  "combine": [
+    "CVR.WorldPermissions",
+    "CVR.WorldPermissions.Request"
+  ],
+  "members": {
+    "ReadFile": {
+      "target": "world",
+      "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HighScore : WasmBehaviour\n{\n    public TMP_Text label;\n    int best;\n\n    void OnWorldPermissionsChanged()\n    {\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;\n        if (!FileStorage.FileExists(\"best.bin\")) return;\n        CVRFile file = FileStorage.ReadFile(\"best.bin\");\n        best = System.BitConverter.ToInt32(file.Bytes);\n        CVRFile head = FileStorage.ReadFile(\"best.bin\", 0, 4);\n        label.text = \"Best \" + best + \" (\" + head.Length + \" bytes read)\";\n    }\n}\n",
+      "explanation": "`ReadFile(name)` returns the whole file as a `CVRFile`; the `(name, offset, length)` overload reads a range. Read only after `FileStorageApiAllowed` is granted, otherwise the call throws.",
+      "combine": [
+        "CVR.FileStorage.WriteFile",
+        "CVR.FileStorage.FileExists"
+      ]
+    },
+    "WriteFile": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ScoreSaver : WasmBehaviour\n{\n    int best;\n\n    [ExternallyVisible]\n    public void Submit(int score)\n    {\n        if (score <= best) return;\n        best = score;\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;\n        FileStorage.WriteFile(\"best.bin\", System.BitConverter.GetBytes(best));\n        byte[] stamp = System.BitConverter.GetBytes(System.DateTime.UtcNow.Ticks);\n        FileStorage.WriteFile(\"history.bin\", stamp, FileStorage.FileExists(\"history.bin\") ? FileStorage.GetFileSize(\"history.bin\") : 0);\n    }\n}\n",
+      "explanation": "`WriteFile(name, bytes)` replaces a file and `WriteFile(name, bytes, offset)` writes at an offset, here appending a timestamp to a history file. Writes count against the approved quota.",
+      "combine": [
+        "CVR.FileStorage.ReadFile",
+        "CVR.FileStorage.GetFileSize"
+      ]
+    },
+    "DeleteFile": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetProgress : WasmBehaviour\n{\n    public string[] saveFiles = { \"best.bin\", \"unlocks.json\", \"settings.json\" };\n\n    [ExternallyVisible]\n    public void WipeSave()\n    {\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;\n        foreach (string name in saveFiles)\n            if (FileStorage.FileExists(name)) FileStorage.DeleteFile(name);\n        Debug.Log(\"Save wiped, \" + FileStorage.GetTotalSize() + \" bytes still used\");\n    }\n}\n",
+      "explanation": "`DeleteFile(name)` removes a saved file. A reset button deletes the world's save files and logs what is left.",
+      "combine": [
+        "CVR.FileStorage.FileExists",
+        "CVR.FileStorage.GetTotalSize"
+      ]
+    },
+    "RenameFile": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeSave : WasmBehaviour\n{\n    public void Save(byte[] data)\n    {\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;\n        FileStorage.WriteFile(\"save.new\", data);\n        if (FileStorage.FileExists(\"save.bak\")) FileStorage.DeleteFile(\"save.bak\");\n        if (FileStorage.FileExists(\"save.dat\")) FileStorage.RenameFile(\"save.dat\", \"save.bak\");\n        FileStorage.RenameFile(\"save.new\", \"save.dat\");\n    }\n}\n",
+      "explanation": "`RenameFile(old, new)` renames a file in the world's storage. Writing to a temporary name and renaming keeps the previous save as a backup if something goes wrong.",
+      "combine": [
+        "CVR.FileStorage.WriteFile",
+        "CVR.FileStorage.DeleteFile"
+      ]
+    },
+    "FileExists": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FirstVisit : WasmBehaviour\n{\n    public GameObject tutorial;\n\n    void OnWorldPermissionsChanged()\n    {\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;\n        bool seen = FileStorage.FileExists(\"tutorial_done\");\n        tutorial.SetActive(!seen);\n        if (!seen) FileStorage.WriteFile(\"tutorial_done\", new byte[] { 1 });\n    }\n}\n",
+      "explanation": "`FileExists(name)` checks for a file without reading it. The world shows its tutorial only on the first visit.",
+      "combine": [
+        "CVR.FileStorage.WriteFile",
+        "CVR.WorldPermissions.Request"
+      ]
+    },
+    "GetFiles": {
+      "target": "world",
+      "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SlotList : WasmBehaviour\n{\n    public TMP_Text list;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;\n        string text = \"\";\n        foreach (string name in FileStorage.GetFiles())\n            if (name.StartsWith(\"slot_\")) text += name + \"  \" + FileStorage.GetFileSize(name) + \" B\\n\";\n        list.text = text.Length > 0 ? text : \"No saves yet\";\n    }\n}\n",
+      "explanation": "`GetFiles()` returns the names of every file in the world's storage. A save slot menu lists the files that start with `slot_` and their sizes.",
+      "combine": [
+        "CVR.FileStorage.GetFileSize",
+        "CVR.FileStorage.ReadFile"
+      ]
+    },
+    "GetFileSize": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LogTrimmer : WasmBehaviour\n{\n    public int maxLogBytes = 16 * 1024;\n\n    public void AppendLog(string line)\n    {\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;\n        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(line + \"\\n\");\n        int size = FileStorage.FileExists(\"log.txt\") ? FileStorage.GetFileSize(\"log.txt\") : 0;\n        if (size + bytes.Length > maxLogBytes)\n        {\n            FileStorage.DeleteFile(\"log.txt\");\n            size = 0;\n        }\n        FileStorage.WriteFile(\"log.txt\", bytes, size);\n    }\n}\n",
+      "explanation": "`GetFileSize(name)` returns a file's length in bytes. The logger appends at the current end and starts over once the file passes a size cap.",
+      "combine": [
+        "CVR.FileStorage.WriteFile",
+        "CVR.FileStorage.GetTotalCapacity"
+      ]
+    },
+    "GetTotalSize": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StorageMeter : WasmBehaviour\n{\n    public Transform bar;\n\n    void OnWorldPermissionsChanged() => Refresh();\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;\n        long used = FileStorage.GetTotalSize();\n        long cap = FileStorage.GetTotalCapacity();\n        float fill = cap > 0 ? (float)used / cap : 1f;\n        bar.localScale = new Vector3(Mathf.Clamp01(fill), 1f, 1f);\n    }\n}\n",
+      "explanation": "`GetTotalSize()` is the number of bytes this world currently stores. Together with `GetTotalCapacity()` it drives a storage bar in a settings menu.",
+      "combine": [
+        "CVR.FileStorage.GetTotalCapacity",
+        "CVR.FileStorage.GetFiles"
+      ]
+    },
+    "GetTotalCapacity": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ScreenshotStore : WasmBehaviour\n{\n    public void Store(string name, byte[] data)\n    {\n        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed) return;\n        long free = FileStorage.GetTotalCapacity() - FileStorage.GetTotalSize();\n        if (data.Length > free)\n        {\n            Debug.LogWarning(\"Not enough space, asking for more\");\n            WorldPermissions.Request(new WorldPermissions\n            {\n                FileStorageApiAllowed = true,\n                FileStorageStorageLimit = FileStorage.GetTotalCapacity() * 2,\n            });\n            return;\n        }\n        FileStorage.WriteFile(name, data);\n    }\n}\n",
+      "explanation": "`GetTotalCapacity()` is the quota the user approved for this world. Before a large write the script checks free space and asks for a bigger limit when it would not fit.",
+      "combine": [
+        "CVR.FileStorage.GetTotalSize",
+        "CVR.WorldPermissions.Request"
+      ]
+    }
+  }
+}

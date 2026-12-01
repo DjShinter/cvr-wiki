@@ -1,0 +1,323 @@
+---
+title: "SpriteRenderer"
+description: "UnityEngine.SpriteRenderer for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Draws a Sprite in the scene with tint, flipping and tiling. Common for 2D signs, cards and billboards. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.SpriteRenderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Flip a card and tint it** (world script). Each interaction swaps between the front and back sprite of a card in a world card game and tints the back slightly blue.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlipCard : WasmBehaviour
+{
+    public SpriteRenderer face;
+    public Sprite front;
+    public Sprite back;
+    private bool showingFront;
+
+    [ExternallyVisible]
+    public void Flip()
+    {
+        showingFront = !showingFront;
+        face.sprite = showingFront ? front : back;
+        face.color = showingFront ? Color.white : new Color(0.8f, 0.8f, 1f);
+        face.flipX = !showingFront;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`adaptiveModeThreshold`](#adaptivemodethreshold) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`color`](#color) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`drawMode`](#drawmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`flipX`](#flipx) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`flipY`](#flipy) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`maskInteraction`](#maskinteraction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`size`](#size) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sprite`](#sprite) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`spriteSortPoint`](#spritesortpoint) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`tileMode`](#tilemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### adaptiveModeThreshold
+
+In Adaptive tile mode the sprite stretches until the size reaches this fraction of a tile, then adds another tile. It avoids half tiles at the edges. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AdaptiveTiles : WasmBehaviour
+{
+    public SpriteRenderer wall;
+
+    void Start()
+    {
+        wall.drawMode = SpriteDrawMode.Tiled;
+        wall.tileMode = SpriteTileMode.Adaptive;
+        wall.adaptiveModeThreshold = 0.75f;
+    }
+}
+```
+
+Combine with [`SpriteRenderer.tileMode`](/wasm/api/types/unityengine/spriterenderer#tilemode), [`SpriteRenderer.drawMode`](/wasm/api/types/unityengine/spriterenderer#drawmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer/adaptivemodethreshold).
+
+### color
+
+`color` tints the sprite. A 2D arcade cabinet enemy flashes red when hit and fades back. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HitFlash : WasmBehaviour
+{
+    public SpriteRenderer sprite;
+    private float flash;
+
+    void OnCollisionEnter2D(Collision2D hit)
+    {
+        flash = 1f;
+    }
+
+    void Update()
+    {
+        flash = Mathf.MoveTowards(flash, 0f, Time.deltaTime * 4f);
+        sprite.color = Color.Lerp(Color.white, Color.red, flash);
+    }
+}
+```
+
+Combine with [`SpriteRenderer.sprite`](/wasm/api/types/unityengine/spriterenderer#sprite), [`Collision2D`](/wasm/api/types/unityengine/collision2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer/color).
+
+### drawMode
+
+Sliced draw mode uses the sprite's borders so corners stay sharp while the middle stretches to `size`. The sprite needs borders set in its import settings. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StretchPanel : WasmBehaviour
+{
+    public SpriteRenderer panel;
+    public Vector2 panelSize = new Vector2(3f, 1f);
+
+    void Start()
+    {
+        panel.drawMode = SpriteDrawMode.Sliced;
+        panel.size = panelSize;
+    }
+}
+```
+
+Combine with [`SpriteRenderer.size`](/wasm/api/types/unityengine/spriterenderer#size), [`SpriteRenderer.tileMode`](/wasm/api/types/unityengine/spriterenderer#tilemode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer/drawmode).
+
+### flipX
+
+`flipX` mirrors the sprite horizontally, so a 2D character faces the way it moves without a second sprite. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FaceDirection : WasmBehaviour
+{
+    public SpriteRenderer sprite;
+    public Rigidbody2D body;
+
+    void Update()
+    {
+        float vx = body.GetPointVelocity(body.worldCenterOfMass).x;
+        if (Mathf.Abs(vx) > 0.05f)
+            sprite.flipX = vx < 0f;
+    }
+}
+```
+
+Combine with [`SpriteRenderer.flipY`](/wasm/api/types/unityengine/spriterenderer#flipy), [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer/flipx).
+
+### flipY
+
+`flipY` mirrors vertically. When the gravity flips, the character is drawn upside down to stand on the ceiling. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GravityFlip : WasmBehaviour
+{
+    public SpriteRenderer sprite;
+    public Rigidbody2D body;
+
+    [ExternallyVisible]
+    public void FlipGravity()
+    {
+        body.gravityScale = -body.gravityScale;
+        sprite.flipY = body.gravityScale < 0f;
+    }
+}
+```
+
+Combine with [`SpriteRenderer.flipX`](/wasm/api/types/unityengine/spriterenderer#flipx), [`Rigidbody2D.gravityScale`](/wasm/api/types/unityengine/rigidbody2d#gravityscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer/flipy).
+
+### maskInteraction
+
+`maskInteraction` makes a sprite respect Sprite Masks. VisibleInsideMask shows it only inside the mask, like a flashlight reveal. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PeekThrough : WasmBehaviour
+{
+    public SpriteRenderer hidden;
+
+    [ExternallyVisible]
+    public void SetRevealed(bool revealed)
+    {
+        hidden.maskInteraction = revealed ? SpriteMaskInteraction.VisibleInsideMask : SpriteMaskInteraction.None;
+    }
+}
+```
+
+Combine with [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sortingorder). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer/maskinteraction).
+
+### size
+
+`size` sets the drawn size in Sliced or Tiled mode. A health bar sprite is shortened as health drops while its rounded ends stay intact. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HealthBar : WasmBehaviour
+{
+    public SpriteRenderer bar;
+    public float fullWidth = 2f;
+    [Range(0f, 1f)] public float health = 1f;
+
+    void Update()
+    {
+        bar.drawMode = SpriteDrawMode.Sliced;
+        bar.size = new Vector2(fullWidth * health, bar.size.y);
+    }
+}
+```
+
+Combine with [`SpriteRenderer.drawMode`](/wasm/api/types/unityengine/spriterenderer#drawmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer/size).
+
+### sprite
+
+`sprite` is the image drawn. Cycling through an array is a simple flipbook animation for a 2D sign or pixel art character. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FrameAnimator : WasmBehaviour
+{
+    public SpriteRenderer target;
+    public Sprite[] frames;
+    public float fps = 8f;
+
+    void Update()
+    {
+        int frame = (int)(Time.time * fps) % frames.Length;
+        target.sprite = frames[frame];
+    }
+}
+```
+
+Combine with [`Sprite`](/wasm/api/types/unityengine/sprite), [`SpriteRenderer.flipX`](/wasm/api/types/unityengine/spriterenderer#flipx). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer/sprite).
+
+### spriteSortPoint
+
+Sorting from the pivot instead of the centre lets tall sprites such as trees sort by where their base touches the ground in top down scenes. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PivotSorting : WasmBehaviour
+{
+    public SpriteRenderer[] trees;
+
+    void Start()
+    {
+        foreach (SpriteRenderer t in trees) t.spriteSortPoint = SpriteSortPoint.Pivot;
+    }
+}
+```
+
+Combine with [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sortingorder). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer/spritesortpoint).
+
+### tileMode
+
+In Tiled draw mode `tileMode` decides how the sprite repeats: Continuous tiles evenly, Adaptive stretches until a threshold first. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TiledFloor : WasmBehaviour
+{
+    public SpriteRenderer floor;
+    public float width = 10f;
+
+    void Start()
+    {
+        floor.drawMode = SpriteDrawMode.Tiled;
+        floor.tileMode = SpriteTileMode.Continuous;
+        floor.size = new Vector2(width, 1f);
+    }
+}
+```
+
+Combine with [`SpriteRenderer.adaptiveModeThreshold`](/wasm/api/types/unityengine/spriterenderer#adaptivemodethreshold), [`SpriteRenderer.size`](/wasm/api/types/unityengine/spriterenderer#size). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/spriterenderer/tilemode).
+
+## Combine with
+
+These are often used together with this type: [`Sprite`](/wasm/api/types/unityengine/sprite), [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sortingorder).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

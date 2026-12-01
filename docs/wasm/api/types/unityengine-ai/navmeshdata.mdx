@@ -1,0 +1,145 @@
+---
+title: "NavMeshData"
+description: "UnityEngine.AI.NavMeshData for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.AI"]
+---
+
+TL;DR: A baked NavMesh asset with its own position, rotation and source bounds. A `NavMeshSurface` keeps its bake in `navMeshData`; worlds can also add one to the live NavMesh with `NavMesh.AddNavMeshData`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AI.NavMeshData](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdata) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Keep NPCs inside the baked area** (world script). Converts the NPC's position into the data's space using its `position` and `rotation` and sends it home when it leaves the `sourceBounds` of the bake.
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class StayInBakedArea : WasmBehaviour
+{
+    public NavMeshSurface surface;
+    public NavMeshAgent npc;
+    public Transform home;
+
+    void Update()
+    {
+        NavMeshData data = surface.navMeshData;
+        if (data == null) return;
+
+        Matrix4x4 toWorld = Matrix4x4.TRS(data.position, data.rotation, Vector3.one);
+        Vector3 local = toWorld.inverse.MultiplyPoint3x4(npc.transform.position);
+        Bounds area = data.sourceBounds;
+        Vector3 min = area.min, max = area.max;
+        bool inside = local.x >= min.x && local.x <= max.x && local.z >= min.z && local.z <= max.z;
+        if (!inside)
+            npc.SetDestination(home.position);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`position`](#position) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotation`](#rotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sourceBounds`](#sourcebounds) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### position
+
+position is where the NavMesh data sits in the world. A marker shows the origin of a surface's baked NavMesh; setting position moves the NavMesh with it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class NavMeshOrigin : WasmBehaviour
+{
+    public NavMeshSurface surface;
+    public Transform marker;
+
+    void Start()
+    {
+        NavMeshData data = surface.navMeshData;
+        if (data != null) marker.position = data.position;
+    }
+}
+```
+
+Combine with [`NavMeshData.rotation`](/wasm/api/types/unityengine-ai/navmeshdata#rotation), [`NavMeshSurface.navMeshData`](/wasm/api/types/unity-ai-navigation/navmeshsurface#navmeshdata). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdata/position).
+
+### rotation
+
+rotation is the orientation of the NavMesh data in the world, useful for NavMeshes baked on tilted or moving platforms. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class NavMeshFacing : WasmBehaviour
+{
+    public NavMeshSurface surface;
+
+    void Start()
+    {
+        NavMeshData data = surface.navMeshData;
+        if (data != null) Debug.Log("NavMesh rotated by " + data.rotation.eulerAngles);
+    }
+}
+```
+
+Combine with [`NavMeshData.position`](/wasm/api/types/unityengine-ai/navmeshdata#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdata/rotation).
+
+### sourceBounds
+
+sourceBounds is the box of geometry the NavMesh was built from, in the data's local space. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class BakedAreaSize : WasmBehaviour
+{
+    public NavMeshSurface surface;
+    public TMPro.TMP_Text label;
+
+    void Start()
+    {
+        NavMeshData data = surface.navMeshData;
+        if (data == null) return;
+        Bounds b = data.sourceBounds;
+        label.text = $"Baked area {b.size.x:F0} by {b.size.z:F0} m";
+    }
+}
+```
+
+Combine with [`NavMeshData.position`](/wasm/api/types/unityengine-ai/navmeshdata#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshdata/sourcebounds).
+
+## Combine with
+
+These are often used together with this type: [`NavMeshSurface.navMeshData`](/wasm/api/types/unity-ai-navigation/navmeshsurface#navmeshdata), [`NavMeshDataInstance`](/wasm/api/types/unityengine-ai/navmeshdatainstance), [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

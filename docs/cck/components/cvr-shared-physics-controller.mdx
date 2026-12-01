@@ -1,0 +1,65 @@
+---
+title: "CVR Shared Physics Controller"
+description: "Coordinates Rigidbody state for CCK objects that are picked up, attached, network-synced, or influenced by physics zones."
+source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
+---
+
+TL;DR: Keeps one source of truth for a Rigidbody's gravity, kinematic and player-collision state while pickups, attachments, network sync and Physics Influencers temporarily override it. The game adds it automatically, so you rarely add it yourself.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Fields
+
+None. The CCK component only exists so you can add it (once per GameObject) and reference it. Its inspector lists which supported components it found on the GameObject (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`) and warns when there are none.
+
+:::tip[Change defaults here, not on the Rigidbody]
+The CCK inspector notes that you should change gravity and kinematic state through this component, because the controller restores its own cached defaults after each override.
+:::
+
+[CVR Pickup Object](cvr-pickup-object) and [CVR Object Sync](cvr-object-sync) add the controller at runtime if it's missing.
+
+## Behaviour
+
+On `Awake` the controller caches the Rigidbody's `useGravity`, `isKinematic` and `interpolation` as defaults, and registers with the game's synced-object system. Whenever a system reports a change, it recomputes the state in this priority order:
+
+| State | Gravity | Kinematic | Player collision |
+|---|---|---|---|
+| Attached ([CVR Attachment](cvr-attachment)) | off | on | removed unless the mode is `DontDisable` |
+| Picked up | off | default | removed unless the mode is `DontDisable` |
+| Synced by a remote player, while they hold it or nothing local is pushing it | off | on (interpolation off) | default |
+| Gravity applied by a [Physics Influencer](physics-influencer) | off | default | default |
+| None of the above | default | default | default |
+
+A remotely synced object stays non-kinematic while your player or an object you drive is pushing it (0.3 second grace) or a particle from you hit it (0.5 second grace), so local collisions feel responsive. Whenever kinematic is turned off, linear and angular velocity are zeroed.
+
+When player collision comes back, the `CollisionWithPlayer` mode decides how:
+
+| Mode | Behaviour |
+|------|-----------|
+| `DisableWhileHeld` | Restores collision immediately. |
+| `DontDisable` | Never removed it. |
+| `DisableWhileHeldAndColliding` | Waits until the collider no longer overlaps the player, a trigger, or a layer that ignores the player layer. After 0.5 seconds of overlap it pushes the player out. |
+
+If both pickup and attachment are active, the stricter of the two collision modes is used.
+
+## Runtime API
+
+| Member | Description |
+|---|---|
+| `CurrentUseGravity` | Effective gravity, counting a Physics Influencer that applies its own forces. |
+| `DefaultUseGravity` | Default gravity; settable. With a Physics Influencer on the same GameObject, setting it toggles the influencer's `enableInfluence` instead. |
+| `CurrentIsKinematic` | Current kinematic state. |
+| `DefaultIsKinematic` | Default kinematic state; settable. |
+| `DefaultPlayerCollisionMode` | Default `CollisionWithPlayer` mode; settable. The game's initial default is `DisableWhileHeld`. |
+| `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Whether something local pushed or struck the object recently. |
+| `ResetToInitialState()` | Clears the attached, held, influenced and synced flags, re-enables the influencer and re-applies the defaults. |
+
+`SetDefaultUseGravity`, `SetDefaultIsKinematic` and `SetDefaultPlayerCollisionMode` exist on the CCK stub and the game class. The game marks these and the other `Get*`/`Is*` methods `[Obsolete("Fix When Wasm")]` in favor of the properties.
+
+## Related
+
+See [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) and [Physics Influencer](physics-influencer).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRSharedPhysicsController` and `ABI.CCK.Components.CollisionWithPlayer` in `Assembly-CSharp.dll`.

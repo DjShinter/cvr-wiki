@@ -1,0 +1,70 @@
+{
+  "type": "UnityEngine.UI.GridLayoutGroup",
+  "summary": "Arranges child UI elements in a grid of fixed size cells. Good for inventories, keypads and avatar galleries.",
+  "example": {
+    "title": "Switch an inventory between big and small icons",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class InventoryGrid : WasmBehaviour\n{\n    public GridLayoutGroup grid;\n\n    [ExternallyVisible]\n    public void SetLargeIcons(bool large)\n    {\n        grid.cellSize = large ? new Vector2(120f, 120f) : new Vector2(64f, 64f);\n        grid.spacing = new Vector2(8f, 8f);\n        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;\n        grid.constraintCount = large ? 3 : 6;\n        grid.startCorner = GridLayoutGroup.Corner.UpperLeft;\n    }\n}\n",
+    "explanation": "A toggle switches the inventory between three columns of large cells and six columns of small ones."
+  },
+  "combine": [
+    "UnityEngine.UI.LayoutGroup",
+    "UnityEngine.UI.LayoutRebuilder",
+    "UnityEngine.UI.ContentSizeFitter"
+  ],
+  "members": {
+    "cellSize": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ZoomGrid : WasmBehaviour\n{\n    public GridLayoutGroup grid;\n    public float small = 80f;\n    public float large = 140f;\n\n    [ExternallyVisible]\n    public void ToggleZoom()\n    {\n        float s = grid.cellSize.x < large ? large : small;\n        grid.cellSize = new Vector2(s, s);\n    }\n}\n",
+      "explanation": "`cellSize` is the size of every cell. A zoom button switches a photo wall between small and large thumbnails.",
+      "combine": [
+        "UnityEngine.UI.GridLayoutGroup.spacing",
+        "UnityEngine.UI.GridLayoutGroup.constraintCount"
+      ]
+    },
+    "constraint": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FixedColumns : WasmBehaviour\n{\n    public GridLayoutGroup grid;\n\n    void Start()\n    {\n        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;\n        grid.constraintCount = 4;\n    }\n}\n",
+      "explanation": "FixedColumnCount keeps exactly four columns and adds rows as needed; Flexible fits as many columns as the width allows.",
+      "combine": [
+        "UnityEngine.UI.GridLayoutGroup.constraintCount"
+      ]
+    },
+    "constraintCount": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ColumnsSlider : WasmBehaviour\n{\n    public GridLayoutGroup grid;\n    public Slider columns;\n\n    [ExternallyVisible]\n    public void OnSlider()\n    {\n        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;\n        grid.constraintCount = Mathf.Max(1, Mathf.RoundToInt(columns.value));\n    }\n}\n",
+      "explanation": "`constraintCount` is the number of fixed columns or rows. A slider lets players pick how many columns an inventory uses.",
+      "combine": [
+        "UnityEngine.UI.GridLayoutGroup.constraint",
+        "UnityEngine.UI.Slider"
+      ]
+    },
+    "spacing": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SpacedTiles : WasmBehaviour\n{\n    public GridLayoutGroup grid;\n    public float gap = 12f;\n\n    void Start()\n    {\n        grid.spacing = new Vector2(gap, gap);\n    }\n}\n",
+      "explanation": "`spacing` is the gap between cells in x and y, so tiles on a level select board do not touch.",
+      "combine": [
+        "UnityEngine.UI.GridLayoutGroup.cellSize",
+        "UnityEngine.UI.LayoutGroup.padding"
+      ]
+    },
+    "startAxis": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class VerticalFill : WasmBehaviour\n{\n    public GridLayoutGroup grid;\n\n    void Start()\n    {\n        grid.startAxis = GridLayoutGroup.Axis.Vertical;\n        grid.constraint = GridLayoutGroup.Constraint.FixedRowCount;\n        grid.constraintCount = 3;\n    }\n}\n",
+      "explanation": "With a Vertical start axis the grid fills each column top to bottom before moving right, like a calendar with three rows.",
+      "combine": [
+        "UnityEngine.UI.GridLayoutGroup.startCorner",
+        "UnityEngine.UI.GridLayoutGroup.constraint"
+      ]
+    },
+    "startCorner": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BottomUpGrid : WasmBehaviour\n{\n    public GridLayoutGroup grid;\n\n    void Start()\n    {\n        grid.startCorner = GridLayoutGroup.Corner.LowerLeft;\n        grid.childAlignment = TextAnchor.LowerLeft;\n    }\n}\n",
+      "explanation": "`startCorner` decides where the first child goes. Starting at the lower left stacks a high score wall from the bottom up.",
+      "combine": [
+        "UnityEngine.UI.GridLayoutGroup.startAxis",
+        "UnityEngine.UI.LayoutGroup.childAlignment"
+      ]
+    }
+  }
+}

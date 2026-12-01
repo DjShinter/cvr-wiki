@@ -1,0 +1,59 @@
+{
+  "type": "CVR.WasmUtils",
+  "summary": "Helpers about the script itself: which content and owner it runs as, whether an object is in its scope, whether a handle is still alive, plus adding behaviours and crashing the VM on purpose.",
+  "example": {
+    "title": "Run owner only logic in a prop",
+    "target": "prop",
+    "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ContextReport : WasmBehaviour\n{\n    public Collider probe;\n\n    void Start()\n    {\n        CVRScriptObjectContext content = WasmUtils.GetObjectContext();\n        CVRScriptOwnerContext owner = WasmUtils.GetOwnerContext();\n        CVRScriptScopeContext scope = WasmUtils.GetScopeContext(probe);\n        Debug.Log(\"Running as \" + content + \", owner \" + owner + \", probe scope \" + scope);\n        if (owner == CVRScriptOwnerContext.Self) Debug.Log(\"This is the spawner's copy\");\n    }\n}\n",
+    "explanation": "Logs what kind of content the script is on, whether this is the owner's copy, and the scope of an assigned collider. `GetObjectContext` is answered by the guest without a host call."
+  },
+  "combine": [
+    "CVR.Prop.GetSpawner",
+    "CVR.Networking"
+  ],
+  "members": {
+    "CrashVM": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Watchdog : WasmBehaviour\n{\n    public int maxErrors = 5;\n    int errors;\n\n    public void ReportError(string what)\n    {\n        errors++;\n        Debug.LogError(\"Script error: \" + what);\n        if (errors < maxErrors) return;\n#if CVR_SCRIPTING_ENVIRONMENT\n        CVRUtils.CrashVM();\n#endif\n    }\n}\n",
+      "explanation": "`CVRUtils.CrashVM()` marks the script's VM as crashed and stops it. It exists only in the WASM module, not in the editor stubs, so guard it with `CVR_SCRIPTING_ENVIRONMENT`. Use it as a last resort when state is beyond repair.",
+      "combine": [
+        "CVR.WasmUtils.GetOwnerContext"
+      ]
+    },
+    "IsDestroyed": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TargetTracker : WasmBehaviour\n{\n    Prop target;\n\n    void OnPropSpawned(Prop prop) => target = prop;\n\n    void Update()\n    {\n        if (ProxyExtensions.IsDestroyed(target))\n        {\n            target = null;\n            return;\n        }\n        transform.LookAt(target.GetRootTransform());\n    }\n}\n",
+      "explanation": "`ProxyExtensions.IsDestroyed(handle)`, also callable as an extension method, asks the game whether the object behind a CVR handle still exists. Comparing a handle with `null` runs the same check.",
+      "combine": [
+        "CVR.Prop.GetRootTransform",
+        "CVR.Player"
+      ]
+    },
+    "AddWasmBehaviour": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Bobber : WasmBehaviour\n{\n    void Update() => transform.position += Vector3.up * Mathf.Sin(Time.time * 2f) * 0.002f;\n}\n\npublic partial class BobberSpawner : WasmBehaviour\n{\n    public GameObject[] targets;\n\n    void Start()\n    {\n        // AddComponent with a WasmBehaviour type calls AddWasmBehaviour on the host.\n        foreach (GameObject go in targets)\n            if (go.GetComponent<Bobber>() == null) go.AddComponent<Bobber>();\n    }\n}\n",
+      "explanation": "`GameObject.AddComponent<T>()` with one of your own WasmBehaviour types is how you reach `AddWasmBehaviour`. The GameObject must belong to your own content.",
+      "combine": [
+        "UnityEngine.GameObject.AddComponent",
+        "UnityEngine.GameObject.GetComponent"
+      ]
+    },
+    "GetScopeContext": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeRecolor : WasmBehaviour\n{\n    public Color color = Color.magenta;\n\n    void OnTriggerEnter(Collider other)\n    {\n        CVRScriptScopeContext scope = WasmUtils.GetScopeContext(other.gameObject);\n        if (scope != CVRScriptScopeContext.Self) return;\n        Renderer r = other.GetComponent<Renderer>();\n        if (r != null) r.material.color = color;\n    }\n}\n",
+      "explanation": "`WasmUtils.GetScopeContext(Object)` says whether an object belongs to this script's own content (`Self`) or to something else. Check it before calling setters that only work on your own objects.",
+      "combine": [
+        "CVR.WasmUtils.GetOwnerContext"
+      ]
+    },
+    "GetOwnerContext": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OwnerDriven : WasmBehaviour\n{\n    public float speed = 30f;\n\n    void Update()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        transform.Rotate(0f, speed * Time.deltaTime, 0f);\n        using var writer = new BufferWriter();\n        writer.Write(transform.rotation);\n        Networking.SendMessage(writer);\n    }\n}\n",
+      "explanation": "`WasmUtils.GetOwnerContext()` returns `Self` on the prop spawner's machine and `Other` everywhere else. World scripts get `Any`, and avatar scripts get `None` in the current game build. Here only the spawner drives the rotation and broadcasts it.",
+      "combine": [
+        "CVR.Networking.SendMessage",
+        "CVR.WasmUtils.GetScopeContext"
+      ]
+    }
+  }
+}

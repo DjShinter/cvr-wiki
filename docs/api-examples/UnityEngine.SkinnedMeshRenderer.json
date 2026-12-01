@@ -1,0 +1,109 @@
+{
+  "type": "UnityEngine.SkinnedMeshRenderer",
+  "summary": "Renders a mesh deformed by bones and blendshapes. Scripts use it to drive blendshape weights, swap skinned meshes and bake the current pose.",
+  "example": {
+    "title": "Make a plush prop blink",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlinkingPlush : WasmBehaviour\n{\n    public SkinnedMeshRenderer face;\n    public string blinkShape = \"Blink\";\n    public float interval = 4f;\n\n    private int blinkIndex;\n    private float nextBlink;\n\n    void Start()\n    {\n        blinkIndex = face.sharedMesh.GetBlendShapeIndex(blinkShape);\n        nextBlink = Time.time + interval;\n    }\n\n    void Update()\n    {\n        if (blinkIndex < 0) return;\n        float t = Time.time - nextBlink;\n        if (t > 0.2f) nextBlink = Time.time + interval + UnityEngine.Random.Range(0f, 2f);\n        float weight = t >= 0f ? Mathf.Sin(t / 0.2f * Mathf.PI) * 100f : 0f;\n        face.SetBlendShapeWeight(blinkIndex, weight);\n    }\n}\n",
+    "explanation": "A plush prop with a blink blendshape on its face. The script looks up the blendshape index by name once and drives its weight from 0 to 100 in a short sine pulse every few seconds."
+  },
+  "combine": [
+    "UnityEngine.Renderer",
+    "UnityEngine.Mesh",
+    "UnityEngine.Animator"
+  ],
+  "members": {
+    "BakeMesh": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StatueSnapshot : WasmBehaviour\n{\n    public SkinnedMeshRenderer dancer;\n    public MeshFilter statue;\n\n    private Mesh snapshot;\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        if (snapshot == null) snapshot = new Mesh();\n        // useScale: keep the dancer's scale in the baked vertices.\n        dancer.BakeMesh(snapshot, true);\n        statue.sharedMesh = snapshot;\n        statue.transform.SetPositionAndRotation(dancer.transform.position, dancer.transform.rotation);\n    }\n}\n",
+      "explanation": "`BakeMesh` writes the current skinned pose into a regular `Mesh`. A world button freezes an animated dancer into a statue next to it. Creating the `Mesh` is world only, and the mesh is reused on every press.",
+      "combine": [
+        "UnityEngine.Mesh",
+        "UnityEngine.MeshFilter.sharedMesh",
+        "UnityEngine.MeshCollider.sharedMesh"
+      ]
+    },
+    "GetBlendShapeWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmoothSmile : WasmBehaviour\n{\n    public SkinnedMeshRenderer face;\n    public int smileIndex;\n    public float speed = 200f;\n\n    private float target;\n\n    [ExternallyVisible]\n    public void Smile() => target = 100f;\n\n    [ExternallyVisible]\n    public void Neutral() => target = 0f;\n\n    void Update()\n    {\n        float current = face.GetBlendShapeWeight(smileIndex);\n        if (Mathf.Approximately(current, target)) return;\n        face.SetBlendShapeWeight(smileIndex, Mathf.MoveTowards(current, target, speed * Time.deltaTime));\n    }\n}\n",
+      "explanation": "`GetBlendShapeWeight` returns the current weight, usually 0 to 100. Reading it back each frame lets the script ease toward a target and stop writing once it gets there.",
+      "combine": [
+        "UnityEngine.SkinnedMeshRenderer.SetBlendShapeWeight",
+        "UnityEngine.Mathf.MoveTowards"
+      ]
+    },
+    "SetBlendShapeWeight": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SyncedMouth : WasmBehaviour\n{\n    public SkinnedMeshRenderer puppet;\n    public string shapeName = \"MouthOpen\";\n\n    private int shape;\n\n    void Start()\n    {\n        shape = puppet.sharedMesh.GetBlendShapeIndex(shapeName);\n        Networking.OnReceiveMessage += (sender, message) =>\n        {\n            var reader = new BufferReader(message);\n            reader.Read(out float weight);\n            puppet.SetBlendShapeWeight(shape, weight);\n        };\n    }\n\n    [ExternallyVisible]\n    public void SetMouth(float weight)\n    {\n        puppet.SetBlendShapeWeight(shape, weight);\n        using var writer = new BufferWriter();\n        writer.Write(weight);\n        Networking.SendMessage(writer);\n    }\n}\n",
+      "explanation": "`SetBlendShapeWeight` sets one blendshape by index; look the index up once with `Mesh.GetBlendShapeIndex`. A slider on the puppet calls `SetMouth`, which applies the weight locally and sends it to everyone else.",
+      "combine": [
+        "UnityEngine.Mesh.GetBlendShapeIndex",
+        "CVR.Networking.SendMessage",
+        "WasmScripting.BufferWriter"
+      ]
+    },
+    "bones": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FindTailBone : WasmBehaviour\n{\n    public SkinnedMeshRenderer body;\n    public string boneName = \"Tail_End\";\n    public Transform sparkle;\n\n    private Transform tailEnd;\n\n    void Start()\n    {\n        foreach (Transform bone in body.bones)\n        {\n            if (bone != null && bone.name == boneName) tailEnd = bone;\n        }\n        Debug.Log($\"{body.bones.Length} bones, tail found: {tailEnd != null}\");\n    }\n\n    void LateUpdate()\n    {\n        if (tailEnd != null) sparkle.position = tailEnd.position;\n    }\n}\n",
+      "explanation": "`bones` is the array of Transforms that skin the mesh, in the order the mesh's bind poses expect. The script finds one bone by name and attaches an effect to it after animation runs.",
+      "combine": [
+        "UnityEngine.SkinnedMeshRenderer.rootBone",
+        "UnityEngine.Transform"
+      ]
+    },
+    "forceMatrixRecalculationPerRender": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MirrorSafeSkin : WasmBehaviour\n{\n    public SkinnedMeshRenderer[] skins;\n\n    void Start()\n    {\n        // Recompute skinning for each camera instead of reusing the first result.\n        foreach (SkinnedMeshRenderer s in skins)\n            s.forceMatrixRecalculationPerRender = true;\n    }\n}\n",
+      "explanation": "`forceMatrixRecalculationPerRender` makes Unity recompute skinning for every render, which can fix wrong poses in extra cameras that render after a script moves bones. It costs performance, so only enable it where you see the problem.",
+      "combine": [
+        "UnityEngine.SkinnedMeshRenderer.updateWhenOffscreen",
+        "UnityEngine.Camera"
+      ]
+    },
+    "quality": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DistanceSkinQuality : WasmBehaviour\n{\n    public SkinnedMeshRenderer body;\n    public float nearDistance = 5f;\n    public Transform viewer;\n\n    void Update()\n    {\n        float d = Vector3.Distance(viewer.position, body.transform.position);\n        SkinQuality wanted = d < nearDistance ? SkinQuality.Bone4 : SkinQuality.Bone1;\n        if (body.quality != wanted) body.quality = wanted;\n    }\n}\n",
+      "explanation": "`quality` limits how many bones influence each vertex. Dropping to one bone for distant copies saves skinning cost, and the check avoids setting the value every frame.",
+      "combine": [
+        "UnityEngine.SkinQuality",
+        "UnityEngine.SkinnedMeshRenderer.updateWhenOffscreen"
+      ]
+    },
+    "rootBone": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PetNameTag : WasmBehaviour\n{\n    public SkinnedMeshRenderer pet;\n    public Transform nameTag;\n    public float height = 0.6f;\n\n    void LateUpdate()\n    {\n        Transform root = pet.rootBone;\n        if (root == null) return;\n        nameTag.position = root.position + Vector3.up * height;\n    }\n}\n",
+      "explanation": "`rootBone` is the bone the skinned bounds are calculated from, usually the hips. Following it keeps a name tag above an animated pet even when the GameObject itself stays put.",
+      "combine": [
+        "UnityEngine.SkinnedMeshRenderer.bones",
+        "UnityEngine.Renderer.bounds"
+      ]
+    },
+    "sharedMesh": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HairStyleSwap : WasmBehaviour\n{\n    public SkinnedMeshRenderer hair;\n    public Mesh[] styles;\n\n    [WasmSerialized] private int current;\n\n    [ExternallyVisible]\n    public void NextStyle()\n    {\n        current = (current + 1) % styles.Length;\n        // All styles must be skinned to the same bone list.\n        hair.sharedMesh = styles[current];\n    }\n}\n",
+      "explanation": "`sharedMesh` is the mesh the renderer skins. Swapping it changes a hairstyle or outfit, as long as every mesh was exported against the same skeleton and bone order.",
+      "combine": [
+        "UnityEngine.SkinnedMeshRenderer.bones",
+        "UnityEngine.Mesh.blendShapeCount"
+      ]
+    },
+    "skinnedMotionVectors": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CheapCrowd : WasmBehaviour\n{\n    public SkinnedMeshRenderer[] crowd;\n\n    void Start()\n    {\n        // Background dancers do not need motion vectors for motion blur.\n        foreach (SkinnedMeshRenderer s in crowd)\n            s.skinnedMotionVectors = false;\n    }\n}\n",
+      "explanation": "`skinnedMotionVectors` keeps the previous frame's skinned vertices so motion blur and temporal effects can use them. Turning it off on background characters saves memory and GPU time.",
+      "combine": [
+        "UnityEngine.Renderer.motionVectorGenerationMode",
+        "UnityEngine.SkinnedMeshRenderer.quality"
+      ]
+    },
+    "updateWhenOffscreen": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LongTailFix : WasmBehaviour\n{\n    public SkinnedMeshRenderer dragon;\n\n    [ExternallyVisible]\n    public void SetBigMoves(bool enabled)\n    {\n        // Recompute bounds every frame so the swinging tail never culls the body.\n        dragon.updateWhenOffscreen = enabled;\n    }\n}\n",
+      "explanation": "`updateWhenOffscreen` makes Unity compute the skinned bounds every frame, even while the renderer is outside the view. It prevents culling when bones swing far outside the original bounds, at a CPU cost.",
+      "combine": [
+        "UnityEngine.Renderer.localBounds",
+        "UnityEngine.SkinnedMeshRenderer.rootBone"
+      ]
+    }
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "type": "UnityEngine.AI.NavMesh",
+  "summary": "Static queries and runtime changes for the scene's baked navigation mesh. Queries such as `SamplePosition`, `CalculatePath` and `Raycast` work in worlds and props; adding or removing NavMesh data and links, area cost changes and agent type edits are world only.",
+  "example": {
+    "title": "Drop a spawned pet onto the NavMesh",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PetLanding : WasmBehaviour\n{\n    public NavMeshAgent agent;\n    public GameObject model;\n    private const int AllAreas = -1;\n\n    void Start()\n    {\n        NavMeshHit hit;\n        bool found = NavMesh.SamplePosition(transform.position, out hit, 5f, AllAreas);\n        model.SetActive(found);\n        agent.enabled = found;\n        if (found) agent.Warp(hit.position);\n    }\n}\n",
+    "explanation": "A prop can be spawned anywhere, so the pet first asks the NavMesh for the closest walkable point within five meters and warps there. If nothing is found it stays hidden, which keeps it from floating in worlds without a baked NavMesh."
+  },
+  "combine": [
+    "UnityEngine.AI.NavMeshAgent",
+    "UnityEngine.AI.NavMeshHit",
+    "UnityEngine.AI.NavMeshPath",
+    "UnityEngine.AI.NavMeshQueryFilter",
+    "Unity.AI.Navigation.NavMeshSurface"
+  ],
+  "members": {
+    "AddLink": {
+      "target": "world",
+      "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BridgeLink : WasmBehaviour\n{\n    public Transform sideA;\n    public Transform sideB;\n    private Action removeLink;\n\n    [ExternallyVisible]\n    public void BridgeBuilt()\n    {\n        if (removeLink != null) return;\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = sideA.position;\n        data.endPosition = sideB.position;\n        data.width = 2f;\n        data.bidirectional = true;\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    [ExternallyVisible]\n    public void BridgeBroken()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
+      "explanation": "`AddLink` connects two NavMesh points at runtime. When players finish building a bridge, the world adds a link across the gap so NPCs can walk over it, and removes it again with `NavMesh.RemoveLink` if the bridge breaks. The script remembers the link through its own remove action, since `NavMeshLinkInstance.valid` is not bound in the current game build.",
+      "combine": [
+        "UnityEngine.AI.NavMeshLinkData",
+        "UnityEngine.AI.NavMesh.RemoveLink"
+      ]
+    },
+    "AddNavMeshData": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class ArenaNavMesh : WasmBehaviour\n{\n    public NavMeshData arenaData;\n    public Transform arenaRoot;\n    private NavMeshDataInstance instance;\n\n    [ExternallyVisible]\n    public void OpenArena()\n    {\n        if (instance.valid) return;\n        instance = NavMesh.AddNavMeshData(arenaData, arenaRoot.position, arenaRoot.rotation);\n        Debug.Log(\"Arena NavMesh added: \" + instance.valid);\n    }\n\n    [ExternallyVisible]\n    public void CloseArena()\n    {\n        if (instance.valid) NavMesh.RemoveNavMeshData(instance);\n    }\n}\n",
+      "explanation": "`AddNavMeshData` loads a prebaked NavMesh asset into the scene at a position and rotation. A world with a movable arena section adds the arena's NavMesh where the section currently sits when the arena opens.",
+      "combine": [
+        "UnityEngine.AI.NavMeshData",
+        "UnityEngine.AI.NavMesh.RemoveNavMeshData",
+        "UnityEngine.AI.NavMeshDataInstance"
+      ]
+    },
+    "CalculatePath": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\nusing CVR;\n\npublic partial class RouteLine : WasmBehaviour\n{\n    public Transform goal;\n    public LineRenderer line;\n    private NavMeshPath path;\n\n    void Start() { path = new NavMeshPath(); }\n\n    void Update()\n    {\n        if (Time.frameCount % 15 != 0) return;\n        Player owner = Prop.GetCurrentProp().GetSpawner();\n        if (owner == null) return;\n        Vector3 from = owner.GetGameObject().transform.position;\n        if (!NavMesh.CalculatePath(from, goal.position, -1, path)) return;\n        Vector3[] corners = path.corners;\n        line.positionCount = corners.Length;\n        line.SetPositions(corners);\n    }\n}\n",
+      "explanation": "`CalculatePath` plans a route between any two points without needing an agent. A guide arrow prop draws the walking route from its spawner to a goal with a LineRenderer.",
+      "combine": [
+        "UnityEngine.AI.NavMeshPath.corners",
+        "UnityEngine.AI.NavMeshQueryFilter",
+        "UnityEngine.LineRenderer"
+      ]
+    },
+    "CalculateTriangulation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class NavMeshPreview : WasmBehaviour\n{\n    public MeshFilter preview;\n\n    [ExternallyVisible]\n    public void ShowNavMesh()\n    {\n        NavMeshTriangulation tri = NavMesh.CalculateTriangulation();\n        Mesh mesh = new Mesh();\n        mesh.vertices = tri.vertices;\n        mesh.triangles = tri.indices;\n        mesh.RecalculateNormals();\n        preview.mesh = mesh;\n        Debug.Log(\"NavMesh triangles: \" + tri.indices.Length / 3);\n    }\n}\n",
+      "explanation": "`CalculateTriangulation` returns the NavMesh as raw vertices and triangle indices. A debug button in the world turns it into a mesh so you can see the walkable area in game.",
+      "combine": [
+        "UnityEngine.AI.NavMeshTriangulation.vertices",
+        "UnityEngine.Mesh",
+        "UnityEngine.MeshFilter"
+      ]
+    },
+    "CreateSettings": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class TempAgentType : WasmBehaviour\n{\n    private int createdId = -1;\n\n    [ExternallyVisible]\n    public void Create()\n    {\n        NavMeshBuildSettings settings = NavMesh.CreateSettings();\n        createdId = settings.agentTypeID;\n        Debug.Log(\"New agent type \" + createdId + \", total \" + NavMesh.GetSettingsCount());\n    }\n\n    [ExternallyVisible]\n    public void Remove()\n    {\n        if (createdId < 0) return;\n        NavMesh.RemoveSettings(createdId);\n        createdId = -1;\n    }\n}\n",
+      "explanation": "`CreateSettings` registers a new agent type and returns its build settings with a fresh ID. Changing the returned struct does not update the stored type, so this only reports the new ID and removes it again when the world no longer needs it.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings",
+        "UnityEngine.AI.NavMesh.RemoveSettings",
+        "UnityEngine.AI.NavMesh.GetSettingsCount"
+      ]
+    },
+    "FindClosestEdge": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\nusing CVR;\n\npublic partial class EdgeWarning : WasmBehaviour\n{\n    public AudioSource beep;\n    private float nextCheck;\n\n    void Update()\n    {\n        if (Time.time < nextCheck) return;\n        nextCheck = Time.time + 0.5f;\n        Player owner = Prop.GetCurrentProp().GetSpawner();\n        if (owner == null) return;\n\n        NavMeshHit hit;\n        Vector3 feet = owner.GetGameObject().transform.position;\n        if (NavMesh.FindClosestEdge(feet, out hit, -1) && hit.distance < 1f) beep.Play();\n    }\n}\n",
+      "explanation": "`FindClosestEdge` finds the nearest NavMesh boundary to a point. A cliff warning prop beeps when its spawner walks within a meter of an edge.",
+      "combine": [
+        "UnityEngine.AI.NavMeshHit.distance",
+        "UnityEngine.AI.NavMeshQueryFilter"
+      ]
+    },
+    "GetAreaCost": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RoadLover : WasmBehaviour\n{\n    public NavMeshAgent pet;\n\n    void Start()\n    {\n        int road = NavMesh.GetAreaFromName(\"Road\");\n        if (road < 0) return;\n        float worldCost = NavMesh.GetAreaCost(road);\n        pet.SetAreaCost(road, worldCost * 0.5f);\n    }\n}\n",
+      "explanation": "`GetAreaCost` reads the global cost of an area that every agent starts from. A prop pet copies the world's Road cost and halves it for itself, so it prefers roads more than the world's NPCs do.",
+      "combine": [
+        "UnityEngine.AI.NavMesh.GetAreaFromName",
+        "UnityEngine.AI.NavMesh.SetAreaCost"
+      ]
+    },
+    "GetAreaFromName": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PetAreaRules : WasmBehaviour\n{\n    public NavMeshAgent pet;\n\n    void Start()\n    {\n        int forbidden = NavMesh.GetAreaFromName(\"Not Walkable For Pets\");\n        if (forbidden < 0)\n        {\n            Debug.Log(\"World has no pet area, walking everywhere\");\n            return;\n        }\n        pet.areaMask &= ~(1 << forbidden);\n    }\n}\n",
+      "explanation": "`GetAreaFromName` turns an area name from the Navigation settings into its index, or returns minus one if the world does not define it. A prop pet uses it to stay off the \"Not Walkable For Pets\" area only in worlds that have it.",
+      "combine": [
+        "UnityEngine.AI.NavMeshAgent.areaMask",
+        "UnityEngine.AI.NavMeshQueryFilter.areaMask"
+      ]
+    },
+    "GetSettingsByID": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class MatchBakeSize : WasmBehaviour\n{\n    public NavMeshAgent pet;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(pet.agentTypeID);\n        pet.radius = s.agentRadius;\n        pet.height = s.agentHeight;\n        Debug.Log(\"Climb \" + s.agentClimb + \", slope \" + s.agentSlope);\n    }\n}\n",
+      "explanation": "`GetSettingsByID` returns the build settings of one agent type. The pet reads the radius and height its agent type was baked for and sizes its NavMeshAgent to match.",
+      "combine": [
+        "UnityEngine.AI.NavMeshAgent.agentTypeID",
+        "UnityEngine.AI.NavMeshBuildSettings.agentRadius"
+      ]
+    },
+    "GetSettingsByIndex": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class SmallestAgentType : WasmBehaviour\n{\n    public NavMeshAgent mouse;\n\n    void Start()\n    {\n        float best = float.MaxValue;\n        for (int i = 0; i < NavMesh.GetSettingsCount(); i++)\n        {\n            NavMeshBuildSettings s = NavMesh.GetSettingsByIndex(i);\n            if (s.agentRadius < best)\n            {\n                best = s.agentRadius;\n                mouse.agentTypeID = s.agentTypeID;\n            }\n        }\n    }\n}\n",
+      "explanation": "`GetSettingsByIndex` walks through the agent types the world defines. This prop picks the smallest agent type so a tiny mouse pet can use every gap the world baked for.",
+      "combine": [
+        "UnityEngine.AI.NavMesh.GetSettingsCount",
+        "UnityEngine.AI.NavMesh.GetSettingsNameFromID"
+      ]
+    },
+    "GetSettingsCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AgentTypeList : WasmBehaviour\n{\n    public TextMeshProUGUI panel;\n\n    void Start()\n    {\n        int count = NavMesh.GetSettingsCount();\n        string text = count + \" agent types\\n\";\n        for (int i = 0; i < count; i++)\n        {\n            int id = NavMesh.GetSettingsByIndex(i).agentTypeID;\n            text += NavMesh.GetSettingsNameFromID(id) + \"\\n\";\n        }\n        panel.text = text;\n    }\n}\n",
+      "explanation": "`GetSettingsCount` is the number of agent types in the world's Navigation settings. A debug panel lists each type by name.",
+      "combine": [
+        "UnityEngine.AI.NavMesh.GetSettingsByIndex",
+        "UnityEngine.AI.NavMesh.GetSettingsNameFromID"
+      ]
+    },
+    "GetSettingsNameFromID": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AgentTypeTag : WasmBehaviour\n{\n    public NavMeshAgent pet;\n    public TextMeshPro tag;\n\n    void Start()\n    {\n        string typeName = NavMesh.GetSettingsNameFromID(pet.agentTypeID);\n        tag.text = string.IsNullOrEmpty(typeName) ? \"Unknown agent type\" : typeName;\n    }\n}\n",
+      "explanation": "`GetSettingsNameFromID` returns the display name of an agent type. The pet's name tag shows which agent type it ended up using, which is handy when testing in different worlds.",
+      "combine": [
+        "UnityEngine.AI.NavMeshAgent.agentTypeID",
+        "UnityEngine.AI.NavMesh.GetSettingsByIndex"
+      ]
+    },
+    "Raycast": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\nusing CVR;\n\npublic partial class WalkReach : WasmBehaviour\n{\n    public Transform marker;\n    public float reach = 10f;\n\n    void Update()\n    {\n        Player owner = Prop.GetCurrentProp().GetSpawner();\n        if (owner == null) return;\n        Transform t = owner.GetGameObject().transform;\n        Vector3 end = t.position + t.forward * reach;\n\n        NavMeshHit hit;\n        bool blocked = NavMesh.Raycast(t.position, end, out hit, -1);\n        marker.position = blocked ? hit.position : end;\n    }\n}\n",
+      "explanation": "`Raycast` traces along the NavMesh surface between two points and reports where it leaves walkable ground. A throw target marker shows where a player could walk straight toward before hitting a wall.",
+      "combine": [
+        "UnityEngine.AI.NavMeshHit.position",
+        "UnityEngine.AI.NavMeshQueryFilter"
+      ]
+    },
+    "RemoveAllNavMeshData": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing Unity.AI.Navigation;\nusing WasmScripting;\n\npublic partial class MazeRebuild : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public GameObject[] walls;\n\n    [ExternallyVisible]\n    public void NewRound()\n    {\n        NavMesh.RemoveAllNavMeshData();\n        foreach (GameObject w in walls) w.SetActive(UnityEngine.Random.value > 0.5f);\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`RemoveAllNavMeshData` clears every NavMesh in the scene, including baked surfaces. A world that rebuilds its maze between rounds wipes the old NavMesh and bakes a new surface.",
+      "combine": [
+        "UnityEngine.AI.NavMesh.AddNavMeshData",
+        "Unity.AI.Navigation.NavMeshSurface.BuildNavMesh"
+      ]
+    },
+    "RemoveLink": {
+      "target": "world",
+      "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DrawbridgeLink : WasmBehaviour\n{\n    public Transform near;\n    public Transform far;\n    private Action removeLink;\n\n    void Start() { Lower(); }\n\n    [ExternallyVisible]\n    public void Raise()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n\n    [ExternallyVisible]\n    public void Lower()\n    {\n        if (removeLink != null) return;\n        NavMeshLinkData d = new NavMeshLinkData();\n        d.startPosition = near.position;\n        d.endPosition = far.position;\n        d.width = 3f;\n        d.bidirectional = true;\n        var added = NavMesh.AddLink(d);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n}\n",
+      "explanation": "`RemoveLink` takes away a link added with `AddLink`. A raised drawbridge removes its link so NPCs plan around the moat instead of walking into it. The handle from `AddLink` is captured in a remove action, and a null action means no link is in place, because `NavMeshLinkInstance.valid` is not bound in the current game build.",
+      "combine": [
+        "UnityEngine.AI.NavMesh.AddLink",
+        "UnityEngine.AI.NavMeshLinkInstance"
+      ]
+    },
+    "RemoveNavMeshData": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class SeasonNavMesh : WasmBehaviour\n{\n    public NavMeshData summer;\n    public NavMeshData winter;\n    private NavMeshDataInstance current;\n\n    void Start() { SetSeason(false); }\n\n    [ExternallyVisible]\n    public void Summer() { SetSeason(false); }\n\n    [ExternallyVisible]\n    public void Winter() { SetSeason(true); }\n\n    private void SetSeason(bool isWinter)\n    {\n        if (current.valid) NavMesh.RemoveNavMeshData(current);\n        current = NavMesh.AddNavMeshData(isWinter ? winter : summer);\n    }\n}\n",
+      "explanation": "`RemoveNavMeshData` unloads a NavMesh instance you added earlier. A world with seasonal areas swaps the winter NavMesh for the summer one when the season changes.",
+      "combine": [
+        "UnityEngine.AI.NavMesh.AddNavMeshData",
+        "UnityEngine.AI.NavMeshDataInstance.valid"
+      ]
+    },
+    "RemoveSettings": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class CleanupAgentTypes : WasmBehaviour\n{\n    void Start()\n    {\n        for (int i = NavMesh.GetSettingsCount() - 1; i >= 0; i--)\n        {\n            int id = NavMesh.GetSettingsByIndex(i).agentTypeID;\n            if (NavMesh.GetSettingsNameFromID(id) == \"Test\")\n            {\n                NavMesh.RemoveSettings(id);\n                Debug.Log(\"Removed agent type \" + id);\n            }\n        }\n    }\n}\n",
+      "explanation": "`RemoveSettings` deletes an agent type by ID. Here a world removes a leftover agent type called \"Test\" when it loads, so nothing picks it by accident.",
+      "combine": [
+        "UnityEngine.AI.NavMesh.CreateSettings",
+        "UnityEngine.AI.NavMesh.GetSettingsNameFromID"
+      ]
+    },
+    "SamplePosition": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\nusing CVR;\n\npublic partial class Wanderer : WasmBehaviour\n{\n    public NavMeshAgent npc;\n    public float wanderRadius = 10f;\n    private Vector3 home;\n\n    void Start() { home = transform.position; }\n\n    void Update()\n    {\n        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject) return;\n        if (npc.pathPending || npc.remainingDistance > 0.5f) return;\n\n        Vector3 guess = home + UnityEngine.Random.insideUnitSphere * wanderRadius;\n        NavMeshHit hit;\n        if (NavMesh.SamplePosition(guess, out hit, 2f, -1)) npc.SetDestination(hit.position);\n    }\n}\n",
+      "explanation": "`SamplePosition` snaps any point to the closest walkable spot. The instance owner picks random wander targets for a world NPC and snaps each one to the NavMesh before sending the NPC there.",
+      "combine": [
+        "UnityEngine.AI.NavMeshHit.position",
+        "UnityEngine.AI.NavMeshAgent.SetDestination",
+        "CVR.Networking.GetInstanceOwner"
+      ]
+    },
+    "SetAreaCost": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RainCosts : WasmBehaviour\n{\n    public ParticleSystem rain;\n    private int grass;\n\n    void Start() { grass = NavMesh.GetAreaFromName(\"Grass\"); }\n\n    [ExternallyVisible]\n    public void StartRain()\n    {\n        rain.Play();\n        if (grass >= 0) NavMesh.SetAreaCost(grass, 6f);\n    }\n\n    [ExternallyVisible]\n    public void StopRain()\n    {\n        rain.Stop();\n        if (grass >= 0) NavMesh.SetAreaCost(grass, 1f);\n    }\n}\n",
+      "explanation": "`SetAreaCost` changes the default cost of an area for every agent. When it starts raining in the world, the Grass area gets expensive so all NPCs prefer the paved paths.",
+      "combine": [
+        "UnityEngine.AI.NavMesh.GetAreaFromName",
+        "UnityEngine.AI.NavMesh.GetAreaCost",
+        "UnityEngine.AI.NavMeshAgent.SetAreaCost"
+      ]
+    },
+    "avoidancePredictionTime": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RacerAvoidance : WasmBehaviour\n{\n    public float racePrediction = 4f;\n    private float normal;\n\n    [ExternallyVisible]\n    public void RaceStart()\n    {\n        normal = NavMesh.avoidancePredictionTime;\n        NavMesh.avoidancePredictionTime = racePrediction;\n    }\n\n    [ExternallyVisible]\n    public void RaceEnd()\n    {\n        NavMesh.avoidancePredictionTime = normal;\n    }\n}\n",
+      "explanation": "`avoidancePredictionTime` is how many seconds ahead agents look when avoiding each other. A world with fast racing NPCs raises it so they react to each other earlier; reading it works in props, setting it is world only.",
+      "combine": [
+        "UnityEngine.AI.NavMeshAgent.obstacleAvoidanceType",
+        "UnityEngine.AI.NavMeshAgent.avoidancePriority"
+      ]
+    }
+  }
+}

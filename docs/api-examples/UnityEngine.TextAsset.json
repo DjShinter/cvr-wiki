@@ -1,0 +1,48 @@
+{
+  "type": "UnityEngine.TextAsset",
+  "summary": "A text or binary file imported into the project, such as JSON, CSV or a word list. Read `text` or `bytes`.",
+  "example": {
+    "title": "Pick a random word from a word list",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WordPicker : WasmBehaviour\n{\n    public TextAsset wordList;\n    public TMPro.TextMeshPro display;\n    private string[] words;\n\n    void Start()\n    {\n        words = wordList.text.Split('\\n');\n        Debug.Log($\"Loaded {words.Length} words, {wordList.dataSize} bytes\");\n    }\n\n    [ExternallyVisible]\n    public void NewWord()\n    {\n        display.text = words[UnityEngine.Random.Range(0, words.Length)].Trim();\n    }\n}\n",
+    "explanation": "A guessing game prop reads a word list shipped as a TextAsset, splits it into lines and shows a random word on a TextMeshPro label."
+  },
+  "combine": [
+    "TMPro.TextMeshPro",
+    "UnityEngine.Random"
+  ],
+  "members": {
+    "ToString": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReadmeLog : WasmBehaviour\n{\n    public TextAsset data;\n\n\n    void Start()\n    {\n        Debug.Log(\"Credits: \" + data.ToString());\n    }\n}\n",
+      "explanation": "ToString returns the same as text, the asset's contents as a string.",
+      "combine": [
+        "UnityEngine.TextAsset.text"
+      ]
+    },
+    "bytes": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BinaryLevel : WasmBehaviour\n{\n    public TextAsset data;\n    public Transform[] tiles;\n\n    void Start()\n    {\n        byte[] raw = data.bytes;\n        for (int i = 0; i < tiles.Length && i < raw.Length; i++)\n            tiles[i].localPosition = new Vector3(tiles[i].localPosition.x, raw[i] * 0.1f, tiles[i].localPosition.z);\n    }\n}\n",
+      "explanation": "bytes returns the raw file contents, which suits a .bytes file holding a small height map for a world puzzle.",
+      "combine": [
+        "UnityEngine.TextAsset.dataSize"
+      ]
+    },
+    "dataSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeCheck : WasmBehaviour\n{\n    public TextAsset data;\n\n\n    void Start()\n    {\n        if (data.dataSize > 65536) Debug.LogWarning(data.name + \" is large, \" + data.dataSize + \" bytes\");\n    }\n}\n",
+      "explanation": "dataSize is the file size in bytes, without loading the bytes array.",
+      "combine": [
+        "UnityEngine.TextAsset.bytes"
+      ]
+    },
+    "text": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TriviaDeck : WasmBehaviour\n{\n    public TextAsset data;\n    public TMPro.TMP_Text question;\n\n    void Start()\n    {\n        string[] lines = data.text.Split('\\n');\n        question.text = lines[UnityEngine.Random.Range(0, lines.Length)].Trim();\n    }\n}\n",
+      "explanation": "text returns the file as a string. A trivia board picks a random line from a question list.",
+      "combine": [
+        "UnityEngine.Random.Range"
+      ]
+    }
+  }
+}

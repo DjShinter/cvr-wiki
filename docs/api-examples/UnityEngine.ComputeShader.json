@@ -1,0 +1,241 @@
+{
+  "type": "UnityEngine.ComputeShader",
+  "summary": "A GPU program you dispatch from script. Compute is world only in ChilloutVR; set its parameters, bind textures and buffers, then call `Dispatch`.",
+  "example": {
+    "title": "Reaction diffusion wall",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReactionWall : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture state;\n    public float feed = 0.055f;\n    public float kill = 0.062f;\n    private int kernel;\n    private uint groupX, groupY, groupZ;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"Step\");\n        shader.GetKernelThreadGroupSizes(kernel, out groupX, out groupY, out groupZ);\n        shader.SetTexture(kernel, \"_State\", state);\n    }\n\n    void Update()\n    {\n        shader.SetFloat(\"_Feed\", feed);\n        shader.SetFloat(\"_Kill\", kill);\n        shader.SetInt(\"_Size\", state.width);\n        shader.Dispatch(kernel, Mathf.CeilToInt(state.width / (float)groupX), Mathf.CeilToInt(state.height / (float)groupY), 1);\n    }\n}\n",
+    "explanation": "Runs one simulation step per frame on a render texture shown on a wall, sizing the dispatch from the kernel's own thread group size. The render texture needs random write enabled."
+  },
+  "combine": [
+    "UnityEngine.ComputeBuffer",
+    "UnityEngine.RenderTexture",
+    "UnityEngine.GraphicsBuffer"
+  ],
+  "members": {
+    "DisableKeyword": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftShadowToggle : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n\n    [ExternallyVisible]\n    public void SetSoft(bool soft)\n    {\n        if (soft) shader.EnableKeyword(\"SOFT_EDGES\");\n        else shader.DisableKeyword(\"SOFT_EDGES\");\n        Run();\n    }\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n        Run();\n    }\n\n    private void Run()\n    {\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "DisableKeyword turns a shader keyword off so the next dispatch uses the variant without it. The button switches a compute effect between its soft and hard version and reruns it.",
+      "combine": [
+        "UnityEngine.ComputeShader.EnableKeyword",
+        "UnityEngine.ComputeShader.IsKeywordEnabled"
+      ]
+    },
+    "Dispatch": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoiseWall : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n\n    void Update()\n    {\n        shader.SetFloat(\"_Time\", Time.time);\n        Run();\n    }\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n        shader.SetFloat(\"_Scale\", 8f);\n    }\n\n    private void Run()\n    {\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "Dispatch runs the kernel with the given number of thread groups. With 8 by 8 threads per group, dividing the texture size by 8 covers every pixel; Update reruns it each frame with the current time.",
+      "combine": [
+        "UnityEngine.ComputeShader.GetKernelThreadGroupSizes",
+        "UnityEngine.ComputeShader.SetTexture"
+      ]
+    },
+    "DispatchIndirect": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GpuDrivenDispatch : WasmBehaviour\n{\n    public ComputeShader shader;\n    private GraphicsBuffer args;\n    private int kernel;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 3, sizeof(uint));\n        args.SetData(new uint[] { 16, 16, 1 });\n    }\n\n    void Update()\n    {\n        shader.DispatchIndirect(kernel, args);\n    }\n\n    void OnDestroy() { args?.Release(); }\n}\n",
+      "explanation": "DispatchIndirect reads the thread group counts from a buffer instead of from arguments, so an earlier GPU pass can decide how much work there is. The buffer holds three uints for X, Y and Z.",
+      "combine": [
+        "UnityEngine.ComputeShader.Dispatch",
+        "UnityEngine.GraphicsBuffer"
+      ]
+    },
+    "EnableKeyword": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HighQualityBlur : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n        shader.EnableKeyword(\"HIGH_QUALITY\");\n        Run();\n    }\n\n    private void Run()\n    {\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "EnableKeyword switches the compute shader to its keyword variant. The world turns on the high quality variant of a blur pass when it starts.",
+      "combine": [
+        "UnityEngine.ComputeShader.DisableKeyword",
+        "UnityEngine.ComputeShader.SetKeyword"
+      ]
+    },
+    "FindKernel": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TwoPassFilter : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture image;\n    private int blurX, blurY;\n\n    void Start()\n    {\n        blurX = shader.FindKernel(\"BlurX\");\n        blurY = shader.FindKernel(\"BlurY\");\n        shader.SetTexture(blurX, \"_Image\", image);\n        shader.SetTexture(blurY, \"_Image\", image);\n    }\n\n    [ExternallyVisible]\n    public void Blur()\n    {\n        shader.Dispatch(blurX, image.width / 64, image.height, 1);\n        shader.Dispatch(blurY, image.width, image.height / 64, 1);\n    }\n}\n",
+      "explanation": "FindKernel turns a kernel name from the shader's #pragma kernel lines into the index the other calls need. Textures are bound per kernel, so each pass gets its own SetTexture.",
+      "combine": [
+        "UnityEngine.ComputeShader.HasKernel",
+        "UnityEngine.ComputeShader.Dispatch"
+      ]
+    },
+    "GetKernelThreadGroupSizes": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AutoGroupCount : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n\n    [ExternallyVisible]\n    public void Render()\n    {\n        int kernel = shader.FindKernel(\"CSMain\");\n        shader.GetKernelThreadGroupSizes(kernel, out uint x, out uint y, out uint z);\n        shader.SetTexture(kernel, \"_Result\", output);\n        shader.Dispatch(kernel, Mathf.CeilToInt(output.width / (float)x), Mathf.CeilToInt(output.height / (float)y), 1);\n    }\n}\n",
+      "explanation": "GetKernelThreadGroupSizes reads the numthreads size the kernel was compiled with. Dividing by it, rounded up, keeps the dispatch correct if the shader's group size is changed later.",
+      "combine": [
+        "UnityEngine.ComputeShader.Dispatch",
+        "UnityEngine.ComputeShader.FindKernel"
+      ]
+    },
+    "HasKernel": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OptionalPass : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n\n    [ExternallyVisible]\n    public void Process()\n    {\n        if (!shader.HasKernel(\"Sharpen\"))\n        {\n            Debug.Log(\"This shader has no Sharpen pass, skipping it\");\n            return;\n        }\n        int kernel = shader.FindKernel(\"Sharpen\");\n        shader.SetTexture(kernel, \"_Result\", output);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "HasKernel checks a kernel name without causing an error. The script skips an optional pass when the assigned shader does not have it.",
+      "combine": [
+        "UnityEngine.ComputeShader.FindKernel",
+        "UnityEngine.ComputeShader.IsSupported"
+      ]
+    },
+    "IsKeywordEnabled": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordStatusLabel : WasmBehaviour\n{\n    public ComputeShader shader;\n    public TMPro.TMP_Text label;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        LocalKeyword fast = new LocalKeyword(shader, \"FAST_PATH\");\n        shader.SetKeyword(in fast, !shader.IsKeywordEnabled(in fast));\n        label.text = shader.IsKeywordEnabled(\"FAST_PATH\") ? \"Fast path on\" : \"Fast path off\";\n    }\n}\n",
+      "explanation": "IsKeywordEnabled reports a keyword's state by LocalKeyword or by name. The toggle flips the keyword and shows the new state on a label.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetKeyword",
+        "UnityEngine.Rendering.LocalKeyword"
+      ]
+    },
+    "IsSupported": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GpuFallback : WasmBehaviour\n{\n    public ComputeShader shader;\n    public GameObject computeEffect;\n    public GameObject staticFallback;\n\n    void Start()\n    {\n        int kernel = shader.FindKernel(\"CSMain\");\n        bool ok = shader.IsSupported(kernel);\n        computeEffect.SetActive(ok);\n        staticFallback.SetActive(!ok);\n    }\n}\n",
+      "explanation": "IsSupported tells you whether the kernel can run on the player's graphics card. The world shows a baked fallback object when it cannot.",
+      "combine": [
+        "UnityEngine.ComputeShader.HasKernel",
+        "UnityEngine.SystemInfo"
+      ]
+    },
+    "SetBool": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MirrorEffect : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n    public bool mirrored;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n    }\n\n    void Update()\n    {\n        shader.SetBool(\"_Mirror\", mirrored);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetBool sets a bool uniform in the compute shader, declared there as a bool. The inspector toggle mirrors the generated image on the next dispatch.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetInt",
+        "UnityEngine.ComputeShader.SetFloat"
+      ]
+    },
+    "SetBuffer": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParticleBufferSim : WasmBehaviour\n{\n    public ComputeShader shader;\n    public int count = 4096;\n    private GraphicsBuffer positions;\n    private int kernel;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"Simulate\");\n        positions = new GraphicsBuffer(GraphicsBuffer.Target.Structured, count, sizeof(float) * 4);\n        shader.SetBuffer(kernel, \"_Positions\", positions);\n        shader.SetInt(\"_Count\", count);\n    }\n\n    void Update()\n    {\n        shader.SetFloat(\"_DeltaTime\", Time.deltaTime);\n        shader.Dispatch(kernel, count / 64, 1, 1);\n    }\n\n    void OnDestroy() { positions?.Release(); }\n}\n",
+      "explanation": "SetBuffer binds a GraphicsBuffer or ComputeBuffer to a StructuredBuffer or RWStructuredBuffer in one kernel. The particle positions stay on the GPU between frames.",
+      "combine": [
+        "UnityEngine.GraphicsBuffer",
+        "UnityEngine.ComputeShader.Dispatch"
+      ]
+    },
+    "SetConstantBuffer": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SettingsBlock : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private GraphicsBuffer settings;\n    private int kernel;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        settings = new GraphicsBuffer(GraphicsBuffer.Target.Constant, 4, sizeof(float));\n        settings.SetData(new float[] { 1f, 0.5f, 0.25f, 8f });\n        shader.SetConstantBuffer(\"Settings\", settings, 0, 4 * sizeof(float));\n        shader.SetTexture(kernel, \"_Result\", output);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n\n    void OnDestroy() { settings?.Release(); }\n}\n",
+      "explanation": "SetConstantBuffer binds a whole cbuffer from a buffer created with the Constant target. The size and offset are in bytes, and the shader declares a cbuffer called Settings.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetFloats",
+        "UnityEngine.GraphicsBuffer"
+      ]
+    },
+    "SetFloat": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RippleSpeed : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n    public float speed = 2f;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n    }\n\n    void Update()\n    {\n        shader.SetFloat(\"_Phase\", Time.time * speed);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetFloat sets a float uniform. Passing the time scaled by a speed animates the ripple each frame.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetVector",
+        "UnityEngine.ComputeShader.SetInt"
+      ]
+    },
+    "SetFloats": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EqualizerBars : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n    public float[] levels = new float[8];\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n    }\n\n    void Update()\n    {\n        for (int i = 0; i < levels.Length; i++) levels[i] = Mathf.PerlinNoise(i, Time.time);\n        shader.SetFloats(\"_Levels\", levels);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetFloats fills a float array uniform. In HLSL each element of a float array takes a full float4 slot, so declare the array as float4 or keep the layout in mind.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetVectorArray",
+        "UnityEngine.ComputeShader.SetFloat"
+      ]
+    },
+    "SetInt": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GridSize : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n    public int cells = 32;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n    }\n\n    void Update()\n    {\n        shader.SetInt(\"_Cells\", cells);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetInt sets an int uniform. The inspector value controls how many cells the generated grid pattern has.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetInts",
+        "UnityEngine.ComputeShader.SetFloat"
+      ]
+    },
+    "SetInts": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaletteIndices : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n    public int[] palette = { 0, 3, 5, 7 };\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n    }\n\n    void Update()\n    {\n        shader.SetInts(\"_Palette\", palette);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetInts fills an int array uniform. Like float arrays, each element uses a 16 byte slot in the shader.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetInt",
+        "UnityEngine.ComputeShader.SetFloats"
+      ]
+    },
+    "SetKeyword": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class QualityKeyword : WasmBehaviour\n{\n    public ComputeShader shader;\n    private LocalKeyword highQuality;\n\n    void Start()\n    {\n        highQuality = new LocalKeyword(shader, \"HIGH_QUALITY\");\n    }\n\n    [ExternallyVisible]\n    public void SetQuality(bool high)\n    {\n        if (highQuality.isValid) shader.SetKeyword(in highQuality, high);\n    }\n}\n",
+      "explanation": "SetKeyword turns a LocalKeyword on or off in one call, which saves branching between EnableKeyword and DisableKeyword. Build the keyword once and keep it.",
+      "combine": [
+        "UnityEngine.ComputeShader.keywordSpace",
+        "UnityEngine.Rendering.LocalKeyword"
+      ]
+    },
+    "SetMatrix": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ProjectorMatrix : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n    public Transform projector;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n    }\n\n    void Update()\n    {\n        shader.SetMatrix(\"_WorldToProjector\", projector.worldToLocalMatrix);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetMatrix sets a float4x4 uniform. Passing a transform's worldToLocalMatrix lets the kernel map world positions into a projector's space.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetMatrixArray",
+        "UnityEngine.Matrix4x4"
+      ]
+    },
+    "SetMatrixArray": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MultiProjector : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n    public Transform[] projectors;\n    private Matrix4x4[] mats = new Matrix4x4[4];\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n    }\n\n    void Update()\n    {\n        for (int i = 0; i < mats.Length && i < projectors.Length; i++) mats[i] = projectors[i].worldToLocalMatrix;\n        shader.SetMatrixArray(\"_Projectors\", mats);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetMatrixArray fills a float4x4 array uniform. The array is reused each frame so no garbage is created.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetMatrix"
+      ]
+    },
+    "SetTexture": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintMixer : WasmBehaviour\n{\n    public ComputeShader shader;\n    public Texture brush;\n    public RenderTexture canvas;\n    private int kernel;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"Stamp\");\n        shader.SetTexture(kernel, \"_Brush\", brush);\n        shader.SetTexture(kernel, \"_Canvas\", canvas, 0);\n    }\n\n    [ExternallyVisible]\n    public void Stamp()\n    {\n        shader.Dispatch(kernel, canvas.width / 8, canvas.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetTexture binds a texture to a kernel, either read only (Texture2D) or writable (RWTexture2D, which needs a RenderTexture with random write enabled). The overload with a mip level picks which mip the kernel sees.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetTextureFromGlobal",
+        "UnityEngine.RenderTexture"
+      ]
+    },
+    "SetTextureFromGlobal": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlobalNoiseUser : WasmBehaviour\n{\n    public ComputeShader shader;\n    public Texture noise;\n    public RenderTexture output;\n\n    void Start()\n    {\n        Shader.SetGlobalTexture(Shader.PropertyToID(\"_GlobalNoise\"), noise);\n        int kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTextureFromGlobal(kernel, \"_Noise\", \"_GlobalNoise\");\n        shader.SetTexture(kernel, \"_Result\", output);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetTextureFromGlobal binds whatever texture is currently set as a global shader texture. One noise texture set globally can feed several compute kernels and materials.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetTexture",
+        "UnityEngine.Shader.SetGlobalTexture"
+      ]
+    },
+    "SetVector": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FollowPlayerGlow : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n    public Transform target;\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n    }\n\n    void Update()\n    {\n        Vector3 p = target.position;\n        shader.SetVector(\"_Center\", new Vector4(p.x, p.y, p.z, 1f));\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetVector sets a float4 uniform. The glowing area follows a transform by sending its position each frame.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetVectorArray",
+        "UnityEngine.ComputeShader.SetFloat"
+      ]
+    },
+    "SetVectorArray": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MultiLightField : WasmBehaviour\n{\n    public ComputeShader shader;\n    public RenderTexture output;\n    private int kernel;\n    public Transform[] lights;\n    private Vector4[] points = new Vector4[8];\n\n    void Start()\n    {\n        kernel = shader.FindKernel(\"CSMain\");\n        shader.SetTexture(kernel, \"_Result\", output);\n    }\n\n    void Update()\n    {\n        for (int i = 0; i < points.Length; i++)\n            points[i] = i < lights.Length ? (Vector4)lights[i].position : Vector4.zero;\n        shader.SetVectorArray(\"_Lights\", points);\n        shader.Dispatch(kernel, output.width / 8, output.height / 8, 1);\n    }\n}\n",
+      "explanation": "SetVectorArray fills a float4 array uniform. Unused slots are zeroed so the kernel can loop over a fixed count.",
+      "combine": [
+        "UnityEngine.ComputeShader.SetVector",
+        "UnityEngine.ComputeShader.SetMatrixArray"
+      ]
+    },
+    "enabledKeywords": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordDump : WasmBehaviour\n{\n    public ComputeShader shader;\n\n    [ExternallyVisible]\n    public void LogKeywords()\n    {\n        foreach (LocalKeyword k in shader.enabledKeywords)\n            Debug.Log(\"On: \" + k.name);\n    }\n\n    [ExternallyVisible]\n    public void ClearKeywords()\n    {\n        shader.enabledKeywords = new LocalKeyword[0];\n    }\n}\n",
+      "explanation": "enabledKeywords lists every keyword currently on; assigning an array replaces the whole set. Assigning an empty array resets the shader to its base variant.",
+      "combine": [
+        "UnityEngine.ComputeShader.keywordSpace",
+        "UnityEngine.ComputeShader.SetKeyword"
+      ]
+    },
+    "keywordSpace": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordMenu : WasmBehaviour\n{\n    public ComputeShader shader;\n    public TMPro.TMP_Text list;\n\n    void Start()\n    {\n        LocalKeywordSpace space = shader.keywordSpace;\n        list.text = $\"{space.keywordCount} keywords:\\n\";\n        foreach (LocalKeyword k in space.keywords)\n            list.text += k.name + (shader.IsKeywordEnabled(in k) ? \" (on)\\n\" : \"\\n\");\n    }\n}\n",
+      "explanation": "keywordSpace holds every local keyword the compute shader declares. Listing them on a label is a quick way to see which variants exist.",
+      "combine": [
+        "UnityEngine.Rendering.LocalKeywordSpace",
+        "UnityEngine.ComputeShader.enabledKeywords"
+      ]
+    }
+  }
+}

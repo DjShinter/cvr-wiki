@@ -1,0 +1,44 @@
+{
+  "type": "UnityEngine.JointMotor",
+  "summary": "The target speed and force of a `HingeJoint` motor. It is a struct: copy `motor`, change it and assign it back, then turn on `useMotor`.",
+  "example": {
+    "title": "Ferris wheel with a speed control",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FerrisWheel : WasmBehaviour\n{\n    public HingeJoint axle;\n    public float maxSpeed = 20f;\n    public float force = 500f;\n\n    void Start()\n    {\n        axle.useMotor = true;\n        SetSpeed(0.25f);\n    }\n\n    [ExternallyVisible]\n    public void SetSpeed(float normalized)\n    {\n        JointMotor motor = axle.motor;\n        motor.targetVelocity = normalized * maxSpeed;\n        motor.force = force;\n        motor.freeSpin = Mathf.Approximately(normalized, 0f);\n        axle.motor = motor;\n    }\n}\n",
+    "explanation": "Drives a ferris wheel's hinge at a speed picked with a slider (degrees per second) and lets it coast freely when the slider is at zero."
+  },
+  "combine": [
+    "UnityEngine.HingeJoint",
+    "UnityEngine.JointLimits",
+    "UnityEngine.JointDrive"
+  ],
+  "members": {
+    "force": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WeakMotor : WasmBehaviour\n{\n    public HingeJoint door;\n    public float strength = 50f;\n\n    void Start()\n    {\n        JointMotor m = door.motor;\n        m.targetVelocity = 30f;\n        m.force = strength;\n        door.motor = m;\n        door.useMotor = true;\n    }\n}\n",
+      "explanation": "`force` is the maximum torque the motor may use. A weak motor closes a door slowly but players can still push it open.",
+      "combine": [
+        "UnityEngine.JointMotor.targetVelocity",
+        "UnityEngine.HingeJoint.useMotor"
+      ]
+    },
+    "freeSpin": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CoastingWheel : WasmBehaviour\n{\n    public HingeJoint wheel;\n\n    [ExternallyVisible]\n    public void SetCoasting(bool coast)\n    {\n        JointMotor m = wheel.motor;\n        m.freeSpin = coast;\n        wheel.motor = m;\n    }\n}\n",
+      "explanation": "With `freeSpin` the motor only drives and never brakes, so a prize wheel coasts down naturally instead of stopping dead.",
+      "combine": [
+        "UnityEngine.JointMotor.targetVelocity",
+        "UnityEngine.HingeJoint.motor"
+      ]
+    },
+    "targetVelocity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FanSpeed : WasmBehaviour\n{\n    public HingeJoint fan;\n    public float[] speeds = { 0f, 180f, 360f, 720f };\n    private int level;\n\n    [ExternallyVisible]\n    public void NextSpeed()\n    {\n        level = (level + 1) % speeds.Length;\n        JointMotor m = fan.motor;\n        m.targetVelocity = speeds[level];\n        m.force = 100f;\n        fan.motor = m;\n        fan.useMotor = true;\n    }\n}\n",
+      "explanation": "`targetVelocity` is the speed the motor tries to reach in degrees per second. A button cycles a fan through four speeds.",
+      "combine": [
+        "UnityEngine.JointMotor.force",
+        "UnityEngine.HingeJoint.velocity"
+      ]
+    }
+  }
+}

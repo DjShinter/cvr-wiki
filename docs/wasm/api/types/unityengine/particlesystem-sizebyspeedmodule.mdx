@@ -1,0 +1,349 @@
+---
+title: "ParticleSystem.SizeBySpeedModule"
+description: "UnityEngine.ParticleSystem.SizeBySpeedModule for ChilloutVR WASM scripts: 11 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Scales particle size by speed. Get it from `particleSystem.sizeBySpeed`. It has 11 bound members and works in worlds and props. In avatars, 11 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.SizeBySpeedModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Rain streaks that grow when fast** (prop script). With separate axes, raindrops keep their width but stretch up to four times taller as they approach 12 m/s. All three axes use the same curve mode family so the module accepts them.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RainStreaks : WasmBehaviour
+{
+    public ParticleSystem rain;
+
+    void Start()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = rain.sizeBySpeed;
+        bySpeed.enabled = true;
+        bySpeed.separateAxes = true;
+        bySpeed.range = new Vector2(1f, 12f);
+        bySpeed.x = new ParticleSystem.MinMaxCurve(1f);
+        bySpeed.y = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 4f));
+        bySpeed.z = new ParticleSystem.MinMaxCurve(1f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`range`](#range) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`separateAxes`](#separateaxes) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`size`](#size) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sizeMultiplier`](#sizemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`x`](#x) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`xMultiplier`](#xmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`y`](#y) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`yMultiplier`](#ymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`z`](#z) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`zMultiplier`](#zmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### enabled
+
+`enabled` turns size by speed on or off. With it off, particles keep their start size whatever their speed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedSizeToggle : WasmBehaviour
+{
+    public ParticleSystem fx;
+
+    [ExternallyVisible]
+    public void SetStretch(bool on)
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.enabled = on;
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.size`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#size), [`ParticleSystem.sizeBySpeed`](/wasm/api/types/unityengine/particlesystem#sizebyspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### range
+
+`range` maps speeds to the curve's 0 to 1 time axis. Particles at rest are half size and particles at 8 m/s are twice their size. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedWindow : WasmBehaviour
+{
+    public ParticleSystem fx;
+
+    void Start()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.enabled = true;
+        bySpeed.range = new Vector2(0f, 8f);
+        bySpeed.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.5f, 1f, 2f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.size`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#size). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### separateAxes
+
+With `separateAxes` the x, y and z curves are used instead of `size`, so fast particles get taller without getting wider. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StretchY : WasmBehaviour
+{
+    public ParticleSystem fx;
+
+    void Start()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.enabled = true;
+        bySpeed.separateAxes = true;
+        bySpeed.x = new ParticleSystem.MinMaxCurve(1f);
+        bySpeed.y = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 3f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.x`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#x), [`ParticleSystem.SizeBySpeedModule.y`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#y). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### size
+
+`size` is the uniform size curve over the speed range, built in code since curve fields are not serialized on scripts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FastBigger : WasmBehaviour
+{
+    public ParticleSystem fx;
+
+    void Start()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.enabled = true;
+        bySpeed.range = new Vector2(0f, 5f);
+        bySpeed.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 2.5f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.sizeMultiplier`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#sizemultiplier), [`ParticleSystem.SizeBySpeedModule.range`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### sizeMultiplier
+
+`sizeMultiplier` scales the size curve without rebuilding it, a quick way to make a magic burst bigger on a button press. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BoostSize : WasmBehaviour
+{
+    public ParticleSystem fx;
+    public float boost = 1.5f;
+    [ExternallyVisible]
+    public void Boost()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.sizeMultiplier = boost;
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.size`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#size). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### x
+
+`x` is the width curve used when `separateAxes` is on. Only the width doubles as the particle speeds up; the other axes keep their own curves. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StretchXAxis : WasmBehaviour
+{
+    public ParticleSystem fx;
+
+    void Start()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.enabled = true;
+        bySpeed.separateAxes = true;
+        bySpeed.x = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 2f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.xMultiplier`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#xmultiplier), [`ParticleSystem.SizeBySpeedModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### xMultiplier
+
+`xMultiplier` scales the x curve without replacing it, so the width of fast particles can be tuned at runtime. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScaleXAxis : WasmBehaviour
+{
+    public ParticleSystem fx;
+    public float scale = 2f;
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.separateAxes = true;
+        bySpeed.xMultiplier = scale;
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.x`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#x), [`ParticleSystem.SizeBySpeedModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### y
+
+`y` is the height curve used when `separateAxes` is on. Only the height doubles as the particle speeds up; the other axes keep their own curves. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StretchYAxis : WasmBehaviour
+{
+    public ParticleSystem fx;
+
+    void Start()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.enabled = true;
+        bySpeed.separateAxes = true;
+        bySpeed.y = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 2f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.yMultiplier`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#ymultiplier), [`ParticleSystem.SizeBySpeedModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### yMultiplier
+
+`yMultiplier` scales the y curve without replacing it, so the height of fast particles can be tuned at runtime. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScaleYAxis : WasmBehaviour
+{
+    public ParticleSystem fx;
+    public float scale = 2f;
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.separateAxes = true;
+        bySpeed.yMultiplier = scale;
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.y`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#y), [`ParticleSystem.SizeBySpeedModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### z
+
+`z` is the depth curve used when `separateAxes` is on. Only the depth doubles as the particle speeds up; the other axes keep their own curves. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StretchZAxis : WasmBehaviour
+{
+    public ParticleSystem fx;
+
+    void Start()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.enabled = true;
+        bySpeed.separateAxes = true;
+        bySpeed.z = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 2f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.zMultiplier`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#zmultiplier), [`ParticleSystem.SizeBySpeedModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### zMultiplier
+
+`zMultiplier` scales the z curve without replacing it, so the depth of fast particles can be tuned at runtime. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScaleZAxis : WasmBehaviour
+{
+    public ParticleSystem fx;
+    public float scale = 2f;
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;
+        bySpeed.separateAxes = true;
+        bySpeed.zMultiplier = scale;
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeBySpeedModule.z`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#z), [`ParticleSystem.SizeBySpeedModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.SizeOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

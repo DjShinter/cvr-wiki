@@ -1,0 +1,143 @@
+{
+  "type": "UnityEngine.AI.NavMeshBuildSettings",
+  "summary": "The agent and voxel settings a NavMesh is baked with: radius, height, slope, step height and so on. Read them from `NavMeshSurface.GetBuildSettings` or `NavMesh.GetSettingsByID` to keep agents and props consistent with the bake.",
+  "example": {
+    "title": "Size a pet to the baked agent",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PetSizer : WasmBehaviour\n{\n    public NavMeshAgent pet;\n    public CapsuleCollider body;\n\n    void Start()\n    {\n        NavMeshBuildSettings settings = NavMesh.GetSettingsByID(pet.agentTypeID);\n        pet.radius = settings.agentRadius;\n        pet.height = settings.agentHeight;\n\n        body.radius = settings.agentRadius;\n        body.height = settings.agentHeight;\n        body.center = new Vector3(0f, settings.agentHeight * 0.5f, 0f);\n        Debug.Log(\"Pet can climb \" + settings.agentClimb + \" m and slopes up to \" + settings.agentSlope);\n    }\n}\n",
+    "explanation": "Looks up the build settings of the pet's agent type with `NavMesh.GetSettingsByID` and copies the agent radius and height onto the pet's agent and collider so it never clips walls the NavMesh says are passable."
+  },
+  "combine": [
+    "UnityEngine.AI.NavMesh.GetSettingsByID",
+    "Unity.AI.Navigation.NavMeshSurface.GetBuildSettings",
+    "UnityEngine.AI.NavMeshAgent"
+  ],
+  "members": {
+    "agentClimb": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class StepCheck : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        if (s.agentClimb < 0.3f) Debug.Log($\"{agent.name} can't climb normal stairs ({s.agentClimb} m)\");\n    }\n}\n",
+      "explanation": "The step height the navmesh was baked for. Reading it tells you whether an agent type can use stairs.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.agentSlope",
+        "UnityEngine.AI.NavMesh.GetSettingsByID"
+      ]
+    },
+    "agentHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class HeadRoom : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        agent.height = s.agentHeight;\n        Debug.Log($\"Agent fits under {s.agentHeight} m\");\n    }\n}\n",
+      "explanation": "The agent height the navmesh was baked for. Matching the NavMeshAgent height to it keeps the agent consistent with the baked data.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.agentRadius",
+        "UnityEngine.AI.NavMeshAgent.height"
+      ]
+    },
+    "agentRadius": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RadiusMatch : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        agent.radius = s.agentRadius;\n    }\n}\n",
+      "explanation": "The agent radius the navmesh was baked for. Agents with a bigger radius than this can clip walls, so copy it to the agent.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.agentHeight",
+        "UnityEngine.AI.NavMeshAgent.radius"
+      ]
+    },
+    "agentSlope": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class SlopeLimit : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        Debug.Log($\"Max walkable slope {s.agentSlope} degrees\");\n    }\n}\n",
+      "explanation": "The steepest slope in degrees the bake treats as walkable.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.agentClimb"
+      ]
+    },
+    "agentTypeID": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class AgentTypes : WasmBehaviour\n{\n    public TMP_Text list;\n\n    void Start()\n    {\n        string text = \"\";\n        for (int i = 0; i < NavMesh.GetSettingsCount(); i++)\n        {\n            NavMeshBuildSettings s = NavMesh.GetSettingsByIndex(i);\n            text += $\"{NavMesh.GetSettingsNameFromID(s.agentTypeID)} (id {s.agentTypeID})\\n\";\n        }\n        list.text = text;\n    }\n}\n",
+      "explanation": "The id of the agent type these settings belong to. Loop over `GetSettingsByIndex` to list every agent type the world defines.",
+      "combine": [
+        "UnityEngine.AI.NavMesh.GetSettingsNameFromID",
+        "UnityEngine.AI.NavMeshAgent.agentTypeID"
+      ]
+    },
+    "buildHeightMesh": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class HeightMeshInfo : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        Debug.Log(s.buildHeightMesh ? \"Agents follow exact ground height\" : \"Agents use the approximate navmesh height\");\n    }\n}\n",
+      "explanation": "Whether a height mesh is baked so agents stand exactly on uneven ground. It is a bake setting, so at runtime you can only read it.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.voxelSize"
+      ]
+    },
+    "debug": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DebugSettings : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        NavMeshBuildDebugSettings dbg = s.debug;\n        Debug.Log(\"Read the debug settings for \" + agent.name);\n    }\n}\n",
+      "explanation": "The debug flags for building. The NavMeshBuildDebugSettings struct has no members bound in the current game build, so the value can only be passed along.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.agentTypeID"
+      ]
+    },
+    "ledgeDropHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DropCheck : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        if (s.ledgeDropHeight > 0f) Debug.Log($\"Agents may drop down {s.ledgeDropHeight} m\");\n    }\n}\n",
+      "explanation": "The maximum height agents may jump down, used to generate drop links when baking.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.maxJumpAcrossDistance"
+      ]
+    },
+    "maxJumpAcrossDistance": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class GapCheck : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        Debug.Log($\"Agents can jump gaps up to {s.maxJumpAcrossDistance} m\");\n    }\n}\n",
+      "explanation": "The widest gap that generates jump links when baking.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.ledgeDropHeight"
+      ]
+    },
+    "minRegionArea": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class IslandSize : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        Debug.Log($\"Navmesh islands smaller than {s.minRegionArea} m2 were removed\");\n    }\n}\n",
+      "explanation": "Islands of navmesh smaller than this area are dropped during the bake.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.minRegionArea"
+      ]
+    },
+    "overrideTileSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class TileInfo : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        Debug.Log(s.overrideTileSize ? $\"Custom tile size {s.tileSize}\" : \"Default tile size\");\n    }\n}\n",
+      "explanation": "Whether the bake uses a custom tile size instead of one derived from the voxel size.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.tileSize"
+      ]
+    },
+    "overrideVoxelSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class VoxelInfo : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        Debug.Log(s.overrideVoxelSize ? $\"Custom voxel size {s.voxelSize}\" : \"Voxel size derived from agent radius\");\n    }\n}\n",
+      "explanation": "Whether the bake uses a custom voxel size.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.voxelSize"
+      ]
+    },
+    "preserveTilesOutsideBounds": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PreserveCheck : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = surface.GetBuildSettings();\n        s.preserveTilesOutsideBounds = true;\n        Debug.Log($\"Preserve tiles: {s.preserveTilesOutsideBounds}\");\n    }\n}\n",
+      "explanation": "Keeps already built tiles outside the update bounds. The struct is a copy and nothing bound accepts build settings in the current game build, so to rebuild use `NavMeshSurface.UpdateNavMesh` with the surface's own settings.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.GetBuildSettings",
+        "Unity.AI.Navigation.NavMeshSurface.UpdateNavMesh"
+      ]
+    },
+    "tileSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class TileSize : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        Debug.Log($\"Tiles are {s.tileSize} voxels wide\");\n    }\n}\n",
+      "explanation": "The tile size in voxels when `overrideTileSize` is on.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.overrideTileSize"
+      ]
+    },
+    "voxelSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class VoxelSize : WasmBehaviour\n{\n    public NavMeshAgent agent;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = NavMesh.GetSettingsByID(agent.agentTypeID);\n        Debug.Log($\"Navmesh voxel size {s.voxelSize} m\");\n    }\n}\n",
+      "explanation": "The voxel size of the bake. Smaller voxels follow geometry more closely but take longer to build.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings.overrideVoxelSize",
+        "Unity.AI.Navigation.NavMeshSurface.voxelSize"
+      ]
+    }
+  }
+}

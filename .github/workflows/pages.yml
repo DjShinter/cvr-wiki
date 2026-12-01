@@ -1,0 +1,23 @@
+name: pages
+
+# Checks the pages a pull request changes against the page rules in AGENTS.md.
+# Runs on pull_request (not pull_request_target): it reads the PR's files with
+# no secrets and read-only permissions.
+on:
+  pull_request:
+    paths: ["docs/**", "scripts/check_pages.py"]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the pages
+        run: python3 scripts/check_pages.py

@@ -1,0 +1,344 @@
+---
+title: "BoneWeight"
+description: "UnityEngine.BoneWeight for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The up to four bone indices and weights that skin one vertex of a mesh. Read the per vertex array from `Mesh.boneWeights` on a readable skinned mesh. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.BoneWeight](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Find which vertices a bone moves** (prop script). Counts how many vertices a bone influences and their average weight, which helps when picking a bone to attach effects to. The mesh must have Read/Write enabled in its import settings.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BoneInfluence : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+    public int boneIndex;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        Mesh mesh = skin.sharedMesh;
+        BoneWeight[] weights = mesh.boneWeights;
+        int count = 0;
+        float total = 0f;
+        foreach (BoneWeight w in weights)
+        {
+            float influence = 0f;
+            if (w.boneIndex0 == boneIndex) influence += w.weight0;
+            if (w.boneIndex1 == boneIndex) influence += w.weight1;
+            if (w.boneIndex2 == boneIndex) influence += w.weight2;
+            if (w.boneIndex3 == boneIndex) influence += w.weight3;
+            if (influence > 0f) { count++; total += influence; }
+        }
+        Debug.Log(skin.bones[boneIndex].name + " moves " + count + " vertices, avg weight " + (count > 0 ? total / count : 0f));
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`boneIndex0`](#boneindex0) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`boneIndex1`](#boneindex1) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`boneIndex2`](#boneindex2) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`boneIndex3`](#boneindex3) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`weight0`](#weight0) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`weight1`](#weight1) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`weight2`](#weight2) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`weight3`](#weight3) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### boneIndex0
+
+The index into `skin.bones` of the strongest influence on a vertex. Pair it with `weight0` to know how much that bone moves the vertex. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Slot0Bones : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        BoneWeight[] weights = skin.sharedMesh.boneWeights;
+        int[] uses = new int[skin.bones.Length];
+        foreach (BoneWeight w in weights) if (w.weight0 > 0f) uses[w.boneIndex0]++;
+        for (int b = 0; b < uses.Length; b++)
+            if (uses[b] > 0) Debug.Log($"{skin.bones[b].name} is influence 0 on {uses[b]} vertices");
+    }
+}
+```
+
+Combine with [`BoneWeight.weight0`](/wasm/api/types/unityengine/boneweight#weight0), [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight/boneindex0).
+
+### boneIndex1
+
+The index into `skin.bones` of the second influence on a vertex. Pair it with `weight1` to know how much that bone moves the vertex. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Slot1Bones : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        BoneWeight[] weights = skin.sharedMesh.boneWeights;
+        int[] uses = new int[skin.bones.Length];
+        foreach (BoneWeight w in weights) if (w.weight1 > 0f) uses[w.boneIndex1]++;
+        for (int b = 0; b < uses.Length; b++)
+            if (uses[b] > 0) Debug.Log($"{skin.bones[b].name} is influence 1 on {uses[b]} vertices");
+    }
+}
+```
+
+Combine with [`BoneWeight.weight1`](/wasm/api/types/unityengine/boneweight#weight1), [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight/boneindex1).
+
+### boneIndex2
+
+The index into `skin.bones` of the third influence on a vertex. Pair it with `weight2` to know how much that bone moves the vertex. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Slot2Bones : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        BoneWeight[] weights = skin.sharedMesh.boneWeights;
+        int[] uses = new int[skin.bones.Length];
+        foreach (BoneWeight w in weights) if (w.weight2 > 0f) uses[w.boneIndex2]++;
+        for (int b = 0; b < uses.Length; b++)
+            if (uses[b] > 0) Debug.Log($"{skin.bones[b].name} is influence 2 on {uses[b]} vertices");
+    }
+}
+```
+
+Combine with [`BoneWeight.weight2`](/wasm/api/types/unityengine/boneweight#weight2), [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight/boneindex2).
+
+### boneIndex3
+
+The index into `skin.bones` of the fourth influence on a vertex. Pair it with `weight3` to know how much that bone moves the vertex. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Slot3Bones : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        BoneWeight[] weights = skin.sharedMesh.boneWeights;
+        int[] uses = new int[skin.bones.Length];
+        foreach (BoneWeight w in weights) if (w.weight3 > 0f) uses[w.boneIndex3]++;
+        for (int b = 0; b < uses.Length; b++)
+            if (uses[b] > 0) Debug.Log($"{skin.bones[b].name} is influence 3 on {uses[b]} vertices");
+    }
+}
+```
+
+Combine with [`BoneWeight.weight3`](/wasm/api/types/unityengine/boneweight#weight3), [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight/boneindex3).
+
+### Equals
+
+Compares all indices and weights of two BoneWeight values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SameWeights : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        BoneWeight[] weights = skin.sharedMesh.boneWeights;
+        Debug.Log(weights.Length > 1 && weights[0].Equals(weights[1]) ? "First two vertices share weights" : "Weights differ");
+    }
+}
+```
+
+Combine with [`BoneWeight.GetHashCode`](/wasm/api/types/unityengine/boneweight#gethashcode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight/equals).
+
+### GetHashCode
+
+A hash of the indices and weights, which lets you count roughly how many distinct weight combinations a mesh uses. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UniqueWeights : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        BoneWeight[] weights = skin.sharedMesh.boneWeights;
+        System.Collections.Generic.HashSet<int> seen = new System.Collections.Generic.HashSet<int>();
+        foreach (BoneWeight w in weights) seen.Add(w.GetHashCode());
+        Debug.Log($"About {seen.Count} distinct weight sets");
+    }
+}
+```
+
+Combine with [`BoneWeight.Equals`](/wasm/api/types/unityengine/boneweight#equals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight/gethashcode).
+
+### weight0
+
+The weight of influence 0, between 0 and 1. All four weights of a vertex add up to 1. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Weight0Stats : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        BoneWeight[] weights = skin.sharedMesh.boneWeights;
+        float max = 0f;
+        foreach (BoneWeight w in weights) max = Mathf.Max(max, w.weight0);
+        Debug.Log($"Largest weight in slot 0: {max:F2}");
+    }
+}
+```
+
+Combine with [`BoneWeight.boneIndex0`](/wasm/api/types/unityengine/boneweight#boneindex0), [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight/weight0).
+
+### weight1
+
+The weight of influence 1, between 0 and 1. All four weights of a vertex add up to 1. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Weight1Stats : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        BoneWeight[] weights = skin.sharedMesh.boneWeights;
+        float max = 0f;
+        foreach (BoneWeight w in weights) max = Mathf.Max(max, w.weight1);
+        Debug.Log($"Largest weight in slot 1: {max:F2}");
+    }
+}
+```
+
+Combine with [`BoneWeight.boneIndex1`](/wasm/api/types/unityengine/boneweight#boneindex1), [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight/weight1).
+
+### weight2
+
+The weight of influence 2, between 0 and 1. All four weights of a vertex add up to 1. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Weight2Stats : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        BoneWeight[] weights = skin.sharedMesh.boneWeights;
+        float max = 0f;
+        foreach (BoneWeight w in weights) max = Mathf.Max(max, w.weight2);
+        Debug.Log($"Largest weight in slot 2: {max:F2}");
+    }
+}
+```
+
+Combine with [`BoneWeight.boneIndex2`](/wasm/api/types/unityengine/boneweight#boneindex2), [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight/weight2).
+
+### weight3
+
+The weight of influence 3, between 0 and 1. All four weights of a vertex add up to 1. A slot whose largest weight is near zero is wasted on this mesh. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Weight3Stats : WasmBehaviour
+{
+    public SkinnedMeshRenderer skin;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        BoneWeight[] weights = skin.sharedMesh.boneWeights;
+        float max = 0f;
+        foreach (BoneWeight w in weights) max = Mathf.Max(max, w.weight3);
+        Debug.Log($"Largest weight in slot 3: {max:F2}");
+    }
+}
+```
+
+Combine with [`BoneWeight.boneIndex3`](/wasm/api/types/unityengine/boneweight#boneindex3), [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boneweight/weight3).
+
+## Combine with
+
+These are often used together with this type: [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights), [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones), [`BoneWeight1`](/wasm/api/types/unityengine/boneweight1).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,329 @@
+---
+title: "RectTransformUtility"
+description: "UnityEngine.RectTransformUtility for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Static helpers that convert between screen, world and RectTransform local space, and test whether a point lies inside a UI rect. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.RectTransformUtility](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Place a marker on a world space map** (world script). The target is projected to the screen of a world camera, converted into the map local space and the marker is moved there. The marker hides when the point falls outside the map rect.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MapMarker : WasmBehaviour
+{
+    public RectTransform map;
+    public RectTransform marker;
+    public Camera viewCamera;
+    public Transform target;
+
+    void LateUpdate()
+    {
+        Vector2 screen = RectTransformUtility.WorldToScreenPoint(viewCamera, target.position);
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(map, screen, viewCamera, out Vector2 local))
+            marker.anchoredPosition = local;
+        marker.gameObject.SetActive(RectTransformUtility.RectangleContainsScreenPoint(map, screen, viewCamera));
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`CalculateRelativeRectTransformBounds`](#calculaterelativerecttransformbounds) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FlipLayoutAxes`](#fliplayoutaxes) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`FlipLayoutOnAxis`](#fliplayoutonaxis) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`PixelAdjustPoint`](#pixeladjustpoint) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`PixelAdjustRect`](#pixeladjustrect) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`RectangleContainsScreenPoint`](#rectanglecontainsscreenpoint) | static method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ScreenPointToLocalPointInRectangle`](#screenpointtolocalpointinrectangle) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ScreenPointToRay`](#screenpointtoray) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ScreenPointToWorldPointInRectangle`](#screenpointtoworldpointinrectangle) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`WorldToScreenPoint`](#worldtoscreenpoint) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### CalculateRelativeRectTransformBounds
+
+CalculateRelativeRectTransformBounds measures a RectTransform and its children in another transform's space. A scroll list checks how big its content really is. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ContentSize : WasmBehaviour
+{
+    public RectTransform panel;
+    public Camera cam;
+    public RectTransform content;
+
+    void Start()
+    {
+        Bounds b = RectTransformUtility.CalculateRelativeRectTransformBounds(panel, content);
+        Debug.Log("Content size relative to panel: " + b.size);
+    }
+}
+```
+
+[Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/calculaterelativerecttransformbounds).
+
+### FlipLayoutAxes
+
+FlipLayoutAxes swaps x and y of a RectTransform's anchors, size and pivot, optionally for all children. A menu turns from a row into a column. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RotateMenu : WasmBehaviour
+{
+    public RectTransform panel;
+    public Camera cam;
+
+
+    [ExternallyVisible]
+    public void Rotate()
+    {
+        RectTransformUtility.FlipLayoutAxes(panel, false, true);
+    }
+}
+```
+
+Combine with [`RectTransformUtility.FlipLayoutOnAxis`](/wasm/api/types/unityengine/recttransformutility#fliplayoutonaxis). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/fliplayoutaxes).
+
+### FlipLayoutOnAxis
+
+FlipLayoutOnAxis mirrors anchors and pivots on one axis (0 is x). A left handed option mirrors a wrist menu. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MirrorMenu : WasmBehaviour
+{
+    public RectTransform panel;
+    public Camera cam;
+
+
+    [ExternallyVisible]
+    public void Mirror()
+    {
+        RectTransformUtility.FlipLayoutOnAxis(panel, 0, true, true);
+    }
+}
+```
+
+Combine with [`RectTransformUtility.FlipLayoutAxes`](/wasm/api/types/unityengine/recttransformutility#fliplayoutaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/fliplayoutonaxis).
+
+### PixelAdjustPoint
+
+PixelAdjustPoint snaps a point to the pixel grid when the canvas has Pixel Perfect enabled, keeping a crosshair crisp. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CrispMarker : WasmBehaviour
+{
+    public RectTransform panel;
+    public Camera cam;
+    public Canvas canvas;
+    public RectTransform marker;
+
+    void LateUpdate()
+    {
+        marker.anchoredPosition = RectTransformUtility.PixelAdjustPoint(marker.anchoredPosition, marker, canvas);
+    }
+}
+```
+
+Combine with [`RectTransformUtility.PixelAdjustRect`](/wasm/api/types/unityengine/recttransformutility#pixeladjustrect). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/pixeladjustpoint).
+
+### PixelAdjustRect
+
+PixelAdjustRect returns the RectTransform's rect snapped to pixels on a pixel perfect canvas. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CrispRect : WasmBehaviour
+{
+    public RectTransform panel;
+    public Camera cam;
+    public Canvas canvas;
+
+    void Start()
+    {
+        Rect r = RectTransformUtility.PixelAdjustRect(panel, canvas);
+        Debug.Log("Pixel aligned panel rect " + r);
+    }
+}
+```
+
+Combine with [`RectTransformUtility.PixelAdjustPoint`](/wasm/api/types/unityengine/recttransformutility#pixeladjustpoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/pixeladjustrect).
+
+### RectangleContainsScreenPoint
+
+RectangleContainsScreenPoint tests whether a screen point lies inside a RectTransform as seen by a camera. A world panel lights up while a pointer is over it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoverHighlight : WasmBehaviour
+{
+    public RectTransform panel;
+    public Camera cam;
+    public Transform pointer;
+    public UnityEngine.UI.Image highlight;
+
+    void LateUpdate()
+    {
+        Vector2 screen = cam.WorldToScreenPoint(pointer.position);
+        highlight.enabled = RectTransformUtility.RectangleContainsScreenPoint(panel, screen, cam);
+    }
+}
+```
+
+Combine with [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#worldtoscreenpoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/rectanglecontainsscreenpoint).
+
+### ScreenPointToLocalPointInRectangle
+
+ScreenPointToLocalPointInRectangle turns a screen point into the panel's local coordinates. A dot follows the pointer on a drawing board. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClickPosition : WasmBehaviour
+{
+    public RectTransform panel;
+    public Camera cam;
+    public Transform pointer;
+    public RectTransform dot;
+
+    void LateUpdate()
+    {
+        Vector2 screen = cam.WorldToScreenPoint(pointer.position);
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(panel, screen, cam, out Vector2 local))
+            dot.anchoredPosition = local;
+    }
+}
+```
+
+Combine with [`RectTransform.anchoredPosition`](/wasm/api/types/unityengine/recttransform#anchoredposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/screenpointtolocalpointinrectangle).
+
+### ScreenPointToRay
+
+ScreenPointToRay makes a ray from a camera through a screen point, falling back to a forward ray when the camera is null. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScreenRay : WasmBehaviour
+{
+    public RectTransform panel;
+    public Camera cam;
+    public Vector2 screenPoint = new Vector2(100f, 100f);
+
+    void Update()
+    {
+        Ray ray = RectTransformUtility.ScreenPointToRay(cam, screenPoint);
+        if (Physics.Raycast(ray, out RaycastHit hit, 50f)) Debug.Log("Screen point hits " + hit.collider.name);
+    }
+}
+```
+
+Combine with [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/screenpointtoray).
+
+### ScreenPointToWorldPointInRectangle
+
+ScreenPointToWorldPointInRectangle projects a screen point onto the panel's plane in world space. A sticky note slides along a world space board. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StickyNote : WasmBehaviour
+{
+    public RectTransform panel;
+    public Camera cam;
+    public Transform pointer;
+    public Transform note;
+
+    void LateUpdate()
+    {
+        Vector2 screen = cam.WorldToScreenPoint(pointer.position);
+        if (RectTransformUtility.ScreenPointToWorldPointInRectangle(panel, screen, cam, out Vector3 world))
+            note.position = world;
+    }
+}
+```
+
+Combine with [`RectTransformUtility.ScreenPointToLocalPointInRectangle`](/wasm/api/types/unityengine/recttransformutility#screenpointtolocalpointinrectangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/screenpointtoworldpointinrectangle).
+
+### WorldToScreenPoint
+
+WorldToScreenPoint converts a world position to screen coordinates for a camera. An arrow shows when the target is outside the minimap panel. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OffscreenArrow : WasmBehaviour
+{
+    public RectTransform panel;
+    public Camera cam;
+    public Transform target;
+    public GameObject arrow;
+
+    void LateUpdate()
+    {
+        Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, target.position);
+        arrow.SetActive(!RectTransformUtility.RectangleContainsScreenPoint(panel, screen, cam));
+    }
+}
+```
+
+Combine with [`RectTransformUtility.RectangleContainsScreenPoint`](/wasm/api/types/unityengine/recttransformutility#rectanglecontainsscreenpoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/worldtoscreenpoint).
+
+## Combine with
+
+These are often used together with this type: [`RectTransform`](/wasm/api/types/unityengine/recttransform), [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#worldtoscreenpoint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

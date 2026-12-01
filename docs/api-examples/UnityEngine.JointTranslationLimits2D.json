@@ -1,0 +1,34 @@
+{
+  "type": "UnityEngine.JointTranslationLimits2D",
+  "summary": "The minimum and maximum travel of a SliderJoint2D, read from and written back to `SliderJoint2D.limits` as a whole value.",
+  "example": {
+    "title": "Widen a 2D slider track at runtime",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SliderTrackLimits : WasmBehaviour\n{\n    public SliderJoint2D slider;\n    public float extraTravel = 0.5f;\n\n    [ExternallyVisible]\n    public void ExtendTrack()\n    {\n        JointTranslationLimits2D limits = slider.limits;\n        limits.min -= extraTravel;\n        limits.max += extraTravel;\n        slider.limits = limits;\n        slider.useLimits = true;\n        Debug.Log($\"Track now runs from {limits.min} to {limits.max}\");\n    }\n}\n",
+    "explanation": "A world button calls `ExtendTrack`, which copies the joint limits, widens `min` and `max`, and assigns the struct back. The struct is a copy, so changes only apply once you set `slider.limits` again."
+  },
+  "combine": [
+    "UnityEngine.SliderJoint2D",
+    "UnityEngine.SliderJoint2D.limits"
+  ],
+  "members": {
+    "max": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ExtendRail : WasmBehaviour\n{\n    public SliderJoint2D slider;\n\n    [ExternallyVisible]\n    public void SetMax(float value)\n    {\n        JointTranslationLimits2D l = slider.limits;\n        l.max = Mathf.Max(l.min, value);\n        slider.limits = l;\n        slider.useLimits = true;\n    }\n}\n",
+      "explanation": "max is the upper travel limit of a slider joint. It is clamped so it never goes below min.",
+      "combine": [
+        "UnityEngine.JointTranslationLimits2D.min",
+        "UnityEngine.SliderJoint2D.limits"
+      ]
+    },
+    "min": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RetractRail : WasmBehaviour\n{\n    public SliderJoint2D slider;\n\n    [ExternallyVisible]\n    public void SetMin(float value)\n    {\n        JointTranslationLimits2D l = slider.limits;\n        l.min = Mathf.Min(value, l.max);\n        slider.limits = l;\n        slider.useLimits = true;\n    }\n}\n",
+      "explanation": "min is the lower travel limit of a slider joint, kept at or below max.",
+      "combine": [
+        "UnityEngine.JointTranslationLimits2D.max",
+        "UnityEngine.SliderJoint2D.limits"
+      ]
+    }
+  }
+}

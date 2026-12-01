@@ -1,0 +1,60 @@
+---
+title: "CVR Skybox Manipulator"
+description: "Customizes the skybox material, mesh, origin, and local transform for a target camera."
+source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
+---
+
+TL;DR: Redraws the skybox for one camera through a command buffer, with an optional custom material or mesh, a parallax origin, and a local position, rotation and scale. It works in edit mode, so you can preview it in the editor.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+It's useful for camera-stacking setups where the skybox should redraw without clearing depth.
+
+:::note
+This component doesn't affect scene lighting or GI. For a plain skybox material swap, use Unity's [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) component instead.
+:::
+
+## Fields
+
+| Name                      | Type        | Default        | Description |
+|---------------------------|-------------|----------------|-------------|
+| `targetCamera`            | `Camera`    | Camera on the same GameObject, when added | Camera whose skybox is manipulated. Set it to the [CVR World](cvr-world) reference camera to affect the player's camera. Required; without it the component disables itself. |
+| `useCustomSkyboxMaterial` | `bool`      | `false`        | Use `skyboxMaterial` instead of the camera's current skybox material. |
+| `skyboxMaterial`          | `Material`  |                | Custom skybox material. |
+| `useCustomSkyboxMesh`     | `bool`      | `false`        | Use `skyboxMesh` instead of the built-in sphere or cube mesh. |
+| `skyboxMesh`              | `Mesh`      |                | Custom skybox mesh. |
+| `centerOnEye`             | `float`     | `1`            | `0` centers the skybox at the origin, `1` on the camera's eye; values between blend. Range `0` to `1`. |
+| `originTransform`         | `Transform` |                | Origin point for the parallax effect. Uses the world origin when unset. |
+| `alignToWorldSpace`       | `bool`      | `true`         | Align the skybox to world space instead of the camera's rotation. |
+| `localPosition`           | `Vector3`   | `(0, 0, 0)`    | Position offset relative to the camera and origin. |
+| `localRotation`           | `Vector3`   | `(0, 0, 0)`    | Euler rotation relative to the camera and origin. |
+| `localScale`              | `Vector3`   | `(0.5, 0.5, 0.5)` | Scale of the skybox. |
+
+## Render modes
+
+The mesh and draw mode are chosen from the fields:
+
+| Mode | When | Drawing |
+|---|---|---|
+| Six-sided (custom mesh) | Custom mesh enabled and it has exactly six submeshes. | Each submesh `i` drawn with shader pass `i`, up to the material's pass count. |
+| Custom | Custom mesh enabled with any other submesh count. | First submesh with the first pass. |
+| Six-sided (cube) | No custom mesh, and the material's shader name contains `6 Sided` or `6Sided` with at least six passes. | Built-in cube mesh, one pass per face. |
+| Sphere | Otherwise. | Built-in skybox sphere with the first pass. |
+
+## Behaviour
+
+If `targetCamera` is the [CVR World](cvr-world) reference camera, the game swaps it for the player's active camera when the component is enabled.
+
+The skybox is drawn in a command buffer at `CameraEvent.BeforeForwardOpaque`. While the component is enabled, the target camera's `clearFlags` are set to `Nothing`; the original value is restored on disable. In VR with single-pass instanced rendering, the skybox is drawn once per eye with that eye's offset so it still looks infinitely far away.
+
+## Scripting properties
+
+`SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (clamped `0` to `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` and `LocalScale` wrap the fields above. Setting any of them marks the command buffer for a rebuild; the material and mesh setters also clear their cached value. `ForceUpdate()` clears both caches and rebuilds on the next render.
+
+## Related
+
+See [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) and [CVR World](cvr-world).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRSkyboxManipulator` in `Assembly-CSharp.dll`.

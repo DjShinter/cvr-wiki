@@ -1,0 +1,124 @@
+---
+title: "TMP_Math"
+description: "TMPro.TMP_Math for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: Two small static helpers from TextMeshPro: `Mod`, a remainder that never goes negative, and `Approximately`, a float comparison with a small tolerance. Each call crosses to the host, so prefer `Mathf` in tight loops. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_Math](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Math.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Book that wraps around its pages** (prop script). Uses `TMP_Math.Mod` so going back from the first page lands on the last one, then fades the new page in until `Approximately` says it is fully opaque. Set the text's overflow mode to Page and wire two buttons to `NextPage` and `PreviousPage`.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PageFlipper : WasmBehaviour
+{
+    public TextMeshPro book;
+    public float fadeSpeed = 4f;
+    private int page;
+
+    [ExternallyVisible]
+    public void NextPage() { Flip(1); }
+
+    [ExternallyVisible]
+    public void PreviousPage() { Flip(-1); }
+
+    private void Flip(int step)
+    {
+        book.ForceMeshUpdate(false, false);
+        int pages = Mathf.Max(1, book.textInfo.pageCount);
+        page = TMP_Math.Mod(page + step, pages);
+        book.pageToDisplay = page + 1;
+        book.alpha = 0f;
+    }
+
+    void Update()
+    {
+        if (TMP_Math.Approximately(book.alpha, 1f)) return;
+        book.alpha = Mathf.MoveTowards(book.alpha, 1f, fadeSpeed * Time.deltaTime);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`Approximately`](#approximately) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Mod`](#mod) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### Approximately
+
+Approximately compares two floats with a small tolerance. The next button appears once the text has faded fully in. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FadeDone : WasmBehaviour
+{
+    public TMP_Text label;
+    public GameObject next;
+
+
+    void Update()
+    {
+        label.alpha = Mathf.MoveTowards(label.alpha, 1f, Time.deltaTime);
+        next.SetActive(TMP_Math.Approximately(label.alpha, 1f));
+    }
+}
+```
+
+Combine with [`TMP_Text.alpha`](/wasm/api/types/tmpro/tmp-text#alpha). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Math.html).
+
+### Mod
+
+Mod returns a remainder that wraps negatives into range, so stepping back from the first slide goes to the last. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlideCycle : WasmBehaviour
+{
+    public TMP_Text label;
+    public string[] slides;
+    private int index;
+
+
+    [ExternallyVisible]
+    public void Step(int direction)
+    {
+        index = TMP_Math.Mod(index + direction, slides.Length);
+        label.text = slides[index];
+    }
+}
+```
+
+Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Math.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Text.pageToDisplay`](/wasm/api/types/tmpro/tmp-text#pagetodisplay), [`TMP_TextInfo.pageCount`](/wasm/api/types/tmpro/tmp-textinfo#pagecount), [`TMP_Text.alpha`](/wasm/api/types/tmpro/tmp-text#alpha).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

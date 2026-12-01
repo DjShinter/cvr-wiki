@@ -1,0 +1,166 @@
+{
+  "type": "UnityEngine.AnimationClip",
+  "summary": "An animation asset. Scripts read its length and events, sample it onto an object at a given time, or build small legacy clips with `SetCurve`.",
+  "example": {
+    "title": "Scrub an animation with a lever",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AnimationScrubber : WasmBehaviour\n{\n    public AnimationClip clip;\n    public GameObject model;\n    public Transform lever;\n    public float maxAngle = 60f;\n\n    void Update()\n    {\n        float angle = lever.localEulerAngles.x;\n        if (angle > 180f) angle -= 360f;\n        float t = Mathf.InverseLerp(-maxAngle, maxAngle, angle);\n        clip.SampleAnimation(model, t * clip.length);\n    }\n}\n",
+    "explanation": "Maps a grabbable lever's angle to a time between 0 and the clip's `length` and poses the model at that moment with `SampleAnimation`, like a scrub bar for an exploded view."
+  },
+  "combine": [
+    "UnityEngine.Animation",
+    "UnityEngine.AnimationCurve",
+    "UnityEngine.Animator"
+  ],
+  "members": {
+    "AddEvent": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorChime : WasmBehaviour\n{\n    public AnimationClip doorOpen;\n    public AudioSource chime;\n\n    void Start()\n    {\n        AnimationEvent evt = new AnimationEvent();\n        evt.time = doorOpen.length * 0.5f;\n        evt.functionName = \"PlayChime\";\n        doorOpen.AddEvent(evt);\n    }\n\n    [ExternallyVisible]\n    public void PlayChime()\n    {\n        chime.Play();\n    }\n}\n",
+      "explanation": "Adds an animation event at runtime that calls `PlayChime` halfway through the door animation. Methods called by animation events must be public and marked `[ExternallyVisible]`.",
+      "combine": [
+        "UnityEngine.AnimationClip.events",
+        "UnityEngine.AnimationEvent"
+      ]
+    },
+    "ClearCurves": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetBounce : WasmBehaviour\n{\n    public GameObject target;\n    private AnimationClip clip;\n\n    void Start()\n    {\n        clip = new AnimationClip();\n        clip.legacy = true;\n        Rebuild(1f);\n    }\n\n    [ExternallyVisible]\n    public void Rebuild(float height)\n    {\n        clip.ClearCurves();\n        clip.SetCurve(\"\", typeof(Transform), \"localPosition.y\", AnimationCurve.EaseInOut(0f, 0f, 1f, height));\n        clip.SampleAnimation(target, 1f);\n    }\n}\n",
+      "explanation": "Removes every curve from a clip so it can be rebuilt with new values. It only works on clips created or marked legacy at runtime.",
+      "combine": [
+        "UnityEngine.AnimationClip.SetCurve",
+        "UnityEngine.AnimationClip.legacy"
+      ]
+    },
+    "EnsureQuaternionContinuity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmoothSpin : WasmBehaviour\n{\n    public GameObject wheel;\n    private AnimationClip clip;\n\n    void Start()\n    {\n        clip = new AnimationClip();\n        clip.legacy = true;\n        clip.SetCurve(\"\", typeof(Transform), \"localRotation.y\", AnimationCurve.Linear(0f, 0f, 2f, 1f));\n        clip.SetCurve(\"\", typeof(Transform), \"localRotation.w\", AnimationCurve.Linear(0f, 1f, 2f, 0f));\n        clip.EnsureQuaternionContinuity();\n    }\n\n    void Update()\n    {\n        clip.SampleAnimation(wheel, Time.time % 2f);\n    }\n}\n",
+      "explanation": "Fixes quaternion keys that flip sign between frames, which otherwise makes rotations spin the long way round. Call it after setting rotation curves.",
+      "combine": [
+        "UnityEngine.AnimationClip.SetCurve",
+        "UnityEngine.AnimationClip.SampleAnimation"
+      ]
+    },
+    "SampleAnimation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PosePreview : WasmBehaviour\n{\n    public AnimationClip poses;\n    public GameObject mannequin;\n    public Slider scrub;\n\n    void Update()\n    {\n        poses.SampleAnimation(mannequin, scrub.value * poses.length);\n    }\n}\n",
+      "explanation": "Applies the clip to an object at a given time without an Animator, so a slider can scrub a mannequin through a set of poses.",
+      "combine": [
+        "UnityEngine.AnimationClip.length",
+        "UnityEngine.UI.Slider.value"
+      ]
+    },
+    "SetCurve": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BobbingCoin : WasmBehaviour\n{\n    public GameObject coin;\n    private AnimationClip clip;\n\n    void Start()\n    {\n        clip = new AnimationClip();\n        clip.legacy = true;\n        AnimationCurve bob = new AnimationCurve();\n        bob.AddKey(0f, 0f);\n        bob.AddKey(0.5f, 0.2f);\n        bob.AddKey(1f, 0f);\n        clip.SetCurve(\"\", typeof(Transform), \"localPosition.y\", bob);\n    }\n\n    void Update()\n    {\n        clip.SampleAnimation(coin, Time.time % 1f);\n    }\n}\n",
+      "explanation": "Adds a curve for one property of a component at a path relative to the animated object. Runtime curves only work on legacy clips, which is why the script creates one and samples it itself.",
+      "combine": [
+        "UnityEngine.AnimationClip.legacy",
+        "UnityEngine.AnimationCurve"
+      ]
+    },
+    "empty": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipCheck : WasmBehaviour\n{\n    public AnimationClip[] emotes;\n\n    void Start()\n    {\n        foreach (AnimationClip clip in emotes)\n            if (clip.empty) Debug.Log($\"{clip.name} has no curves, skipping it\");\n    }\n}\n",
+      "explanation": "True when the clip has no curves at all, a quick sanity check for clips assigned in the inspector.",
+      "combine": [
+        "UnityEngine.AnimationClip.length"
+      ]
+    },
+    "events": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ListEvents : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        AnimationEvent[] evts = clip.events;\n        foreach (AnimationEvent e in evts)\n            Debug.Log($\"{e.functionName} at {e.time:F2}s\");\n        if (evts.Length > 4) clip.events = new AnimationEvent[0];\n    }\n}\n",
+      "explanation": "Gets or replaces the whole event array. The getter returns a copy, so assign the array back to change it; here a clip with too many events is cleared.",
+      "combine": [
+        "UnityEngine.AnimationClip.AddEvent",
+        "UnityEngine.AnimationEvent.functionName"
+      ]
+    },
+    "frameRate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FrameStepper : WasmBehaviour\n{\n    public AnimationClip clip;\n    public GameObject model;\n    private int frame;\n\n    [ExternallyVisible]\n    public void NextFrame()\n    {\n        int frames = Mathf.RoundToInt(clip.length * clip.frameRate);\n        frame = (frame + 1) % Mathf.Max(frames, 1);\n        clip.SampleAnimation(model, frame / clip.frameRate);\n    }\n}\n",
+      "explanation": "The sample rate the clip was authored at. Dividing a frame number by it gives an exact time, so a button can step through the clip one frame at a time.",
+      "combine": [
+        "UnityEngine.AnimationClip.length",
+        "UnityEngine.AnimationClip.SampleAnimation"
+      ]
+    },
+    "hasGenericRootTransform": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RootCheck : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        if (clip.hasGenericRootTransform) Debug.Log($\"{clip.name} animates the root transform\");\n    }\n}\n",
+      "explanation": "True when a generic clip animates the root object's transform, which tells you whether it will move the object when sampled.",
+      "combine": [
+        "UnityEngine.AnimationClip.hasRootCurves",
+        "UnityEngine.AnimationClip.hasMotionCurves"
+      ]
+    },
+    "hasMotionCurves": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MotionCheck : WasmBehaviour\n{\n    public AnimationClip clip;\n    public Animator animator;\n\n    void Start()\n    {\n        animator.applyRootMotion = clip.hasMotionCurves;\n    }\n}\n",
+      "explanation": "True when the clip has root motion curves. Turning `applyRootMotion` on only for such clips stops a walk cycle from sliding in place.",
+      "combine": [
+        "UnityEngine.Animator.applyRootMotion",
+        "UnityEngine.AnimationClip.hasRootCurves"
+      ]
+    },
+    "hasMotionFloatCurves": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FloatMotionCheck : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        Debug.Log($\"{clip.name} motion float curves: {clip.hasMotionFloatCurves}\");\n    }\n}\n",
+      "explanation": "True when a humanoid clip has motion float curves for root motion. It is mostly useful to diagnose why a humanoid clip does or doesn't move the character.",
+      "combine": [
+        "UnityEngine.AnimationClip.hasMotionCurves",
+        "UnityEngine.AnimationClip.humanMotion"
+      ]
+    },
+    "hasRootCurves": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RootCurveCheck : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        if (clip.hasRootCurves) Debug.Log($\"{clip.name} has root curves\");\n    }\n}\n",
+      "explanation": "True when the clip has root curves, the data Unity turns into root motion.",
+      "combine": [
+        "UnityEngine.AnimationClip.hasMotionCurves"
+      ]
+    },
+    "humanMotion": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HumanoidOnly : WasmBehaviour\n{\n    public AnimationClip[] dances;\n    public Animator dancer;\n\n    void Start()\n    {\n        foreach (AnimationClip clip in dances)\n            if (!clip.humanMotion) Debug.Log($\"{clip.name} is not humanoid and won't retarget\");\n    }\n}\n",
+      "explanation": "True for humanoid clips, which retarget to any humanoid rig. Generic clips only work on the rig they were made for.",
+      "combine": [
+        "UnityEngine.AnimationClip.hasMotionFloatCurves",
+        "UnityEngine.Animator"
+      ]
+    },
+    "legacy": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LegacyClip : WasmBehaviour\n{\n    public GameObject target;\n\n    void Start()\n    {\n        AnimationClip clip = new AnimationClip();\n        clip.legacy = true;\n        clip.SetCurve(\"\", typeof(Transform), \"localScale.x\", AnimationCurve.Linear(0f, 1f, 1f, 2f));\n        clip.SampleAnimation(target, 0.5f);\n        Debug.Log($\"Legacy clip: {clip.legacy}\");\n    }\n}\n",
+      "explanation": "Marks the clip as legacy. Clips built at runtime with `SetCurve` must be legacy for the curves to apply.",
+      "combine": [
+        "UnityEngine.AnimationClip.SetCurve",
+        "UnityEngine.AnimationClip.SampleAnimation"
+      ]
+    },
+    "length": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipTimer : WasmBehaviour\n{\n    public AnimationClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = $\"{clip.name}: {clip.length:F1} seconds\";\n    }\n}\n",
+      "explanation": "The duration of the clip in seconds, here shown on a label next to an emote button.",
+      "combine": [
+        "UnityEngine.AnimationClip.frameRate",
+        "TMPro.TMP_Text.text"
+      ]
+    },
+    "localBounds": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipBounds : WasmBehaviour\n{\n    public AnimationClip clip;\n    public BoxCollider area;\n\n    void Start()\n    {\n        Bounds b = clip.localBounds;\n        area.size = new Vector3(b.size.x, b.size.y, b.size.z);\n    }\n}\n",
+      "explanation": "The bounds of the animated object over the whole clip in local space. Here a trigger is sized to cover everywhere the animation goes.",
+      "combine": [
+        "UnityEngine.BoxCollider.size"
+      ]
+    },
+    "wrapMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PingPongClip : WasmBehaviour\n{\n    public AnimationClip clip;\n\n    void Start()\n    {\n        clip.wrapMode = WrapMode.PingPong;\n        Debug.Log($\"{clip.name} wraps with {clip.wrapMode}\");\n    }\n}\n",
+      "explanation": "The default wrap mode for legacy playback. Animator controllers ignore it and use the state's loop settings instead.",
+      "combine": [
+        "UnityEngine.AnimationClip.legacy"
+      ]
+    }
+  }
+}

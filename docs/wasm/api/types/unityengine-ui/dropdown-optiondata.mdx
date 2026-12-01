@@ -1,0 +1,128 @@
+---
+title: "Dropdown.OptionData"
+description: "UnityEngine.UI.Dropdown.OptionData for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: One entry of a legacy Dropdown: a label and an optional sprite. Create entries with `new Dropdown.OptionData(text)` and read them back from `dropdown.options`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.Dropdown.OptionData](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Rename the selected dropdown entry** (world script). `MarkFavourite` edits the selected entry in place (each OptionData is a live handle), and `RefreshShownValue` updates the caption. `AddEntry` appends a new option through `AddOptions`, because `options` returns a copy and adding to that copy changes nothing.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class OptionRenamer : WasmBehaviour
+{
+    public Dropdown dropdown;
+    public Sprite starIcon;
+
+    [ExternallyVisible]
+    public void MarkFavourite()
+    {
+        Dropdown.OptionData selected = dropdown.options[dropdown.value];
+        if (!selected.text.StartsWith("* ")) selected.text = "* " + selected.text;
+        selected.image = starIcon;
+        dropdown.RefreshShownValue();
+    }
+
+    [ExternallyVisible]
+    public void AddEntry(string label)
+    {
+        // options returns a copy, so new entries go through AddOptions
+        dropdown.AddOptions(new List<Dropdown.OptionData> { new Dropdown.OptionData(label, starIcon) });
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html) | constructor (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own content only |
+| [`image`](#image) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`text`](#text) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### image
+
+`image` is the sprite shown next to an option. Picking a language shows its flag on a sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FlagPicker : WasmBehaviour
+{
+    public Dropdown languages;
+    public Image flag;
+
+    [ExternallyVisible]
+    public void OnLanguage(int index)
+    {
+        Dropdown.OptionData option = languages.options[index];
+        flag.sprite = option.image;
+    }
+}
+```
+
+Combine with [`Dropdown.OptionData.text`](/wasm/api/types/unityengine-ui/dropdown-optiondata#text), [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### text
+
+`text` is the option's label. A jukebox fills the dropdown from clip names with `AddOptions` (the `options` getter returns a copy, so adding to it changes nothing) and logs the picked label. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TrackList : WasmBehaviour
+{
+    public Dropdown tracks;
+    public AudioSource player;
+    public AudioClip[] clips;
+
+    void Start()
+    {
+        List<Dropdown.OptionData> items = new List<Dropdown.OptionData>();
+        foreach (AudioClip c in clips) items.Add(new Dropdown.OptionData(c.name));
+        tracks.ClearOptions();
+        tracks.AddOptions(items);
+    }
+
+    [ExternallyVisible]
+    public void OnTrack(int index)
+    {
+        Debug.Log("Playing " + tracks.options[index].text);
+        player.clip = clips[index];
+        player.Play();
+    }
+}
+```
+
+Combine with [`Dropdown.OptionData.image`](/wasm/api/types/unityengine-ui/dropdown-optiondata#image), [`Dropdown.AddOptions`](/wasm/api/types/unityengine-ui/dropdown#addoptions). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+## Combine with
+
+These are often used together with this type: [`Dropdown`](/wasm/api/types/unityengine-ui/dropdown), [`Dropdown.OptionDataList`](/wasm/api/types/unityengine-ui/dropdown-optiondatalist).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

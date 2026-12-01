@@ -1,0 +1,1368 @@
+---
+title: "ParticleSystem.ShapeModule"
+description: "UnityEngine.ParticleSystem.ShapeModule for ChilloutVR WASM scripts: 45 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Defines where particles are born: a cone, sphere, box, edge, mesh and more, with position, rotation and scale. Get it from `particleSystem.shape`. It has 45 bound members and works in worlds and props. In avatars, 45 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.ShapeModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Widen a spray nozzle** (prop script). A slider on the prop drives `SetSpread`, which turns a tight jet into a wide mist by opening the cone `angle` and `radius` together.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SprayNozzle : WasmBehaviour
+{
+    public ParticleSystem spray;
+
+    [ExternallyVisible]
+    public void SetSpread(float amount)
+    {
+        ParticleSystem.ShapeModule shape = spray.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = Mathf.Lerp(2f, 35f, amount);
+        shape.radius = Mathf.Lerp(0.01f, 0.08f, amount);
+        shape.randomDirectionAmount = amount * 0.2f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`alignToDirection`](#aligntodirection) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`angle`](#angle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`arc`](#arc) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`arcMode`](#arcmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`arcSpeed`](#arcspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`arcSpeedMultiplier`](#arcspeedmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`arcSpread`](#arcspread) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`boxThickness`](#boxthickness) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`donutRadius`](#donutradius) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`length`](#length) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`mesh`](#mesh) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`meshMaterialIndex`](#meshmaterialindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`meshRenderer`](#meshrenderer) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`meshShapeType`](#meshshapetype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`meshSpawnMode`](#meshspawnmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`meshSpawnSpeed`](#meshspawnspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`meshSpawnSpeedMultiplier`](#meshspawnspeedmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`meshSpawnSpread`](#meshspawnspread) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normalOffset`](#normaloffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`position`](#position) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`radius`](#radius) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`radiusMode`](#radiusmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`radiusSpeed`](#radiusspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`radiusSpeedMultiplier`](#radiusspeedmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`radiusSpread`](#radiusspread) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`radiusThickness`](#radiusthickness) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`randomDirectionAmount`](#randomdirectionamount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`randomPositionAmount`](#randompositionamount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rotation`](#rotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`scale`](#scale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`shapeType`](#shapetype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`skinnedMeshRenderer`](#skinnedmeshrenderer) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`sphericalDirectionAmount`](#sphericaldirectionamount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sprite`](#sprite) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`spriteRenderer`](#spriterenderer) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`texture`](#texture) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`textureAlphaAffectsParticles`](#texturealphaaffectsparticles) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textureBilinearFiltering`](#texturebilinearfiltering) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textureClipChannel`](#textureclipchannel) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textureClipThreshold`](#textureclipthreshold) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textureColorAffectsParticles`](#texturecoloraffectsparticles) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textureUVChannel`](#textureuvchannel) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`useMeshColors`](#usemeshcolors) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`useMeshMaterialIndex`](#usemeshmaterialindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### alignToDirection
+
+`alignToDirection` rotates each particle to face the direction it was emitted in, so petals or shards from a hemisphere point outward instead of all facing the same way. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PetalShower : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.Hemisphere;
+        shape.alignToDirection = true;
+        Debug.Log("Petals aligned: " + shape.alignToDirection);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.shapeType`](/wasm/api/types/unityengine/particlesystem-shapemodule#shapetype), [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### angle
+
+`angle` is the opening angle of a cone shape in degrees. A slider narrows the flame from a wide puff to a tight jet and raises the hiss pitch to match. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlamethrowerNozzle : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public AudioSource hiss;
+
+    [ExternallyVisible]
+    public void SetFocus(float focus)
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = Mathf.Lerp(30f, 3f, focus);
+        hiss.pitch = 0.8f + focus * 0.4f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.radius`](/wasm/api/types/unityengine/particlesystem-shapemodule#radius), [`AudioSource.pitch`](/wasm/api/types/unityengine/audiosource#pitch). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### arc
+
+`arc` limits a circle, cone or donut to a slice of its full turn in degrees. Here a quarter circle sweeps like a radar beam because the arc mode loops. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RadarSweep : WasmBehaviour
+{
+    public ParticleSystem ps;
+    [Range(0f, 1f)] public float coverage = 0.25f;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.arc = 360f * coverage;
+        shape.arcMode = ParticleSystemShapeMultiModeValue.Loop;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.arcMode`](/wasm/api/types/unityengine/particlesystem-shapemodule#arcmode), [`ParticleSystem.ShapeModule.arcSpeed`](/wasm/api/types/unityengine/particlesystem-shapemodule#arcspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### arcMode
+
+`arcMode` decides where along the arc each particle is born: randomly, sweeping back and forth (PingPong), looping, or spread evenly across a burst. A dropdown on a garden sprinkler prop switches between them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SprinklerHead : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetPattern(int pattern)
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.arc = 180f;
+        shape.arcMode = pattern == 0 ? ParticleSystemShapeMultiModeValue.Random
+            : pattern == 1 ? ParticleSystemShapeMultiModeValue.PingPong
+            : ParticleSystemShapeMultiModeValue.BurstSpread;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.arc`](/wasm/api/types/unityengine/particlesystem-shapemodule#arc), [`ParticleSystem.ShapeModule.arcSpread`](/wasm/api/types/unityengine/particlesystem-shapemodule#arcspread). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### arcSpeed
+
+`arcSpeed` is how fast the emission point travels around the arc in Loop or PingPong mode. It is a MinMaxCurve, so assign a new curve; a constant makes the beam turn at a steady rate. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LighthouseBeam : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float turnsPerSecond = 0.5f;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.arcMode = ParticleSystemShapeMultiModeValue.Loop;
+        shape.arcSpeed = new ParticleSystem.MinMaxCurve(turnsPerSecond);
+        Debug.Log("Arc speed " + shape.arcSpeed.constant);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.arcSpeedMultiplier`](/wasm/api/types/unityengine/particlesystem-shapemodule#arcspeedmultiplier), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### arcSpeedMultiplier
+
+`arcSpeedMultiplier` scales the arc speed curve without rebuilding it. Each press of the pump speeds up a looping fountain, which then slowly winds down. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinUpFountain : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private float spin;
+
+    [ExternallyVisible]
+    public void Pump()
+    {
+        spin = Mathf.Min(spin + 0.5f, 4f);
+    }
+
+    void Update()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        spin = Mathf.MoveTowards(spin, 0f, Time.deltaTime * 0.5f);
+        shape.arcSpeedMultiplier = spin;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.arcSpeed`](/wasm/api/types/unityengine/particlesystem-shapemodule#arcspeed), [`ParticleSystem.ShapeModule.arcMode`](/wasm/api/types/unityengine/particlesystem-shapemodule#arcmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### arcSpread
+
+`arcSpread` snaps emission to discrete steps around the arc, as a fraction of it. One twelfth makes sparks appear only at the twelve hour marks of a clock face prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClockSparks : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.arcMode = ParticleSystemShapeMultiModeValue.Random;
+        shape.arcSpread = 1f / 12f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.arc`](/wasm/api/types/unityengine/particlesystem-shapemodule#arc), [`ParticleSystem.ShapeModule.radiusSpread`](/wasm/api/types/unityengine/particlesystem-shapemodule#radiusspread). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### boxThickness
+
+`boxThickness` sets, per axis from 0 to 1, how deep into the box particles spawn. Small values keep them near the walls of a display case; one fills the whole volume. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SnowGlobeBox : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public bool fillVolume;
+
+    [ExternallyVisible]
+    public void ToggleFill()
+    {
+        fillVolume = !fillVolume;
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.boxThickness = fillVolume ? Vector3.one : new Vector3(0.1f, 0.1f, 0.1f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.scale`](/wasm/api/types/unityengine/particlesystem-shapemodule#scale), [`ParticleSystem.ShapeModule.radiusThickness`](/wasm/api/types/unityengine/particlesystem-shapemodule#radiusthickness). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### donutRadius
+
+`donutRadius` is the thickness of the ring tube, while `radius` is the size of the ring itself. Both grow as a portal prop opens. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PortalRing : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float openTime = 1.5f;
+    private float t;
+
+    void Update()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        t = Mathf.Min(t + Time.deltaTime / openTime, 1f);
+        shape.shapeType = ParticleSystemShapeType.Donut;
+        shape.radius = Mathf.Lerp(0.1f, 1.2f, t);
+        shape.donutRadius = Mathf.Lerp(0.02f, 0.15f, t);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.radius`](/wasm/api/types/unityengine/particlesystem-shapemodule#radius), [`ParticleSystem.ShapeModule.shapeType`](/wasm/api/types/unityengine/particlesystem-shapemodule#shapetype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+With the shape module disabled, every particle starts at the system's origin and flies along its forward axis. A switch lets a vent puff from a single point or from its configured shape. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmokeVent : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetFromPoint(bool point)
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.enabled = !point;
+        if (!ps.isPlaying) ps.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.shapeType`](/wasm/api/types/unityengine/particlesystem-shapemodule#shapetype), [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### length
+
+`length` is how far a ConeVolume shape extends, so particles spawn anywhere along it. Here a narrow cone the height of the drop fills a waterfall from top to bottom at once. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WaterfallLip : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float dropHeight = 2f;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.ConeVolume;
+        shape.angle = 5f;
+        shape.length = dropHeight;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.angle`](/wasm/api/types/unityengine/particlesystem-shapemodule#angle), [`ParticleSystem.ShapeModule.shapeType`](/wasm/api/types/unityengine/particlesystem-shapemodule#shapetype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### mesh
+
+`mesh` sets the mesh particles emit from when the shape type is Mesh. Assign a readable mesh asset, such as a logo, and sparkles trace its surface. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LogoSparkles : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Mesh logo;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.Mesh;
+        shape.mesh = logo;
+        Debug.Log("Emitting from " + shape.mesh.name + ", " + logo.vertexCount + " vertices");
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.meshShapeType`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshshapetype), [`Mesh`](/wasm/api/types/unityengine/mesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### meshMaterialIndex
+
+`meshMaterialIndex` picks which submesh (material slot) to emit from when `useMeshMaterialIndex` is on. Only the chrome trim of a car prop glows, not the whole body. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrimGlow : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public MeshRenderer car;
+    public int trimSubmesh = 1;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.MeshRenderer;
+        shape.meshRenderer = car;
+        shape.useMeshMaterialIndex = true;
+        shape.meshMaterialIndex = trimSubmesh;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.useMeshMaterialIndex`](/wasm/api/types/unityengine/particlesystem-shapemodule#usemeshmaterialindex), [`ParticleSystem.ShapeModule.meshRenderer`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshrenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### meshRenderer
+
+`meshRenderer` emits from a scene renderer and follows it as it moves. A crate prop catches fire across its whole surface when ignited. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BurningCrate : WasmBehaviour
+{
+    public ParticleSystem flames;
+    public MeshRenderer crate;
+
+    [ExternallyVisible]
+    public void Ignite()
+    {
+        ParticleSystem.ShapeModule shape = flames.shape;
+        shape.shapeType = ParticleSystemShapeType.MeshRenderer;
+        shape.meshRenderer = crate;
+        flames.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.shapeType`](/wasm/api/types/unityengine/particlesystem-shapemodule#shapetype), [`MeshRenderer`](/wasm/api/types/unityengine/meshrenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### meshShapeType
+
+`meshShapeType` chooses whether a mesh shape emits from vertices, along edges or across triangle faces. Edge mode gives a wireframe look on a hologram prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WireframeEffect : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetMode(int mode)
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.meshShapeType = mode == 0 ? ParticleSystemMeshShapeType.Vertex
+            : mode == 1 ? ParticleSystemMeshShapeType.Edge
+            : ParticleSystemMeshShapeType.Triangle;
+        Debug.Log("Mesh emission mode " + shape.meshShapeType);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.mesh`](/wasm/api/types/unityengine/particlesystem-shapemodule#mesh), [`ParticleSystem.ShapeModule.meshSpawnMode`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshspawnmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### meshSpawnMode
+
+`meshSpawnMode` steps through the mesh's vertices, edges or triangles in order instead of picking them at random. With Loop and a spawn speed, a light runs along a sign's outline. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VertexChase : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.meshShapeType = ParticleSystemMeshShapeType.Vertex;
+        shape.meshSpawnMode = ParticleSystemShapeMultiModeValue.Loop;
+        shape.meshSpawnSpeed = new ParticleSystem.MinMaxCurve(2f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.meshSpawnSpeed`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshspawnspeed), [`ParticleSystem.ShapeModule.meshShapeType`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshshapetype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### meshSpawnSpeed
+
+`meshSpawnSpeed` is how fast the spawn point moves through the mesh in Loop or PingPong mode. A slider changes how quickly the tracer runs back and forth along a neon tube. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NeonTracer : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float speed = 1f;
+
+    [ExternallyVisible]
+    public void SetSpeed(float value)
+    {
+        speed = value;
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.meshSpawnMode = ParticleSystemShapeMultiModeValue.PingPong;
+        shape.meshSpawnSpeed = new ParticleSystem.MinMaxCurve(speed);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.meshSpawnSpeedMultiplier`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshspawnspeedmultiplier), [`ParticleSystem.ShapeModule.meshSpawnMode`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshspawnmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### meshSpawnSpeedMultiplier
+
+`meshSpawnSpeedMultiplier` scales the spawn speed curve, which is cheap to update each frame. Louder music makes the tracer race around the speaker mesh faster. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BeatTracer : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public AudioSource music;
+    private float[] samples = new float[64];
+
+    void Update()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        music.GetOutputData(samples, 0);
+        float level = 0f;
+        foreach (float v in samples) level = Mathf.Max(level, Mathf.Abs(v));
+        shape.meshSpawnSpeedMultiplier = 0.5f + level * 6f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.meshSpawnSpeed`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshspawnspeed), [`AudioSource.GetOutputData`](/wasm/api/types/unityengine/audiosource#getoutputdata). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### meshSpawnSpread
+
+`meshSpawnSpread` snaps mesh emission to evenly spaced steps, as a fraction of the mesh. Twenty steps give a dotted outline instead of a continuous line. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DottedOutline : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public int dots = 20;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.meshSpawnMode = ParticleSystemShapeMultiModeValue.Loop;
+        shape.meshSpawnSpread = 1f / dots;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.meshSpawnMode`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshspawnmode), [`ParticleSystem.ShapeModule.arcSpread`](/wasm/api/types/unityengine/particlesystem-shapemodule#arcspread). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### normalOffset
+
+`normalOffset` pushes the spawn point out along the surface normal of a mesh shape, so the aura floats a little above the model instead of sitting on it. Powering up widens and thickens it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AuraShell : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float auraDistance = 0.05f;
+
+    [ExternallyVisible]
+    public void SetPowered(bool on)
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.normalOffset = on ? auraDistance * 3f : auraDistance;
+        ParticleSystem.EmissionModule emission = ps.emission;
+        emission.rateOverTime = new ParticleSystem.MinMaxCurve(on ? 80f : 20f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.meshRenderer`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshrenderer), [`ParticleSystem.EmissionModule.rateOverTime`](/wasm/api/types/unityengine/particlesystem-emissionmodule#rateovertime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### position
+
+`position` offsets the emitter shape from the particle system's transform, in its local space. A toy gun puffs smoke from the barrel tip without moving the system object. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MuzzleOffset : WasmBehaviour
+{
+    public ParticleSystem smoke;
+    public Vector3 barrelTip = new Vector3(0f, 0.05f, 0.4f);
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        ParticleSystem.ShapeModule shape = smoke.shape;
+        shape.position = barrelTip;
+        smoke.Emit(12);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.rotation`](/wasm/api/types/unityengine/particlesystem-shapemodule#rotation), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### radius
+
+`radius` sizes circle, sphere, cone and edge shapes. Every log added widens the base of the fire and the reach of its light. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CampfireSize : WasmBehaviour
+{
+    public ParticleSystem fire;
+    public Light glow;
+
+    [ExternallyVisible]
+    public void AddLog()
+    {
+        ParticleSystem.ShapeModule shape = fire.shape;
+        shape.radius = Mathf.Min(shape.radius + 0.05f, 0.6f);
+        glow.range = 2f + shape.radius * 8f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.radiusThickness`](/wasm/api/types/unityengine/particlesystem-shapemodule#radiusthickness), [`Light.range`](/wasm/api/types/unityengine/light#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### radiusMode
+
+`radiusMode` controls where along the radius (or the length of an edge shape) particles spawn. PingPong sweeps the spawn point back and forth like a printer head. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RakeEmitter : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.SingleSidedEdge;
+        shape.radius = 1f;
+        shape.radiusMode = ParticleSystemShapeMultiModeValue.PingPong;
+        shape.radiusSpeed = new ParticleSystem.MinMaxCurve(1.5f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.radiusSpeed`](/wasm/api/types/unityengine/particlesystem-shapemodule#radiusspeed), [`ParticleSystem.ShapeModule.radiusSpread`](/wasm/api/types/unityengine/particlesystem-shapemodule#radiusspread). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### radiusSpeed
+
+`radiusSpeed` sets how fast the spawn point moves along the radius in Loop or PingPong mode. A scanner bar sweeps across a door at half a pass per second. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScannerBar : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float sweepsPerSecond = 0.5f;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.SingleSidedEdge;
+        shape.radiusMode = ParticleSystemShapeMultiModeValue.Loop;
+        shape.radiusSpeed = new ParticleSystem.MinMaxCurve(sweepsPerSecond);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.radiusSpeedMultiplier`](/wasm/api/types/unityengine/particlesystem-shapemodule#radiusspeedmultiplier), [`ParticleSystem.ShapeModule.radiusMode`](/wasm/api/types/unityengine/particlesystem-shapemodule#radiusmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### radiusSpeedMultiplier
+
+`radiusSpeedMultiplier` scales the radius speed curve. Triggering the alarm makes the scanner sweep four times faster and turn red. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScannerAlarm : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private bool alarm;
+
+    [ExternallyVisible]
+    public void ToggleAlarm()
+    {
+        alarm = !alarm;
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.radiusSpeedMultiplier = alarm ? 4f : 1f;
+        ParticleSystem.MainModule main = ps.main;
+        main.startColor = new ParticleSystem.MinMaxGradient(alarm ? Color.red : Color.cyan);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.radiusSpeed`](/wasm/api/types/unityengine/particlesystem-shapemodule#radiusspeed), [`ParticleSystem.MainModule.startColor`](/wasm/api/types/unityengine/particlesystem-mainmodule#startcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### radiusSpread
+
+`radiusSpread` snaps spawn positions to even steps along the radius or edge. Water drips only from eight points along a gutter instead of anywhere on it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PicketFenceRain : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public int drips = 8;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.SingleSidedEdge;
+        shape.radiusMode = ParticleSystemShapeMultiModeValue.Random;
+        shape.radiusSpread = 1f / drips;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.radiusMode`](/wasm/api/types/unityengine/particlesystem-shapemodule#radiusmode), [`ParticleSystem.ShapeModule.arcSpread`](/wasm/api/types/unityengine/particlesystem-shapemodule#arcspread). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### radiusThickness
+
+`radiusThickness` is 0 to emit only from the surface and 1 to fill the whole volume. A shield bubble normally glitters on its shell and bursts from inside when hit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShieldBubble : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetHit(bool hit)
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.radiusThickness = hit ? 1f : 0f;
+        ps.Emit(hit ? 60 : 0);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.radius`](/wasm/api/types/unityengine/particlesystem-shapemodule#radius), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### randomDirectionAmount
+
+`randomDirectionAmount` blends each particle's start direction toward a fully random one. A slider decides how neatly the confetti cannon shoots. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChaosConfetti : WasmBehaviour
+{
+    public ParticleSystem confetti;
+
+    [ExternallyVisible]
+    public void Celebrate(float chaos)
+    {
+        ParticleSystem.ShapeModule shape = confetti.shape;
+        shape.randomDirectionAmount = Mathf.Clamp01(chaos);
+        confetti.Emit(100);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.sphericalDirectionAmount`](/wasm/api/types/unityengine/particlesystem-shapemodule#sphericaldirectionamount), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### randomPositionAmount
+
+`randomPositionAmount` moves each spawn point a random distance up to this value, which breaks up regular patterns from mesh or edge shapes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class JitteryDust : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float jitter = 0.2f;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.randomPositionAmount = jitter;
+        Debug.Log("Dust jitter " + shape.randomPositionAmount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.randomDirectionAmount`](/wasm/api/types/unityengine/particlesystem-shapemodule#randomdirectionamount), [`ParticleSystem.ShapeModule.meshSpawnSpread`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshspawnspread). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rotation
+
+`rotation` tilts the emitter shape in degrees relative to the system's transform. A slider aims a garden hose's spray without rotating the hose model. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AimableHose : WasmBehaviour
+{
+    public ParticleSystem water;
+    public float pitch;
+
+    [ExternallyVisible]
+    public void Aim(float amount)
+    {
+        pitch = Mathf.Lerp(-30f, 45f, amount);
+        ParticleSystem.ShapeModule shape = water.shape;
+        shape.rotation = new Vector3(-pitch, 0f, 0f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.position`](/wasm/api/types/unityengine/particlesystem-shapemodule#position), [`ParticleSystem.ShapeModule.angle`](/wasm/api/types/unityengine/particlesystem-shapemodule#angle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### scale
+
+`scale` stretches the emitter shape per axis. The box of low fog matches the room's size, set once from a reference transform. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StretchyMist : WasmBehaviour
+{
+    public ParticleSystem mist;
+    public Transform room;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = mist.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = room.localScale;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.boxThickness`](/wasm/api/types/unityengine/particlesystem-shapemodule#boxthickness), [`ParticleSystem.ShapeModule.shapeType`](/wasm/api/types/unityengine/particlesystem-shapemodule#shapetype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### shapeType
+
+`shapeType` swaps between the emitter shapes (cone, sphere, box, edge, mesh and more). Each press toggles a wand between a beam and a burst and restarts the effect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MagicWandModes : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void NextShape()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = shape.shapeType == ParticleSystemShapeType.Cone
+            ? ParticleSystemShapeType.Sphere
+            : ParticleSystemShapeType.Cone;
+        ps.Clear();
+        ps.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.angle`](/wasm/api/types/unityengine/particlesystem-shapemodule#angle), [`ParticleSystem.ShapeModule.radius`](/wasm/api/types/unityengine/particlesystem-shapemodule#radius). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### skinnedMeshRenderer
+
+`skinnedMeshRenderer` emits from an animated, skinned mesh so the wisps follow the pose of a moving character model in the prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GhostlyBody : WasmBehaviour
+{
+    public ParticleSystem wisps;
+    public SkinnedMeshRenderer body;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = wisps.shape;
+        shape.shapeType = ParticleSystemShapeType.SkinnedMeshRenderer;
+        shape.skinnedMeshRenderer = body;
+        shape.meshShapeType = ParticleSystemMeshShapeType.Triangle;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.meshShapeType`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshshapetype), [`SkinnedMeshRenderer`](/wasm/api/types/unityengine/skinnedmeshrenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### sphericalDirectionAmount
+
+`sphericalDirectionAmount` blends the start direction toward pointing away from the shape's center. Popcorn from a box spawner flies outward in every direction instead of straight up. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PopcornMachine : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.sphericalDirectionAmount = 1f;
+        shape.randomDirectionAmount = 0.2f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.randomDirectionAmount`](/wasm/api/types/unityengine/particlesystem-shapemodule#randomdirectionamount), [`ParticleSystem.ShapeModule.alignToDirection`](/wasm/api/types/unityengine/particlesystem-shapemodule#aligntodirection). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### sprite
+
+`sprite` sets the sprite to emit from when the shape type is Sprite, using the sprite's mesh outline. Sparkles fill the shape of a star. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StarSprinkle : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Sprite star;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.Sprite;
+        shape.sprite = star;
+        Debug.Log("Sprite shape " + shape.sprite.name + ", " + star.vertices.Length + " vertices");
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.spriteRenderer`](/wasm/api/types/unityengine/particlesystem-shapemodule#spriterenderer), [`Sprite`](/wasm/api/types/unityengine/sprite). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### spriteRenderer
+
+`spriteRenderer` emits from a scene SpriteRenderer and follows it as it moves. Sprite renderers are only kept in worlds, so this example targets a world sign. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SignSparkle : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public SpriteRenderer sign;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.SpriteRenderer;
+        shape.spriteRenderer = sign;
+        shape.textureColorAffectsParticles = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.sprite`](/wasm/api/types/unityengine/particlesystem-shapemodule#sprite), [`SpriteRenderer`](/wasm/api/types/unityengine/spriterenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### texture
+
+`texture` samples a texture across the emitter shape to tint particles and fade them by alpha. The texture must have Read/Write enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintedSmoke : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Texture2D pattern;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.texture = pattern;
+        shape.textureColorAffectsParticles = true;
+        shape.textureAlphaAffectsParticles = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.textureClipChannel`](/wasm/api/types/unityengine/particlesystem-shapemodule#textureclipchannel), [`ParticleSystem.ShapeModule.textureUVChannel`](/wasm/api/types/unityengine/particlesystem-shapemodule#textureuvchannel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### textureAlphaAffectsParticles
+
+`textureAlphaAffectsParticles` multiplies particle alpha by the texture alpha at the spawn point. Turning it off makes the spray solid even where the stencil is transparent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StencilSpray : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Texture2D stencil;
+
+    [ExternallyVisible]
+    public void SetSolid(bool solid)
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.texture = stencil;
+        shape.textureAlphaAffectsParticles = !solid;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.texture`](/wasm/api/types/unityengine/particlesystem-shapemodule#texture), [`ParticleSystem.ShapeModule.textureColorAffectsParticles`](/wasm/api/types/unityengine/particlesystem-shapemodule#texturecoloraffectsparticles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### textureBilinearFiltering
+
+With `textureBilinearFiltering` off, each particle takes the exact color of the nearest texel, which keeps a pixel art emitter's colors crisp instead of blended. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PixelArtEmitter : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Texture2D pixelArt;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.texture = pixelArt;
+        shape.textureBilinearFiltering = false;
+        shape.textureColorAffectsParticles = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.texture`](/wasm/api/types/unityengine/particlesystem-shapemodule#texture), [`ParticleSystem.ShapeModule.textureUVChannel`](/wasm/api/types/unityengine/particlesystem-shapemodule#textureuvchannel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### textureClipChannel
+
+`textureClipChannel` picks which channel of the shape texture decides whether a particle may spawn. Here only red areas of a mask emit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MaskedEmitter : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Texture2D mask;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.texture = mask;
+        shape.textureClipChannel = ParticleSystemShapeTextureChannel.Red;
+        shape.textureClipThreshold = 0.5f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.textureClipThreshold`](/wasm/api/types/unityengine/particlesystem-shapemodule#textureclipthreshold), [`ParticleSystem.ShapeModule.texture`](/wasm/api/types/unityengine/particlesystem-shapemodule#texture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### textureClipThreshold
+
+`textureClipThreshold` drops spawn points whose channel value is below it. Lowering it over five seconds lets embers spread across a burning letter following a gradient mask. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BurnAway : WasmBehaviour
+{
+    public ParticleSystem embers;
+    public Texture2D burnMask;
+    private float progress;
+
+    void Update()
+    {
+        progress = Mathf.Min(progress + Time.deltaTime * 0.2f, 1f);
+        ParticleSystem.ShapeModule shape = embers.shape;
+        shape.texture = burnMask;
+        shape.textureClipChannel = ParticleSystemShapeTextureChannel.Alpha;
+        shape.textureClipThreshold = 1f - progress;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.textureClipChannel`](/wasm/api/types/unityengine/particlesystem-shapemodule#textureclipchannel), [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### textureColorAffectsParticles
+
+`textureColorAffectsParticles` multiplies the particle start color by the texture color under the spawn point, so dust rising from a rug takes on its pattern. A button toggles it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RainbowRug : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Texture2D rug;
+
+    [ExternallyVisible]
+    public void ToggleTint()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.texture = rug;
+        shape.textureColorAffectsParticles = !shape.textureColorAffectsParticles;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.texture`](/wasm/api/types/unityengine/particlesystem-shapemodule#texture), [`ParticleSystem.ShapeModule.textureAlphaAffectsParticles`](/wasm/api/types/unityengine/particlesystem-shapemodule#texturealphaaffectsparticles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### textureUVChannel
+
+`textureUVChannel` chooses which mesh UV set (0 to 3) is used to sample the shape texture. A grime map laid out in the second UV channel spawns dust only on dirty parts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightmapUVDust : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Texture2D grime;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.texture = grime;
+        shape.textureUVChannel = 1;
+        Debug.Log("Sampling UV" + shape.textureUVChannel);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.texture`](/wasm/api/types/unityengine/particlesystem-shapemodule#texture), [`ParticleSystem.ShapeModule.mesh`](/wasm/api/types/unityengine/particlesystem-shapemodule#mesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### useMeshColors
+
+`useMeshColors` tints particles with the mesh's vertex colors at the spawn point, so sparks match a vertex painted statue. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VertexPaintSparks : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public MeshRenderer statue;
+
+    void Start()
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.shapeType = ParticleSystemShapeType.MeshRenderer;
+        shape.meshRenderer = statue;
+        shape.useMeshColors = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.meshRenderer`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshrenderer), [`ParticleSystem.ShapeModule.textureColorAffectsParticles`](/wasm/api/types/unityengine/particlesystem-shapemodule#texturecoloraffectsparticles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### useMeshMaterialIndex
+
+With `useMeshMaterialIndex` on, only the submesh at `meshMaterialIndex` emits; off, the whole mesh does. A switch limits fireflies to a house's windows. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindowGlow : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public MeshRenderer house;
+    public int windowSlot = 2;
+
+    [ExternallyVisible]
+    public void SetLightsOn(bool on)
+    {
+        ParticleSystem.ShapeModule shape = ps.shape;
+
+        shape.meshRenderer = house;
+        shape.useMeshMaterialIndex = on;
+        shape.meshMaterialIndex = windowSlot;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ShapeModule.meshMaterialIndex`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshmaterialindex), [`ParticleSystem.ShapeModule.meshRenderer`](/wasm/api/types/unityengine/particlesystem-shapemodule#meshrenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,44 @@
+{
+  "type": "Unity.AI.Navigation.NavMeshModifierVolume",
+  "summary": "A box shaped component that assigns an area type to every part of the NavMesh inside it on the next bake, without needing a collider or mesh there.",
+  "example": {
+    "title": "Lava pool that spreads",
+    "target": "world",
+    "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class SpreadingLava : WasmBehaviour\n{\n    public NavMeshModifierVolume lavaZone;\n    public NavMeshSurface surface;\n    public Transform lavaVisual;\n    public float growth = 0.5f;\n\n    void Start()\n    {\n        lavaZone.area = NavMesh.GetAreaFromName(\"Not Walkable\");\n    }\n\n    [ExternallyVisible]\n    public void Spread()\n    {\n        Vector3 size = lavaZone.size + new Vector3(growth, 0f, growth);\n        lavaZone.size = size;\n        lavaZone.center = new Vector3(0f, size.y * 0.5f, 0f);\n        lavaVisual.localScale = new Vector3(size.x, 1f, size.z);\n        surface.BuildNavMesh();\n    }\n}\n",
+    "explanation": "Each `Spread` call grows the volume and the lava mesh, then rebakes so wandering NPCs route around the bigger pool. Call it from a timer or an animation event, not every frame."
+  },
+  "combine": [
+    "Unity.AI.Navigation.NavMeshSurface",
+    "Unity.AI.Navigation.NavMeshModifier",
+    "UnityEngine.AI.NavMeshAgent"
+  ],
+  "members": {
+    "area": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class FloodZone : WasmBehaviour\n{\n    public NavMeshModifierVolume zone;\n    public NavMeshSurface surface;\n\n    [ExternallyVisible]\n    public void SetFlooded(bool flooded)\n    {\n        zone.area = NavMesh.GetAreaFromName(flooded ? \"Not Walkable\" : \"Walkable\");\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "The navmesh area applied inside the volume. Changing it only takes effect when the surface is rebuilt, so the script calls `BuildNavMesh` afterwards.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.BuildNavMesh",
+        "UnityEngine.AI.NavMesh.GetAreaFromName"
+      ]
+    },
+    "center": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class FollowHazard : WasmBehaviour\n{\n    public NavMeshModifierVolume zone;\n    public NavMeshSurface surface;\n    public Transform hazard;\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        zone.center = zone.transform.InverseTransformPoint(hazard.position);\n        surface.UpdateNavMesh(surface.navMeshData);\n    }\n}\n",
+      "explanation": "The volume's center in local space. Moving it over a hazard and updating the surface makes agents route around the hazard's new spot.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshModifierVolume.size",
+        "Unity.AI.Navigation.NavMeshSurface.UpdateNavMesh"
+      ]
+    },
+    "size": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class GrowingFire : WasmBehaviour\n{\n    public NavMeshModifierVolume zone;\n    public NavMeshSurface surface;\n\n    [ExternallyVisible]\n    public void Grow()\n    {\n        zone.size += new Vector3(1f, 0f, 1f);\n        surface.BuildNavMesh();\n        Debug.Log($\"Fire zone is now {zone.size.x} x {zone.size.z} m\");\n    }\n}\n",
+      "explanation": "The size of the box in local space. Growing it each time a fire spreads blocks a larger area once the navmesh is rebuilt.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshModifierVolume.center",
+        "Unity.AI.Navigation.NavMeshModifierVolume.area"
+      ]
+    }
+  }
+}

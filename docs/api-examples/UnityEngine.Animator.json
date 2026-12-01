@@ -1,0 +1,882 @@
+{
+  "type": "UnityEngine.Animator",
+  "summary": "Plays an Animator Controller on a GameObject. Scripts set parameters, jump between states, read state progress and drive humanoid IK; every write requires the Animator to be inside the script's own content.",
+  "example": {
+    "title": "Open and close a chest prop",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AnimatedChest : WasmBehaviour\n{\n    public Animator animator;\n    public AudioSource creak;\n    public TextMeshProUGUI label;\n\n    static readonly int OpenHash = Animator.StringToHash(\"Open\");\n\n    void Start() => label.text = \"Closed\";\n\n    // Wire a CVR Interactable or a Button onClick to this method.\n    [ExternallyVisible]\n    public void ToggleLid()\n    {\n        bool open = !animator.GetBool(OpenHash);\n        animator.SetBool(OpenHash, open);\n        creak.Play();\n        label.text = open ? \"Open\" : \"Closed\";\n    }\n}\n",
+    "explanation": "A treasure chest prop whose lid is driven by an Animator Controller with a bool parameter `Open`. Point a CVR Interactable or a uGUI Button at `ToggleLid`; it flips the parameter, plays a sound and updates a TextMeshPro label. Writing to the Animator only works on animators inside the prop itself."
+  },
+  "combine": [
+    "UnityEngine.AudioSource",
+    "TMPro.TextMeshProUGUI",
+    "UnityEngine.AnimatorStateInfo",
+    "CVR.Networking"
+  ],
+  "members": {
+    "SetBool": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class DoorToggle : WasmBehaviour\n{\n    public Animator animator;\n    public AudioSource doorSound;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ToggleDoor()\n    {\n        bool open = !animator.GetBool(\"IsOpen\");\n        animator.SetBool(\"IsOpen\", open);\n        doorSound.Play();\n    }\n}\n",
+      "explanation": "`SetBool` writes a bool parameter by name or by hash; the controller's transitions do the rest. Here an interactable flips a door between its open and closed states.",
+      "combine": [
+        "UnityEngine.Animator.GetBool",
+        "UnityEngine.Animator.StringToHash",
+        "UnityEngine.AudioSource.Play"
+      ]
+    },
+    "GetBool": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LeverState : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI status;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void PullLever()\n    {\n        // Read the current value before deciding what to do.\n        bool on = animator.GetBool(\"LeverDown\");\n        animator.SetBool(\"LeverDown\", !on);\n        status.text = on ? \"Power off\" : \"Power on\";\n    }\n}\n",
+      "explanation": "`GetBool` reads a bool parameter so a single interactable can toggle state instead of needing two buttons.",
+      "combine": [
+        "UnityEngine.Animator.SetBool",
+        "TMPro.TMP_Text.text"
+      ]
+    },
+    "SetTrigger": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WaveButton : WasmBehaviour\n{\n    public Animator animator;\n    public AudioSource hello;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Wave()\n    {\n        animator.SetTrigger(\"Wave\");\n        hello.Play();\n    }\n}\n",
+      "explanation": "`SetTrigger` fires a one shot transition, such as a wave or a jump, and the controller consumes it on the next transition.",
+      "combine": [
+        "UnityEngine.Animator.ResetTrigger",
+        "UnityEngine.Animator.Play"
+      ]
+    },
+    "ResetTrigger": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AttackCancel : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI status;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Block()\n    {\n        // Drop a queued trigger so a late press does not fire later.\n        animator.ResetTrigger(\"Attack\");\n        animator.SetBool(\"Blocking\", true);\n        status.text = \"Blocking\";\n    }\n}\n",
+      "explanation": "`ResetTrigger` clears a trigger that has not been consumed yet, which stops a queued action from firing after the player changed their mind.",
+      "combine": [
+        "UnityEngine.Animator.SetTrigger",
+        "UnityEngine.Animator.SetBool"
+      ]
+    },
+    "SetInteger": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class OutfitCycler : WasmBehaviour\n{\n    public Animator animator;\n    public int outfitCount = 4;\n    public TextMeshProUGUI label;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void NextOutfit()\n    {\n        int next = (animator.GetInteger(\"Outfit\") + 1) % outfitCount;\n        animator.SetInteger(\"Outfit\", next);\n        label.text = \"Outfit \" + (next + 1);\n    }\n}\n",
+      "explanation": "`SetInteger` is handy for selecting one of several states, here cycling the outfit of a mannequin prop on each press.",
+      "combine": [
+        "UnityEngine.Animator.GetInteger",
+        "TMPro.TMP_Text.text"
+      ]
+    },
+    "GetInteger": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ScoreDisplay : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI score;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Advance()\n    {\n        int stage = animator.GetInteger(\"Stage\");\n        animator.SetInteger(\"Stage\", Mathf.Min(stage + 1, 3));\n        score.text = \"Stage \" + animator.GetInteger(\"Stage\") + \" of 3\";\n    }\n}\n",
+      "explanation": "`GetInteger` reads an int parameter back, so the Animator can be the single place a small prop keeps its stage counter.",
+      "combine": [
+        "UnityEngine.Animator.SetInteger"
+      ]
+    },
+    "SetFloat": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpeedBlend : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Rigidbody body;\n\n    void Update()\n    {\n        // Damped write smooths the blend tree input over 0.15 seconds.\n        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;\n        animator.SetFloat(\"Speed\", speed, 0.15f, Time.deltaTime);\n        label.text = speed.ToString(\"0.0\") + \" m/s\";\n    }\n}\n",
+      "explanation": "`SetFloat` feeds a blend tree. The damped overload with `dampTime` and `deltaTime` eases toward the target so a physics prop's walk cycle does not jitter. The speed is read with `GetPointVelocity` at the body's `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build.",
+      "combine": [
+        "UnityEngine.Animator.GetFloat",
+        "UnityEngine.Rigidbody"
+      ]
+    },
+    "GetFloat": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FuelGauge : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        // The controller animates a float curve named Fuel.\n        float fuel = animator.GetFloat(\"Fuel\");\n        label.text = Mathf.RoundToInt(fuel * 100f) + \"% fuel\";\n    }\n}\n",
+      "explanation": "`GetFloat` reads a float parameter, including one driven by an animation curve, and shows it on a label.",
+      "combine": [
+        "UnityEngine.Animator.SetFloat",
+        "UnityEngine.Animator.IsParameterControlledByCurve"
+      ]
+    },
+    "IsParameterControlledByCurve": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CurveCheck : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        // Writing a curve driven parameter is pointless; Unity overwrites it.\n        if (!animator.IsParameterControlledByCurve(\"Glow\"))\n            animator.SetFloat(\"Glow\", Mathf.PingPong(Time.time, 1f));\n        label.text = \"Glow \" + animator.GetFloat(\"Glow\").ToString(\"0.00\");\n    }\n}\n",
+      "explanation": "`IsParameterControlledByCurve` tells you whether a clip curve owns the parameter, in which case your own writes are overwritten every frame.",
+      "combine": [
+        "UnityEngine.Animator.GetFloat",
+        "UnityEngine.Animator.SetFloat"
+      ]
+    },
+    "StringToHash": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HashedParams : WasmBehaviour\n{\n    public Animator animator;\n    static readonly int JumpHash = Animator.StringToHash(\"Jump\");\n    static readonly int GroundedHash = Animator.StringToHash(\"Grounded\");\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Jump()\n    {\n        if (animator.GetBool(GroundedHash))\n            animator.SetTrigger(JumpHash);\n    }\n}\n",
+      "explanation": "`StringToHash` turns a parameter or state name into the int id once, so frequent calls skip the string lookup.",
+      "combine": [
+        "UnityEngine.Animator.SetTrigger",
+        "UnityEngine.Animator.Play"
+      ]
+    },
+    "parameters": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ParameterList : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        string text = \"\";\n        foreach (var p in animator.parameters)\n            text += p.name + \" (\" + p.type + \")\\n\";\n        label.text = text;\n    }\n}\n",
+      "explanation": "`parameters` returns every parameter of the controller, which is useful for a debug panel on a prop you are building.",
+      "combine": [
+        "UnityEngine.Animator.parameterCount",
+        "UnityEngine.Animator.GetParameter"
+      ]
+    },
+    "parameterCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ParamCount : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = animator.parameterCount + \" parameters, \" + animator.layerCount + \" layers\";\n    }\n}\n",
+      "explanation": "`parameterCount` is the number of parameters on the current controller; pair it with `GetParameter` to walk them without allocating the whole array.",
+      "combine": [
+        "UnityEngine.Animator.GetParameter",
+        "UnityEngine.Animator.layerCount"
+      ]
+    },
+    "GetParameter": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ResetParams : WasmBehaviour\n{\n    public Animator animator;\n\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ResetAll()\n    {\n        // Put every bool parameter back to its default value.\n        for (int i = 0; i < animator.parameterCount; i++)\n        {\n            var p = animator.GetParameter(i);\n            if (p.type == AnimatorControllerParameterType.Bool)\n                animator.SetBool(p.nameHash, p.defaultBool);\n        }\n    }\n}\n",
+      "explanation": "`GetParameter` returns one parameter by index with its name, hash, type and default values. This reset button restores all bools to their defaults.",
+      "combine": [
+        "UnityEngine.Animator.parameterCount",
+        "UnityEngine.Animator.SetBool"
+      ]
+    },
+    "Play": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class JukeboxDance : WasmBehaviour\n{\n    public Animator animator;\n    public AudioSource music;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void StartDance()\n    {\n        // Jump straight to the state on layer 0 from its start.\n        animator.Play(\"Dance\", 0, 0f);\n        music.Play();\n    }\n}\n",
+      "explanation": "`Play` jumps to a state without a transition. Passing a layer and `normalizedTime` 0 restarts it from the beginning even if it is already playing.",
+      "combine": [
+        "UnityEngine.Animator.CrossFade",
+        "UnityEngine.AudioSource.Play"
+      ]
+    },
+    "PlayInFixedTime": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SkipIntro : WasmBehaviour\n{\n    public Animator animator;\n\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Skip()\n    {\n        // Start the Spin state 2.5 seconds in, regardless of its length.\n        animator.PlayInFixedTime(\"Spin\", 0, 2.5f);\n    }\n}\n",
+      "explanation": "`PlayInFixedTime` is `Play` with the offset in seconds instead of normalized time, useful for skipping a fixed length intro.",
+      "combine": [
+        "UnityEngine.Animator.Play",
+        "UnityEngine.Animator.CrossFadeInFixedTime"
+      ]
+    },
+    "CrossFade": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SmoothPose : WasmBehaviour\n{\n    public Animator animator;\n    public string[] poses = { \"Idle\", \"Sit\", \"Wave\" };\n    int index;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void NextPose()\n    {\n        index = (index + 1) % poses.Length;\n        // Blend over 25 percent of the target state's length.\n        animator.CrossFade(poses[index], 0.25f);\n    }\n}\n",
+      "explanation": "`CrossFade` blends into a state over a normalized duration, so pose changes look smooth without drawing transitions in the controller.",
+      "combine": [
+        "UnityEngine.Animator.CrossFadeInFixedTime",
+        "UnityEngine.Animator.Play"
+      ]
+    },
+    "CrossFadeInFixedTime": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FixedBlend : WasmBehaviour\n{\n    public Animator animator;\n    static readonly int Open = Animator.StringToHash(\"Open\");\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void OpenSmooth()\n    {\n        // Always blend over exactly 0.3 seconds.\n        animator.CrossFadeInFixedTime(Open, 0.3f, 0);\n    }\n}\n",
+      "explanation": "`CrossFadeInFixedTime` blends over a duration in seconds, which keeps the blend time the same for short and long clips.",
+      "combine": [
+        "UnityEngine.Animator.CrossFade",
+        "UnityEngine.Animator.StringToHash"
+      ]
+    },
+    "GetCurrentAnimatorStateInfo": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class StateProgress : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);\n        if (state.IsName(\"Charge\"))\n            label.text = Mathf.RoundToInt(state.normalizedTime * 100f) + \"% charged\";\n    }\n}\n",
+      "explanation": "`GetCurrentAnimatorStateInfo` returns the active state of a layer; `IsName` and `normalizedTime` give you which state it is and how far it has played.",
+      "combine": [
+        "UnityEngine.Animator.GetNextAnimatorStateInfo",
+        "UnityEngine.Animator.IsInTransition"
+      ]
+    },
+    "GetNextAnimatorStateInfo": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class NextState : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        if (animator.IsInTransition(0))\n        {\n            AnimatorStateInfo next = animator.GetNextAnimatorStateInfo(0);\n            label.text = next.IsTag(\"Attack\") ? \"Incoming attack\" : \"Changing\";\n        }\n    }\n}\n",
+      "explanation": "`GetNextAnimatorStateInfo` describes the state a layer is transitioning into, which is only meaningful while `IsInTransition` is true.",
+      "combine": [
+        "UnityEngine.Animator.IsInTransition",
+        "UnityEngine.Animator.GetCurrentAnimatorStateInfo"
+      ]
+    },
+    "IsInTransition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TransitionLock : WasmBehaviour\n{\n    public Animator animator;\n    public AudioSource denySound;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Next()\n    {\n        // Ignore presses while the animator is still blending.\n        if (animator.IsInTransition(0))\n        {\n            denySound.Play();\n            return;\n        }\n        animator.SetTrigger(\"Next\");\n    }\n}\n",
+      "explanation": "`IsInTransition` reports whether a layer is blending between states; ignoring presses until it finishes prevents double triggers.",
+      "combine": [
+        "UnityEngine.Animator.GetAnimatorTransitionInfo",
+        "UnityEngine.Animator.SetTrigger"
+      ]
+    },
+    "GetAnimatorTransitionInfo": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TransitionInfo : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        if (!animator.IsInTransition(0)) return;\n        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);\n        label.text = (info.anyState ? \"Any State \" : \"\") + Mathf.RoundToInt(info.normalizedTime * 100f) + \"%\";\n    }\n}\n",
+      "explanation": "`GetAnimatorTransitionInfo` returns the transition a layer is running: its progress, duration and whether it came from Any State.",
+      "combine": [
+        "UnityEngine.Animator.IsInTransition",
+        "UnityEngine.Animator.GetNextAnimatorStateInfo"
+      ]
+    },
+    "GetCurrentAnimatorClipInfo": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ClipName : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);\n        if (clips.Length > 0)\n            label.text = \"Playing \" + clips[0].clip.name;\n    }\n}\n",
+      "explanation": "`GetCurrentAnimatorClipInfo` lists the clips playing in a layer's current state with their blend weights; the first entry is usually the dominant one.",
+      "combine": [
+        "UnityEngine.Animator.GetCurrentAnimatorClipInfoCount",
+        "UnityEngine.AnimationClip"
+      ]
+    },
+    "GetCurrentAnimatorClipInfoCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BlendCount : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        int count = animator.GetCurrentAnimatorClipInfoCount(0);\n        label.text = count > 1 ? \"Blending \" + count + \" clips\" : \"Single clip\";\n    }\n}\n",
+      "explanation": "`GetCurrentAnimatorClipInfoCount` tells you how many clips contribute to the current state, for example inside a blend tree, without allocating an array.",
+      "combine": [
+        "UnityEngine.Animator.GetCurrentAnimatorClipInfo"
+      ]
+    },
+    "GetNextAnimatorClipInfo": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class NextClip : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        AnimatorClipInfo[] next = animator.GetNextAnimatorClipInfo(0);\n        label.text = next.Length > 0 ? \"Next: \" + next[0].clip.name : \"\";\n    }\n}\n",
+      "explanation": "`GetNextAnimatorClipInfo` lists the clips of the state the layer is transitioning into, and is empty when no transition runs.",
+      "combine": [
+        "UnityEngine.Animator.GetNextAnimatorClipInfoCount",
+        "UnityEngine.Animator.IsInTransition"
+      ]
+    },
+    "GetNextAnimatorClipInfoCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class NextClipCount : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        int next = animator.GetNextAnimatorClipInfoCount(0);\n        label.text = next == 0 ? \"Steady\" : \"Transitioning into \" + next + \" clips\";\n    }\n}\n",
+      "explanation": "`GetNextAnimatorClipInfoCount` counts the clips in the next state; zero means the layer is not transitioning.",
+      "combine": [
+        "UnityEngine.Animator.GetNextAnimatorClipInfo"
+      ]
+    },
+    "HasState": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SafePlay : WasmBehaviour\n{\n    public Animator animator;\n    public string stateName = \"Celebrate\";\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Celebrate()\n    {\n        // Play only if the controller really has the state.\n        int hash = Animator.StringToHash(stateName);\n        if (animator.HasState(0, hash))\n            animator.Play(hash, 0);\n        else\n            Debug.LogWarning(\"No state \" + stateName);\n    }\n}\n",
+      "explanation": "`HasState` checks whether a layer contains a state hash, which avoids a warning when a swapped controller lacks the state.",
+      "combine": [
+        "UnityEngine.Animator.Play",
+        "UnityEngine.Animator.StringToHash"
+      ]
+    },
+    "SetLayerWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HoldItemLayer : WasmBehaviour\n{\n    public Animator animator;\n    bool holding;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ToggleHold()\n    {\n        holding = !holding;\n        int layer = animator.GetLayerIndex(\"Hold\");\n        animator.SetLayerWeight(layer, holding ? 1f : 0f);\n    }\n}\n",
+      "explanation": "`SetLayerWeight` fades an override layer in or out; here a hold pose layer turns on while the NPC carries something.",
+      "combine": [
+        "UnityEngine.Animator.GetLayerIndex",
+        "UnityEngine.Animator.GetLayerWeight"
+      ]
+    },
+    "GetLayerWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LayerFade : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public float target = 1f;\n\n    void Update()\n    {\n        float w = animator.GetLayerWeight(1);\n        animator.SetLayerWeight(1, Mathf.MoveTowards(w, target, Time.deltaTime));\n        label.text = \"Layer 1: \" + w.ToString(\"0.00\");\n    }\n}\n",
+      "explanation": "`GetLayerWeight` reads a layer's current weight so you can ease it toward a target over time.",
+      "combine": [
+        "UnityEngine.Animator.SetLayerWeight"
+      ]
+    },
+    "GetLayerIndex": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CachedLayer : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    int faceLayer;\n\n    void Start()\n    {\n        faceLayer = animator.GetLayerIndex(\"Face\");\n        label.text = faceLayer >= 0 ? \"Face layer \" + faceLayer : \"No face layer\";\n    }\n\n    void Update()\n    {\n        animator.SetLayerWeight(faceLayer, Mathf.PingPong(Time.time, 1f));\n    }\n}\n",
+      "explanation": "`GetLayerIndex` finds a layer by name; look it up once in `Start` and reuse the index.",
+      "combine": [
+        "UnityEngine.Animator.GetLayerName",
+        "UnityEngine.Animator.SetLayerWeight"
+      ]
+    },
+    "GetLayerName": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LayerNames : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        string text = \"\";\n        for (int i = 0; i < animator.layerCount; i++)\n            text += animator.GetLayerName(i) + \": \" + animator.GetLayerWeight(i).ToString(\"0.0\") + \"\\n\";\n        label.text = text;\n    }\n}\n",
+      "explanation": "`GetLayerName` returns a layer's name by index; together with `layerCount` it builds a small layer debug view.",
+      "combine": [
+        "UnityEngine.Animator.layerCount",
+        "UnityEngine.Animator.GetLayerIndex"
+      ]
+    },
+    "layerCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LayerCount : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = animator.layerCount + \" layers\";\n    }\n}\n",
+      "explanation": "`layerCount` is the number of layers in the controller, the upper bound for every layer index.",
+      "combine": [
+        "UnityEngine.Animator.GetLayerName",
+        "UnityEngine.Animator.SetLayerWeight"
+      ]
+    },
+    "speed": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SlowMotion : WasmBehaviour\n{\n    public Animator animator;\n    public AudioSource music;\n    bool slow;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ToggleSlowMo()\n    {\n        slow = !slow;\n        animator.speed = slow ? 0.25f : 1f;\n        music.pitch = animator.speed;\n    }\n}\n",
+      "explanation": "`speed` scales playback of the whole Animator. Setting it to 0 freezes the prop, and matching an AudioSource pitch keeps music in step.",
+      "combine": [
+        "UnityEngine.AudioSource.pitch",
+        "UnityEngine.Animator.playbackTime"
+      ]
+    },
+    "Update": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ManualAnimator : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public float rate = 0.5f;\n\n    void Update()\n    {\n        // The Animator component is disabled; step it ourselves.\n        animator.Update(Time.deltaTime * rate);\n    }\n}\n",
+      "explanation": "`Update` advances a disabled Animator by a time step you choose, for example to run a prop's animation at a custom rate or in fixed steps.",
+      "combine": [
+        "UnityEngine.Animator.speed",
+        "UnityEngine.Animator.Rebind"
+      ]
+    },
+    "Rebind": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ResetRig : WasmBehaviour\n{\n    public Animator animator;\n\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ResetPose()\n    {\n        // Rebuild bindings after swapping parts, then return to defaults.\n        animator.Rebind();\n        animator.Update(0f);\n    }\n}\n",
+      "explanation": "`Rebind` rebuilds the Animator's bindings and resets it to the default state, useful after enabling children or swapping meshes on a prop.",
+      "combine": [
+        "UnityEngine.Animator.Update",
+        "UnityEngine.Animator.WriteDefaultValues"
+      ]
+    },
+    "WriteDefaultValues": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WriteDefaults : WasmBehaviour\n{\n    public Animator animator;\n    public GameObject accessory;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ToggleAccessory()\n    {\n        // Store the current values as the defaults before toggling parts.\n        animator.WriteDefaultValues();\n        accessory.SetActive(!accessory.activeSelf);\n    }\n}\n",
+      "explanation": "`WriteDefaultValues` captures the current animated values as the defaults used when Write Defaults restores properties.",
+      "combine": [
+        "UnityEngine.Animator.Rebind",
+        "UnityEngine.Animator.writeDefaultValuesOnDisable"
+      ]
+    },
+    "runtimeAnimatorController": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ControllerSwap : WasmBehaviour\n{\n    public Animator animator;\n    public RuntimeAnimatorController calm;\n    public RuntimeAnimatorController excited;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void SwapMood()\n    {\n        bool isCalm = animator.runtimeAnimatorController == calm;\n        animator.runtimeAnimatorController = isCalm ? excited : calm;\n    }\n}\n",
+      "explanation": "`runtimeAnimatorController` swaps the whole controller at runtime, giving an NPC prop a different set of behaviours with one assignment.",
+      "combine": [
+        "UnityEngine.Animator.Rebind",
+        "UnityEngine.RuntimeAnimatorController"
+      ]
+    },
+    "avatar": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AvatarSwap : WasmBehaviour\n{\n    public Animator animator;\n    public Avatar alternateAvatar;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Retarget()\n    {\n        // Retarget a humanoid prop to a different rig definition.\n        animator.avatar = alternateAvatar;\n        animator.Rebind();\n    }\n}\n",
+      "explanation": "`avatar` is the Avatar asset that maps the rig to humanoid bones. Assign a different one and call `Rebind` when you swap the model under a humanoid prop.",
+      "combine": [
+        "UnityEngine.Animator.isHuman",
+        "UnityEngine.Animator.Rebind"
+      ]
+    },
+    "cullingMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CullingToggle : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ToggleCulling()\n    {\n        bool always = animator.cullingMode == AnimatorCullingMode.AlwaysAnimate;\n        animator.cullingMode = always ? AnimatorCullingMode.CullCompletely : AnimatorCullingMode.AlwaysAnimate;\n        label.text = animator.cullingMode.ToString();\n    }\n}\n",
+      "explanation": "`cullingMode` decides whether the Animator keeps running off screen. `CullCompletely` saves CPU on decorative props; keep `AlwaysAnimate` when a script reads the animation.",
+      "combine": [
+        "UnityEngine.Animator.updateMode"
+      ]
+    },
+    "updateMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PhysicsAnimator : WasmBehaviour\n{\n    public Animator animator;\n\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ToggleMode()\n    {\n        animator.updateMode = animator.updateMode == AnimatorUpdateMode.AnimatePhysics\n            ? AnimatorUpdateMode.Normal\n            : AnimatorUpdateMode.AnimatePhysics;\n    }\n}\n",
+      "explanation": "`updateMode` picks when the Animator updates. `AnimatePhysics` keeps animated colliders in step with physics, which matters for moving platforms.",
+      "combine": [
+        "UnityEngine.Animator.cullingMode",
+        "UnityEngine.Rigidbody"
+      ]
+    },
+    "keepAnimatorStateOnDisable": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class KeepState : WasmBehaviour\n{\n    public Animator animator;\n    public GameObject model;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ToggleModel()\n    {\n        // Keep the current state when the model is hidden and shown again.\n        animator.keepAnimatorStateOnDisable = true;\n        model.SetActive(!model.activeSelf);\n    }\n}\n",
+      "explanation": "`keepAnimatorStateOnDisable` keeps the Animator's state when its object is disabled, so a hidden and re-shown prop resumes instead of starting over.",
+      "combine": [
+        "UnityEngine.Animator.writeDefaultValuesOnDisable"
+      ]
+    },
+    "writeDefaultValuesOnDisable": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RestoreOnDisable : WasmBehaviour\n{\n    public Animator animator;\n    public GameObject model;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void HideModel()\n    {\n        // Put animated properties back to their defaults when disabled.\n        animator.writeDefaultValuesOnDisable = true;\n        model.SetActive(false);\n    }\n}\n",
+      "explanation": "`writeDefaultValuesOnDisable` restores animated properties to their defaults when the Animator is disabled.",
+      "combine": [
+        "UnityEngine.Animator.keepAnimatorStateOnDisable",
+        "UnityEngine.Animator.WriteDefaultValues"
+      ]
+    },
+    "fireEvents": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MuteEvents : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ToggleEvents()\n    {\n        // Stop Animation Events, such as footstep sounds, while previewing.\n        animator.fireEvents = !animator.fireEvents;\n        label.text = animator.fireEvents ? \"Events on\" : \"Events off\";\n    }\n}\n",
+      "explanation": "`fireEvents` turns Animation Events on or off. Methods those events call on a WasmBehaviour still need `[ExternallyVisible]`.",
+      "combine": [
+        "UnityEngine.Animator.speed"
+      ]
+    },
+    "logWarnings": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class QuietAnimator : WasmBehaviour\n{\n    public Animator animator;\n\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Apply()\n    {\n        animator.logWarnings = false;\n        animator.SetFloat(\"MaybeMissing\", 1f);\n    }\n}\n",
+      "explanation": "`logWarnings` silences the Animator's warnings, for example about parameters that a swapped controller does not have.",
+      "combine": [
+        "UnityEngine.Animator.SetFloat",
+        "UnityEngine.Animator.HasState"
+      ]
+    },
+    "isInitialized": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SafeAnimator : WasmBehaviour\n{\n    public Animator animator;\n    public AudioSource clickSound;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Press()\n    {\n        // A disabled or controllerless Animator is not initialized yet.\n        if (!animator.isInitialized) return;\n        animator.SetTrigger(\"Press\");\n        clickSound.Play();\n    }\n}\n",
+      "explanation": "`isInitialized` is false until the Animator has a controller and has been enabled; checking it avoids warnings on early calls.",
+      "combine": [
+        "UnityEngine.Animator.runtimeAnimatorController",
+        "UnityEngine.Animator.SetTrigger"
+      ]
+    },
+    "hasBoundPlayables": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PlayableCheck : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = animator.hasBoundPlayables ? \"Driven by a playable graph\" : \"Driven by its controller\";\n    }\n}\n",
+      "explanation": "`hasBoundPlayables` is true when a playable graph, such as a Timeline track, drives the Animator.",
+      "combine": [
+        "UnityEngine.Playables.PlayableDirector"
+      ]
+    },
+    "hasTransformHierarchy": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HierarchyCheck : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = animator.hasTransformHierarchy ? \"Full bone hierarchy\" : \"Optimized (bones hidden)\";\n    }\n}\n",
+      "explanation": "`hasTransformHierarchy` is false when Optimize Game Objects stripped the bone transforms, in which case `GetBoneTransform` cannot return them.",
+      "combine": [
+        "UnityEngine.Animator.isOptimizable",
+        "UnityEngine.Animator.GetBoneTransform"
+      ]
+    },
+    "isOptimizable": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class OptimizableCheck : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = animator.isOptimizable ? \"Can be optimized\" : \"Cannot be optimized\";\n    }\n}\n",
+      "explanation": "`isOptimizable` reports whether the rig can have its transform hierarchy optimized away.",
+      "combine": [
+        "UnityEngine.Animator.hasTransformHierarchy"
+      ]
+    },
+    "isHuman": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HumanoidCheck : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = animator.isHuman ? \"Humanoid, scale \" + animator.humanScale.ToString(\"0.00\") : \"Generic rig\";\n    }\n}\n",
+      "explanation": "`isHuman` tells you whether the rig is humanoid. Guard bone, IK and look at calls with it.",
+      "combine": [
+        "UnityEngine.Animator.humanScale",
+        "UnityEngine.Animator.GetBoneTransform"
+      ]
+    },
+    "humanScale": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HumanScale : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        if (!animator.isHuman) return;\n        label.text = \"Height factor \" + animator.humanScale.ToString(\"0.00\");\n    }\n}\n",
+      "explanation": "`humanScale` is the humanoid rig's scale relative to Unity's reference humanoid, useful for scaling IK offsets.",
+      "combine": [
+        "UnityEngine.Animator.isHuman"
+      ]
+    },
+    "GetBoneTransform": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HeadTag : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Transform nameTag;\n\n    void Update()\n    {\n        Transform head = animator.GetBoneTransform(HumanBodyBones.Head);\n        if (head != null)\n            nameTag.position = head.position + Vector3.up * 0.3f;\n    }\n}\n",
+      "explanation": "`GetBoneTransform` returns the transform mapped to a humanoid bone. This keeps a name tag floating above an NPC prop's head.",
+      "combine": [
+        "UnityEngine.Animator.isHuman",
+        "UnityEngine.Animator.SetBoneLocalRotation"
+      ]
+    },
+    "SetBoneLocalRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TiltHead : WasmBehaviour\n{\n    public Animator animator;\n    public float tiltDegrees = 15f;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        // Override a bone's local rotation during the IK pass.\n        animator.SetBoneLocalRotation(HumanBodyBones.Head, Quaternion.Euler(0f, 0f, tiltDegrees));\n    }\n}\n",
+      "explanation": "`SetBoneLocalRotation` overrides a humanoid bone's local rotation. Call it from `OnAnimatorIK`, with IK Pass enabled on the layer.",
+      "combine": [
+        "UnityEngine.Animator.GetBoneTransform",
+        "UnityEngine.Animator.SetLookAtPosition"
+      ]
+    },
+    "avatarRoot": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AvatarRoot : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        Transform root = animator.avatarRoot;\n        label.text = root != null ? \"Rig root: \" + root.name : \"No avatar root\";\n    }\n}\n",
+      "explanation": "`avatarRoot` is the transform the Avatar's hierarchy is measured from, usually the Animator's own object.",
+      "combine": [
+        "UnityEngine.Animator.avatar",
+        "UnityEngine.Animator.rootPosition"
+      ]
+    },
+    "bodyPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BodyMarker : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Transform marker;\n\n    void Update()\n    {\n        // Center of mass of the humanoid.\n        marker.position = animator.bodyPosition;\n    }\n}\n",
+      "explanation": "`bodyPosition` is the humanoid's center of mass in world space. Setting it from `OnAnimatorIK` shifts the body.",
+      "combine": [
+        "UnityEngine.Animator.bodyRotation",
+        "UnityEngine.Animator.layersAffectMassCenter"
+      ]
+    },
+    "bodyRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BodyFacing : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Transform arrow;\n\n    void Update()\n    {\n        arrow.rotation = animator.bodyRotation;\n        label.text = \"Facing \" + animator.bodyRotation.eulerAngles.y.ToString(\"0\");\n    }\n}\n",
+      "explanation": "`bodyRotation` is the humanoid body's rotation in world space, independent of the root transform.",
+      "combine": [
+        "UnityEngine.Animator.bodyPosition"
+      ]
+    },
+    "layersAffectMassCenter": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MassCenterLayers : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Start()\n    {\n        animator.layersAffectMassCenter = true;\n    }\n\n    void Update()\n    {\n        label.text = \"Body \" + animator.bodyPosition;\n    }\n}\n",
+      "explanation": "`layersAffectMassCenter` decides whether additive and override layers move the center of mass; turn it on when a layer leans the whole body.",
+      "combine": [
+        "UnityEngine.Animator.bodyPosition"
+      ]
+    },
+    "leftFeetBottomHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FootHeights : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = \"L \" + animator.leftFeetBottomHeight.ToString(\"0.000\") + \"  R \" + animator.rightFeetBottomHeight.ToString(\"0.000\");\n    }\n}\n",
+      "explanation": "`leftFeetBottomHeight` is the distance from the left ankle to the sole, the offset to add when placing a foot on the ground with IK.",
+      "combine": [
+        "UnityEngine.Animator.rightFeetBottomHeight",
+        "UnityEngine.Animator.SetIKPosition"
+      ]
+    },
+    "rightFeetBottomHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FootPlant : WasmBehaviour\n{\n    public Animator animator;\n    public Transform floor;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        // Keep the right sole on the floor height.\n        Vector3 foot = animator.GetIKPosition(AvatarIKGoal.RightFoot);\n        foot.y = floor.position.y + animator.rightFeetBottomHeight;\n        animator.SetIKPosition(AvatarIKGoal.RightFoot, foot);\n        animator.SetIKPositionWeight(AvatarIKGoal.RightFoot, 1f);\n    }\n}\n",
+      "explanation": "`rightFeetBottomHeight` is the ankle to sole height of the right foot. Adding it to the floor height keeps the sole, not the ankle, on the ground.",
+      "combine": [
+        "UnityEngine.Animator.leftFeetBottomHeight",
+        "UnityEngine.Animator.SetIKPosition"
+      ]
+    },
+    "feetPivotActive": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FeetPivot : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Start()\n    {\n        animator.feetPivotActive = 1f;\n    }\n\n    void Update()\n    {\n        label.text = \"Pivot weight \" + animator.pivotWeight.ToString(\"0.00\");\n    }\n}\n",
+      "explanation": "`feetPivotActive` blends the pivot between the body center (0) and the feet (1); 1 keeps feet from sliding on a standing NPC.",
+      "combine": [
+        "UnityEngine.Animator.pivotWeight",
+        "UnityEngine.Animator.pivotPosition"
+      ]
+    },
+    "pivotWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PivotWeight : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        // 0 means left foot, 1 means right foot.\n        label.text = animator.pivotWeight < 0.5f ? \"On left foot\" : \"On right foot\";\n    }\n}\n",
+      "explanation": "`pivotWeight` tells you which foot currently carries the weight, which you can use to time footstep sounds.",
+      "combine": [
+        "UnityEngine.Animator.pivotPosition",
+        "UnityEngine.Animator.feetPivotActive"
+      ]
+    },
+    "pivotPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PivotMarker : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Transform marker;\n\n    void Update()\n    {\n        marker.position = animator.pivotPosition;\n    }\n}\n",
+      "explanation": "`pivotPosition` is the world position the humanoid currently pivots around, here shown with a marker.",
+      "combine": [
+        "UnityEngine.Animator.pivotWeight"
+      ]
+    },
+    "stabilizeFeet": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class StableFeet : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Start()\n    {\n        animator.stabilizeFeet = true;\n    }\n\n    void Update()\n    {\n        label.text = animator.stabilizeFeet ? \"Feet stabilized\" : \"Free feet\";\n    }\n}\n",
+      "explanation": "`stabilizeFeet` reduces foot sliding during transitions on humanoids.",
+      "combine": [
+        "UnityEngine.Animator.feetPivotActive"
+      ]
+    },
+    "gravityWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class GravityWeight : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = \"Gravity weight \" + animator.gravityWeight.ToString(\"0.00\");\n    }\n}\n",
+      "explanation": "`gravityWeight` is the gravity weight of the current animation, driven by the clips' gravity weight curves. It is read only.",
+      "combine": [
+        "UnityEngine.Animator.applyRootMotion"
+      ]
+    },
+    "SetIKPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReachForButton : WasmBehaviour\n{\n    public Animator animator;\n    public Transform target;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        animator.SetIKPositionWeight(AvatarIKGoal.RightHand, 1f);\n        animator.SetIKPosition(AvatarIKGoal.RightHand, target.position);\n    }\n}\n",
+      "explanation": "`SetIKPosition` places an IK goal, here an NPC's right hand on a button. It needs a weight above zero and must run in `OnAnimatorIK`.",
+      "combine": [
+        "UnityEngine.Animator.SetIKPositionWeight",
+        "UnityEngine.Animator.SetIKRotation"
+      ]
+    },
+    "SetIKPositionWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlendReach : WasmBehaviour\n{\n    public Animator animator;\n    public Transform target;\n    public float reachDistance = 1f;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        float d = Vector3.Distance(animator.bodyPosition, target.position);\n        animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, Mathf.Clamp01(1f - d / reachDistance));\n        animator.SetIKPosition(AvatarIKGoal.LeftHand, target.position);\n    }\n}\n",
+      "explanation": "`SetIKPositionWeight` blends between the animated hand and the IK goal; scaling it by distance makes the NPC reach only when the target is close.",
+      "combine": [
+        "UnityEngine.Animator.SetIKPosition",
+        "UnityEngine.Animator.bodyPosition"
+      ]
+    },
+    "SetIKRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoldCup : WasmBehaviour\n{\n    public Animator animator;\n    public Transform cup;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        animator.SetIKPositionWeight(AvatarIKGoal.RightHand, 1f);\n        animator.SetIKRotationWeight(AvatarIKGoal.RightHand, 1f);\n        animator.SetIKPosition(AvatarIKGoal.RightHand, cup.position);\n        animator.SetIKRotation(AvatarIKGoal.RightHand, cup.rotation);\n    }\n}\n",
+      "explanation": "`SetIKRotation` orients an IK goal, so the hand matches the held cup's rotation as well as its position.",
+      "combine": [
+        "UnityEngine.Animator.SetIKRotationWeight",
+        "UnityEngine.Animator.SetIKPosition"
+      ]
+    },
+    "SetIKRotationWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftGrip : WasmBehaviour\n{\n    public Animator animator;\n    public Transform handle;\n    public float gripWeight = 0.5f;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        animator.SetIKRotationWeight(AvatarIKGoal.LeftHand, gripWeight);\n        animator.SetIKRotation(AvatarIKGoal.LeftHand, handle.rotation);\n    }\n}\n",
+      "explanation": "`SetIKRotationWeight` blends the goal's rotation in; a partial weight keeps some of the animated wrist motion.",
+      "combine": [
+        "UnityEngine.Animator.SetIKRotation"
+      ]
+    },
+    "GetIKPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FootDebug : WasmBehaviour\n{\n    public Animator animator;\n    public Transform marker;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        marker.position = animator.GetIKPosition(AvatarIKGoal.LeftFoot);\n    }\n}\n",
+      "explanation": "`GetIKPosition` returns a goal's current position, the animated one when the weight is zero, so you can offset from it.",
+      "combine": [
+        "UnityEngine.Animator.SetIKPosition"
+      ]
+    },
+    "GetIKPositionWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WeightFade : WasmBehaviour\n{\n    public Animator animator;\n\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        float w = animator.GetIKPositionWeight(AvatarIKGoal.RightHand);\n        animator.SetIKPositionWeight(AvatarIKGoal.RightHand, Mathf.MoveTowards(w, 0f, Time.deltaTime));\n    }\n}\n",
+      "explanation": "`GetIKPositionWeight` reads the weight set earlier this frame, which lets you fade it out gradually.",
+      "combine": [
+        "UnityEngine.Animator.SetIKPositionWeight"
+      ]
+    },
+    "GetIKRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WristOffset : WasmBehaviour\n{\n    public Animator animator;\n    public float twistDegrees = 20f;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        Quaternion animated = animator.GetIKRotation(AvatarIKGoal.RightHand);\n        animator.SetIKRotation(AvatarIKGoal.RightHand, animated * Quaternion.Euler(twistDegrees, 0f, 0f));\n        animator.SetIKRotationWeight(AvatarIKGoal.RightHand, 1f);\n    }\n}\n",
+      "explanation": "`GetIKRotation` returns the goal's rotation; multiplying it adds a twist on top of the animation.",
+      "combine": [
+        "UnityEngine.Animator.SetIKRotation"
+      ]
+    },
+    "GetIKRotationWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RotationWeightLog : WasmBehaviour\n{\n    public Animator animator;\n\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        if (animator.GetIKRotationWeight(AvatarIKGoal.LeftHand) > 0f)\n            Debug.Log(\"Left hand rotation is IK driven\");\n    }\n}\n",
+      "explanation": "`GetIKRotationWeight` reads the rotation weight of a goal so other code can tell whether IK owns it.",
+      "combine": [
+        "UnityEngine.Animator.SetIKRotationWeight"
+      ]
+    },
+    "SetIKHintPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ElbowHint : WasmBehaviour\n{\n    public Animator animator;\n    public Transform elbowHint;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        animator.SetIKHintPositionWeight(AvatarIKHint.RightElbow, 1f);\n        animator.SetIKHintPosition(AvatarIKHint.RightElbow, elbowHint.position);\n    }\n}\n",
+      "explanation": "`SetIKHintPosition` tells the solver which way an elbow or knee should bend, preventing odd arm poses when the hand goal moves.",
+      "combine": [
+        "UnityEngine.Animator.SetIKHintPositionWeight",
+        "UnityEngine.Animator.SetIKPosition"
+      ]
+    },
+    "SetIKHintPositionWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KneeHint : WasmBehaviour\n{\n    public Animator animator;\n    public Transform kneeHint;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        animator.SetIKHintPositionWeight(AvatarIKHint.LeftKnee, 0.8f);\n        animator.SetIKHintPosition(AvatarIKHint.LeftKnee, kneeHint.position);\n    }\n}\n",
+      "explanation": "`SetIKHintPositionWeight` sets how strongly a hint pulls the joint.",
+      "combine": [
+        "UnityEngine.Animator.SetIKHintPosition"
+      ]
+    },
+    "GetIKHintPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HintDebug : WasmBehaviour\n{\n    public Animator animator;\n    public Transform marker;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        marker.position = animator.GetIKHintPosition(AvatarIKHint.LeftElbow);\n    }\n}\n",
+      "explanation": "`GetIKHintPosition` reads a hint's current position, handy for visualizing it while you tune an NPC pose.",
+      "combine": [
+        "UnityEngine.Animator.SetIKHintPosition"
+      ]
+    },
+    "GetIKHintPositionWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HintWeightCheck : WasmBehaviour\n{\n    public Animator animator;\n\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        float w = animator.GetIKHintPositionWeight(AvatarIKHint.RightKnee);\n        animator.SetIKHintPositionWeight(AvatarIKHint.RightKnee, Mathf.Max(w, 0.5f));\n    }\n}\n",
+      "explanation": "`GetIKHintPositionWeight` reads the hint weight so you can enforce a minimum.",
+      "combine": [
+        "UnityEngine.Animator.SetIKHintPositionWeight"
+      ]
+    },
+    "SetLookAtPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LookAtPlayer : WasmBehaviour\n{\n    public Animator animator;\n    public Transform target;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        animator.SetLookAtWeight(1f, 0.2f, 0.8f);\n        animator.SetLookAtPosition(target.position);\n    }\n}\n",
+      "explanation": "`SetLookAtPosition` turns the humanoid's head and eyes toward a point, for example a shopkeeper NPC watching whatever you assign as the target.",
+      "combine": [
+        "UnityEngine.Animator.SetLookAtWeight",
+        "UnityEngine.Animator.GetBoneTransform"
+      ]
+    },
+    "SetLookAtWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LookAtRange : WasmBehaviour\n{\n    public Animator animator;\n    public Transform target;\n    public float range = 3f;\n\n    // Called by Unity when IK Pass is enabled on the Animator layer.\n    void OnAnimatorIK(int layerIndex)\n    {\n        // Weight, body, head, eyes and clamp weights.\n        float w = Vector3.Distance(transform.position, target.position) < range ? 1f : 0f;\n        animator.SetLookAtWeight(w, 0.1f, 1f, 1f, 0.5f);\n        animator.SetLookAtPosition(target.position);\n    }\n}\n",
+      "explanation": "`SetLookAtWeight` sets the overall look at weight and how much body, head and eyes take part; the clamp weight limits how far they turn.",
+      "combine": [
+        "UnityEngine.Animator.SetLookAtPosition"
+      ]
+    },
+    "applyRootMotion": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RootMotionToggle : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void ToggleRootMotion()\n    {\n        animator.applyRootMotion = !animator.applyRootMotion;\n        label.text = animator.applyRootMotion ? \"Walking moves the prop\" : \"Walking in place\";\n    }\n}\n",
+      "explanation": "`applyRootMotion` decides whether clip root motion moves the object. Turn it off when a script or physics moves the prop instead.",
+      "combine": [
+        "UnityEngine.Animator.hasRootMotion",
+        "UnityEngine.Animator.deltaPosition"
+      ]
+    },
+    "hasRootMotion": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RootMotionInfo : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = animator.hasRootMotion ? \"Clips carry root motion\" : \"No root motion\";\n    }\n}\n",
+      "explanation": "`hasRootMotion` is true when the current clips contain root motion curves.",
+      "combine": [
+        "UnityEngine.Animator.applyRootMotion"
+      ]
+    },
+    "ApplyBuiltinRootMotion": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HalfSpeedRoot : WasmBehaviour\n{\n    public Animator animator;\n    public bool useBuiltin = true;\n\n    // Defining OnAnimatorMove hands root motion to this script.\n    void OnAnimatorMove()\n    {\n        if (useBuiltin)\n            animator.ApplyBuiltinRootMotion();\n        else\n            transform.position += animator.deltaPosition * 0.5f;\n    }\n}\n",
+      "explanation": "Defining `OnAnimatorMove` turns off automatic root motion. `ApplyBuiltinRootMotion` applies the default behaviour again when you want it.",
+      "combine": [
+        "UnityEngine.Animator.deltaPosition",
+        "UnityEngine.Animator.applyRootMotion"
+      ]
+    },
+    "deltaPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RigidbodyRoot : WasmBehaviour\n{\n    public Animator animator;\n    public Rigidbody body;\n\n    // Defining OnAnimatorMove hands root motion to this script.\n    void OnAnimatorMove()\n    {\n        // Move a kinematic rigidbody by the animation's root motion.\n        body.MovePosition(body.position + animator.deltaPosition);\n    }\n}\n",
+      "explanation": "`deltaPosition` is the root motion of the last evaluated frame. Feeding it to `Rigidbody.MovePosition` lets a walking NPC collide properly.",
+      "combine": [
+        "UnityEngine.Animator.deltaRotation",
+        "UnityEngine.Rigidbody.MovePosition"
+      ]
+    },
+    "deltaRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TurnInPlace : WasmBehaviour\n{\n    public Animator animator;\n    public Rigidbody body;\n\n    // Defining OnAnimatorMove hands root motion to this script.\n    void OnAnimatorMove()\n    {\n        body.MoveRotation(body.rotation * animator.deltaRotation);\n        body.MovePosition(body.position + animator.deltaPosition);\n    }\n}\n",
+      "explanation": "`deltaRotation` is the root rotation change of the last frame, applied here to a rigidbody together with `deltaPosition`.",
+      "combine": [
+        "UnityEngine.Animator.deltaPosition",
+        "UnityEngine.Rigidbody.MoveRotation"
+      ]
+    },
+    "velocity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WalkSpeed : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = animator.velocity.magnitude.ToString(\"0.0\") + \" m/s\";\n    }\n}\n",
+      "explanation": "`velocity` is the root motion velocity of the last frame, a quick way to show how fast an animated NPC is walking.",
+      "combine": [
+        "UnityEngine.Animator.angularVelocity",
+        "UnityEngine.Animator.deltaPosition"
+      ]
+    },
+    "angularVelocity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TurnRate : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        float degPerSec = animator.angularVelocity.y * Mathf.Rad2Deg;\n        label.text = \"Turning \" + degPerSec.ToString(\"0\") + \" deg/s\";\n    }\n}\n",
+      "explanation": "`angularVelocity` is the root motion angular velocity in radians per second.",
+      "combine": [
+        "UnityEngine.Animator.velocity"
+      ]
+    },
+    "rootPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RootMarker : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Transform shadow;\n\n    void Update()\n    {\n        Vector3 p = animator.rootPosition;\n        shadow.position = new Vector3(p.x, shadow.position.y, p.z);\n    }\n}\n",
+      "explanation": "`rootPosition` is the animated root position; a blob shadow follows it here.",
+      "combine": [
+        "UnityEngine.Animator.rootRotation",
+        "UnityEngine.Animator.deltaPosition"
+      ]
+    },
+    "rootRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RootFacing : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Transform arrow;\n\n    void Update()\n    {\n        arrow.rotation = animator.rootRotation;\n    }\n}\n",
+      "explanation": "`rootRotation` is the animated root rotation, which can differ from the transform while root motion is handled by a script.",
+      "combine": [
+        "UnityEngine.Animator.rootPosition"
+      ]
+    },
+    "MatchTarget": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class StepOnto : WasmBehaviour\n{\n    public Animator animator;\n    public Transform ledge;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Climb()\n    {\n        animator.SetTrigger(\"Climb\");\n        // Put the left hand on the ledge between 10% and 40% of the clip.\n        var mask = new MatchTargetWeightMask(Vector3.one, 0f);\n        animator.MatchTarget(ledge.position, ledge.rotation, AvatarTarget.LeftHand, mask, 0.1f, 0.4f);\n    }\n}\n",
+      "explanation": "`MatchTarget` adjusts root motion so a body part lands on a point during a window of the clip, the classic way to make a climb animation fit any ledge.",
+      "combine": [
+        "UnityEngine.Animator.isMatchingTarget",
+        "UnityEngine.Animator.InterruptMatchTarget"
+      ]
+    },
+    "isMatchingTarget": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MatchStatus : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = animator.isMatchingTarget ? \"Aligning to ledge\" : \"\";\n    }\n}\n",
+      "explanation": "`isMatchingTarget` is true while a `MatchTarget` call is still adjusting root motion.",
+      "combine": [
+        "UnityEngine.Animator.MatchTarget",
+        "UnityEngine.Animator.InterruptMatchTarget"
+      ]
+    },
+    "InterruptMatchTarget": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CancelClimb : WasmBehaviour\n{\n    public Animator animator;\n\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Cancel()\n    {\n        // Stop matching; true snaps to the target first.\n        if (animator.isMatchingTarget)\n            animator.InterruptMatchTarget(false);\n    }\n}\n",
+      "explanation": "`InterruptMatchTarget` stops an active match. Pass `true` to snap to the target first, `false` to leave the body where it is.",
+      "combine": [
+        "UnityEngine.Animator.MatchTarget",
+        "UnityEngine.Animator.isMatchingTarget"
+      ]
+    },
+    "SetTarget": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FootTarget : WasmBehaviour\n{\n    public Animator animator;\n    public Transform marker;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Preview()\n    {\n        // Sample where the right foot is at 50% of the current state.\n        animator.SetTarget(AvatarTarget.RightFoot, 0.5f);\n        animator.Update(0f);\n        marker.position = animator.targetPosition;\n    }\n}\n",
+      "explanation": "`SetTarget` asks the Animator where a body part will be at a normalized time of the current state; read the answer from `targetPosition` and `targetRotation`.",
+      "combine": [
+        "UnityEngine.Animator.targetPosition",
+        "UnityEngine.Animator.targetRotation"
+      ]
+    },
+    "targetPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TargetMarker : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Transform marker;\n\n    void Start()\n    {\n        animator.SetTarget(AvatarTarget.LeftFoot, 1f);\n    }\n\n    void Update()\n    {\n        marker.position = animator.targetPosition;\n    }\n}\n",
+      "explanation": "`targetPosition` is the position computed for the body part chosen with `SetTarget`.",
+      "combine": [
+        "UnityEngine.Animator.SetTarget",
+        "UnityEngine.Animator.targetRotation"
+      ]
+    },
+    "targetRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TargetFacing : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Transform marker;\n\n    void Start()\n    {\n        animator.SetTarget(AvatarTarget.Body, 0.5f);\n    }\n\n    void Update()\n    {\n        marker.rotation = animator.targetRotation;\n    }\n}\n",
+      "explanation": "`targetRotation` is the rotation computed for the body part chosen with `SetTarget`.",
+      "combine": [
+        "UnityEngine.Animator.SetTarget",
+        "UnityEngine.Animator.targetPosition"
+      ]
+    },
+    "StartRecording": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ReplayRecorder : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Record()\n    {\n        // Record up to 300 frames of animator state.\n        animator.StartRecording(300);\n        label.text = \"Recording\";\n    }\n}\n",
+      "explanation": "`StartRecording` records the Animator's state into a buffer of the given number of frames, so you can replay the last few seconds of an NPC.",
+      "combine": [
+        "UnityEngine.Animator.StopRecording",
+        "UnityEngine.Animator.StartPlayback"
+      ]
+    },
+    "StopRecording": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class StopRecorder : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void StopRecord()\n    {\n        animator.StopRecording();\n        label.text = \"Recorded \" + (animator.recorderStopTime - animator.recorderStartTime).ToString(\"0.0\") + \" s\";\n    }\n}\n",
+      "explanation": "`StopRecording` ends recording; `recorderStartTime` and `recorderStopTime` then describe the recorded range.",
+      "combine": [
+        "UnityEngine.Animator.StartRecording",
+        "UnityEngine.Animator.recorderStopTime"
+      ]
+    },
+    "StartPlayback": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InstantReplay : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void Replay()\n    {\n        animator.StopRecording();\n        animator.StartPlayback();\n        animator.playbackTime = animator.recorderStartTime;\n        label.text = \"Replay\";\n    }\n}\n",
+      "explanation": "`StartPlayback` switches the Animator to playing back its recording; set `playbackTime` to scrub through it.",
+      "combine": [
+        "UnityEngine.Animator.playbackTime",
+        "UnityEngine.Animator.StopPlayback"
+      ]
+    },
+    "StopPlayback": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class EndReplay : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    // Wire a Button onClick or a CVR Interactable action to this method.\n    [ExternallyVisible]\n    public void GoLive()\n    {\n        animator.StopPlayback();\n        label.text = \"Live\";\n    }\n}\n",
+      "explanation": "`StopPlayback` returns the Animator from replaying its recording to normal live control.",
+      "combine": [
+        "UnityEngine.Animator.StartPlayback"
+      ]
+    },
+    "playbackTime": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ReplayScrub : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        if (animator.recorderMode != AnimatorRecorderMode.Playback) return;\n        float t = animator.playbackTime + Time.deltaTime;\n        if (t > animator.recorderStopTime) t = animator.recorderStartTime;\n        animator.playbackTime = t;\n        label.text = t.ToString(\"0.0\") + \" s\";\n    }\n}\n",
+      "explanation": "`playbackTime` is the position in the recording during playback; advancing and wrapping it loops an instant replay.",
+      "combine": [
+        "UnityEngine.Animator.StartPlayback",
+        "UnityEngine.Animator.recorderMode"
+      ]
+    },
+    "recorderMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RecorderMode : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = animator.recorderMode.ToString();\n    }\n}\n",
+      "explanation": "`recorderMode` is `Offline`, `Record` or `Playback`, and shows what the recorder is doing.",
+      "combine": [
+        "UnityEngine.Animator.StartRecording",
+        "UnityEngine.Animator.StartPlayback"
+      ]
+    },
+    "recorderStartTime": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RecorderStart : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        label.text = \"Buffer starts at \" + animator.recorderStartTime.ToString(\"0.00\") + \" s\";\n    }\n}\n",
+      "explanation": "`recorderStartTime` is the start of the recorded buffer; you can raise it to trim the beginning of a replay.",
+      "combine": [
+        "UnityEngine.Animator.recorderStopTime",
+        "UnityEngine.Animator.playbackTime"
+      ]
+    },
+    "recorderStopTime": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RecorderLength : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n\n    void Update()\n    {\n        float length = animator.recorderStopTime - animator.recorderStartTime;\n        label.text = \"Recorded \" + length.ToString(\"0.0\") + \" s\";\n    }\n}\n",
+      "explanation": "`recorderStopTime` is the end of the recorded buffer; with `recorderStartTime` it gives the replay length.",
+      "combine": [
+        "UnityEngine.Animator.recorderStartTime",
+        "UnityEngine.Animator.StopRecording"
+      ]
+    }
+  }
+}

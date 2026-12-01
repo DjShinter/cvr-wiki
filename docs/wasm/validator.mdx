@@ -1,0 +1,105 @@
+---
+title: Script Validator
+description: Live editor that checks a C# WasmBehaviour script against the CVR WASM sandbox and reports whether it works in worlds, props and avatars.
+tags: [wasm, tool, validator]
+full: true
+---
+
+TL;DR: Paste or load a C# script. The validator finds every bound API the script uses and tells you, for worlds, props and avatars, whether each use works, does nothing, fails or hits a stripped component. It also compiles the script with the CCK's own WASM build module, so you see the same C# compiler errors Unity would show. AI clients can call the same checks through an API or the MCP server.
+
+The API data covers the bound surface of the current game build (Unity 6000.3.26f1) and the CCK 4.0.2 Preview.3-Wasm.44 stubs (WASM module 0.0.86), checked against game build public-scripting 2026-11-28 (build 27001621). You build with Unity 2021.3.19f1 to 2022.3.61f1, the range the CCK supports. The game itself runs 6000.3.26f1, so API availability and the documentation links follow that version.
+
+<ScriptValidator />
+
+## Reading the result
+
+The three cards at the top answer "does this script work in a world, a prop, an avatar". Each card lists the reasons, and clicking a reason moves the cursor to that line. The mode switch picks what counts as a problem. Auto reports all three content types and keeps errors for things that stop the script from building or loading. Choosing World, Prop or Avatar turns every problem for that content type into an error, which is what you want once you know where the script goes.
+
+| Status | Meaning |
+| --- | --- |
+| Works | The member is bound for this content type and its access check can pass. |
+| Does nothing | The member is world-only. In a prop or avatar the call compiles and loads, but the game stubs it: it returns zero, false, an empty value or a non-null object with handle `0`, and raises no error. The validator also flags world-only constructors such as `new Material(...)` in props. |
+| Throws | The call throws. In the current game build this is every member with an access check when it runs in an avatar, because avatar scripts have no owner context, plus the few members that throw `NotImplementedException` everywhere (`World.Name`, `Player.SetOriginPosition`) and types the CCK module lacks (`PhysicsMaterial`). |
+| Stripped | The component type is not on the content allow list (whitelist) for this content type, so the game removes it from loaded content and `GetComponent` never finds one. |
+| Limited | Part of the member works here: only some overloads are bound for props and avatars (for example one `new Texture2D(...)` overload), or the component is kept only on your own avatar. |
+
+Hover an API in the editor to see its kind, the three availability badges, the access check in plain words, the component's whitelist and a link to the Unity documentation page. Press Ctrl+Space, or type a dot, for completions from the bound surface. The table under the editor lists every API the script uses with the same badges.
+
+## What it checks
+
+Every diagnostic has a stable id. The same ids are used by any other tool that runs these checks.
+
+| Id | Severity | Check |
+| --- | --- | --- |
+| `CVR0001` | Error | Unbalanced `{` `(` `[`, or an unterminated string, interpolated string, char literal or block comment. |
+| `CVR0002` | Error | A `using` for a namespace the sandbox does not have, such as `System.IO` or `System.Net`. |
+| `CVR0003` | Error | A type the sandbox does not have, such as `UnityEngine.Application` or `System.IO.File`. |
+| `CVR0004` | Error | `[DllImport]`. The module cannot load native libraries. |
+| `CVR0005` | Warning | Reflection (`Activator.CreateInstance`, `Type.GetType`, `GetMethod`, `Reflection.Emit`, `dynamic`). The default build disables it. |
+| `CVR0006` | Error | A script class that inherits `MonoBehaviour` instead of `WasmBehaviour`. |
+| `CVR0007` | Warning | No class inherits `WasmBehaviour`. |
+| `CVR0008` | Warning | A `WasmBehaviour` class or a `[WasmSerialized]` type that is not `partial`. |
+| `CVR0009` | Warning | A Unity event WASM never dispatches (`OnGUI`, `OnApplicationQuit` and others). |
+| `CVR0010`, `CVR0011` | Info | The Unity and game events the script implements. |
+| `CVR0012` | Error | A call to a CVR API member the CCK stubs do not have, with the closest match. |
+| `CVR0013` | Warning | A member that is not in the bound surface of a bound Unity type, with the closest match. |
+| `CVR0014`, `CVR0015` | Warning | A variable or field whose type is not bound, not in the CCK and not declared in the script. |
+| `CVR0016` | Info | A private field without `[WasmSerialized]`, which is not kept across serialization. |
+| `CVR0017` | Warning | A UI type with no binder of its own, such as `UnityEngine.UI.Button`. |
+| `CVR0018` to `CVR0021` | Info, Warning | `[ExternallyVisible]`: a public handler that may need it, the attribute on a method that is not public or takes more than one argument, and a method triggered by name that lacks it. |
+| `CVR0101` | Warning or Error | A world-only API used where it does nothing. |
+| `CVR0102` | Warning or Error | A component that is stripped from a content type. |
+| `CVR0103` | Info or Error | An API that fails in a content type. |
+| `CVR0104` | Warning | A component kept only on your own avatar. |
+| `CVR0105` | Info or Warning | A member of which only some overloads are bound for props and avatars, such as `new Texture2D(...)` or `Graphics.DrawMeshInstanced`. |
+
+[Compiler Errors and Debugging](errors-and-debugging.md) explains every id with its fix, the C# compiler errors creators hit most, and how to debug a script that compiles but fails in the game.
+
+To find the APIs, the validator resolves variables to their types from declarations, parameters, fields, properties, `foreach` loops, `var x = new T()`, `GetComponent<T>()` and the CVR methods' return types. It follows chains such as `hit.collider.attachedRigidbody` and looks members up through the bound base types, so `camera.transform` resolves to `Component.transform`. Reading and writing a property are told apart, because the two often run different access checks.
+
+## Limitations
+
+The C# compiler errors (ids starting with `CS`, plus `WASM` ids from the CCK's source generator) come from a real compile against the CCK WASM module, so overloads, argument types and generic constraints are checked there. The ChilloutVR checks (ids starting with `CVR`) look at one script at a time, so in the editor a type from another of your scripts shows up as unknown; the API accepts several files at once. Expressions it cannot type, such as LINQ chains or most method results on Unity types, end the chain silently instead of producing a guess.
+
+Unity value types such as `Vector3`, `Quaternion` and `Color` are copied through linear memory and implemented on the guest side, so they are not listed and not checked. Enums cross the boundary as integers and are not checked either.
+
+Constructors are not in the data. `new GameObject()`, `new Material()` and similar constructors are world-only in the current game build, but the validator does not flag them.
+
+## Sharing a script
+
+The editor keeps the script in the page address once you change something, so the address always reproduces what you see. Copy link puts that address on the clipboard. The script is compressed into the part after `#`.
+
+To open an example directly, use `?example=<key>`. The keys are `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` and `bad`. The avatar and prop examples also select the matching content type. For example, `/wasm/validator?example=rpg` opens the single-player RPG scaffold.
+
+## Your scripts are not stored
+
+Every script you check here is sent to the cvr.wiki server to be compiled. It is compiled in memory and discarded with the response; scripts and results are never stored or logged.
+
+## API for AI clients
+
+AI assistants and coding agents can run the same checks when they can reach cvr.wiki. Many AI sandboxes only allow a fixed list of sites; in that case the assistant should hand you the script and ask you to paste it into the validator above, or you can allow `cvr.wiki` in the assistant's settings or add the MCP server as a connector.
+
+The MCP server at `https://cvr.wiki/api/mcp` has a `validate_script` tool next to the documentation tools. Add it to your client as a streamable HTTP MCP server.
+
+The HTTP endpoint is `POST https://cvr.wiki/api/validate` with a JSON body. `GET` on the same address returns a short usage description.
+
+| Field | Meaning |
+| --- | --- |
+| `code` | The C# source of one script. |
+| `files` | `[{ "name": "Foo.cs", "code": "..." }]` for scripts that reference each other. They compile together. |
+| `target` | `auto` (default), `world`, `prop` or `avatar`. Auto reports all three content types and compiles as a world. |
+
+The response has `success`, a `summary` for World, Prop and Avatar, and `diagnostics`. Each diagnostic has `id`, `source` (`roslyn` for the C# compiler, `cvr` for the ChilloutVR checks), `severity`, `message`, `file`, `line`, `column`, `endLine` and `endColumn`.
+
+The API is for AI clients, not for general scripts: requests must name an AI client in their `User-Agent` (for example Claude, ChatGPT, Gemini or Copilot), or come through the MCP server. Each caller can run 60 checks a minute and 2,000 a day, and a single request takes at most 20 files and 200,000 characters.
+
+```bash title="Example request"
+curl -s https://cvr.wiki/api/validate \
+  -H 'content-type: application/json' \
+  -H 'user-agent: Claude-User (+https://claude.ai)' \
+  -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
+```
+
+## Related
+
+The [Bindings Surface](api/bindings-surface.mdx) explorer lists every bound type and member with the same badges. See [Compiler Errors and Debugging](errors-and-debugging.md), [Not Exposed](api/not-exposed.md), [Events](events.md), [Permissions](permissions.md), [Troubleshooting](troubleshooting.md) and [API Conventions](api-conventions.md).

@@ -1,0 +1,418 @@
+---
+title: "AnimationEvent"
+description: "UnityEngine.AnimationEvent for ChilloutVR WASM scripts: 13 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: An event marker stored on an `AnimationClip`, with the time it fires and the function name and parameters it carries. Read a clip's `events` to time script reactions such as footstep sounds to the animation. It has 13 bound members and works in worlds and props. In avatars, 13 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AnimationEvent](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Footsteps timed from a clip's events** (prop script). Reads the `Step` events baked into the walk clip once and plays a footstep sound whenever the Animator's normalized time passes one of them. This keeps the timing in the clip without relying on the event calling into the script.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FootstepSync : WasmBehaviour
+{
+    public Animator robot;
+    public AnimationClip walkClip;
+    public AudioSource stepAudio;
+    private float[] stepTimes;
+    private float lastCycleTime;
+
+    void Start()
+    {
+        AnimationEvent[] events = walkClip.events;
+        stepTimes = new float[events.Length];
+        for (int i = 0; i < events.Length; i++)
+            stepTimes[i] = events[i].functionName == "Step" ? events[i].time / walkClip.length : -1f;
+    }
+
+    void Update()
+    {
+        AnimatorStateInfo state = robot.GetCurrentAnimatorStateInfo(0);
+        if (!state.IsName("Walk")) return;
+        float cycle = state.normalizedTime % 1f;
+        foreach (float t in stepTimes)
+            if (t >= 0f && ((lastCycleTime < t && cycle >= t) || (cycle < lastCycleTime && t <= cycle)))
+                stepAudio.Play();
+        lastCycleTime = cycle;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`animationState`](#animationstate) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`animatorClipInfo`](#animatorclipinfo) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`animatorStateInfo`](#animatorstateinfo) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`floatParameter`](#floatparameter) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`functionName`](#functionname) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`intParameter`](#intparameter) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`isFiredByAnimator`](#isfiredbyanimator) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isFiredByLegacy`](#isfiredbylegacy) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`messageOptions`](#messageoptions) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`objectReferenceParameter`](#objectreferenceparameter) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`stringParameter`](#stringparameter) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`time`](#time) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### animationState
+
+`animationState` is the legacy AnimationState that fired the event, and is only valid when `isFiredByLegacy` is true. Events read from the clip have no state, so always check the flag first. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LegacyStateReader : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        foreach (AnimationEvent evt in clip.events)
+        {
+            if (evt.isFiredByLegacy)
+                Debug.Log("Fired from state " + evt.animationState.name);
+        }
+    }
+}
+```
+
+Combine with [`AnimationEvent.isFiredByLegacy`](/wasm/api/types/unityengine/animationevent#isfiredbylegacy), [`AnimationState`](/wasm/api/types/unityengine/animationstate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/animationstate).
+
+### animatorClipInfo
+
+`animatorClipInfo` describes the clip and blend weight that fired the event, and is only valid when `isFiredByAnimator` is true. Read from `clip.events` the flag is false, so guard the access. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClipInfoReader : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        foreach (AnimationEvent evt in clip.events)
+        {
+            if (evt.isFiredByAnimator)
+                Debug.Log("Clip weight " + evt.animatorClipInfo.weight);
+        }
+    }
+}
+```
+
+Combine with [`AnimationEvent.animatorStateInfo`](/wasm/api/types/unityengine/animationevent#animatorstateinfo), [`AnimatorClipInfo`](/wasm/api/types/unityengine/animatorclipinfo). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/animatorclipinfo).
+
+### animatorStateInfo
+
+`animatorStateInfo` is the Animator state that fired the event and is only valid when `isFiredByAnimator` is true. For polling outside of an event, use `Animator.GetCurrentAnimatorStateInfo` instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StateInfoReader : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        foreach (AnimationEvent evt in clip.events)
+        {
+            if (evt.isFiredByAnimator)
+                Debug.Log("Fired at normalized time " + evt.animatorStateInfo.normalizedTime);
+        }
+    }
+}
+```
+
+Combine with [`AnimationEvent.animatorClipInfo`](/wasm/api/types/unityengine/animationevent#animatorclipinfo), [`Animator.GetCurrentAnimatorStateInfo`](/wasm/api/types/unityengine/animator#getcurrentanimatorstateinfo). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/animatorstateinfo).
+
+### floatParameter
+
+`floatParameter` is passed to a target method that takes one float. One second into the cutscene the music drops to 30 percent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VolumeCue : WasmBehaviour
+{
+    public AnimationClip clip;
+    public AudioSource music;
+
+    void Start()
+    {
+        AnimationEvent evt = new AnimationEvent();
+        evt.functionName = "SetVolume";
+        evt.floatParameter = 0.3f;
+        evt.time = 1f;
+        clip.AddEvent(evt);
+    }
+
+    [ExternallyVisible]
+    public void SetVolume(float volume) { music.volume = volume; }
+}
+```
+
+Combine with [`AnimationEvent.intParameter`](/wasm/api/types/unityengine/animationevent#intparameter), [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volume). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/floatparameter).
+
+### functionName
+
+`functionName` is the method the event calls when the animation reaches `time`. The target must be a public `[ExternallyVisible]` method, here halfway through the door animation. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorCreak : WasmBehaviour
+{
+    public AnimationClip clip;
+    public AudioSource creak;
+
+    void Start()
+    {
+        AnimationEvent evt = new AnimationEvent();
+        evt.functionName = "PlayCreak";
+        evt.time = clip.length * 0.5f;
+        clip.AddEvent(evt);
+    }
+
+    [ExternallyVisible]
+    public void PlayCreak() { creak.Play(); }
+}
+```
+
+Combine with [`AnimationEvent.time`](/wasm/api/types/unityengine/animationevent#time), [`AnimationClip.AddEvent`](/wasm/api/types/unityengine/animationclip#addevent). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/functionname).
+
+### intParameter
+
+`intParameter` is passed to a target method that takes one int, here which lamp of a light show to switch on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightCue : WasmBehaviour
+{
+    public AnimationClip clip;
+    public Light[] lamps;
+
+    void Start()
+    {
+        AnimationEvent evt = new AnimationEvent();
+        evt.functionName = "TurnOn";
+        evt.intParameter = 2;
+        evt.time = 0.5f;
+        clip.AddEvent(evt);
+    }
+
+    [ExternallyVisible]
+    public void TurnOn(int index) { if (index < lamps.Length) lamps[index].enabled = true; }
+}
+```
+
+Combine with [`AnimationEvent.floatParameter`](/wasm/api/types/unityengine/animationevent#floatparameter), [`AnimationEvent.stringParameter`](/wasm/api/types/unityengine/animationevent#stringparameter). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/intparameter).
+
+### isFiredByAnimator
+
+`isFiredByAnimator` is only true on an event Unity is firing from an Animator. Events read from `clip.events` were not fired, so it is false there; it mainly matters inside Unity's own event dispatch. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FiredByCheck : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        foreach (AnimationEvent evt in clip.events)
+        {
+            Debug.Log($"{evt.functionName}: by animator {evt.isFiredByAnimator}, by legacy {evt.isFiredByLegacy}");
+        }
+    }
+}
+```
+
+Combine with [`AnimationEvent.isFiredByLegacy`](/wasm/api/types/unityengine/animationevent#isfiredbylegacy), [`AnimationEvent.animatorStateInfo`](/wasm/api/types/unityengine/animationevent#animatorstateinfo). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/isfiredbyanimator).
+
+### isFiredByLegacy
+
+`isFiredByLegacy` is true only while a legacy Animation component fires the event. Read from the clip outside of dispatch it is false. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LegacyCheck : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        foreach (AnimationEvent evt in clip.events)
+        {
+            if (!evt.isFiredByLegacy)
+                Debug.Log(evt.functionName + " is not being fired by a legacy Animation right now");
+        }
+    }
+}
+```
+
+Combine with [`AnimationEvent.isFiredByAnimator`](/wasm/api/types/unityengine/animationevent#isfiredbyanimator), [`Animation`](/wasm/api/types/unityengine/animation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/isfiredbylegacy).
+
+### messageOptions
+
+`messageOptions` set to `DontRequireReceiver` stops Unity from logging an error when no component on the animated object has the target method. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OptionalReceiver : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        AnimationEvent evt = new AnimationEvent();
+        evt.functionName = "Ping";
+        evt.messageOptions = SendMessageOptions.DontRequireReceiver;
+        evt.time = 0f;
+        clip.AddEvent(evt);
+    }
+
+    [ExternallyVisible]
+    public void Ping() { Debug.Log("Clip started"); }
+}
+```
+
+Combine with [`AnimationEvent.functionName`](/wasm/api/types/unityengine/animationevent#functionname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/messageoptions).
+
+### objectReferenceParameter
+
+`objectReferenceParameter` holds an asset reference set on the event in the editor, such as an AudioClip. Reading it from `clip.events` lets a script use that asset itself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ObjectParamReader : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        foreach (AnimationEvent evt in clip.events)
+        {
+            UnityEngine.Object obj = evt.objectReferenceParameter;
+            if (obj != null) Debug.Log($"{evt.functionName} carries {obj.name}");
+        }
+    }
+}
+```
+
+Combine with [`AnimationEvent.stringParameter`](/wasm/api/types/unityengine/animationevent#stringparameter), [`AnimationClip.events`](/wasm/api/types/unityengine/animationclip#events). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/objectreferenceparameter).
+
+### stringParameter
+
+`stringParameter` is passed to a target method that takes a string. The cutscene writes its subtitle at the right moment. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SubtitleCue : WasmBehaviour
+{
+    public AnimationClip clip;
+    public TMPro.TMP_Text subtitle;
+
+    void Start()
+    {
+        AnimationEvent evt = new AnimationEvent();
+        evt.functionName = "Say";
+        evt.stringParameter = "Welcome aboard!";
+        evt.time = 0.2f;
+        clip.AddEvent(evt);
+    }
+
+    [ExternallyVisible]
+    public void Say(string line) { subtitle.text = line; }
+}
+```
+
+Combine with [`AnimationEvent.functionName`](/wasm/api/types/unityengine/animationevent#functionname), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/stringparameter).
+
+### time
+
+`time` is when the event fires, in seconds from the start of the clip. Dividing by `clip.length` gives a normalised time you can compare with `AnimatorStateInfo.normalizedTime`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EventTimeline : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        foreach (AnimationEvent evt in clip.events)
+        {
+            Debug.Log($"{evt.functionName} fires at {evt.time:F2} s of {clip.length:F2} s");
+        }
+    }
+}
+```
+
+Combine with [`AnimationEvent.functionName`](/wasm/api/types/unityengine/animationevent#functionname), [`AnimationClip.length`](/wasm/api/types/unityengine/animationclip#length). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationevent/time).
+
+## Combine with
+
+These are often used together with this type: [`AnimationClip.events`](/wasm/api/types/unityengine/animationclip#events), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

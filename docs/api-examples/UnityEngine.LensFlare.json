@@ -1,0 +1,53 @@
+{
+  "type": "UnityEngine.LensFlare",
+  "summary": "The built-in render pipeline lens flare component. Scripts can fade its brightness and tint it, for example for a lighthouse or a sun.",
+  "example": {
+    "title": "Pulse a lighthouse flare",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LighthouseFlare : WasmBehaviour\n{\n    public LensFlare flare;\n    public float maxBrightness = 2f;\n    public float period = 6f;\n    public Color warm = new Color(1f, 0.85f, 0.6f);\n\n    void Start()\n    {\n        flare.color = warm;\n        flare.fadeSpeed = 4f;\n    }\n\n    void Update()\n    {\n        float beam = Mathf.Clamp01(Mathf.Sin(Time.time * Mathf.PI * 2f / period));\n        flare.brightness = beam * maxBrightness;\n    }\n}\n",
+    "explanation": "The flare gets a warm `color` once and its `brightness` follows a sine wave so it appears to sweep past. `fadeSpeed` controls how quickly Unity fades the flare in and out when it is occluded."
+  },
+  "combine": [
+    "UnityEngine.Light",
+    "UnityEngine.Mathf",
+    "UnityEngine.Time"
+  ],
+  "members": {
+    "brightness": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SunFlare : WasmBehaviour\n{\n    public LensFlare flare;\n    public Light sun;\n\n    void Update()\n    {\n        flare.brightness = Mathf.Clamp01(sun.intensity) * 1.5f;\n    }\n}\n",
+      "explanation": "`brightness` scales the flare. Tying it to the sun light's intensity dims the flare at dusk.",
+      "combine": [
+        "UnityEngine.LensFlare.color",
+        "UnityEngine.Light.intensity"
+      ]
+    },
+    "color": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AlarmFlare : WasmBehaviour\n{\n    public LensFlare flare;\n\n    [ExternallyVisible]\n    public void SetAlarm(bool alarm)\n    {\n        flare.color = alarm ? Color.red : Color.white;\n    }\n}\n",
+      "explanation": "`color` tints the whole flare, here turning a beacon red during an alarm.",
+      "combine": [
+        "UnityEngine.LensFlare.brightness",
+        "UnityEngine.Light.color"
+      ]
+    },
+    "fadeSpeed": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SnappyFlare : WasmBehaviour\n{\n    public LensFlare flare;\n\n    void Start()\n    {\n        flare.fadeSpeed = 10f;\n    }\n}\n",
+      "explanation": "`fadeSpeed` is how fast the flare fades in and out when it becomes visible or hidden behind geometry.",
+      "combine": [
+        "UnityEngine.LensFlare.brightness",
+        "UnityEngine.LensFlare.flare"
+      ]
+    },
+    "flare": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlareSwap : WasmBehaviour\n{\n    public LensFlare lensFlare;\n    public Flare day;\n    public Flare night;\n\n    [ExternallyVisible]\n    public void SetNight(bool isNight)\n    {\n        lensFlare.flare = isNight ? night : day;\n    }\n}\n",
+      "explanation": "`flare` is the Flare asset drawn. Swapping assets changes the look between day and night.",
+      "combine": [
+        "UnityEngine.LensFlare.color",
+        "UnityEngine.Flare"
+      ]
+    }
+  }
+}

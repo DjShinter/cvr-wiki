@@ -1,0 +1,125 @@
+{
+  "type": "UnityEngine.Animations.PositionConstraint",
+  "summary": "A constraint that moves its object to the weighted position of its sources, optionally per axis and with an offset. Rotation is left alone.",
+  "example": {
+    "title": "Name tag that hovers over a moving kart",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class HoverTag : WasmBehaviour\n{\n    public PositionConstraint tag;\n    public Transform kart;\n    public float hoverHeight = 1.5f;\n\n    void Start()\n    {\n        ConstraintSource src = new ConstraintSource();\n        src.sourceTransform = kart;\n        src.weight = 1f;\n        tag.AddSource(src);\n        tag.translationOffset = new Vector3(0f, hoverHeight, 0f);\n        tag.translationAxis = Axis.X | Axis.Y | Axis.Z;\n        tag.constraintActive = true;\n    }\n\n    [ExternallyVisible]\n    public void SetFlat(bool flat)\n    {\n        tag.translationAxis = flat ? (Axis.X | Axis.Z) : (Axis.X | Axis.Y | Axis.Z);\n        tag.translationAtRest = new Vector3(0f, hoverHeight, 0f);\n    }\n}\n",
+    "explanation": "Makes a label follow the kart's position with a vertical offset while keeping its own rotation, and can stop following the kart's height so the tag stays at a fixed level over bumpy tracks."
+  },
+  "combine": [
+    "UnityEngine.Animations.ConstraintSource",
+    "UnityEngine.Animations.RotationConstraint",
+    "UnityEngine.Animations.ParentConstraint"
+  ],
+  "members": {
+    "AddSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class LeashBall : WasmBehaviour\n{\n    public PositionConstraint follow;\n    public Transform hand;\n\n    [ExternallyVisible]\n    public void Attach()\n    {\n        ConstraintSource src = new ConstraintSource();\n        src.sourceTransform = hand;\n        src.weight = 1f;\n        int index = follow.AddSource(src);\n        follow.constraintActive = true;\n        Debug.Log(\"Following source \" + index);\n    }\n}\n",
+      "explanation": "`AddSource` appends a source and returns its index. The ball starts following the hand transform once the constraint is active.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.RemoveSource",
+        "UnityEngine.Animations.ConstraintSource"
+      ]
+    },
+    "GetSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SourceWeights : WasmBehaviour\n{\n    public PositionConstraint follow;\n\n    void Start()\n    {\n        for (int i = 0; i < follow.sourceCount; i++)\n        {\n            ConstraintSource src = follow.GetSource(i);\n            Debug.Log(src.sourceTransform.name + \" weight \" + src.weight);\n        }\n    }\n}\n",
+      "explanation": "`GetSource` returns a copy of the source at an index. Loop to `sourceCount` to list all of them.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.SetSource",
+        "UnityEngine.Animations.PositionConstraint.sourceCount"
+      ]
+    },
+    "RemoveSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class DetachAll : WasmBehaviour\n{\n    public PositionConstraint follow;\n\n    [ExternallyVisible]\n    public void Detach()\n    {\n        while (follow.sourceCount > 0) follow.RemoveSource(0);\n        follow.constraintActive = false;\n    }\n}\n",
+      "explanation": "`RemoveSource` deletes the source at an index. Removing them all and switching the constraint off lets the object stay where it is.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.AddSource",
+        "UnityEngine.Animations.PositionConstraint.constraintActive"
+      ]
+    },
+    "SetSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class BlendBetweenHands : WasmBehaviour\n{\n    public PositionConstraint follow;\n\n    [ExternallyVisible]\n    public void SetBlend(float t)\n    {\n        ConstraintSource a = follow.GetSource(0);\n        ConstraintSource b = follow.GetSource(1);\n        a.weight = 1f - t;\n        b.weight = t;\n        follow.SetSource(0, a);\n        follow.SetSource(1, b);\n    }\n}\n",
+      "explanation": "`SetSource` writes back a changed source. Sources are structs, so read, change and set them. A slider moves the object between two points.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.GetSource",
+        "UnityEngine.Animations.PositionConstraint.weight"
+      ]
+    },
+    "SetSources": {
+      "target": "prop",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SeatRow : WasmBehaviour\n{\n    public PositionConstraint follow;\n    public Transform[] seats;\n\n    void Start()\n    {\n        List<ConstraintSource> list = new List<ConstraintSource>();\n        foreach (Transform s in seats)\n        {\n            ConstraintSource src = new ConstraintSource();\n            src.sourceTransform = s;\n            src.weight = 1f;\n            list.Add(src);\n        }\n        follow.SetSources(list);\n    }\n}\n",
+      "explanation": "`SetSources` replaces every source at once with a list. With equal weights the object sits at the average of all seats.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.AddSource",
+        "UnityEngine.Animations.ConstraintSource"
+      ]
+    },
+    "constraintActive": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class ToggleFollow : WasmBehaviour\n{\n    public PositionConstraint follow;\n\n    [ExternallyVisible]\n    public void SetFollowing(bool on)\n    {\n        follow.constraintActive = on;\n        if (!on) follow.translationAtRest = transform.localPosition;\n    }\n}\n",
+      "explanation": "`constraintActive` turns the constraint on or off. When off, the object returns to `translationAtRest`, so the script stores the current position there first.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.translationAtRest",
+        "UnityEngine.Animations.PositionConstraint.locked"
+      ]
+    },
+    "locked": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class LockedOffset : WasmBehaviour\n{\n    public PositionConstraint follow;\n\n    [ExternallyVisible]\n    public void Lock()\n    {\n        follow.translationOffset = transform.position - follow.GetSource(0).sourceTransform.position;\n        follow.locked = true;\n        follow.constraintActive = true;\n    }\n}\n",
+      "explanation": "With `locked` on, the offset is not recalculated when the constraint activates. The script captures the current offset to the source first so the object does not jump.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.translationOffset",
+        "UnityEngine.Animations.PositionConstraint.constraintActive"
+      ]
+    },
+    "sourceCount": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SourceCounter : WasmBehaviour\n{\n    public PositionConstraint follow;\n    public TMP_Text label;\n\n    void Update()\n    {\n        label.text = follow.sourceCount + \" anchors\";\n    }\n}\n",
+      "explanation": "`sourceCount` is how many sources the constraint has.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.GetSource",
+        "TMPro.TMP_Text"
+      ]
+    },
+    "translationAtRest": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class RestPosition : WasmBehaviour\n{\n    public PositionConstraint follow;\n\n    void Start()\n    {\n        follow.translationAtRest = new Vector3(0f, 1f, 0f);\n    }\n}\n",
+      "explanation": "`translationAtRest` is the local position used when the constraint is off or has no active sources.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.constraintActive",
+        "UnityEngine.Animations.PositionConstraint.weight"
+      ]
+    },
+    "translationAxis": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class GroundFollower : WasmBehaviour\n{\n    public PositionConstraint follow;\n\n    void Start()\n    {\n        follow.translationAxis = Axis.X | Axis.Z;\n    }\n}\n",
+      "explanation": "`translationAxis` chooses which axes are constrained. A shadow blob follows its owner across the ground but keeps its own height.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.translationOffset",
+        "UnityEngine.Animations.Axis"
+      ]
+    },
+    "translationOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class ShoulderPet : WasmBehaviour\n{\n    public PositionConstraint follow;\n\n    [ExternallyVisible]\n    public void SetHeight(float h)\n    {\n        follow.translationOffset = new Vector3(0.2f, h, 0f);\n    }\n}\n",
+      "explanation": "`translationOffset` adds an offset to the constrained position, so a pet floats beside and above its source.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.locked",
+        "UnityEngine.Animations.PositionConstraint.translationAxis"
+      ]
+    },
+    "weight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class FadeFollow : WasmBehaviour\n{\n    public PositionConstraint follow;\n    private float target;\n\n    void Update()\n    {\n        follow.weight = Mathf.MoveTowards(follow.weight, target, Time.deltaTime);\n    }\n\n    [ExternallyVisible]\n    public void SetFollow(bool on)\n    {\n        target = on ? 1f : 0f;\n    }\n}\n",
+      "explanation": "`weight` blends between the rest position (0) and the constrained position (1). Easing it makes the object glide onto and off its source.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.translationAtRest",
+        "UnityEngine.Animations.PositionConstraint.SetSource"
+      ]
+    }
+  }
+}

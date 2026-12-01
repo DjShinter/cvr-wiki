@@ -1,0 +1,34 @@
+{
+  "type": "UnityEngine.OcclusionArea",
+  "summary": "Marks a volume where baked occlusion culling uses finer data. Scripts can only read and change its center and size, which matters little at runtime.",
+  "example": {
+    "title": "Log the occlusion area of a room",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OcclusionAreaInfo : WasmBehaviour\n{\n    public OcclusionArea area;\n\n    void Start()\n    {\n        Vector3 worldCenter = area.transform.TransformPoint(area.center);\n        Debug.Log($\"Occlusion area at {worldCenter}, size {area.size}\");\n        Vector3 offset = transform.position - worldCenter;\n        Vector3 half = area.size * 0.5f;\n        bool inside = Mathf.Abs(offset.x) <= half.x && Mathf.Abs(offset.y) <= half.y && Mathf.Abs(offset.z) <= half.z;\n        Debug.Log($\"Spawn point inside area: {inside}\");\n    }\n}\n",
+    "explanation": "Occlusion data is baked in the editor, so changing `center` or `size` at runtime does not rebake anything. This script reads them to check whether a spawn point sits inside the detailed area."
+  },
+  "combine": [
+    "UnityEngine.OcclusionPortal",
+    "UnityEngine.Transform.TransformPoint"
+  ],
+  "members": {
+    "center": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AreaMarker : WasmBehaviour\n{\n    public OcclusionArea area;\n    public Transform marker;\n\n    void Start()\n    {\n        marker.position = area.transform.TransformPoint(area.center);\n    }\n}\n",
+      "explanation": "`center` is the area's centre in local space. Transforming it to world space places a debug marker in the middle of the occlusion volume.",
+      "combine": [
+        "UnityEngine.OcclusionArea.size",
+        "UnityEngine.Transform.TransformPoint"
+      ]
+    },
+    "size": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AreaVolume : WasmBehaviour\n{\n    public OcclusionArea area;\n\n    void Start()\n    {\n        Vector3 s = area.size;\n        Debug.Log($\"Occlusion area covers {s.x * s.y * s.z:F0} cubic metres\");\n    }\n}\n",
+      "explanation": "`size` is the box size of the occlusion area. It is set up for baking; changing it at runtime does not rebake occlusion data.",
+      "combine": [
+        "UnityEngine.OcclusionArea.center",
+        "UnityEngine.OcclusionPortal"
+      ]
+    }
+  }
+}

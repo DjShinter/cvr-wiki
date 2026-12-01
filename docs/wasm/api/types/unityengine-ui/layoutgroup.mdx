@@ -1,0 +1,292 @@
+---
+title: "LayoutGroup"
+description: "UnityEngine.UI.LayoutGroup for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Base class of the UI layout groups, with padding and child alignment. Reference grid, horizontal or vertical groups through it. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.LayoutGroup](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Center a menu and swap its padding** (world script). The group switches between centred and top left alignment and copies its padding from one of two template groups, because `RectOffset` exposes no fields to edit in scripts. `preferredWidth` and `preferredHeight` report the size the layout wants.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MenuPadding : WasmBehaviour
+{
+    public LayoutGroup group;
+    public LayoutGroup centeredPadding;
+    public LayoutGroup defaultPadding;
+
+    [ExternallyVisible]
+    public void Center(bool centered)
+    {
+        group.childAlignment = centered ? TextAnchor.MiddleCenter : TextAnchor.UpperLeft;
+        group.padding = centered ? centeredPadding.padding : defaultPadding.padding;
+        Debug.Log($"Preferred size {group.preferredWidth} x {group.preferredHeight}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`childAlignment`](#childalignment) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`flexibleHeight`](#flexibleheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`flexibleWidth`](#flexiblewidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`layoutPriority`](#layoutpriority) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`minHeight`](#minheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`minWidth`](#minwidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`padding`](#padding) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`preferredHeight`](#preferredheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`preferredWidth`](#preferredwidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### childAlignment
+
+`childAlignment` sets where children sit when they do not fill the group. A menu switches between left aligned and centred buttons. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CenterButtons : WasmBehaviour
+{
+    public LayoutGroup group;
+
+    [ExternallyVisible]
+    public void ToggleAlign()
+    {
+        group.childAlignment = group.childAlignment == TextAnchor.UpperLeft
+            ? TextAnchor.MiddleCenter
+            : TextAnchor.UpperLeft;
+    }
+}
+```
+
+Combine with [`GridLayoutGroup`](/wasm/api/types/unityengine-ui/gridlayoutgroup), [`HorizontalOrVerticalLayoutGroup`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html).
+
+### flexibleHeight
+
+A layout group sums its children's sizes and reports them to its own parent. `flexibleHeight` is the combined flexible height of the children. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class GroupFlexible : WasmBehaviour
+{
+    public LayoutGroup group;
+    public TMP_Text info;
+
+    void LateUpdate()
+    {
+        info.text = $"flexible {group.flexibleWidth} x {group.flexibleHeight}";
+    }
+}
+```
+
+Combine with [`LayoutGroup.preferredHeight`](/wasm/api/types/unityengine-ui/layoutgroup#preferredheight), [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html).
+
+### flexibleWidth
+
+If any child of the inner group wants spare width, the wrapper element is set to stretch too. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NestedStretch : WasmBehaviour
+{
+    public LayoutGroup inner;
+    public LayoutElement wrapper;
+
+    void LateUpdate()
+    {
+        wrapper.flexibleWidth = inner.flexibleWidth > 0f ? 1f : 0f;
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`LayoutGroup.flexibleHeight`](/wasm/api/types/unityengine-ui/layoutgroup#flexibleheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html).
+
+### layoutPriority
+
+Layout groups report a `layoutPriority` of 0, so a LayoutElement on the same object overrides their reported sizes. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class GroupPriority : WasmBehaviour
+{
+    public LayoutGroup group;
+
+    void Start()
+    {
+        Debug.Log($"{group.name} layout priority {group.layoutPriority}");
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html).
+
+### minHeight
+
+`minHeight` is the smallest height the group can shrink to, made of child minimums plus padding and spacing. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MinHeightPanel : WasmBehaviour
+{
+    public LayoutGroup list;
+    public RectTransform panel;
+
+    void LateUpdate()
+    {
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(list.minHeight, 80f));
+    }
+}
+```
+
+Combine with [`LayoutGroup.preferredHeight`](/wasm/api/types/unityengine-ui/layoutgroup#preferredheight), [`RectTransform.SetSizeWithCurrentAnchors`](/wasm/api/types/unityengine/recttransform#setsizewithcurrentanchors). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html).
+
+### minWidth
+
+`minWidth` is the total minimum width of the children plus padding and spacing, useful when deciding how small a toolbar may get. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MinWidthLog : WasmBehaviour
+{
+    public LayoutGroup toolbar;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        Debug.Log($"Toolbar needs at least {toolbar.minWidth} units");
+    }
+}
+```
+
+Combine with [`LayoutGroup.preferredWidth`](/wasm/api/types/unityengine-ui/layoutgroup#preferredwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html).
+
+### padding
+
+`padding` is a RectOffset. Its fields are not bound in scripts, so the useful pattern is copying one group's padding to others for a consistent look. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CopyPadding : WasmBehaviour
+{
+    public LayoutGroup source;
+    public LayoutGroup[] targets;
+
+    void Start()
+    {
+        RectOffset pad = source.padding;
+        foreach (LayoutGroup g in targets) g.padding = pad;
+    }
+}
+```
+
+Combine with [`LayoutGroup.childAlignment`](/wasm/api/types/unityengine-ui/layoutgroup#childalignment). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html).
+
+### preferredHeight
+
+After rebuilding the layout, `preferredHeight` is the height all children need. Setting the content rect to it makes a scroll list end exactly after the last entry. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FitScrollContent : WasmBehaviour
+{
+    public LayoutGroup content;
+    public RectTransform contentRect;
+
+    [ExternallyVisible]
+    public void Refit()
+    {
+        LayoutRebuilder.ForceRebuildLayoutImmediate(contentRect);
+        contentRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, content.preferredHeight);
+    }
+}
+```
+
+Combine with [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder), [`ScrollRect`](/wasm/api/types/unityengine-ui/scrollrect). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html).
+
+### preferredWidth
+
+`preferredWidth` is the width the children want side by side, so the row hugs its buttons. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FitRowWidth : WasmBehaviour
+{
+    public LayoutGroup row;
+    public RectTransform rowRect;
+
+    void LateUpdate()
+    {
+        rowRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, row.preferredWidth);
+    }
+}
+```
+
+Combine with [`LayoutGroup.preferredHeight`](/wasm/api/types/unityengine-ui/layoutgroup#preferredheight), [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutGroup.html).
+
+## Combine with
+
+These are often used together with this type: [`GridLayoutGroup`](/wasm/api/types/unityengine-ui/gridlayoutgroup), [`HorizontalOrVerticalLayoutGroup`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

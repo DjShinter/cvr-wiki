@@ -1,0 +1,41 @@
+---
+title: "Force Applicator"
+description: "Applies a constant force along a local vector to a target rigidbody, optionally only while submerged in a Fluid Volume."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
+---
+
+TL;DR: Pushes a rigidbody along a local direction every physics step. Use it for thrusters, jets, or propellers, and tick **Only While Submerged** to make it work only inside a [Fluid Volume](fluid-volume).
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Fields
+
+| Name                | Type        | Description                                                                 |
+|---------------------|-------------|-----------------------------------------------------------------------------|
+| `target`            | `Rigidbody` | Rigidbody the force is applied to.                                          |
+| `forceVector`       | `Vector3`   | Direction of the force in this GameObject's local space.                    |
+| `strength`          | `float`     | Multiplier on `forceVector`. A negative value pushes the other way.         |
+| `onlyWhenSubmerged` | `bool`      | Only apply force while this GameObject is inside a Fluid Volume.            |
+
+## Behaviour
+
+Every `FixedUpdate`, if `target` is set and the submerged check passes (or `onlyWhenSubmerged` is off), the component calls `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Because the force is applied at this GameObject's position rather than the target's center of mass, an off-center applicator also adds torque.
+
+With `onlyWhenSubmerged` on and no Collider on the GameObject, `Start` adds a trigger `SphereCollider` with radius `0.0125` so trigger events can fire.
+
+Trigger enter and exit track which Fluid Volumes the object is in. Only a volume's main trigger counts (`FluidVolume.IsMainTrigger`). Destroyed volumes are pruned each step.
+
+The applicator does not add buoyancy. Use [Physics Influencer](physics-influencer) for that.
+
+## Gizmos
+
+In the editor, a yellow line shows `forceVector` scaled by `max(strength * 0.001, 0.25)`. In game, a yellow runtime gizmo arrow points along the force direction, flipped when `strength` is negative.
+
+## Related
+
+See [Physics Influencer](physics-influencer), [Fluid Volume](fluid-volume) and [Gravity Zone](gravity-zone).
+
+## Source
+
+The component is `ABI.CCK.Components.ForceApplicator` in `Assembly-CSharp.dll`.

@@ -1,0 +1,529 @@
+---
+title: "AnimationClip"
+description: "UnityEngine.AnimationClip for ChilloutVR WASM scripts: 18 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: An animation asset. Scripts read its length and events, sample it onto an object at a given time, or build small legacy clips with `SetCurve`. It has 18 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 17 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.AnimationClip](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Scrub an animation with a lever** (prop script). Maps a grabbable lever's angle to a time between 0 and the clip's `length` and poses the model at that moment with `SampleAnimation`, like a scrub bar for an exploded view.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AnimationScrubber : WasmBehaviour
+{
+    public AnimationClip clip;
+    public GameObject model;
+    public Transform lever;
+    public float maxAngle = 60f;
+
+    void Update()
+    {
+        float angle = lever.localEulerAngles.x;
+        if (angle > 180f) angle -= 360f;
+        float t = Mathf.InverseLerp(-maxAngle, maxAngle, angle);
+        clip.SampleAnimation(model, t * clip.length);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip) | constructor | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`AddEvent`](#addevent) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ClearCurves`](#clearcurves) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`empty`](#empty) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`EnsureQuaternionContinuity`](#ensurequaternioncontinuity) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`events`](#events) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`frameRate`](#framerate) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`hasGenericRootTransform`](#hasgenericroottransform) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`hasMotionCurves`](#hasmotioncurves) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`hasMotionFloatCurves`](#hasmotionfloatcurves) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`hasRootCurves`](#hasrootcurves) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`humanMotion`](#humanmotion) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`legacy`](#legacy) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`length`](#length) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`localBounds`](#localbounds) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SampleAnimation`](#sampleanimation) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetCurve`](#setcurve) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`wrapMode`](#wrapmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddEvent
+
+Adds an animation event at runtime that calls `PlayChime` halfway through the door animation. Methods called by animation events must be public and marked `[ExternallyVisible]`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorChime : WasmBehaviour
+{
+    public AnimationClip doorOpen;
+    public AudioSource chime;
+
+    void Start()
+    {
+        AnimationEvent evt = new AnimationEvent();
+        evt.time = doorOpen.length * 0.5f;
+        evt.functionName = "PlayChime";
+        doorOpen.AddEvent(evt);
+    }
+
+    [ExternallyVisible]
+    public void PlayChime()
+    {
+        chime.Play();
+    }
+}
+```
+
+Combine with [`AnimationClip.events`](/wasm/api/types/unityengine/animationclip#events), [`AnimationEvent`](/wasm/api/types/unityengine/animationevent). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/addevent).
+
+### ClearCurves
+
+Removes every curve from a clip so it can be rebuilt with new values. It only works on clips created or marked legacy at runtime. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetBounce : WasmBehaviour
+{
+    public GameObject target;
+    private AnimationClip clip;
+
+    void Start()
+    {
+        clip = new AnimationClip();
+        clip.legacy = true;
+        Rebuild(1f);
+    }
+
+    [ExternallyVisible]
+    public void Rebuild(float height)
+    {
+        clip.ClearCurves();
+        clip.SetCurve("", typeof(Transform), "localPosition.y", AnimationCurve.EaseInOut(0f, 0f, 1f, height));
+        clip.SampleAnimation(target, 1f);
+    }
+}
+```
+
+Combine with [`AnimationClip.SetCurve`](/wasm/api/types/unityengine/animationclip#setcurve), [`AnimationClip.legacy`](/wasm/api/types/unityengine/animationclip#legacy). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/clearcurves).
+
+### empty
+
+True when the clip has no curves at all, a quick sanity check for clips assigned in the inspector. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClipCheck : WasmBehaviour
+{
+    public AnimationClip[] emotes;
+
+    void Start()
+    {
+        foreach (AnimationClip clip in emotes)
+            if (clip.empty) Debug.Log($"{clip.name} has no curves, skipping it");
+    }
+}
+```
+
+Combine with [`AnimationClip.length`](/wasm/api/types/unityengine/animationclip#length). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/empty).
+
+### EnsureQuaternionContinuity
+
+Fixes quaternion keys that flip sign between frames, which otherwise makes rotations spin the long way round. Call it after setting rotation curves. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmoothSpin : WasmBehaviour
+{
+    public GameObject wheel;
+    private AnimationClip clip;
+
+    void Start()
+    {
+        clip = new AnimationClip();
+        clip.legacy = true;
+        clip.SetCurve("", typeof(Transform), "localRotation.y", AnimationCurve.Linear(0f, 0f, 2f, 1f));
+        clip.SetCurve("", typeof(Transform), "localRotation.w", AnimationCurve.Linear(0f, 1f, 2f, 0f));
+        clip.EnsureQuaternionContinuity();
+    }
+
+    void Update()
+    {
+        clip.SampleAnimation(wheel, Time.time % 2f);
+    }
+}
+```
+
+Combine with [`AnimationClip.SetCurve`](/wasm/api/types/unityengine/animationclip#setcurve), [`AnimationClip.SampleAnimation`](/wasm/api/types/unityengine/animationclip#sampleanimation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/ensurequaternioncontinuity).
+
+### events
+
+Gets or replaces the whole event array. The getter returns a copy, so assign the array back to change it; here a clip with too many events is cleared. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ListEvents : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        AnimationEvent[] evts = clip.events;
+        foreach (AnimationEvent e in evts)
+            Debug.Log($"{e.functionName} at {e.time:F2}s");
+        if (evts.Length > 4) clip.events = new AnimationEvent[0];
+    }
+}
+```
+
+Combine with [`AnimationClip.AddEvent`](/wasm/api/types/unityengine/animationclip#addevent), [`AnimationEvent.functionName`](/wasm/api/types/unityengine/animationevent#functionname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/events).
+
+### frameRate
+
+The sample rate the clip was authored at. Dividing a frame number by it gives an exact time, so a button can step through the clip one frame at a time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FrameStepper : WasmBehaviour
+{
+    public AnimationClip clip;
+    public GameObject model;
+    private int frame;
+
+    [ExternallyVisible]
+    public void NextFrame()
+    {
+        int frames = Mathf.RoundToInt(clip.length * clip.frameRate);
+        frame = (frame + 1) % Mathf.Max(frames, 1);
+        clip.SampleAnimation(model, frame / clip.frameRate);
+    }
+}
+```
+
+Combine with [`AnimationClip.length`](/wasm/api/types/unityengine/animationclip#length), [`AnimationClip.SampleAnimation`](/wasm/api/types/unityengine/animationclip#sampleanimation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/framerate).
+
+### hasGenericRootTransform
+
+True when a generic clip animates the root object's transform, which tells you whether it will move the object when sampled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RootCheck : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        if (clip.hasGenericRootTransform) Debug.Log($"{clip.name} animates the root transform");
+    }
+}
+```
+
+Combine with [`AnimationClip.hasRootCurves`](/wasm/api/types/unityengine/animationclip#hasrootcurves), [`AnimationClip.hasMotionCurves`](/wasm/api/types/unityengine/animationclip#hasmotioncurves). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/hasgenericroottransform).
+
+### hasMotionCurves
+
+True when the clip has root motion curves. Turning `applyRootMotion` on only for such clips stops a walk cycle from sliding in place. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MotionCheck : WasmBehaviour
+{
+    public AnimationClip clip;
+    public Animator animator;
+
+    void Start()
+    {
+        animator.applyRootMotion = clip.hasMotionCurves;
+    }
+}
+```
+
+Combine with [`Animator.applyRootMotion`](/wasm/api/types/unityengine/animator#applyrootmotion), [`AnimationClip.hasRootCurves`](/wasm/api/types/unityengine/animationclip#hasrootcurves). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/hasmotioncurves).
+
+### hasMotionFloatCurves
+
+True when a humanoid clip has motion float curves for root motion. It is mostly useful to diagnose why a humanoid clip does or doesn't move the character. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FloatMotionCheck : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        Debug.Log($"{clip.name} motion float curves: {clip.hasMotionFloatCurves}");
+    }
+}
+```
+
+Combine with [`AnimationClip.hasMotionCurves`](/wasm/api/types/unityengine/animationclip#hasmotioncurves), [`AnimationClip.humanMotion`](/wasm/api/types/unityengine/animationclip#humanmotion). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/hasmotionfloatcurves).
+
+### hasRootCurves
+
+True when the clip has root curves, the data Unity turns into root motion. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RootCurveCheck : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        if (clip.hasRootCurves) Debug.Log($"{clip.name} has root curves");
+    }
+}
+```
+
+Combine with [`AnimationClip.hasMotionCurves`](/wasm/api/types/unityengine/animationclip#hasmotioncurves). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/hasrootcurves).
+
+### humanMotion
+
+True for humanoid clips, which retarget to any humanoid rig. Generic clips only work on the rig they were made for. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HumanoidOnly : WasmBehaviour
+{
+    public AnimationClip[] dances;
+    public Animator dancer;
+
+    void Start()
+    {
+        foreach (AnimationClip clip in dances)
+            if (!clip.humanMotion) Debug.Log($"{clip.name} is not humanoid and won't retarget");
+    }
+}
+```
+
+Combine with [`AnimationClip.hasMotionFloatCurves`](/wasm/api/types/unityengine/animationclip#hasmotionfloatcurves), [`Animator`](/wasm/api/types/unityengine/animator). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/humanmotion).
+
+### legacy
+
+Marks the clip as legacy. Clips built at runtime with `SetCurve` must be legacy for the curves to apply. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LegacyClip : WasmBehaviour
+{
+    public GameObject target;
+
+    void Start()
+    {
+        AnimationClip clip = new AnimationClip();
+        clip.legacy = true;
+        clip.SetCurve("", typeof(Transform), "localScale.x", AnimationCurve.Linear(0f, 1f, 1f, 2f));
+        clip.SampleAnimation(target, 0.5f);
+        Debug.Log($"Legacy clip: {clip.legacy}");
+    }
+}
+```
+
+Combine with [`AnimationClip.SetCurve`](/wasm/api/types/unityengine/animationclip#setcurve), [`AnimationClip.SampleAnimation`](/wasm/api/types/unityengine/animationclip#sampleanimation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/legacy).
+
+### length
+
+The duration of the clip in seconds, here shown on a label next to an emote button. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClipTimer : WasmBehaviour
+{
+    public AnimationClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = $"{clip.name}: {clip.length:F1} seconds";
+    }
+}
+```
+
+Combine with [`AnimationClip.frameRate`](/wasm/api/types/unityengine/animationclip#framerate), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/length).
+
+### localBounds
+
+The bounds of the animated object over the whole clip in local space. Here a trigger is sized to cover everywhere the animation goes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClipBounds : WasmBehaviour
+{
+    public AnimationClip clip;
+    public BoxCollider area;
+
+    void Start()
+    {
+        Bounds b = clip.localBounds;
+        area.size = new Vector3(b.size.x, b.size.y, b.size.z);
+    }
+}
+```
+
+Combine with [`BoxCollider.size`](/wasm/api/types/unityengine/boxcollider#size). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/localbounds).
+
+### SampleAnimation
+
+Applies the clip to an object at a given time without an Animator, so a slider can scrub a mannequin through a set of poses. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PosePreview : WasmBehaviour
+{
+    public AnimationClip poses;
+    public GameObject mannequin;
+    public Slider scrub;
+
+    void Update()
+    {
+        poses.SampleAnimation(mannequin, scrub.value * poses.length);
+    }
+}
+```
+
+Combine with [`AnimationClip.length`](/wasm/api/types/unityengine/animationclip#length), [`Slider.value`](/wasm/api/types/unityengine-ui/slider#value). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/sampleanimation).
+
+### SetCurve
+
+Adds a curve for one property of a component at a path relative to the animated object. Runtime curves only work on legacy clips, which is why the script creates one and samples it itself. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BobbingCoin : WasmBehaviour
+{
+    public GameObject coin;
+    private AnimationClip clip;
+
+    void Start()
+    {
+        clip = new AnimationClip();
+        clip.legacy = true;
+        AnimationCurve bob = new AnimationCurve();
+        bob.AddKey(0f, 0f);
+        bob.AddKey(0.5f, 0.2f);
+        bob.AddKey(1f, 0f);
+        clip.SetCurve("", typeof(Transform), "localPosition.y", bob);
+    }
+
+    void Update()
+    {
+        clip.SampleAnimation(coin, Time.time % 1f);
+    }
+}
+```
+
+Combine with [`AnimationClip.legacy`](/wasm/api/types/unityengine/animationclip#legacy), [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/setcurve).
+
+### wrapMode
+
+The default wrap mode for legacy playback. Animator controllers ignore it and use the state's loop settings instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PingPongClip : WasmBehaviour
+{
+    public AnimationClip clip;
+
+    void Start()
+    {
+        clip.wrapMode = WrapMode.PingPong;
+        Debug.Log($"{clip.name} wraps with {clip.wrapMode}");
+    }
+}
+```
+
+Combine with [`AnimationClip.legacy`](/wasm/api/types/unityengine/animationclip#legacy). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationclip/wrapmode).
+
+## Combine with
+
+These are often used together with this type: [`Animation`](/wasm/api/types/unityengine/animation), [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve), [`Animator`](/wasm/api/types/unityengine/animator).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

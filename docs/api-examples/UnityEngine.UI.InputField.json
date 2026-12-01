@@ -1,0 +1,345 @@
+{
+  "type": "UnityEngine.UI.InputField",
+  "summary": "The legacy UI text input field. Scripts read `text`, validate it and change it without triggering events.",
+  "example": {
+    "title": "Name tag input with a character limit",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NameTagInput : WasmBehaviour\n{\n    public InputField input;\n    public Text nameTag;\n\n    void Start()\n    {\n        input.characterLimit = 16;\n        input.contentType = InputField.ContentType.Alphanumeric;\n        input.SetTextWithoutNotify(\"Guest\");\n    }\n\n    [ExternallyVisible]\n    public void OnSubmit()\n    {\n        nameTag.text = string.IsNullOrEmpty(input.text) ? \"Guest\" : input.text;\n        input.DeactivateInputField();\n    }\n}\n",
+    "explanation": "The field accepts up to 16 alphanumeric characters. Wire its On End Edit event to `OnSubmit`, which copies the text to a name tag."
+  },
+  "combine": [
+    "TMPro.TMP_InputField",
+    "UnityEngine.UI.Text"
+  ],
+  "members": {
+    "ActivateInputField": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ChatBoxFocus : WasmBehaviour\n{\n    public InputField input;\n    public TMP_Text hint;\n\n    [ExternallyVisible]\n    public void OpenChat()\n    {\n        input.text = \"\";\n        input.ActivateInputField();\n        hint.text = \"Type a message and press Enter\";\n    }\n}\n",
+      "explanation": "`ActivateInputField` focuses the field so the player can type right away. Hook `OpenChat` to a button or interactable next to a chat board.",
+      "combine": [
+        "UnityEngine.UI.InputField.DeactivateInputField",
+        "UnityEngine.UI.InputField.isFocused"
+      ]
+    },
+    "DeactivateInputField": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SubmitAndClose : WasmBehaviour\n{\n    public InputField input;\n    public TMP_Text board;\n\n    [ExternallyVisible]\n    public void Submit()\n    {\n        if (input.text.Length == 0) return;\n        board.text = input.text;\n        input.SetTextWithoutNotify(\"\");\n        input.DeactivateInputField();\n    }\n}\n",
+      "explanation": "Wire the field's On End Edit event to `Submit`. After the text is copied to the board, `DeactivateInputField` drops focus so the player's keyboard stops typing into it.",
+      "combine": [
+        "UnityEngine.UI.InputField.ActivateInputField",
+        "UnityEngine.UI.InputField.SetTextWithoutNotify"
+      ]
+    },
+    "ForceLabelUpdate": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ResetNoteField : WasmBehaviour\n{\n    public InputField input;\n    public string template = \"Write your note here\";\n\n    [ExternallyVisible]\n    public void ResetNote()\n    {\n        input.SetTextWithoutNotify(template);\n        input.ForceLabelUpdate();\n        input.MoveTextEnd(false);\n    }\n}\n",
+      "explanation": "Text changed from code is only redrawn on the next layout pass. `ForceLabelUpdate` refreshes the visible label immediately, before the caret is moved to the end.",
+      "combine": [
+        "UnityEngine.UI.InputField.SetTextWithoutNotify",
+        "UnityEngine.UI.InputField.MoveTextEnd"
+      ]
+    },
+    "MoveTextEnd": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AppendTag : WasmBehaviour\n{\n    public InputField input;\n\n    [ExternallyVisible]\n    public void AddHeart()\n    {\n        input.text += \" <3\";\n        input.ActivateInputField();\n        input.MoveTextEnd(false);\n    }\n}\n",
+      "explanation": "A quick insert button appends text and puts the caret after it. Passing `true` would select from the old caret position to the end instead of just moving.",
+      "combine": [
+        "UnityEngine.UI.InputField.MoveTextStart",
+        "UnityEngine.UI.InputField.caretPosition"
+      ]
+    },
+    "MoveTextStart": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SelectAllName : WasmBehaviour\n{\n    public InputField input;\n\n    [ExternallyVisible]\n    public void SelectAll()\n    {\n        input.ActivateInputField();\n        input.MoveTextEnd(false);\n        input.MoveTextStart(true);\n    }\n}\n",
+      "explanation": "`MoveTextStart(true)` moves the caret to the start while extending the selection, so after jumping to the end first the whole text is selected and the next key press replaces it.",
+      "combine": [
+        "UnityEngine.UI.InputField.MoveTextEnd",
+        "UnityEngine.UI.InputField.selectionAnchorPosition"
+      ]
+    },
+    "SetTextWithoutNotify": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SyncedSign : WasmBehaviour\n{\n    public InputField input;\n    public TMP_Text sign;\n\n    void Start()\n    {\n        input.SetTextWithoutNotify(sign.text);\n    }\n\n    [ExternallyVisible]\n    public void OnValueChanged()\n    {\n        sign.text = input.text;\n    }\n}\n",
+      "explanation": "The field is filled with the sign's current text without firing On Value Changed, so loading the value does not run `OnValueChanged` and overwrite anything.",
+      "combine": [
+        "UnityEngine.UI.InputField.text",
+        "CVR.Networking"
+      ]
+    },
+    "asteriskChar": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PinPad : WasmBehaviour\n{\n    public InputField pin;\n    public TMP_Text status;\n    public string code = \"1234\";\n\n    void Start()\n    {\n        pin.inputType = InputField.InputType.Password;\n        pin.asteriskChar = '#';\n        pin.characterLimit = 4;\n    }\n\n    [ExternallyVisible]\n    public void Check()\n    {\n        status.text = pin.text == code ? \"Door unlocked\" : \"Wrong code\";\n    }\n}\n",
+      "explanation": "In password mode each typed character is shown as `asteriskChar`, here a hash sign. The real text is still in `text` for the code check.",
+      "combine": [
+        "UnityEngine.UI.InputField.inputType",
+        "UnityEngine.UI.InputField.characterLimit"
+      ]
+    },
+    "caretBlinkRate": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CalmCaret : WasmBehaviour\n{\n    public InputField input;\n    public float blinksPerSecond = 0.85f;\n\n    void Start()\n    {\n        input.caretBlinkRate = blinksPerSecond;\n        input.caretWidth = 2;\n    }\n}\n",
+      "explanation": "`caretBlinkRate` is how many times per second the caret blinks; zero keeps it solid. Slower blinking is easier on the eyes in VR.",
+      "combine": [
+        "UnityEngine.UI.InputField.caretWidth",
+        "UnityEngine.UI.InputField.caretColor"
+      ]
+    },
+    "caretColor": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ThemedCaret : WasmBehaviour\n{\n    public InputField input;\n    public Color accent = new Color(0.3f, 0.9f, 1f);\n\n    void Start()\n    {\n        input.customCaretColor = true;\n        input.caretColor = accent;\n        input.selectionColor = new Color(accent.r, accent.g, accent.b, 0.35f);\n    }\n}\n",
+      "explanation": "`caretColor` only applies when `customCaretColor` is on; otherwise the caret uses the text color. The selection is tinted with the same accent at lower alpha.",
+      "combine": [
+        "UnityEngine.UI.InputField.customCaretColor",
+        "UnityEngine.UI.InputField.selectionColor"
+      ]
+    },
+    "caretPosition": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CaretReadout : WasmBehaviour\n{\n    public InputField input;\n    public TMP_Text info;\n\n    void Update()\n    {\n        if (!input.isFocused) return;\n        info.text = $\"Column {input.caretPosition} of {input.text.Length}\";\n    }\n}\n",
+      "explanation": "`caretPosition` is the character index of the caret. While the field is focused the label shows where the player is typing.",
+      "combine": [
+        "UnityEngine.UI.InputField.isFocused",
+        "UnityEngine.UI.InputField.MoveTextEnd"
+      ]
+    },
+    "caretWidth": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class WideCaret : WasmBehaviour\n{\n    public InputField input;\n    public TMP_Text label;\n\n    void Start()\n    {\n        input.caretWidth = 4;\n        label.text = $\"Caret width {input.caretWidth}px\";\n    }\n}\n",
+      "explanation": "A wider caret is easier to spot on a world space keyboard screen seen from a distance. The width is in pixels and is clamped between 1 and 5.",
+      "combine": [
+        "UnityEngine.UI.InputField.caretColor",
+        "UnityEngine.UI.InputField.caretBlinkRate"
+      ]
+    },
+    "characterLimit": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LimitedBio : WasmBehaviour\n{\n    public InputField bio;\n    public TMP_Text counter;\n\n    void Start()\n    {\n        bio.characterLimit = 80;\n    }\n\n    [ExternallyVisible]\n    public void OnValueChanged()\n    {\n        counter.text = $\"{bio.text.Length}/{bio.characterLimit}\";\n    }\n}\n",
+      "explanation": "`characterLimit` stops input after 80 characters (zero means no limit). The counter updates from the field's On Value Changed event.",
+      "combine": [
+        "UnityEngine.UI.InputField.text",
+        "UnityEngine.UI.InputField.contentType"
+      ]
+    },
+    "characterValidation": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ScoreEntry : WasmBehaviour\n{\n    public InputField scoreInput;\n    public TMP_Text total;\n    private int sum;\n\n    void Start()\n    {\n        scoreInput.characterValidation = InputField.CharacterValidation.Integer;\n    }\n\n    [ExternallyVisible]\n    public void AddScore()\n    {\n        if (int.TryParse(scoreInput.text, out int value)) sum += value;\n        total.text = $\"Total {sum}\";\n        scoreInput.SetTextWithoutNotify(\"\");\n    }\n}\n",
+      "explanation": "Integer validation only lets digits and a leading minus through, so `int.TryParse` almost always succeeds. Use it for score boards and counters.",
+      "combine": [
+        "UnityEngine.UI.InputField.contentType",
+        "UnityEngine.UI.InputField.SetTextWithoutNotify"
+      ]
+    },
+    "contentType": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class EmailField : WasmBehaviour\n{\n    public InputField field;\n    public TMP_Text label;\n\n    void Start()\n    {\n        field.contentType = InputField.ContentType.EmailAddress;\n        label.text = $\"Mode {field.contentType}, validation {field.characterValidation}\";\n    }\n}\n",
+      "explanation": "`contentType` is a preset that sets validation, keyboard and line type together. EmailAddress switches validation to email characters, which the label shows.",
+      "combine": [
+        "UnityEngine.UI.InputField.characterValidation",
+        "UnityEngine.UI.InputField.keyboardType"
+      ]
+    },
+    "customCaretColor": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CaretToggle : WasmBehaviour\n{\n    public InputField input;\n\n    [ExternallyVisible]\n    public void ToggleHighlight()\n    {\n        input.customCaretColor = !input.customCaretColor;\n        input.caretColor = Color.yellow;\n    }\n}\n",
+      "explanation": "With `customCaretColor` off the caret follows the text color; turning it on makes the yellow `caretColor` take effect.",
+      "combine": [
+        "UnityEngine.UI.InputField.caretColor"
+      ]
+    },
+    "flexibleHeight": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LayoutHints : WasmBehaviour\n{\n    public InputField input;\n    public TMP_Text debug;\n\n    void Start()\n    {\n        debug.text = $\"flexible {input.flexibleWidth} x {input.flexibleHeight}\";\n    }\n}\n",
+      "explanation": "InputField reports layout values to layout groups. `flexibleHeight` and `flexibleWidth` are always -1, meaning the field does not ask for spare space; add a LayoutElement to change that.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement",
+        "UnityEngine.UI.InputField.preferredHeight"
+      ]
+    },
+    "flexibleWidth": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FlexibleCheck : WasmBehaviour\n{\n    public InputField input;\n    public RectTransform row;\n\n    void Start()\n    {\n        if (input.flexibleWidth < 0f)\n            Debug.Log(\"Field keeps its own width inside \" + row.name);\n    }\n}\n",
+      "explanation": "A negative `flexibleWidth` means the field does not stretch inside a layout group. Read it before deciding whether to add a LayoutElement.",
+      "combine": [
+        "UnityEngine.UI.LayoutGroup",
+        "UnityEngine.UI.InputField.preferredWidth"
+      ]
+    },
+    "inputType": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PasswordReveal : WasmBehaviour\n{\n    public InputField password;\n\n    [ExternallyVisible]\n    public void ToggleReveal()\n    {\n        password.inputType = password.inputType == InputField.InputType.Password\n            ? InputField.InputType.Standard\n            : InputField.InputType.Password;\n        password.ForceLabelUpdate();\n    }\n}\n",
+      "explanation": "Switching `inputType` between Password and Standard hides or shows the typed code. `ForceLabelUpdate` redraws the label right away.",
+      "combine": [
+        "UnityEngine.UI.InputField.asteriskChar",
+        "UnityEngine.UI.InputField.ForceLabelUpdate"
+      ]
+    },
+    "isFocused": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TypingIndicator : WasmBehaviour\n{\n    public InputField input;\n    public GameObject typingIcon;\n\n    void Update()\n    {\n        typingIcon.SetActive(input.isFocused);\n    }\n}\n",
+      "explanation": "`isFocused` is true while the field has keyboard focus. The icon above a guestbook shows only while someone is typing in it locally.",
+      "combine": [
+        "UnityEngine.UI.InputField.ActivateInputField",
+        "UnityEngine.UI.InputField.DeactivateInputField"
+      ]
+    },
+    "keyboardType": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NumberPad : WasmBehaviour\n{\n    public InputField amount;\n\n    void Start()\n    {\n        amount.keyboardType = TouchScreenKeyboardType.NumberPad;\n        amount.characterValidation = InputField.CharacterValidation.Integer;\n    }\n}\n",
+      "explanation": "`keyboardType` picks the on screen keyboard layout on touch devices. On desktop and VR it has no visible effect, so pair it with validation.",
+      "combine": [
+        "UnityEngine.UI.InputField.characterValidation",
+        "UnityEngine.UI.InputField.shouldHideMobileInput"
+      ]
+    },
+    "layoutPriority": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PriorityCheck : WasmBehaviour\n{\n    public InputField input;\n    public LayoutElement element;\n\n    void Start()\n    {\n        Debug.Log($\"Field priority {input.layoutPriority}, element priority {element.layoutPriority}\");\n    }\n}\n",
+      "explanation": "`layoutPriority` decides which layout source wins when several components on one object report sizes. InputField reports 1, so a LayoutElement with a higher priority overrides it.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement",
+        "UnityEngine.UI.InputField.preferredWidth"
+      ]
+    },
+    "lineType": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MultiLineNotes : WasmBehaviour\n{\n    public InputField notes;\n    public TMP_Text info;\n\n    void Start()\n    {\n        notes.lineType = InputField.LineType.MultiLineNewline;\n        info.text = notes.multiLine ? \"Enter adds a new line\" : \"Enter submits\";\n    }\n}\n",
+      "explanation": "MultiLineNewline makes Enter insert a line break instead of ending the edit. Use it for a notes board where players write several lines.",
+      "combine": [
+        "UnityEngine.UI.InputField.multiLine",
+        "UnityEngine.UI.InputField.characterLimit"
+      ]
+    },
+    "minHeight": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MinSizeLog : WasmBehaviour\n{\n    public InputField input;\n    public TMP_Text debug;\n\n    void Start()\n    {\n        debug.text = $\"min {input.minWidth} x {input.minHeight}\";\n    }\n}\n",
+      "explanation": "`minHeight` and `minWidth` are the minimum size the field reports to a layout group, which is zero for InputField.",
+      "combine": [
+        "UnityEngine.UI.InputField.preferredHeight",
+        "UnityEngine.UI.LayoutGroup"
+      ]
+    },
+    "minWidth": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MinWidthGuard : WasmBehaviour\n{\n    public InputField input;\n    public RectTransform box;\n\n    void Start()\n    {\n        float width = Mathf.Max(input.minWidth, 120f);\n        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);\n    }\n}\n",
+      "explanation": "The field's reported `minWidth` is zero, so the script enforces its own 120 unit minimum when sizing the box.",
+      "combine": [
+        "UnityEngine.UI.InputField.preferredWidth",
+        "UnityEngine.RectTransform.SetSizeWithCurrentAnchors"
+      ]
+    },
+    "multiLine": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class EnterHint : WasmBehaviour\n{\n    public InputField input;\n    public TMP_Text hint;\n\n    void Start()\n    {\n        hint.text = input.multiLine ? \"Shift and Enter is a new line\" : \"Enter to send\";\n    }\n}\n",
+      "explanation": "`multiLine` is read only and is true for any line type other than SingleLine. Use it to show the right hint under the field.",
+      "combine": [
+        "UnityEngine.UI.InputField.lineType"
+      ]
+    },
+    "placeholder": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PlaceholderColor : WasmBehaviour\n{\n    public InputField input;\n    public Color hintColor = new Color(1f, 1f, 1f, 0.4f);\n\n    void Start()\n    {\n        input.placeholder.color = hintColor;\n    }\n}\n",
+      "explanation": "`placeholder` is the Graphic shown while the field is empty. Fading it keeps the hint visible without looking like real text.",
+      "combine": [
+        "UnityEngine.UI.Graphic",
+        "UnityEngine.UI.InputField.textComponent"
+      ]
+    },
+    "preferredHeight": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AutoGrowField : WasmBehaviour\n{\n    public InputField notes;\n    public RectTransform box;\n\n    [ExternallyVisible]\n    public void OnValueChanged()\n    {\n        float height = Mathf.Clamp(notes.preferredHeight + 10f, 40f, 300f);\n        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);\n    }\n}\n",
+      "explanation": "`preferredHeight` is the height the current text needs. The notes box grows with each new line, clamped between 40 and 300 units.",
+      "combine": [
+        "UnityEngine.UI.InputField.lineType",
+        "UnityEngine.RectTransform.SetSizeWithCurrentAnchors"
+      ]
+    },
+    "preferredWidth": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AutoWidthTag : WasmBehaviour\n{\n    public InputField tag;\n    public RectTransform box;\n\n    [ExternallyVisible]\n    public void OnValueChanged()\n    {\n        float width = Mathf.Max(80f, tag.preferredWidth + 20f);\n        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);\n    }\n}\n",
+      "explanation": "`preferredWidth` is the width the text wants. The tag box widens as the player types, with a 20 unit margin.",
+      "combine": [
+        "UnityEngine.UI.InputField.preferredHeight",
+        "UnityEngine.RectTransform"
+      ]
+    },
+    "readOnly": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LockableNote : WasmBehaviour\n{\n    public InputField note;\n    public TMP_Text state;\n\n    [ExternallyVisible]\n    public void ToggleLock()\n    {\n        note.readOnly = !note.readOnly;\n        state.text = note.readOnly ? \"Locked\" : \"Editable\";\n    }\n}\n",
+      "explanation": "A read only field can still be selected and its text copied, but not edited. A lock button freezes a finished note.",
+      "combine": [
+        "UnityEngine.UI.Selectable.interactable",
+        "UnityEngine.UI.InputField.text"
+      ]
+    },
+    "selectionAnchorPosition": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SelectWord : WasmBehaviour\n{\n    public InputField input;\n    public int start = 0;\n    public int length = 5;\n\n    [ExternallyVisible]\n    public void SelectFirstWord()\n    {\n        input.ActivateInputField();\n        input.selectionAnchorPosition = start;\n        input.selectionFocusPosition = Mathf.Min(start + length, input.text.Length);\n    }\n}\n",
+      "explanation": "The selection runs from `selectionAnchorPosition` to `selectionFocusPosition`. Setting both highlights a range, ready to be typed over.",
+      "combine": [
+        "UnityEngine.UI.InputField.selectionFocusPosition",
+        "UnityEngine.UI.InputField.selectionColor"
+      ]
+    },
+    "selectionColor": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SelectionTint : WasmBehaviour\n{\n    public InputField input;\n\n    void Start()\n    {\n        input.selectionColor = new Color(1f, 0.5f, 0.1f, 0.45f);\n    }\n}\n",
+      "explanation": "`selectionColor` tints highlighted text. Keep the alpha below one so the characters stay readable.",
+      "combine": [
+        "UnityEngine.UI.InputField.caretColor",
+        "UnityEngine.UI.InputField.selectionAnchorPosition"
+      ]
+    },
+    "selectionFocusPosition": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SelectionLength : WasmBehaviour\n{\n    public InputField input;\n    public TMP_Text info;\n\n    void Update()\n    {\n        if (!input.isFocused) return;\n        int length = Mathf.Abs(input.selectionFocusPosition - input.selectionAnchorPosition);\n        info.text = length > 0 ? $\"{length} selected\" : \"\";\n    }\n}\n",
+      "explanation": "`selectionFocusPosition` is the moving end of the selection. Comparing it with the anchor gives the number of selected characters.",
+      "combine": [
+        "UnityEngine.UI.InputField.selectionAnchorPosition",
+        "UnityEngine.UI.InputField.isFocused"
+      ]
+    },
+    "shouldActivateOnSelect": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NoAutoFocus : WasmBehaviour\n{\n    public InputField input;\n\n    void Start()\n    {\n        input.shouldActivateOnSelect = false;\n    }\n\n    [ExternallyVisible]\n    public void EditPressed()\n    {\n        input.ActivateInputField();\n    }\n}\n",
+      "explanation": "With `shouldActivateOnSelect` off, selecting the field does not start editing, so laser pointing at it does not grab the keyboard. A separate Edit button activates it.",
+      "combine": [
+        "UnityEngine.UI.InputField.ActivateInputField"
+      ]
+    },
+    "shouldHideMobileInput": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class HideMobileBar : WasmBehaviour\n{\n    public InputField input;\n\n    void Start()\n    {\n        input.shouldHideMobileInput = true;\n        input.keyboardType = TouchScreenKeyboardType.Default;\n    }\n}\n",
+      "explanation": "On touch devices this hides the extra text box shown above the on screen keyboard. It has no effect on desktop or VR.",
+      "combine": [
+        "UnityEngine.UI.InputField.keyboardType"
+      ]
+    },
+    "text": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class GuestbookEntry : WasmBehaviour\n{\n    public InputField nameInput;\n    public TMP_Text log;\n\n    [ExternallyVisible]\n    public void Sign()\n    {\n        string name = nameInput.text.Trim();\n        if (name.Length == 0) return;\n        log.text += name + \"\\n\";\n        nameInput.text = \"\";\n    }\n}\n",
+      "explanation": "Reading `text` gets what the player typed; setting it clears the field and fires On Value Changed. Use `SetTextWithoutNotify` when that event should not run.",
+      "combine": [
+        "UnityEngine.UI.InputField.SetTextWithoutNotify",
+        "CVR.Networking"
+      ]
+    },
+    "textComponent": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BigFieldText : WasmBehaviour\n{\n    public InputField input;\n    public int size = 32;\n\n    void Start()\n    {\n        Text label = input.textComponent;\n        label.fontSize = size;\n        label.color = Color.white;\n    }\n}\n",
+      "explanation": "`textComponent` is the Text that draws the typed characters. Changing its size and color restyles the field without touching the prefab.",
+      "combine": [
+        "UnityEngine.UI.Text",
+        "UnityEngine.UI.InputField.placeholder"
+      ]
+    },
+    "wasCanceled": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CancelRestore : WasmBehaviour\n{\n    public InputField input;\n    public TMP_Text sign;\n\n    [ExternallyVisible]\n    public void OnEndEdit()\n    {\n        if (input.wasCanceled)\n            input.SetTextWithoutNotify(sign.text);\n        else\n            sign.text = input.text;\n    }\n}\n",
+      "explanation": "`wasCanceled` is true when editing ended with Escape. The sign then keeps its old text and the field is reset to it.",
+      "combine": [
+        "UnityEngine.UI.InputField.SetTextWithoutNotify",
+        "UnityEngine.UI.InputField.DeactivateInputField"
+      ]
+    }
+  }
+}

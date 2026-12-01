@@ -1,0 +1,62 @@
+{
+  "type": "TMPro.TMP_ColorGradient",
+  "summary": "A TextMeshPro color gradient preset asset with four corner colors. Assign one to `colorGradientPreset` on a text to switch its whole look at once.",
+  "example": {
+    "title": "Team colored banner",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TeamBanner : WasmBehaviour\n{\n    public TextMeshPro banner;\n    public TMP_ColorGradient redTeam;\n    public TMP_ColorGradient blueTeam;\n\n    [ExternallyVisible]\n    public void ShowRed() { Apply(redTeam, \"RED LEADS\"); }\n\n    [ExternallyVisible]\n    public void ShowBlue() { Apply(blueTeam, \"BLUE LEADS\"); }\n\n    private void Apply(TMP_ColorGradient preset, string message)\n    {\n        banner.text = message;\n        banner.enableVertexGradient = true;\n        banner.colorGradientPreset = preset;\n        banner.outlineColor = preset.bottomLeft;\n    }\n}\n",
+    "explanation": "Swaps between two gradient presets from your project when the score changes and reuses the preset's `bottomLeft` color for the outline. Create the presets with Create, TextMeshPro, Color Gradient and drag them into the fields."
+  },
+  "combine": [
+    "TMPro.TMP_Text.colorGradientPreset",
+    "TMPro.TMP_Text.enableVertexGradient",
+    "TMPro.TMP_Text.outlineColor"
+  ],
+  "members": {
+    "bottomLeft": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GradientBottomLeft : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TMP_ColorGradient preset;\n    public Color accent = Color.cyan;\n\n    [ExternallyVisible]\n    public void Accent()\n    {\n        preset.bottomLeft = accent;\n        title.enableVertexGradient = true;\n        title.colorGradientPreset = preset;\n    }\n}\n",
+      "explanation": "`bottomLeft` is the color of the bottom left corner of every character. Changing it on the preset affects every text using that preset.",
+      "combine": [
+        "TMPro.TMP_Text.colorGradientPreset",
+        "TMPro.TMP_Text.enableVertexGradient"
+      ]
+    },
+    "bottomRight": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GradientBottomRight : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TMP_ColorGradient preset;\n    public Color accent = Color.cyan;\n\n    [ExternallyVisible]\n    public void Accent()\n    {\n        preset.bottomRight = accent;\n        title.enableVertexGradient = true;\n        title.colorGradientPreset = preset;\n    }\n}\n",
+      "explanation": "`bottomRight` is the color of the bottom right corner of every character. Changing it on the preset affects every text using that preset.",
+      "combine": [
+        "TMPro.TMP_Text.colorGradientPreset",
+        "TMPro.TMP_Text.enableVertexGradient"
+      ]
+    },
+    "topLeft": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GradientTopLeft : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TMP_ColorGradient preset;\n    public Color accent = Color.cyan;\n\n    [ExternallyVisible]\n    public void Accent()\n    {\n        preset.topLeft = accent;\n        title.enableVertexGradient = true;\n        title.colorGradientPreset = preset;\n    }\n}\n",
+      "explanation": "`topLeft` is the color of the top left corner of every character. Changing it on the preset affects every text using that preset.",
+      "combine": [
+        "TMPro.TMP_Text.colorGradientPreset",
+        "TMPro.TMP_Text.enableVertexGradient"
+      ]
+    },
+    "topRight": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GradientTopRight : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TMP_ColorGradient preset;\n    public Color accent = Color.cyan;\n\n    [ExternallyVisible]\n    public void Accent()\n    {\n        preset.topRight = accent;\n        title.enableVertexGradient = true;\n        title.colorGradientPreset = preset;\n    }\n}\n",
+      "explanation": "`topRight` is the color of the top right corner of every character. Changing it on the preset affects every text using that preset.",
+      "combine": [
+        "TMPro.TMP_Text.colorGradientPreset",
+        "TMPro.TMP_Text.enableVertexGradient"
+      ]
+    },
+    "colorMode": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GradientMode : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TMP_ColorGradient preset;\n\n    [ExternallyVisible]\n    public void SetVertical()\n    {\n        preset.colorMode = ColorMode.VerticalGradient;\n        title.colorGradientPreset = preset;\n    }\n}\n",
+      "explanation": "`colorMode` picks how the corner colors are used: single color, horizontal, vertical or four corner gradient.",
+      "combine": [
+        "TMPro.ColorMode",
+        "TMPro.TMP_ColorGradient.topLeft"
+      ]
+    }
+  }
+}

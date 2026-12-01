@@ -1,0 +1,24 @@
+{
+  "type": "UnityEngine.ParticleSystem.Trails",
+  "summary": "A snapshot of all particle trail data, read with `GetTrails`. Only `capacity` is exposed, and writing the data back with `SetTrails` is not bound in the current game build, so scripts can only inspect it.",
+  "example": {
+    "title": "Inspect trail data",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailSnapshot : WasmBehaviour\n{\n    public ParticleSystem brush;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        ParticleSystem.Trails saved = brush.GetTrails();\n        Debug.Log($\"Trail data has capacity {saved.capacity}\");\n    }\n\n    [ExternallyVisible]\n    public void ToggleFreeze()\n    {\n        if (brush.isPaused) brush.Play();\n        else brush.Pause();\n    }\n}\n",
+    "explanation": "`Inspect` copies the current trail data with `GetTrails` and logs its capacity. Writing trail data back with `SetTrails` is not bound in the current game build, so that call does nothing; to hold trails in place, pause the system instead, as `ToggleFreeze` does. Trails only exist while the trail module is enabled."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.TrailModule",
+    "UnityEngine.ParticleSystem.GetTrails"
+  ],
+  "members": {
+    "capacity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailCapacity : WasmBehaviour\n{\n    public ParticleSystem brush;\n    public TMPro.TMP_Text info;\n\n    void Update()\n    {\n        ParticleSystem.Trails trails = brush.GetTrails();\n        info.text = $\"Trail buffer capacity {trails.capacity}\";\n    }\n}\n",
+      "explanation": "`capacity` is the size of the trail buffer, which grows with the number of trail points. This display shows it live for a brush prop.",
+      "combine": [
+        "UnityEngine.ParticleSystem.GetTrails"
+      ]
+    }
+  }
+}

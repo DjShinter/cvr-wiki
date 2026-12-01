@@ -1,0 +1,926 @@
+{
+  "type": "TMPro.TMP_Text",
+  "summary": "The shared base class of TextMeshPro text components. Declare a field as `TMP_Text` and it accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro, then set `text`, color, size and layout from your script.",
+  "example": {
+    "title": "Show the player count on a sign",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class PlayerCounter : WasmBehaviour\n{\n    public TMP_Text label;\n    public AudioSource joinSound;\n\n    void Start() => Refresh();\n\n    void OnPlayerJoined(Player player)\n    {\n        Refresh();\n        joinSound.Play();\n    }\n\n    void OnPlayerLeft(Player player) => Refresh();\n\n    void Refresh()\n    {\n        int count = Player.GetAllPlayers().Length;\n        label.text = $\"Players here: {count}\";\n        label.color = count > 8 ? Color.yellow : Color.white;\n    }\n}\n",
+    "explanation": "A prop sign that shows how many players are in the instance and refreshes on the join and leave game events. `TMP_Text` is the shared base of TextMeshProUGUI (canvas text) and TextMeshPro (3D text), so the `label` field accepts either."
+  },
+  "combine": [
+    "TMPro.TextMeshProUGUI",
+    "TMPro.TextMeshPro",
+    "TMPro.TMP_InputField",
+    "CVR.Player"
+  ],
+  "members": {
+    "text": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class WelcomeBoard : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Welcome!\";\n    }\n\n    void OnPlayerJoined(Player player)\n    {\n        label.text = $\"Welcome, {player.GetUsername()}!\";\n    }\n}\n",
+      "explanation": "Assigning `text` replaces the whole string and TextMeshPro rebuilds the mesh on the next frame. Here a sign greets each player by name from the `OnPlayerJoined` game event. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.SetText",
+        "TMPro.TMP_Text.richText",
+        "CVR.Player.GetUsername"
+      ]
+    },
+    "SetText": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LapTimer : WasmBehaviour\n{\n    public TMP_Text label;\n    float startTime;\n    bool running;\n\n    // Wire the start gate's CVR Interactable or trigger to this method.\n    [ExternallyVisible]\n    public void StartLap() { startTime = Time.time; running = true; }\n\n    [ExternallyVisible]\n    public void StopLap() => running = false;\n\n    void Update()\n    {\n        if (!running) return;\n        float t = Time.time - startTime;\n        // Format string overload: no string allocation every frame.\n        label.SetText(\"Lap {0:2}s\", t);\n    }\n}\n",
+      "explanation": "`SetText` with a format string and float arguments updates the label without building a new C# string each frame, which matters for timers that change every Update. `{0:2}` prints the first argument with two decimals. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.text",
+        "Time.time"
+      ]
+    },
+    "SetCharArray": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class Countdown : WasmBehaviour\n{\n    public TMP_Text label;\n    char[] buffer = new char[2];\n    int remaining;\n    float next;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void StartCountdown()\n    {\n        remaining = 10;\n    }\n\n    void Update()\n    {\n        if (remaining <= 0 || Time.time < next) return;\n        next = Time.time + 1f;\n        remaining--;\n        buffer[0] = (char)('0' + remaining / 10);\n        buffer[1] = (char)('0' + remaining % 10);\n        label.SetCharArray(buffer);\n    }\n}\n",
+      "explanation": "`SetCharArray` takes a reusable `char[]` so the countdown digits are written without allocating strings. The overload with start and length copies only part of the buffer. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.SetText",
+        "TMPro.TMP_Text.text"
+      ]
+    },
+    "GetParsedText": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ChatLength : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"<b>Hello</b> <color=red>world</color>\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void LogLength()\n    {\n        string visible = label.GetParsedText();\n        Debug.Log($\"Raw {label.text.Length} chars, visible {visible.Length}: {visible}\");\n    }\n}\n",
+      "explanation": "`GetParsedText` returns the text with rich text tags removed, so you can count or compare what the player actually sees. The text must have been rendered once first. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.text",
+        "TMPro.TMP_Text.richText",
+        "TMPro.TMP_Text.textInfo"
+      ]
+    },
+    "richText": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class SafeNameTag : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.richText = false;\n    }\n\n    void OnPlayerJoined(Player player)\n    {\n        // A name like \"<size=500>\" now shows as plain text instead of breaking the sign.\n        label.text = \"Last joined: \" + player.GetUsername();\n    }\n}\n",
+      "explanation": "Turning `richText` off makes the label show tags literally. Do that for text you do not control, such as player names, so nobody can inject size or color tags into your sign. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.text",
+        "TMPro.TMP_Text.parseCtrlCharacters",
+        "CVR.Player.GetUsername"
+      ]
+    },
+    "parseCtrlCharacters": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RawLog : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.parseCtrlCharacters = false;\n        label.text = \"Line one\\\\nstill line one\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleEscapes()\n    {\n        label.parseCtrlCharacters = !label.parseCtrlCharacters;\n        label.ForceMeshUpdate(false, true);\n    }\n}\n",
+      "explanation": "With `parseCtrlCharacters` off, escape sequences such as a backslash followed by n are printed as written instead of becoming a line break. The handler flips it and forces a reparse so the change shows at once. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.richText",
+        "TMPro.TMP_Text.ForceMeshUpdate"
+      ]
+    },
+    "textStyle": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class StyledHeading : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        TMP_Style style = label.textStyle;\n        Debug.Log(\"Current style: \" + style.name);\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void MakeHeading()\n    {\n        TMP_Style heading = label.styleSheet.GetStyle(\"H1\");\n        if (heading != null) label.textStyle = heading;\n    }\n}\n",
+      "explanation": "`textStyle` is the TMP_Style applied to the whole text. The handler looks up a style named H1 in the assigned style sheet and applies it, so headings stay consistent with your style sheet asset. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.styleSheet",
+        "TMPro.TMP_StyleSheet.GetStyle"
+      ]
+    },
+    "styleSheet": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ThemeSwitch : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_StyleSheet dayStyles;\n    public TMP_StyleSheet nightStyles;\n    bool night;\n\n    void Start()\n    {\n        label.styleSheet = dayStyles;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleTheme()\n    {\n        night = !night;\n        label.styleSheet = night ? nightStyles : dayStyles;\n        label.ForceMeshUpdate(false, true);\n    }\n}\n",
+      "explanation": "`styleSheet` swaps the style sheet that `<style>` tags resolve against, which makes it easy to restyle a whole sign for a day and night theme. Force a reparse after changing it. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.textStyle",
+        "TMPro.TMP_Text.ForceMeshUpdate"
+      ]
+    },
+    "color": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HealthLabel : WasmBehaviour\n{\n    public TMP_Text label;\n    int health = 100;\n\n    void Start()\n    {\n        Show();\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void TakeHit()\n    {\n        health = Mathf.Max(0, health - 10);\n        Show();\n    }\n\n    void Show()\n    {\n        label.text = $\"HP {health}\";\n        label.color = Color.Lerp(Color.red, Color.green, health / 100f);\n    }\n}\n",
+      "explanation": "`color` tints the vertex color of every character. The handler lowers the health value and blends the label from green to red. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.faceColor",
+        "TMPro.TMP_Text.alpha",
+        "TMPro.TMP_Text.CrossFadeColor"
+      ]
+    },
+    "alpha": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FadeOutNotice : WasmBehaviour\n{\n    public TMP_Text label;\n    float shownAt = -100f;\n\n    void Start()\n    {\n        label.alpha = 0f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ShowNotice()\n    {\n        shownAt = Time.time;\n        label.alpha = 1f;\n    }\n\n    void Update()\n    {\n        float age = Time.time - shownAt;\n        if (age > 2f) label.alpha = Mathf.Clamp01(1f - (age - 2f));\n    }\n}\n",
+      "explanation": "`alpha` sets the opacity of the text without touching its color. The notice appears at full opacity and fades over one second after two seconds. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.color",
+        "TMPro.TMP_Text.CrossFadeAlpha"
+      ]
+    },
+    "CrossFadeAlpha": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BlinkWarning : WasmBehaviour\n{\n    public TMP_Text label;\n    bool visible = true;\n\n    void Start()\n    {\n        label.text = \"Doors closing\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Blink()\n    {\n        label.CrossFadeAlpha(visible ? 0f : 1f, 0.5f, false);\n        visible = !visible;\n    }\n}\n",
+      "explanation": "`CrossFadeAlpha` tweens the text opacity over a duration without your own Update loop. Call it repeatedly (here from a looping animation event or timer) to blink a warning. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.CrossFadeColor",
+        "TMPro.TMP_Text.alpha"
+      ]
+    },
+    "CrossFadeColor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ScoreFlash : WasmBehaviour\n{\n    public TMP_Text label;\n    int score;\n\n    void Start()\n    {\n        label.text = \"0\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void AddPoint()\n    {\n        score++;\n        label.text = score.ToString();\n        label.color = Color.white;\n        label.CrossFadeColor(Color.green, 0.25f, false, false);\n    }\n}\n",
+      "explanation": "`CrossFadeColor` fades the text toward a target color over time. Each point scored sets the new number and flashes it green. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.CrossFadeAlpha",
+        "TMPro.TMP_Text.color"
+      ]
+    },
+    "faceColor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TeamName : WasmBehaviour\n{\n    public TMP_Text label;\n    bool blue;\n\n    void Start()\n    {\n        label.faceColor = new Color32(255, 80, 80, 255);\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void SwitchTeam()\n    {\n        blue = !blue;\n        label.faceColor = blue ? new Color32(80, 140, 255, 255) : new Color32(255, 80, 80, 255);\n        label.text = blue ? \"Blue team\" : \"Red team\";\n    }\n}\n",
+      "explanation": "`faceColor` changes the face color in the font material instead of the vertex color, so it multiplies with `color`. Setting it creates a material instance for this label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.outlineColor",
+        "TMPro.TMP_Text.color",
+        "TMPro.TMP_Text.fontMaterial"
+      ]
+    },
+    "outlineColor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SelectedOutline : WasmBehaviour\n{\n    public TMP_Text label;\n    bool selected;\n\n    void Start()\n    {\n        label.outlineWidth = 0.2f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleSelected()\n    {\n        selected = !selected;\n        label.outlineColor = selected ? new Color32(255, 220, 0, 255) : new Color32(0, 0, 0, 255);\n    }\n}\n",
+      "explanation": "`outlineColor` sets the outline color of an SDF font material. Pair it with `outlineWidth`, since an outline with zero width is invisible. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.outlineWidth",
+        "TMPro.TMP_Text.faceColor"
+      ]
+    },
+    "outlineWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ReadableSign : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.outlineColor = new Color32(0, 0, 0, 255);\n        label.outlineWidth = 0.25f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleOutline()\n    {\n        label.outlineWidth = label.outlineWidth > 0f ? 0f : 0.25f;\n    }\n}\n",
+      "explanation": "`outlineWidth` (0 to 1) thickens the SDF outline, which keeps white text readable against bright skyboxes. Setting it instances the font material for this label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.outlineColor",
+        "TMPro.TMP_Text.fontMaterial"
+      ]
+    },
+    "enableVertexGradient": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RainbowTitle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.colorGradient = new VertexGradient(Color.red, Color.yellow, Color.blue, Color.magenta);\n        label.enableVertexGradient = true;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleGradient()\n    {\n        label.enableVertexGradient = !label.enableVertexGradient;\n    }\n}\n",
+      "explanation": "`enableVertexGradient` turns the four corner gradient on or off for every character. The gradient colors come from `colorGradient` or `colorGradientPreset`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.colorGradient",
+        "TMPro.TMP_Text.colorGradientPreset"
+      ]
+    },
+    "colorGradient": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HeatGradient : WasmBehaviour\n{\n    public TMP_Text label;\n    float heat;\n\n    void Start()\n    {\n        label.enableVertexGradient = true;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void AddHeat()\n    {\n        heat = Mathf.Clamp01(heat + 0.1f);\n        Color top = Color.Lerp(Color.cyan, Color.red, heat);\n        label.colorGradient = new VertexGradient(top, top, Color.white, Color.white);\n        label.text = $\"Heat {heat * 100f:0}%\";\n    }\n}\n",
+      "explanation": "`colorGradient` is a VertexGradient with top left, top right, bottom left and bottom right colors. It only shows while `enableVertexGradient` is on. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.enableVertexGradient",
+        "TMPro.TMP_Text.colorGradientPreset"
+      ]
+    },
+    "colorGradientPreset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RankGradient : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_ColorGradient bronze;\n    public TMP_ColorGradient gold;\n\n    void Start()\n    {\n        label.enableVertexGradient = true;\n        label.colorGradientPreset = bronze;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Promote()\n    {\n        label.colorGradientPreset = label.colorGradientPreset == gold ? bronze : gold;\n    }\n}\n",
+      "explanation": "`colorGradientPreset` points the label at a TMP_ColorGradient asset, so several labels can share one gradient you edit in the project. Assign the assets in the inspector. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.colorGradient",
+        "TMPro.TMP_Text.enableVertexGradient"
+      ]
+    },
+    "overrideColorTags": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MonoHighlight : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"<color=red>Red</color> and <color=blue>Blue</color>\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleDisabledLook()\n    {\n        label.overrideColorTags = !label.overrideColorTags;\n        label.color = label.overrideColorTags ? Color.gray : Color.white;\n    }\n}\n",
+      "explanation": "With `overrideColorTags` on, `<color>` tags are ignored and every character uses `color`. That is a quick way to gray out a colorful label while it is disabled. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.color",
+        "TMPro.TMP_Text.richText"
+      ]
+    },
+    "tintAllSprites": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TintedIcons : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"<sprite=0> Coins: 12\";\n        label.tintAllSprites = true;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleDim()\n    {\n        label.color = label.color == Color.white ? Color.gray : Color.white;\n    }\n}\n",
+      "explanation": "When `tintAllSprites` is on, inline `<sprite>` icons are tinted by the text color too, so dimming the label dims its icons. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.spriteAsset",
+        "TMPro.TMP_Text.color"
+      ]
+    },
+    "spriteAsset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class EmojiStatus : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_SpriteAsset icons;\n\n    void Start()\n    {\n        label.spriteAsset = icons;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void MarkReady()\n    {\n        int index = icons.GetSpriteIndexFromName(\"check\");\n        label.text = index >= 0 ? $\"<sprite={index}> Ready\" : \"Ready\";\n    }\n}\n",
+      "explanation": "`spriteAsset` sets which TMP_SpriteAsset `<sprite>` tags read from. The handler looks up a sprite index by name and inserts it into the text. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.tintAllSprites",
+        "TMPro.TMP_SpriteAsset.GetSpriteIndexFromName"
+      ]
+    },
+    "font": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FontPicker : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_FontAsset[] fonts;\n    int index;\n\n    void Start()\n    {\n        label.font = fonts[0];\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void NextFont()\n    {\n        index = (index + 1) % fonts.Length;\n        label.font = fonts[index];\n        label.text = \"Font \" + (index + 1);\n    }\n}\n",
+      "explanation": "`font` swaps the TMP_FontAsset used to render the label. Cycle through a few font assets wired in the inspector. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.fontSharedMaterial",
+        "TMPro.TMP_FontAsset.HasCharacters"
+      ]
+    },
+    "fontSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TextSizeButtons : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.fontSize = 36f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Bigger()\n    {\n        label.fontSize = Mathf.Min(label.fontSize + 4f, 96f);\n    }\n\n    [ExternallyVisible]\n    public void Smaller() => label.fontSize = Mathf.Max(label.fontSize - 4f, 12f);\n}\n",
+      "explanation": "`fontSize` is the point size. Two buttons make a readable sign bigger or smaller within limits. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.enableAutoSizing",
+        "TMPro.TMP_Text.fontSizeMin",
+        "TMPro.TMP_Text.fontSizeMax"
+      ]
+    },
+    "enableAutoSizing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class FitName : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.enableAutoSizing = true;\n        label.fontSizeMin = 12f;\n        label.fontSizeMax = 72f;\n    }\n\n    void OnPlayerJoined(Player player)\n    {\n        // Long names shrink to fit the plate, short ones stay large.\n        label.text = player.GetUsername();\n    }\n}\n",
+      "explanation": "`enableAutoSizing` lets TextMeshPro pick a font size between `fontSizeMin` and `fontSizeMax` so the text fits its rect. Useful for name plates where player names vary in length. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.fontSizeMin",
+        "TMPro.TMP_Text.fontSizeMax",
+        "CVR.Player.GetUsername"
+      ]
+    },
+    "fontSizeMin": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MinReadable : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.enableAutoSizing = true;\n        label.fontSizeMin = 18f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void AddWords()\n    {\n        label.text += \" more text\";\n        Debug.Log($\"Auto size floor {label.fontSizeMin}, using {label.fontSize}\");\n    }\n}\n",
+      "explanation": "`fontSizeMin` is the smallest size auto sizing may pick. Keep it high enough to stay readable in VR; text that still does not fit then overflows according to `overflowMode`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.enableAutoSizing",
+        "TMPro.TMP_Text.fontSizeMax",
+        "TMPro.TMP_Text.overflowMode"
+      ]
+    },
+    "fontSizeMax": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MaxHeadline : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.enableAutoSizing = true;\n        label.fontSizeMax = 48f;\n        label.text = \"Hi\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleMax()\n    {\n        label.fontSizeMax = label.fontSizeMax >= 96f ? 48f : 96f;\n    }\n}\n",
+      "explanation": "`fontSizeMax` caps auto sizing so a short word does not blow up to fill the whole panel. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.enableAutoSizing",
+        "TMPro.TMP_Text.fontSizeMin"
+      ]
+    },
+    "fontStyle": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class StrikeDone : WasmBehaviour\n{\n    public TMP_Text label;\n    bool done;\n\n    void Start()\n    {\n        label.text = \"Find the key\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleDone()\n    {\n        done = !done;\n        label.fontStyle = done ? FontStyles.Strikethrough | FontStyles.Italic : FontStyles.Normal;\n    }\n}\n",
+      "explanation": "`fontStyle` is a FontStyles flag set, so combine values with `|`. A quest list strikes through a task once it is done. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.fontWeight",
+        "TMPro.TMP_Text.isUsingBold"
+      ]
+    },
+    "fontWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WeightPulse : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.fontWeight = FontWeight.Regular;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleWeight()\n    {\n        label.fontWeight = label.fontWeight == FontWeight.Regular ? FontWeight.Black : FontWeight.Regular;\n    }\n}\n",
+      "explanation": "`fontWeight` picks a weight from the font asset's weight table. If the font has no asset for that weight, TextMeshPro fakes bold for heavy weights. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.fontStyle",
+        "TMPro.TMP_Text.isUsingBold"
+      ]
+    },
+    "isUsingBold": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BoldCheck : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.fontStyle = FontStyles.Bold;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        Debug.Log(\"Label renders bold: \" + label.isUsingBold);\n    }\n}\n",
+      "explanation": "`isUsingBold` is read only and tells you whether the text currently renders with bold, from `fontStyle` or `fontWeight`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.fontStyle",
+        "TMPro.TMP_Text.fontWeight"
+      ]
+    },
+    "fontMaterial": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class GlowText : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void EnableGlow()\n    {\n        // fontMaterial returns an instance unique to this label.\n        Material mat = label.fontMaterial;\n        mat.EnableKeyword(\"GLOW_ON\");\n        mat.SetFloat(\"_GlowPower\", 0.5f);\n    }\n}\n",
+      "explanation": "`fontMaterial` returns a material instance just for this label, so changes do not affect other text using the same font. Both getter and setter require the label to be in your own content. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.fontSharedMaterial",
+        "TMPro.TMP_Text.fontMaterials",
+        "UnityEngine.Material"
+      ]
+    },
+    "fontMaterials": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MaterialCount : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Text with <sprite=0> and fallback glyphs\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void TintAll()\n    {\n        Material[] mats = label.fontMaterials;\n        foreach (var mat in mats) mat.color = Color.cyan;\n        Debug.Log($\"Label uses {mats.Length} materials\");\n    }\n}\n",
+      "explanation": "`fontMaterials` returns instanced materials for every sub mesh, including fallback fonts and sprites. Use it when a single `fontMaterial` change misses some glyphs. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.fontMaterial",
+        "TMPro.TMP_Text.fontSharedMaterials"
+      ]
+    },
+    "fontSharedMaterial": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PresetSwitch : WasmBehaviour\n{\n    public TMP_Text label;\n    public Material normalPreset;\n    public Material glowPreset;\n\n    void Start()\n    {\n        label.fontSharedMaterial = normalPreset;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void TogglePreset()\n    {\n        label.fontSharedMaterial = label.fontSharedMaterial == normalPreset ? glowPreset : normalPreset;\n    }\n}\n",
+      "explanation": "`fontSharedMaterial` swaps to a shared material preset without instancing. The presets must be made for the same font atlas, which TextMeshPro material presets are. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.fontMaterial",
+        "TMPro.TMP_Text.font"
+      ]
+    },
+    "fontSharedMaterials": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SharedMatList : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ListMaterials()\n    {\n        foreach (var mat in label.fontSharedMaterials)\n            Debug.Log(\"Shared material: \" + mat.name);\n    }\n}\n",
+      "explanation": "`fontSharedMaterials` lists the shared materials of every sub mesh without creating instances, which is handy for debugging which fallback fonts a label pulls in. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.fontSharedMaterial",
+        "TMPro.TMP_Text.fontMaterials"
+      ]
+    },
+    "extraPadding": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PaddedGlow : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.extraPadding = true;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void TogglePadding()\n    {\n        label.extraPadding = !label.extraPadding;\n    }\n}\n",
+      "explanation": "`extraPadding` adds space around each glyph quad so large outlines, glows or shadows are not clipped at the quad edge. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.UpdateMeshPadding",
+        "TMPro.TMP_Text.outlineWidth"
+      ]
+    },
+    "UpdateMeshPadding": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ThickOutline : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Thicken()\n    {\n        label.fontMaterial.SetFloat(\"_OutlineWidth\", 0.4f);\n        // Recalculate padding so the thicker outline is not cut off.\n        label.UpdateMeshPadding();\n    }\n}\n",
+      "explanation": "`UpdateMeshPadding` recomputes the glyph padding from the current material. Call it after changing material properties such as outline width directly on the material. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.extraPadding",
+        "TMPro.TMP_Text.fontMaterial"
+      ]
+    },
+    "characterSpacing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpacedTitle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.characterSpacing = 0f;\n    }\n\n    // Wire an animation event or Update loop to this method.\n    [ExternallyVisible]\n    public void Breathe()\n    {\n        label.characterSpacing = Mathf.PingPong(Time.time * 20f, 20f);\n    }\n}\n",
+      "explanation": "`characterSpacing` adds space between characters in em units divided by 100. Animating it gives a title a breathing effect. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.wordSpacing",
+        "TMPro.TMP_Text.lineSpacing"
+      ]
+    },
+    "wordSpacing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WideWords : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.wordSpacing = 0f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleWide()\n    {\n        label.wordSpacing = label.wordSpacing == 0f ? 30f : 0f;\n    }\n}\n",
+      "explanation": "`wordSpacing` adds extra space only at spaces between words, separate from `characterSpacing`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.characterSpacing"
+      ]
+    },
+    "lineSpacing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PoemBoard : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Roses are red\\nViolets are blue\";\n        label.lineSpacing = 20f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleSpacing()\n    {\n        label.lineSpacing = label.lineSpacing > 0f ? 0f : 20f;\n    }\n}\n",
+      "explanation": "`lineSpacing` adds space between lines in em units divided by 100. Negative values pull lines closer. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.paragraphSpacing",
+        "TMPro.TMP_Text.lineSpacingAdjustment"
+      ]
+    },
+    "lineSpacingAdjustment": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TightLines : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"One\\nTwo\\nThree\";\n        label.lineSpacingAdjustment = -10f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        Debug.Log(\"Line spacing adjustment: \" + label.lineSpacingAdjustment);\n    }\n}\n",
+      "explanation": "`lineSpacingAdjustment` is an extra line spacing offset applied when a line holds glyphs of different sizes, commonly used to tighten lines in auto sized text. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.lineSpacing"
+      ]
+    },
+    "paragraphSpacing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RulesBoard : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Rule one: be nice.\\nRule two: have fun.\";\n        label.paragraphSpacing = 30f;\n    }\n}\n",
+      "explanation": "`paragraphSpacing` adds space after each line break typed into the text, separating paragraphs more than wrapped lines. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.lineSpacing",
+        "TMPro.TMP_Text.text"
+      ]
+    },
+    "characterWidthAdjustment": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class CondensedLabel : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.enableAutoSizing = true;\n        label.characterWidthAdjustment = 20f;\n    }\n\n    void OnPlayerJoined(Player player) => label.text = player.GetUsername();\n}\n",
+      "explanation": "`characterWidthAdjustment` (0 to 50 percent) lets auto sizing squeeze characters horizontally before it shrinks the font size. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.enableAutoSizing",
+        "TMPro.TMP_Text.fontSizeMin"
+      ]
+    },
+    "enableKerning": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class KerningToggle : WasmBehaviour\n{\n    public TMP_Text label;\n    private bool spaced;\n\n    void Start()\n    {\n        label.text = \"AVATAR WAVE\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleSpacing()\n    {\n        spaced = !spaced;\n        label.characterSpacing = spaced ? 12f : 0f;\n    }\n}\n",
+      "explanation": "`enableKerning` is not bound in the current game build, so the call does nothing and returns a default value. Set kerning in the inspector (the Kerning font feature on the text component) and adjust `characterSpacing` from scripts when you want wider, more even letters for a scoreboard. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.characterSpacing",
+        "TMPro.TMP_Text.font"
+      ]
+    },
+    "enableWordWrapping": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class TickerLine : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.overflowMode = TextOverflowModes.Ellipsis;\n    }\n\n    void OnPlayerJoined(Player player) => label.text = player.GetUsername() + \" joined the instance and says hello\";\n}\n",
+      "explanation": "`enableWordWrapping` is not bound in the current game build, so the call does nothing and returns a default value, and the newer `textWrappingMode` is not bound either. Turn wrapping off in the inspector (Wrapping set to Disabled) and keep only the ellipsis overflow in the script for a one line news ticker. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.overflowMode",
+        "TMPro.TMP_Text.wordWrappingRatios"
+      ]
+    },
+    "wordWrappingRatios": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BalancedWrap : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.wordWrappingRatios = 0.4f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        Debug.Log(\"Wrap ratio \" + label.wordWrappingRatios);\n    }\n}\n",
+      "explanation": "`wordWrappingRatios` controls how TextMeshPro balances word wrapping against character wrapping when a word is longer than the line. Wrapping itself has to be turned on in the inspector, because `enableWordWrapping` is not bound in the current game build. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.overflowMode"
+      ]
+    },
+    "margin": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class InsetText : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.margin = new Vector4(20f, 10f, 20f, 10f);\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void RemoveMargin()\n    {\n        label.margin = Vector4.zero;\n    }\n}\n",
+      "explanation": "`margin` insets the text area by left, top, right and bottom, so text keeps away from a panel border without resizing the RectTransform. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.ComputeMarginSize",
+        "TMPro.TMP_Text.rectTransform"
+      ]
+    },
+    "ComputeMarginSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ResizePanel : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Enlarge()\n    {\n        label.rectTransform.sizeDelta = new Vector2(400f, 200f);\n        // Recompute the usable area so the next layout uses the new size.\n        label.ComputeMarginSize();\n        label.ForceMeshUpdate(false, false);\n    }\n}\n",
+      "explanation": "`ComputeMarginSize` recomputes the internal text area after the rect size or margins change, so a forced mesh update in the same frame uses the new bounds. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.margin",
+        "TMPro.TMP_Text.rectTransform",
+        "TMPro.TMP_Text.ForceMeshUpdate"
+      ]
+    },
+    "alignment": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AlignCycle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.alignment = TextAlignmentOptions.Center;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void NextAlignment()\n    {\n        label.alignment = label.alignment == TextAlignmentOptions.Left ? TextAlignmentOptions.Center\n            : label.alignment == TextAlignmentOptions.Center ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;\n    }\n}\n",
+      "explanation": "`alignment` combines horizontal and vertical alignment in one TextAlignmentOptions value. A button cycles left, center and right. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.horizontalAlignment",
+        "TMPro.TMP_Text.verticalAlignment"
+      ]
+    },
+    "horizontalAlignment": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class ChatBubble : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    void OnPlayerJoined(Player player)\n    {\n        label.text = player.GetUsername();\n        // Own messages on the right, others on the left.\n        label.horizontalAlignment = player == LocalPlayer.PlayerObject ? HorizontalAlignmentOptions.Right : HorizontalAlignmentOptions.Left;\n    }\n}\n",
+      "explanation": "`horizontalAlignment` sets only the horizontal part of the alignment and leaves the vertical part alone. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.verticalAlignment",
+        "TMPro.TMP_Text.alignment"
+      ]
+    },
+    "verticalAlignment": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BottomCaption : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.verticalAlignment = VerticalAlignmentOptions.Bottom;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void FlipCaption()\n    {\n        label.verticalAlignment = label.verticalAlignment == VerticalAlignmentOptions.Bottom\n            ? VerticalAlignmentOptions.Top : VerticalAlignmentOptions.Bottom;\n    }\n}\n",
+      "explanation": "`verticalAlignment` sets only the vertical part of the alignment, for example to keep subtitles pinned to the bottom of a screen. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.horizontalAlignment",
+        "TMPro.TMP_Text.alignment"
+      ]
+    },
+    "isRightToLeftText": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LanguageSwitch : WasmBehaviour\n{\n    public TMP_Text label;\n    bool arabic;\n\n    void Start()\n    {\n        label.text = \"Hello\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void SwitchLanguage()\n    {\n        arabic = !arabic;\n        label.isRightToLeftText = arabic;\n        label.text = arabic ? \"مرحبا\" : \"Hello\";\n    }\n}\n",
+      "explanation": "`isRightToLeftText` lays out characters from right to left for languages that read that way. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.horizontalAlignment",
+        "TMPro.TMP_Text.text"
+      ]
+    },
+    "overflowMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BookPages : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.overflowMode = TextOverflowModes.Page;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void NextPage()\n    {\n        label.ForceMeshUpdate(false, false);\n        int pages = label.textInfo.pageCount;\n        label.pageToDisplay = label.pageToDisplay % pages + 1;\n    }\n}\n",
+      "explanation": "`overflowMode` decides what happens to text that does not fit. `Page` splits it into pages you flip through with `pageToDisplay`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.pageToDisplay",
+        "TMPro.TMP_Text.isTextOverflowing",
+        "TMPro.TMP_Text.textInfo"
+      ]
+    },
+    "pageToDisplay": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PrevNextPage : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.overflowMode = TextOverflowModes.Page;\n        label.pageToDisplay = 1;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void PreviousPage()\n    {\n        label.pageToDisplay = Mathf.Max(1, label.pageToDisplay - 1);\n    }\n\n    [ExternallyVisible]\n    public void NextPage() => label.pageToDisplay++;\n}\n",
+      "explanation": "`pageToDisplay` is the 1 based page shown when `overflowMode` is `Page`. Wire Previous and Next buttons to the two methods for an in world book or rules board. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.overflowMode",
+        "TMPro.TMP_Text.textInfo"
+      ]
+    },
+    "isTextOverflowing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MoreIndicator : WasmBehaviour\n{\n    public TMP_Text label;\n    public GameObject moreArrow;\n\n    void Start()\n    {\n        label.overflowMode = TextOverflowModes.Truncate;\n    }\n\n    void LateUpdate()\n    {\n        // Show a \"more\" arrow only when the text does not fit.\n        moreArrow.SetActive(label.isTextOverflowing);\n    }\n}\n",
+      "explanation": "`isTextOverflowing` is true when the text is larger than its area. A small arrow object appears only then. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.isTextTruncated",
+        "TMPro.TMP_Text.firstOverflowCharacterIndex",
+        "TMPro.TMP_Text.overflowMode"
+      ]
+    },
+    "isTextTruncated": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TruncatedTooltip : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text tooltip;\n\n    void Start()\n    {\n        label.overflowMode = TextOverflowModes.Ellipsis;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ShowFull()\n    {\n        if (label.isTextTruncated) tooltip.text = label.text;\n    }\n}\n",
+      "explanation": "`isTextTruncated` tells you that some characters are cut off by the overflow mode, so you can show the full text in a tooltip on hover. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.isTextOverflowing",
+        "TMPro.TMP_Text.overflowMode"
+      ]
+    },
+    "firstOverflowCharacterIndex": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SplitToSecond : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text second;\n\n    void Start()\n    {\n        label.overflowMode = TextOverflowModes.Truncate;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Spill()\n    {\n        label.ForceMeshUpdate(false, false);\n        int cut = label.firstOverflowCharacterIndex;\n        second.text = cut >= 0 ? label.text.Substring(cut) : \"\";\n    }\n}\n",
+      "explanation": "`firstOverflowCharacterIndex` is the index of the first character that did not fit, or -1. The rest of the text spills into a second label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.linkedTextComponent",
+        "TMPro.TMP_Text.isTextOverflowing"
+      ]
+    },
+    "linkedTextComponent": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class TwoColumns : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text rightColumn;\n\n    void Start()\n    {\n        label.overflowMode = TextOverflowModes.Linked;\n        label.linkedTextComponent = rightColumn;\n    }\n}\n",
+      "explanation": "`linkedTextComponent` with `overflowMode` set to `Linked` flows the overflow into another text object, which gives you newspaper style columns. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.overflowMode",
+        "TMPro.TMP_Text.firstOverflowCharacterIndex"
+      ]
+    },
+    "maxVisibleCharacters": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class Typewriter : WasmBehaviour\n{\n    public TMP_Text label;\n    float startTime = -100f;\n\n    void Start()\n    {\n        label.maxVisibleCharacters = 0;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Replay()\n    {\n        startTime = Time.time;\n        label.maxVisibleCharacters = 0;\n    }\n\n    void Update()\n    {\n        label.maxVisibleCharacters = (int)((Time.time - startTime) * 30f);\n    }\n}\n",
+      "explanation": "`maxVisibleCharacters` hides every character past the given count without changing the text or its layout, the standard typewriter effect for dialog boxes. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.maxVisibleWords",
+        "TMPro.TMP_Text.firstVisibleCharacter",
+        "TMPro.TMP_Text.textInfo"
+      ]
+    },
+    "maxVisibleWords": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WordByWord : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.maxVisibleWords = 0;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void RevealWord()\n    {\n        label.maxVisibleWords++;\n    }\n}\n",
+      "explanation": "`maxVisibleWords` reveals text one word at a time. Each press shows the next word of a riddle. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.maxVisibleCharacters",
+        "TMPro.TMP_Text.maxVisibleLines"
+      ]
+    },
+    "maxVisibleLines": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LogTail : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.maxVisibleLines = 3;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleExpanded()\n    {\n        label.maxVisibleLines = label.maxVisibleLines == 3 ? 99 : 3;\n    }\n}\n",
+      "explanation": "`maxVisibleLines` caps how many lines are drawn. A button expands a collapsed log panel to show everything. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.maxVisibleCharacters",
+        "TMPro.TMP_Text.overflowMode"
+      ]
+    },
+    "firstVisibleCharacter": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ScrollTicker : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Welcome to the club! Drinks are on the left.\";\n    }\n\n    void Update()\n    {\n        // Hide characters from the start to scroll the message.\n        label.firstVisibleCharacter = (int)(Time.time * 5f) % label.text.Length;\n    }\n}\n",
+      "explanation": "`firstVisibleCharacter` hides all characters before an index. Advancing it over time scrolls a marquee message. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.maxVisibleCharacters",
+        "TMPro.TMP_Text.useMaxVisibleDescender"
+      ]
+    },
+    "useMaxVisibleDescender": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class StableTypewriter : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.useMaxVisibleDescender = false;\n        label.maxVisibleCharacters = 0;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Advance()\n    {\n        label.maxVisibleCharacters += 5;\n    }\n}\n",
+      "explanation": "`useMaxVisibleDescender` decides whether vertical alignment uses only the visible characters. Turning it off stops bottom aligned text from jumping while a typewriter reveals it. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.maxVisibleCharacters",
+        "TMPro.TMP_Text.verticalAlignment"
+      ]
+    },
+    "ignoreVisibility": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AlwaysBuild : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.ignoreVisibility = true;\n    }\n}\n",
+      "explanation": "`ignoreVisibility` makes TextMeshPro keep building the mesh while the text is off screen, so a label that comes into view later is already up to date. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.enableCulling",
+        "TMPro.TMP_Text.ForceMeshUpdate"
+      ]
+    },
+    "enableCulling": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CullHiddenText : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.enableCulling = true;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleCulling()\n    {\n        label.enableCulling = !label.enableCulling;\n    }\n}\n",
+      "explanation": "`enableCulling` lets the canvas skip rendering text that is fully outside a mask, which saves work in long scroll lists. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.ignoreVisibility"
+      ]
+    },
+    "preferredWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class FitBackground : WasmBehaviour\n{\n    public TMP_Text label;\n    public RectTransform background;\n\n    void Start()\n    {\n\n    }\n\n    void OnPlayerJoined(Player player)\n    {\n        label.text = player.GetUsername();\n        // Grow the backing panel to the width the text wants.\n        background.sizeDelta = new Vector2(label.preferredWidth + 40f, background.sizeDelta.y);\n    }\n}\n",
+      "explanation": "`preferredWidth` is the width the current text needs at its font size. Resize a background panel to it so a name tag always fits. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.preferredHeight",
+        "TMPro.TMP_Text.GetPreferredValues",
+        "UnityEngine.RectTransform.sizeDelta"
+      ]
+    },
+    "preferredHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class GrowingNote : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void AddLine()\n    {\n        label.text += \"\\nAnother line\";\n        label.rectTransform.sizeDelta = new Vector2(label.rectTransform.sizeDelta.x, label.preferredHeight);\n    }\n}\n",
+      "explanation": "`preferredHeight` is the height the text needs at the current width. Setting the rect height to it makes a note grow as lines are added. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.rectTransform"
+      ]
+    },
+    "GetPreferredValues": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MeasureFirst : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void TryShow()\n    {\n        string message = \"This might be too long for the sign\";\n        Vector2 size = label.GetPreferredValues(message, 300f, 0f);\n        label.text = size.y > 120f ? \"Too long!\" : message;\n    }\n}\n",
+      "explanation": "`GetPreferredValues` measures a string without assigning it. The overload with width and height measures wrapped text at a given width, so you can decide before showing it. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.GetRenderedValues"
+      ]
+    },
+    "GetRenderedValues": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class UnderlineBar : WasmBehaviour\n{\n    public TMP_Text label;\n    public RectTransform underline;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void FitUnderline()\n    {\n        label.ForceMeshUpdate(false, false);\n        Vector2 size = label.GetRenderedValues(true);\n        underline.sizeDelta = new Vector2(size.x, 4f);\n    }\n}\n",
+      "explanation": "`GetRenderedValues` returns the size of the actually drawn text, optionally counting only visible characters. Size an underline bar to it. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.renderedWidth",
+        "TMPro.TMP_Text.GetPreferredValues"
+      ]
+    },
+    "renderedWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class RenderedWidthLog : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Measure()\n    {\n        label.ForceMeshUpdate(false, false);\n        Debug.Log($\"Drawn size {label.renderedWidth} x {label.renderedHeight}\");\n    }\n}\n",
+      "explanation": "`renderedWidth` is the width of the drawn text after layout, unlike `preferredWidth` which is what it would need. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.renderedHeight",
+        "TMPro.TMP_Text.GetRenderedValues"
+      ]
+    },
+    "renderedHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class CenterBlock : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Recenter()\n    {\n        label.ForceMeshUpdate(false, false);\n        float h = label.renderedHeight;\n        label.rectTransform.anchoredPosition = new Vector2(0f, h * 0.5f);\n    }\n}\n",
+      "explanation": "`renderedHeight` is the height of the drawn text. Shift the label by half of it to keep a block of text visually centered. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.renderedWidth",
+        "TMPro.TMP_Text.rectTransform"
+      ]
+    },
+    "minWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LayoutMinWidth : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void LogLayout()\n    {\n        Debug.Log($\"minWidth {label.minWidth}, minHeight {label.minHeight}\");\n    }\n}\n",
+      "explanation": "`minWidth` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.minHeight",
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.layoutPriority"
+      ]
+    },
+    "minHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LayoutMinHeight : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void LogLayout()\n    {\n        Debug.Log($\"minHeight {label.minHeight}, minWidth {label.minWidth}\");\n    }\n}\n",
+      "explanation": "`minHeight` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.minWidth",
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.layoutPriority"
+      ]
+    },
+    "flexibleWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LayoutFlexibleWidth : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void LogLayout()\n    {\n        Debug.Log($\"flexibleWidth {label.flexibleWidth}, flexibleHeight {label.flexibleHeight}\");\n    }\n}\n",
+      "explanation": "`flexibleWidth` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.flexibleHeight",
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.layoutPriority"
+      ]
+    },
+    "flexibleHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LayoutFlexibleHeight : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void LogLayout()\n    {\n        Debug.Log($\"flexibleHeight {label.flexibleHeight}, flexibleWidth {label.flexibleWidth}\");\n    }\n}\n",
+      "explanation": "`flexibleHeight` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.flexibleWidth",
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.layoutPriority"
+      ]
+    },
+    "maxWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LayoutMaxWidth : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void LogLayout()\n    {\n        Debug.Log($\"maxWidth {label.maxWidth}, maxHeight {label.maxHeight}\");\n    }\n}\n",
+      "explanation": "`maxWidth` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.maxHeight",
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.layoutPriority"
+      ]
+    },
+    "maxHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LayoutMaxHeight : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void LogLayout()\n    {\n        Debug.Log($\"maxHeight {label.maxHeight}, maxWidth {label.maxWidth}\");\n    }\n}\n",
+      "explanation": "`maxHeight` is part of the ILayoutElement values a layout group reads from the text. It is read only; log it while tuning a HorizontalLayoutGroup or VerticalLayoutGroup that holds the label. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.maxWidth",
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.layoutPriority"
+      ]
+    },
+    "layoutPriority": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LayoutPriorityLog : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void LogLayout()\n    {\n        Debug.Log(\"Layout priority \" + label.layoutPriority + \", preferred \" + label.preferredWidth);\n    }\n}\n",
+      "explanation": "`layoutPriority` is the priority layout groups use when several layout elements on the same object report values. It is read only on the text. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.minWidth"
+      ]
+    },
+    "autoSizeTextContainer": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class AutoContainer : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.autoSizeTextContainer = true;\n    }\n\n    void OnPlayerJoined(Player player)\n    {\n        // The RectTransform resizes itself to the new text.\n        label.text = player.GetUsername() + \" is here\";\n    }\n}\n",
+      "explanation": "With `autoSizeTextContainer` on, the RectTransform is resized to fit the text each time it changes, so you do not need to size it yourself. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.rectTransform"
+      ]
+    },
+    "rectTransform": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FloatUp : WasmBehaviour\n{\n    public TMP_Text label;\n    float shown = -100f;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Popup()\n    {\n        label.rectTransform.anchoredPosition = Vector2.zero;\n        shown = Time.time;\n    }\n\n    void Update()\n    {\n        float age = Time.time - shown;\n        if (age < 1f) label.rectTransform.anchoredPosition = new Vector2(0f, age * 60f);\n    }\n}\n",
+      "explanation": "`rectTransform` gives you the RectTransform of the text for anchoring and sizing. A +1 popup floats upward for a second. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.transform",
+        "UnityEngine.RectTransform.anchoredPosition"
+      ]
+    },
+    "transform": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class FaceViewer : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void LateUpdate()\n    {\n        // Turn the 3D label so it faces the local player.\n        Vector3 head = LocalPlayer.PlayerObject.GetViewPoint().GetPointPosition();\n        label.transform.rotation = Quaternion.LookRotation(label.transform.position - head);\n    }\n}\n",
+      "explanation": "`transform` is the Transform of the text object, cached by TextMeshPro. A world space label rotates every frame so the local player can always read it; the head position comes from the local player's view point. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.rectTransform",
+        "CVR.LocalPlayer.PlayerObject"
+      ]
+    },
+    "bounds": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BoundsGizmo : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void LogBounds()\n    {\n        Bounds b = label.bounds;\n        Debug.Log($\"Mesh bounds center {b.center} size {b.size}\");\n    }\n}\n",
+      "explanation": "`bounds` is the bounding box of the text mesh in local space, including empty space from alignment. Use `textBounds` for only the characters. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.textBounds",
+        "TMPro.TMP_Text.renderedWidth"
+      ]
+    },
+    "textBounds": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HitArea : WasmBehaviour\n{\n    public TMP_Text label;\n    public BoxCollider hitBox;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void FitCollider()\n    {\n        Bounds b = label.textBounds;\n        hitBox.size = new Vector3(b.size.x, b.size.y, 0.02f);\n        hitBox.center = b.center;\n    }\n}\n",
+      "explanation": "`textBounds` is the box around the visible characters only. Fit a BoxCollider to it so the text itself is the clickable area. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.bounds",
+        "UnityEngine.BoxCollider"
+      ]
+    },
+    "pixelsPerUnit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PpuLog : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        Debug.Log(\"Text pixels per unit: \" + label.pixelsPerUnit);\n    }\n}\n",
+      "explanation": "`pixelsPerUnit` is read only and reports the pixels per unit TextMeshPro uses for this text from its canvas or sprite settings. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.fontSize",
+        "TMPro.TMP_Text.isTextObjectScaleStatic"
+      ]
+    },
+    "isTextObjectScaleStatic": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class StaticScale : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.isTextObjectScaleStatic = true;\n    }\n}\n",
+      "explanation": "Setting `isTextObjectScaleStatic` tells TextMeshPro the object's scale never changes, so it can skip scale checks every frame. Leave it off for text on objects you scale. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.transform",
+        "TMPro.TMP_Text.pixelsPerUnit"
+      ]
+    },
+    "isOrthographic": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class OrthoText : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.isOrthographic = true;\n    }\n}\n",
+      "explanation": "`isOrthographic` tells TextMeshPro the text is viewed by an orthographic camera so it skips perspective SDF scaling, for example on a prop's render texture camera. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.isOverlay",
+        "TMPro.TMP_Text.renderMode"
+      ]
+    },
+    "isOverlay": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class OverlayLabel : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.isOverlay = true;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleOverlay()\n    {\n        label.isOverlay = !label.isOverlay;\n    }\n}\n",
+      "explanation": "`isOverlay` switches the font material to its overlay shader variant so the text draws on top of other geometry. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.isOrthographic",
+        "TMPro.TMP_Text.fontSharedMaterial"
+      ]
+    },
+    "renderMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MeasureOnly : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.renderMode = TextRenderFlags.DontRender;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Measure()\n    {\n        label.text = \"Hidden measuring text\";\n        Debug.Log(\"Needs width \" + label.preferredWidth);\n    }\n}\n",
+      "explanation": "Setting `renderMode` to `DontRender` keeps layout working while nothing is drawn, so you can measure text without showing it. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.preferredWidth",
+        "TMPro.TMP_Text.GetPreferredValues"
+      ]
+    },
+    "geometrySortingOrder": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ReverseOrder : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.geometrySortingOrder = VertexSortingOrder.Reverse;\n    }\n}\n",
+      "explanation": "`geometrySortingOrder` sets whether the first or last character is drawn on top. `Reverse` helps when overlapping characters with outlines clip each other. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.outlineWidth",
+        "TMPro.TMP_Text.characterSpacing"
+      ]
+    },
+    "vertexBufferAutoSizeReduction": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BufferShrink : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.vertexBufferAutoSizeReduction = true;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Shorten()\n    {\n        label.text = \"Short\";\n    }\n}\n",
+      "explanation": "With `vertexBufferAutoSizeReduction` on, TextMeshPro shrinks its vertex buffers when the text becomes much shorter, saving memory for labels that occasionally show long text. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.mesh",
+        "TMPro.TMP_Text.text"
+      ]
+    },
+    "horizontalMapping": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class GradientMapping : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.horizontalMapping = TextureMappingOptions.Line;\n    }\n}\n",
+      "explanation": "`horizontalMapping` decides how a face texture is stretched horizontally: per character, per line, per paragraph or by aspect ratio. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.verticalMapping",
+        "TMPro.TMP_Text.mappingUvLineOffset"
+      ]
+    },
+    "verticalMapping": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class VerticalMapping : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.verticalMapping = TextureMappingOptions.Paragraph;\n    }\n}\n",
+      "explanation": "`verticalMapping` decides how a face texture is stretched vertically across the text. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.horizontalMapping"
+      ]
+    },
+    "mappingUvLineOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ScrollingTexture : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.horizontalMapping = TextureMappingOptions.Line;\n    }\n\n    void Update()\n    {\n        // Shift the face texture per line for a moving stripe effect.\n        label.mappingUvLineOffset = Time.time * 0.2f;\n    }\n}\n",
+      "explanation": "`mappingUvLineOffset` offsets the face texture UVs on each line when horizontal mapping is `Line` or `Paragraph`. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.horizontalMapping"
+      ]
+    },
+    "textInfo": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WordCount : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text counter;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Count()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        counter.text = $\"{info.wordCount} words, {info.lineCount} lines\";\n    }\n}\n",
+      "explanation": "`textInfo` holds the layout results: characters, words, lines, pages and mesh data. A second label shows the word and line count. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.GetTextInfo",
+        "TMPro.TMP_Text.ForceMeshUpdate",
+        "TMPro.TMP_TextInfo"
+      ]
+    },
+    "GetTextInfo": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PreviewLines : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Preview()\n    {\n        TMP_TextInfo info = label.GetTextInfo(\"A long announcement that may wrap a few times on this panel\");\n        Debug.Log(\"That message would take \" + info.lineCount + \" lines\");\n    }\n}\n",
+      "explanation": "`GetTextInfo` lays out a string and returns its TMP_TextInfo, so you can inspect line and character counts for a candidate message. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.textInfo",
+        "TMPro.TMP_Text.GetPreferredValues"
+      ]
+    },
+    "ForceMeshUpdate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ImmediateLayout : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void UpdateNow()\n    {\n        label.text = \"Updated now\";\n        // Lay out this frame so textInfo is current.\n        label.ForceMeshUpdate(false, false);\n        Debug.Log(\"Characters: \" + label.textInfo.characterCount);\n    }\n}\n",
+      "explanation": "`ForceMeshUpdate` rebuilds the text immediately instead of waiting for the end of the frame. Call it after changing text when you read `textInfo` or sizes in the same frame. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.textInfo",
+        "TMPro.TMP_Text.UpdateVertexData"
+      ]
+    },
+    "mesh": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MeshStats : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void LogMesh()\n    {\n        label.ForceMeshUpdate(false, false);\n        Mesh m = label.mesh;\n        Debug.Log($\"Text mesh has {m.vertexCount} vertices\");\n    }\n}\n",
+      "explanation": "`mesh` is the generated Mesh of the text. It requires the label to be in your own content. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.textInfo",
+        "TMPro.TMP_Text.ForceMeshUpdate",
+        "UnityEngine.Mesh"
+      ]
+    },
+    "UpdateVertexData": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WaveText : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    void Update()\n    {\n        label.ForceMeshUpdate(false, false);\n        Vector3[] verts = label.textInfo.meshInfo[0].vertices;\n        for (int i = 0; i < verts.Length; i++)\n            verts[i].y += Mathf.Sin(Time.time * 4f + verts[i].x * 0.05f) * 5f;\n        label.textInfo.meshInfo[0].vertices = verts;\n        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);\n    }\n}\n",
+      "explanation": "`UpdateVertexData` pushes edited vertex data from `textInfo` back to the mesh. This makes the text wave by moving every vertex on a sine curve. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.textInfo",
+        "TMPro.TMP_Text.ForceMeshUpdate",
+        "TMPro.TMP_Text.SetVertices"
+      ]
+    },
+    "SetVertices": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ShakeText : WasmBehaviour\n{\n    public TMP_Text label;\n    public float strength = 2f;\n\n    void Start()\n    {\n\n    }\n\n    void Update()\n    {\n        label.ForceMeshUpdate(false, false);\n        Vector3[] verts = label.textInfo.meshInfo[0].vertices;\n        for (int i = 0; i < verts.Length; i++)\n            verts[i] += (Vector3)UnityEngine.Random.insideUnitCircle * strength;\n        label.SetVertices(verts);\n    }\n}\n",
+      "explanation": "`SetVertices` replaces the vertex positions of the text mesh in one call. Here random offsets make a scary label shake. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.UpdateVertexData",
+        "TMPro.TMP_Text.textInfo"
+      ]
+    },
+    "UpdateGeometry": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PushGeometry : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Push()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_MeshInfo info = label.textInfo.meshInfo[0];\n        info.mesh.vertices = info.vertices;\n        label.UpdateGeometry(info.mesh, 0);\n    }\n}\n",
+      "explanation": "`UpdateGeometry` uploads a modified mesh for one sub mesh index to the renderer. Most scripts use `UpdateVertexData` instead, which does this for every sub mesh. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.UpdateVertexData",
+        "TMPro.TMP_Text.textInfo"
+      ]
+    },
+    "ClearMesh": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class HideInstantly : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Clear()\n    {\n        label.text = \"\";\n        label.ClearMesh(true);\n    }\n}\n",
+      "explanation": "`ClearMesh` empties the generated mesh right away, so the old text disappears this frame instead of after the next rebuild. Pass true to also upload the empty geometry. The field accepts either a TextMeshProUGUI on a canvas or a 3D TextMeshPro.",
+      "combine": [
+        "TMPro.TMP_Text.ForceMeshUpdate",
+        "TMPro.TMP_Text.text"
+      ]
+    }
+  }
+}

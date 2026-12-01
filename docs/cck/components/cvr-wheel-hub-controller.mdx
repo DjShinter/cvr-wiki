@@ -1,0 +1,115 @@
+---
+title: "CVR Wheel Hub Controller"
+description: "Vehicle controller that turns accelerate, brake, and steering input into torque, brake, and steer values for a set of CVR Wheel Controllers."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelHubController (Assembly-CSharp.dll)"
+---
+
+TL;DR: Put it on a vehicle's root next to its Rigidbody and list its [CVR Wheel Controllers](cvr-wheel-controller). It reads input (its own fields, or the default car controls from a seat) and distributes motor torque, brakes, and steering, with optional skid steering for tanks.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Setup
+
+| Name        | Type                        | Description                                                        |
+|-------------|-----------------------------|--------------------------------------------------------------------|
+| `rigidBody` | `Rigidbody`                 | Vehicle body. Forward speed is its velocity along the hub's forward axis. |
+| `wheels`    | `List<CVRWheelController>`  | Wheels this hub drives. On `Start` the hub registers itself on each. |
+
+## Config
+
+| Name                      | Type             | Default | Description                                                    |
+|---------------------------|------------------|---------|----------------------------------------------------------------|
+| `motorTorque`             | `float`          | `200`   | Peak motor torque per wheel, scaled by `torqueCurve`.          |
+| `brakeTorque`             | `float`          | `200`   | Brake torque at full brake input.                              |
+| `maxSpeedForward`         | `float`          | `20`    | Theoretical top speed forward, in m/s. Defines the speed factor. |
+| `maxSpeedReverse`         | `float`          | `20`    | Theoretical top speed in reverse, in m/s.                      |
+| `steeringRange`           | `float`          | `30`    | Steer angle in degrees when stationary.                        |
+| `steeringRangeAtMaxSpeed` | `float`          | `10`    | Steer angle at top speed. Lerped by the speed factor.          |
+| `reverseForward`          | `bool`           | `false` | Treat local -Z as forward (the white gizmo arrow) for control and speed. |
+| `torqueCurve`             | `AnimationCurve` | see below | Torque multiplier sampled by speed factor (0 to 1).          |
+
+The CCK's default torque curve has keys (0, 0.25), (0.75, 1), and (1, 0): a quarter of the torque from standstill, full torque at three quarters of top speed, none at top speed.
+
+The speed factor is `|forwardSpeed|` divided by `maxSpeedForward` or `maxSpeedReverse`, clamped to 0 to 1.
+
+### Gearbox (CCK only)
+
+The CCK 4.0.2 component also serializes `enableGearbox`, `gears` (each `CVRWheelHubControllerGear` has `maxSpeed`, `torque`, `shiftUpRatio` = `0.8`, `shiftDownRatio` = `0.2`), `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`), and `desiredGear`. The current game build has no gearbox fields on `CVRWheelHubController`, so these settings have no effect in game yet.
+
+## Input
+
+| Name                    | Type    | Description                                                         |
+|-------------------------|---------|---------------------------------------------------------------------|
+| `inputAccelerate`       | `float` | -1 to 1. Negative drives backwards.                                 |
+| `inputBrake`            | `float` | 0 to 1.                                                             |
+| `inputSteering`         | `float` | -1 (left) to 1 (right).                                             |
+| `useDefaultCarControls` | `bool`  | While the local player sits in the vehicle's first control seat, read the default car controls: accelerate minus brake for `inputAccelerate`, steering for `inputSteering`, and hand brake for `inputBrake`. |
+
+You can also drive the inputs from an animation, a [CVR Interactable](cvr-interactable), or a WASM script through an animator (see [From a WASM script](#from-a-wasm-script)).
+
+## Skid steering
+
+| Name                   | Type    | Default | Description                                                          |
+|------------------------|---------|---------|----------------------------------------------------------------------|
+| `useSkidSteering`      | `bool`  | `false` | Turn by driving the left and right wheels differently instead of steering them. Steerable wheels are held straight. |
+| `lowSkidSteeringSpeed` | `float` | `5`     | Below this speed, turning is softened and each wheel's sideways friction blends toward its `skidSteerSidewaysFriction`. |
+| `useBrakeTurning`      | `bool`  | `false` | When turning while driving, brake the inside wheels instead of reversing them. |
+
+Wheels are split into sides by their `isOnLeftSide` flag. Any brake input stops all motor torque and applies full `brakeTorque` to every wheel.
+
+## Extras
+
+| Name                   | Type    | Default | Description                                                         |
+|------------------------|---------|---------|---------------------------------------------------------------------|
+| `counterInputBrake`    | `bool`  | `false` | Pushing against the direction of travel (above 0.1 m/s) brakes instead of accelerating. |
+| `usePassiveBraking`    | `bool`  | `false` | With no input at all, braking wheels get `passiveBrakingTorque * (1 - speedFactor)` (at least 1%). |
+| `passiveBrakingTorque` | `float` | `200`   | Torque for passive braking.                                         |
+| `debugWASDSteering`    | `bool`  | `false` | Editor play mode only: drive with W, A, S, D and Space. No effect in game. |
+
+## Normal steering
+
+Without skid steering, each physics step sets these values:
+
+| Wheel | Value |
+|-------|-------|
+| Steerable | `inputSteering * currentSteerRange * steerMultiplier` |
+| Motorized | `acceleration * torqueCurve(speedFactor) * motorTorque` while accelerating |
+| Braking | `inputBrake * brakeTorque` while braking |
+
+With no input, motor and brake torque are zero (unless passive braking applies).
+
+The wheels then apply the values to their colliders right away.
+
+## Methods
+
+| Member                    | Description                                                      |
+|---------------------------|------------------------------------------------------------------|
+| `GetForwardSpeed()`       | Last forward speed in m/s (negative when reversing).             |
+| `GetSpeedFactor()`        | Current speed factor, 0 to 1.                                    |
+| `GetGrounded()`           | `true` if any wheel is grounded.                                 |
+| `TrySetControlSeat(seat)` | Called by a seat to become the control seat. The first one wins. |
+| `RemoveControlSeat(seat)` | Clears the control seat if it is that seat.                      |
+
+[CVR Parameter Stream](cvr-parameter-stream) can read the hub's speed values into animator parameters.
+
+## From a WASM script
+
+The game binds no WASM functions for `CVRWheelHubController` or `CVRWheelController`, and the CCK WASM module has no class for them, so a script that names either type does not compile. You cannot set `inputAccelerate` or read `GetForwardSpeed()` directly. A script on the same prop or world can still work with the vehicle in these ways, all checked against the current game build.
+
+| Goal | How |
+| --- | --- |
+| Drive the inputs | Animate `inputAccelerate`, `inputSteering` and `inputBrake` from animator parameters, then set the parameters from the script with `Animator.SetFloat`. The animator must be part of the script's own content. |
+| Read speed and grounded state | Add a [CVR Parameter Stream](cvr-parameter-stream) entry such as WheelHubController Current Speed, WheelHubController Speed Factor or WheelHubController Is Grounded that writes into an animator parameter, and read it with `Animator.GetFloat`. |
+| Turn the hub on or off | Get it as a plain component with `GetComponent<MonoBehaviour>()` or `GetComponents<MonoBehaviour>()` and set `enabled`. The game hands it to the script as `MonoBehaviour`, its nearest bound base type; `ToString()` returns the object name followed by the full type name, so you can tell it apart from other scripts. |
+| Drive the wheels yourself | `WheelCollider` is fully bound (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). While the hub is enabled it overwrites torque, brake and steering on its wheels every physics step, so disable the hub first. |
+
+The default car controls are not reachable from a script: the hub reads them from the game's input manager, and `CVR.CVRInput` exposes neither the vehicle accelerate, brake and steering values nor a way to write them. Avatars cannot carry the hub at all, because the game only keeps it on props and worlds.
+
+## Related
+
+See [CVR Wheel Controller](cvr-wheel-controller) and [CVR Parameter Stream](cvr-parameter-stream).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRWheelHubController` in `Assembly-CSharp.dll`.

@@ -1,0 +1,674 @@
+---
+title: "RenderSettings"
+description: "UnityEngine.RenderSettings for ChilloutVR WASM scripts: 24 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Scene wide lighting and fog: ambient light, skybox, fog and reflections. Any script can read them, and world scripts can change them. It has 24 bound members and works in worlds and props.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.RenderSettings](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Day and night fog** (world script). A world toggle swaps the skybox and moves fog and ambient light to night values. The setters work only in world scripts; props can read the values.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DayNightFog : WasmBehaviour
+{
+    public Material daySky;
+    public Material nightSky;
+    public Color dayFog = new Color(0.7f, 0.8f, 0.9f);
+    public Color nightFog = new Color(0.05f, 0.05f, 0.1f);
+
+    [ExternallyVisible]
+    public void SetNight(bool night)
+    {
+        RenderSettings.skybox = night ? nightSky : daySky;
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = night ? nightFog : dayFog;
+        RenderSettings.fogDensity = night ? 0.03f : 0.005f;
+        RenderSettings.ambientIntensity = night ? 0.3f : 1f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`ambientEquatorColor`](#ambientequatorcolor) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`ambientGroundColor`](#ambientgroundcolor) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`ambientIntensity`](#ambientintensity) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`ambientLight`](#ambientlight) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`ambientMode`](#ambientmode) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`ambientProbe`](#ambientprobe) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`ambientSkyColor`](#ambientskycolor) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`customReflectionTexture`](#customreflectiontexture) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | read: any target; write: own or other content |
+| [`defaultReflectionMode`](#defaultreflectionmode) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`defaultReflectionResolution`](#defaultreflectionresolution) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`flareFadeSpeed`](#flarefadespeed) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`flareStrength`](#flarestrength) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`fog`](#fog) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`fogColor`](#fogcolor) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`fogDensity`](#fogdensity) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`fogEndDistance`](#fogenddistance) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`fogMode`](#fogmode) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`fogStartDistance`](#fogstartdistance) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`haloStrength`](#halostrength) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`reflectionBounces`](#reflectionbounces) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`reflectionIntensity`](#reflectionintensity) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`skybox`](#skybox) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | read: any target; write: own or other content |
+| [`subtractiveShadowColor`](#subtractiveshadowcolor) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`sun`](#sun) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | read: any target; write: own or other content |
+
+## Member examples
+
+### ambientEquatorColor
+
+The horizon color of trilight ambient lighting. It only has an effect when `ambientMode` is Trilight, so the script sets the mode and all three colors together, for example when the player enters a cave. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class TrilightCave : WasmBehaviour
+{
+    public Color sky = new Color(0.1f, 0.1f, 0.2f);
+    public Color horizon = new Color(0.3f, 0.2f, 0.1f);
+    public Color ground = new Color(0.05f, 0.03f, 0.02f);
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = sky;
+        RenderSettings.ambientEquatorColor = horizon;
+        RenderSettings.ambientGroundColor = ground;
+    }
+}
+```
+
+Combine with [`RenderSettings.ambientMode`](/wasm/api/types/unityengine/rendersettings#ambientmode), [`RenderSettings.ambientSkyColor`](/wasm/api/types/unityengine/rendersettings#ambientskycolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/ambientequatorcolor).
+
+### ambientGroundColor
+
+The color that lights surfaces facing down in trilight mode. A warm ground color fakes bounce light from a lava floor. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class LavaGlow : WasmBehaviour
+{
+    public Color lavaGlow = new Color(0.6f, 0.15f, 0.02f);
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientGroundColor = lavaGlow;
+    }
+}
+```
+
+Combine with [`RenderSettings.ambientEquatorColor`](/wasm/api/types/unityengine/rendersettings#ambientequatorcolor), [`RenderSettings.ambientMode`](/wasm/api/types/unityengine/rendersettings#ambientmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/ambientgroundcolor).
+
+### ambientIntensity
+
+Scales skybox ambient lighting. Driving it from a slider gives a world a global brightness control; it has no effect in Flat or Trilight mode. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class DimmerSwitch : WasmBehaviour
+{
+    public Slider dimmer;
+
+    void Update()
+    {
+        RenderSettings.ambientIntensity = dimmer.value;
+    }
+}
+```
+
+Combine with [`RenderSettings.ambientMode`](/wasm/api/types/unityengine/rendersettings#ambientmode), [`RenderSettings.reflectionIntensity`](/wasm/api/types/unityengine/rendersettings#reflectionintensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/ambientintensity).
+
+### ambientLight
+
+The flat ambient color. Saving the original before changing it lets an alarm button tint the whole world red and restore it later. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class EmergencyRed : WasmBehaviour
+{
+    public Color alarm = new Color(0.4f, 0f, 0f);
+    private Color normal;
+
+    [ExternallyVisible]
+    public void SetAlarm(bool on)
+    {
+        if (normal == Color.clear) normal = RenderSettings.ambientLight;
+        RenderSettings.ambientMode = AmbientMode.Flat;
+        RenderSettings.ambientLight = on ? alarm : normal;
+    }
+}
+```
+
+Combine with [`RenderSettings.ambientMode`](/wasm/api/types/unityengine/rendersettings#ambientmode), [`RenderSettings.fogColor`](/wasm/api/types/unityengine/rendersettings#fogcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/ambientlight).
+
+### ambientMode
+
+Chooses between skybox, trilight, flat and custom ambient lighting. Which other ambient fields matter depends on this mode. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class AmbientModeLog : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = $"Ambient mode: {RenderSettings.ambientMode}";
+        if (RenderSettings.ambientMode == AmbientMode.Skybox) RenderSettings.ambientIntensity = 1f;
+    }
+}
+```
+
+Combine with [`RenderSettings.ambientLight`](/wasm/api/types/unityengine/rendersettings#ambientlight), [`RenderSettings.ambientIntensity`](/wasm/api/types/unityengine/rendersettings#ambientintensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/ambientmode).
+
+### ambientProbe
+
+The spherical harmonics probe used for ambient light. Building one from a base color plus the sun's direction gives directional ambient that follows a day night cycle. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SunsetProbe : WasmBehaviour
+{
+    public Light sun;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        SphericalHarmonicsL2 sh = new SphericalHarmonicsL2();
+        sh.AddAmbientLight(new Color(0.15f, 0.1f, 0.2f));
+        sh.AddDirectionalLight(-sun.transform.forward, sun.color, sun.intensity * 0.3f);
+        RenderSettings.ambientMode = AmbientMode.Custom;
+        RenderSettings.ambientProbe = sh;
+    }
+}
+```
+
+Combine with [`RenderSettings.ambientMode`](/wasm/api/types/unityengine/rendersettings#ambientmode), [`SphericalHarmonicsL2.AddDirectionalLight`](/wasm/api/types/unityengine-rendering/sphericalharmonicsl2#adddirectionallight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/ambientprobe).
+
+### ambientSkyColor
+
+The color from above in trilight mode. Lerping it by a time of day value is a cheap way to shift the mood of a world. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SkyTint : WasmBehaviour
+{
+    public Color dawn = new Color(0.9f, 0.5f, 0.4f);
+    public Color noon = new Color(0.5f, 0.7f, 1f);
+    [Range(0f, 1f)] public float timeOfDay;
+
+    void Update()
+    {
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = Color.Lerp(dawn, noon, timeOfDay);
+    }
+}
+```
+
+Combine with [`RenderSettings.ambientEquatorColor`](/wasm/api/types/unityengine/rendersettings#ambientequatorcolor), [`RenderSettings.ambientGroundColor`](/wasm/api/types/unityengine/rendersettings#ambientgroundcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/ambientskycolor).
+
+### customReflectionTexture
+
+The cubemap used for default reflections when the reflection mode is Custom. Swapping it when players walk indoors keeps metal surfaces from reflecting the sky. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="read: any target; write: own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class IndoorReflections : WasmBehaviour
+{
+    public Cubemap indoorCube;
+    public Cubemap outdoorCube;
+
+    [ExternallyVisible]
+    public void SetInside(bool inside)
+    {
+        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+        RenderSettings.customReflectionTexture = inside ? indoorCube : outdoorCube;
+    }
+}
+```
+
+Combine with [`RenderSettings.defaultReflectionMode`](/wasm/api/types/unityengine/rendersettings#defaultreflectionmode), [`ReflectionProbe`](/wasm/api/types/unityengine/reflectionprobe). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/customreflectiontexture).
+
+### defaultReflectionMode
+
+Chooses whether default reflections come from the skybox or from `customReflectionTexture`. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SkyReflections : WasmBehaviour
+{
+    void Start()
+    {
+        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+        Debug.Log($"Reflections from {RenderSettings.defaultReflectionMode}");
+    }
+}
+```
+
+Combine with [`RenderSettings.customReflectionTexture`](/wasm/api/types/unityengine/rendersettings#customreflectiontexture), [`RenderSettings.defaultReflectionResolution`](/wasm/api/types/unityengine/rendersettings#defaultreflectionresolution). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/defaultreflectionmode).
+
+### defaultReflectionResolution
+
+The resolution of the cubemap generated from the skybox for reflections. It is baked with the lighting, so changing it at runtime only changes what the setting reports until reflections are regenerated. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReflectionQuality : WasmBehaviour
+{
+    void Start()
+    {
+        Debug.Log($"Skybox reflection cubemap is {RenderSettings.defaultReflectionResolution}px");
+        RenderSettings.defaultReflectionResolution = 128;
+    }
+}
+```
+
+Combine with [`RenderSettings.defaultReflectionMode`](/wasm/api/types/unityengine/rendersettings#defaultreflectionmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/defaultreflectionresolution).
+
+### flareFadeSpeed
+
+How fast lens flares fade in and out in seconds when their source is hidden. A slower fade looks smoother when players walk past pillars. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlowFlares : WasmBehaviour
+{
+    void Start()
+    {
+        RenderSettings.flareFadeSpeed = 0.5f;
+        RenderSettings.flareStrength = 1f;
+    }
+}
+```
+
+Combine with [`RenderSettings.flareStrength`](/wasm/api/types/unityengine/rendersettings#flarestrength), [`LensFlare`](/wasm/api/types/unityengine/lensflare). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/flarefadespeed).
+
+### flareStrength
+
+Scales the intensity of every lens flare, so a settings toggle can turn flares off for players who find them distracting. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlareToggle : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void SetFlares(bool on)
+    {
+        RenderSettings.flareStrength = on ? 1f : 0f;
+    }
+}
+```
+
+Combine with [`RenderSettings.flareFadeSpeed`](/wasm/api/types/unityengine/rendersettings#flarefadespeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/flarestrength).
+
+### fog
+
+Turns scene fog on or off. A world settings panel can expose this for players who prefer clear views. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FogToggle : WasmBehaviour
+{
+    public TMP_Text label;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        RenderSettings.fog = !RenderSettings.fog;
+        label.text = RenderSettings.fog ? "Fog on" : "Fog off";
+    }
+}
+```
+
+Combine with [`RenderSettings.fogMode`](/wasm/api/types/unityengine/rendersettings#fogmode), [`RenderSettings.fogDensity`](/wasm/api/types/unityengine/rendersettings#fogdensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/fog).
+
+### fogColor
+
+The color of the fog. Matching it to the sky or camera background hides the far clip plane. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FogMatchesSky : WasmBehaviour
+{
+    public Camera skyCam;
+
+    void Update()
+    {
+        RenderSettings.fogColor = skyCam.backgroundColor;
+    }
+}
+```
+
+Combine with [`RenderSettings.fog`](/wasm/api/types/unityengine/rendersettings#fog), [`Camera.backgroundColor`](/wasm/api/types/unityengine/camera#backgroundcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/fogcolor).
+
+### fogDensity
+
+The density for exponential fog modes. Raising it as the referenced transform nears a swamp makes the fog thicken naturally. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FogBank : WasmBehaviour
+{
+    public Transform player;
+    public Transform swamp;
+
+    void Update()
+    {
+        float d = Vector3.Distance(player.position, swamp.position);
+        RenderSettings.fogDensity = Mathf.Lerp(0.08f, 0.005f, d / 50f);
+    }
+}
+```
+
+Combine with [`RenderSettings.fogMode`](/wasm/api/types/unityengine/rendersettings#fogmode), [`RenderSettings.fogColor`](/wasm/api/types/unityengine/rendersettings#fogcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/fogdensity).
+
+### fogEndDistance
+
+The distance where linear fog becomes fully opaque. Only used in Linear mode. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinearFogEnd : WasmBehaviour
+{
+    public float visibility = 80f;
+
+    void Start()
+    {
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = visibility * 0.25f;
+        RenderSettings.fogEndDistance = visibility;
+    }
+}
+```
+
+Combine with [`RenderSettings.fogStartDistance`](/wasm/api/types/unityengine/rendersettings#fogstartdistance), [`RenderSettings.fogMode`](/wasm/api/types/unityengine/rendersettings#fogmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/fogenddistance).
+
+### fogMode
+
+Chooses Linear, Exponential or ExponentialSquared fog. Linear uses the start and end distances, the exponential modes use density. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FogModePicker : WasmBehaviour
+{
+    public TMP_Dropdown modes;
+
+    [ExternallyVisible]
+    public void OnModeChanged()
+    {
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = (FogMode)(modes.value + 1);
+    }
+}
+```
+
+Combine with [`RenderSettings.fogDensity`](/wasm/api/types/unityengine/rendersettings#fogdensity), [`RenderSettings.fogEndDistance`](/wasm/api/types/unityengine/rendersettings#fogenddistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/fogmode).
+
+### fogStartDistance
+
+Where linear fog starts. Keeping the first 10 meters clear means nearby players are never fogged out. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClearNearby : WasmBehaviour
+{
+    void Start()
+    {
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = 10f;
+        RenderSettings.fogEndDistance = 120f;
+    }
+}
+```
+
+Combine with [`RenderSettings.fogEndDistance`](/wasm/api/types/unityengine/rendersettings#fogenddistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/fogstartdistance).
+
+### haloStrength
+
+Scales the size of light halos from the Halo component and light Draw Halo. It only matters for lights that have a halo. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HaloLamps : WasmBehaviour
+{
+    void Start()
+    {
+        RenderSettings.haloStrength = 0.5f;
+    }
+}
+```
+
+Combine with [`Light`](/wasm/api/types/unityengine/light). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/halostrength).
+
+### reflectionBounces
+
+How many times reflection probes see each other when baked. It is a bake setting, so at runtime it only affects probes that render again, such as realtime probes. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReflectionBounces : WasmBehaviour
+{
+    void Start()
+    {
+        Debug.Log($"Reflection bounces: {RenderSettings.reflectionBounces}");
+        RenderSettings.reflectionBounces = 2;
+    }
+}
+```
+
+Combine with [`ReflectionProbe`](/wasm/api/types/unityengine/reflectionprobe), [`RenderSettings.reflectionIntensity`](/wasm/api/types/unityengine/rendersettings#reflectionintensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/reflectionbounces).
+
+### reflectionIntensity
+
+Scales skybox reflections, so shiny surfaces stop reflecting a bright sky when the room light is switched off. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DarkRoomReflections : WasmBehaviour
+{
+    public Light roomLight;
+
+    void Update()
+    {
+        RenderSettings.reflectionIntensity = roomLight.enabled ? 1f : 0.1f;
+    }
+}
+```
+
+Combine with [`RenderSettings.ambientIntensity`](/wasm/api/types/unityengine/rendersettings#ambientintensity), [`RenderSettings.defaultReflectionMode`](/wasm/api/types/unityengine/rendersettings#defaultreflectionmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/reflectionintensity).
+
+### skybox
+
+The skybox material. Changing it does not update ambient lighting, so pair it with ambient settings if the lighting should follow. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="read: any target; write: own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkyboxCycler : WasmBehaviour
+{
+    public Material[] skies;
+    private int index;
+
+    [ExternallyVisible]
+    public void Next()
+    {
+        index = (index + 1) % skies.Length;
+        RenderSettings.skybox = skies[index];
+    }
+}
+```
+
+Combine with [`RenderSettings.ambientMode`](/wasm/api/types/unityengine/rendersettings#ambientmode), [`RenderSettings.sun`](/wasm/api/types/unityengine/rendersettings#sun). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/skybox).
+
+### subtractiveShadowColor
+
+The color of realtime shadows on lightmapped surfaces when the world uses Subtractive mixed lighting. In other lighting modes it does nothing. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MixedShadows : WasmBehaviour
+{
+    public Color shadow = new Color(0.2f, 0.2f, 0.3f);
+
+    void Start()
+    {
+        RenderSettings.subtractiveShadowColor = shadow;
+    }
+}
+```
+
+Combine with [`RenderSettings.sun`](/wasm/api/types/unityengine/rendersettings#sun). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/subtractiveshadowcolor).
+
+### sun
+
+The directional light that procedural skyboxes treat as the sun. Rotating it moves the sun disc in the sky, here following a dial. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="read: any target; write: own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SunFromScene : WasmBehaviour
+{
+    public Light fallbackSun;
+    public Transform dial;
+
+    void Update()
+    {
+        if (RenderSettings.sun == null) RenderSettings.sun = fallbackSun;
+        RenderSettings.sun.transform.rotation = dial.rotation;
+    }
+}
+```
+
+Combine with [`RenderSettings.skybox`](/wasm/api/types/unityengine/rendersettings#skybox), [`Light`](/wasm/api/types/unityengine/light). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/sun).
+
+## Combine with
+
+These are often used together with this type: [`Material`](/wasm/api/types/unityengine/material), [`Light`](/wasm/api/types/unityengine/light).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

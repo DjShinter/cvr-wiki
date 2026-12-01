@@ -1,0 +1,80 @@
+{
+  "type": "UnityEngine.AudioChorusFilter",
+  "summary": "An audio filter that thickens a sound by mixing in delayed, modulated copies of it. Put it on an object with an `AudioSource`.",
+  "example": {
+    "title": "Underwater warble on a radio",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WarbleRadio : WasmBehaviour\n{\n    public AudioChorusFilter chorus;\n    public Transform waterLevel;\n\n    void Update()\n    {\n        bool underwater = transform.position.y < waterLevel.position.y;\n        float target = underwater ? 1f : 0f;\n        chorus.wetMix1 = Mathf.MoveTowards(chorus.wetMix1, 0.5f * target, Time.deltaTime);\n        chorus.wetMix2 = chorus.wetMix1;\n        chorus.dryMix = 1f - chorus.wetMix1;\n        chorus.rate = underwater ? 1.5f : 0.8f;\n        chorus.depth = underwater ? 0.6f : 0.03f;\n    }\n}\n",
+    "explanation": "Fades in a heavy, fast chorus when the radio prop sinks below a water level so the music warbles underwater, and back out when it surfaces."
+  },
+  "combine": [
+    "UnityEngine.AudioSource",
+    "UnityEngine.AudioLowPassFilter",
+    "UnityEngine.AudioEchoFilter"
+  ],
+  "members": {
+    "delay": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoubleTracker : WasmBehaviour\n{\n    public AudioChorusFilter chorus;\n\n    [ExternallyVisible]\n    public void SetThickness(float t)\n    {\n        chorus.delay = Mathf.Lerp(5f, 40f, t);\n    }\n}\n",
+      "explanation": "`delay` is the chorus delay in milliseconds (0.1 to 100). Short delays thicken a voice, longer ones sound like doubled tracks.",
+      "combine": [
+        "UnityEngine.AudioChorusFilter.rate",
+        "UnityEngine.AudioChorusFilter.depth"
+      ]
+    },
+    "depth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SeasickRadio : WasmBehaviour\n{\n    public AudioChorusFilter chorus;\n\n    void Update()\n    {\n        chorus.depth = Mathf.Lerp(0f, 0.8f, Mathf.Abs(Mathf.Sin(Time.time * 0.2f)));\n    }\n}\n",
+      "explanation": "`depth` (0 to 1) is how far the delay is modulated. Slowly swinging it makes a radio prop sound seasick.",
+      "combine": [
+        "UnityEngine.AudioChorusFilter.rate",
+        "UnityEngine.AudioChorusFilter.delay"
+      ]
+    },
+    "dryMix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WetDryKnob : WasmBehaviour\n{\n    public AudioChorusFilter chorus;\n\n    [ExternallyVisible]\n    public void SetMix(float wet)\n    {\n        chorus.dryMix = 1f - wet;\n        chorus.wetMix1 = wet;\n    }\n}\n",
+      "explanation": "`dryMix` is the level of the unprocessed signal. A single knob trades dry for wet.",
+      "combine": [
+        "UnityEngine.AudioChorusFilter.wetMix1",
+        "UnityEngine.AudioSource"
+      ]
+    },
+    "rate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VibratoSpeed : WasmBehaviour\n{\n    public AudioChorusFilter chorus;\n\n    [ExternallyVisible]\n    public void SetRate(float r)\n    {\n        chorus.rate = Mathf.Lerp(0.1f, 5f, r);\n    }\n}\n",
+      "explanation": "`rate` is the modulation speed in hertz. Fast rates turn chorus into vibrato.",
+      "combine": [
+        "UnityEngine.AudioChorusFilter.depth",
+        "UnityEngine.AudioChorusFilter.delay"
+      ]
+    },
+    "wetMix1": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChorusTap1 : WasmBehaviour\n{\n    public AudioChorusFilter chorus;\n\n    [ExternallyVisible]\n    public void SetTap(float level)\n    {\n        chorus.wetMix1 = Mathf.Clamp01(level);\n        chorus.dryMix = 1f - level * 0.5f;\n    }\n}\n",
+      "explanation": "`wetMix1` is the level of the first chorus tap. Mixing in more taps makes a fuller ensemble sound.",
+      "combine": [
+        "UnityEngine.AudioChorusFilter.dryMix",
+        "UnityEngine.AudioChorusFilter.wetMix2"
+      ]
+    },
+    "wetMix2": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChorusTap2 : WasmBehaviour\n{\n    public AudioChorusFilter chorus;\n\n    [ExternallyVisible]\n    public void SetTap(float level)\n    {\n        chorus.wetMix2 = Mathf.Clamp01(level);\n        chorus.dryMix = 1f - level * 0.5f;\n    }\n}\n",
+      "explanation": "`wetMix2` is the level of the second, 90 degree phase shifted chorus tap. Mixing in more taps makes a fuller ensemble sound.",
+      "combine": [
+        "UnityEngine.AudioChorusFilter.dryMix",
+        "UnityEngine.AudioChorusFilter.wetMix1"
+      ]
+    },
+    "wetMix3": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChorusTap3 : WasmBehaviour\n{\n    public AudioChorusFilter chorus;\n\n    [ExternallyVisible]\n    public void SetTap(float level)\n    {\n        chorus.wetMix3 = Mathf.Clamp01(level);\n        chorus.dryMix = 1f - level * 0.5f;\n    }\n}\n",
+      "explanation": "`wetMix3` is the level of the third, 180 degree phase shifted chorus tap. Mixing in more taps makes a fuller ensemble sound.",
+      "combine": [
+        "UnityEngine.AudioChorusFilter.dryMix",
+        "UnityEngine.AudioChorusFilter.wetMix1"
+      ]
+    }
+  }
+}

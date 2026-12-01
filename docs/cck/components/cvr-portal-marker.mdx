@@ -1,0 +1,29 @@
+---
+title: "CVR Portal Marker"
+description: "Links a GameObject to another world by GUID; spawns a portal there on world load."
+source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
+---
+
+TL;DR: Place this in your world with a destination world's GUID, and the game creates a permanent world portal at its transform when the world loads.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fields
+
+| Name        | Type     | Description |
+|-------------|----------|-------------|
+| `worldGUID` | `string` | GUID of the destination world. You can find a world's GUID on its [CVR Asset Info](cvr-asset-info). |
+
+## Behaviour
+
+On `Start` the game calls `CVRPortalManager.CreateWorldPortal` with the marker's transform and `worldGUID`, using the default portal type and version. The portal appears at the marker's position and rotation.
+
+In the editor the marker draws a magenta wire cube at its base and a wire sphere one meter above it, scaled with the transform, to preview where the portal stands.
+
+## Related
+
+See [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) and [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRPortalMarker` in `Assembly-CSharp.dll`.

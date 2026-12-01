@@ -1,0 +1,49 @@
+{
+  "type": "UnityEngine.ConstantForce",
+  "summary": "Adds a steady force and torque to a `Rigidbody` every physics step, in world or local space. Good for floaty objects, rockets and wind.",
+  "example": {
+    "title": "Balloon that lifts what it is tied to",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeliumBalloon : WasmBehaviour\n{\n    public ConstantForce lift;\n    public Rigidbody body;\n    public float liftPerBalloon = 4f;\n    private int balloons = 1;\n\n    void Start() { Apply(); }\n\n    [ExternallyVisible]\n    public void AddBalloon() { balloons++; Apply(); }\n\n    [ExternallyVisible]\n    public void PopBalloon() { balloons = Mathf.Max(0, balloons - 1); Apply(); }\n\n    private void Apply()\n    {\n        lift.force = Vector3.up * liftPerBalloon * balloons;\n        lift.torque = new Vector3(0f, 0.2f * balloons, 0f);\n        lift.relativeForce = Vector3.zero;\n        body.WakeUp();\n    }\n}\n",
+    "explanation": "Each balloon adds upward force and a slow spin, so a basket prop rises once enough balloons are attached. `force` is in world space, so the lift stays vertical however the basket tilts."
+  },
+  "combine": [
+    "UnityEngine.Rigidbody",
+    "UnityEngine.ConstantForce2D",
+    "UnityEngine.Rigidbody.AddForce"
+  ],
+  "members": {
+    "force": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AntiGravity : WasmBehaviour\n{\n    public ConstantForce thruster;\n    public Rigidbody body;\n\n\n    [ExternallyVisible]\n    public void SetFloating(bool on)\n    {\n        thruster.force = on ? -Physics.gravity * body.mass : Vector3.zero;\n        body.WakeUp();\n    }\n}\n",
+      "explanation": "force is a world space force added every physics step. Cancelling gravity makes a prop float.",
+      "combine": [
+        "UnityEngine.Physics.gravity"
+      ]
+    },
+    "relativeForce": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RocketThrust : WasmBehaviour\n{\n    public ConstantForce thruster;\n    public Rigidbody body;\n    public float thrust = 20f;\n\n    [ExternallyVisible]\n    public void SetEngine(bool on)\n    {\n        thruster.relativeForce = on ? Vector3.forward * thrust : Vector3.zero;\n        body.WakeUp();\n    }\n}\n",
+      "explanation": "relativeForce is applied in the body's local space, so a rocket prop always pushes toward its nose.",
+      "combine": [
+        "UnityEngine.ConstantForce.relativeTorque"
+      ]
+    },
+    "relativeTorque": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinTop : WasmBehaviour\n{\n    public ConstantForce thruster;\n    public Rigidbody body;\n\n\n    [ExternallyVisible]\n    public void SetSpin(float speed)\n    {\n        thruster.relativeTorque = new Vector3(0f, speed, 0f);\n        body.WakeUp();\n    }\n}\n",
+      "explanation": "relativeTorque spins the body around its own axes. A spinning top keeps rotating around its local up axis even when tilted.",
+      "combine": [
+        "UnityEngine.Rigidbody.maxAngularVelocity"
+      ]
+    },
+    "torque": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Turntable : WasmBehaviour\n{\n    public ConstantForce thruster;\n    public Rigidbody body;\n\n\n    [ExternallyVisible]\n    public void SetSpeed(float speed)\n    {\n        thruster.torque = Vector3.up * speed;\n        body.WakeUp();\n    }\n}\n",
+      "explanation": "torque spins the body around world axes. A turntable keeps turning around world up.",
+      "combine": [
+        "UnityEngine.ConstantForce.relativeTorque"
+      ]
+    }
+  }
+}

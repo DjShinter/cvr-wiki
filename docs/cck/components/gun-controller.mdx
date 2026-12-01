@@ -1,0 +1,82 @@
+---
+title: "Gun Controller"
+description: "Quick ranged-weapon setup with magazines, firing modes, particle or raycast hits, sounds, and animator parameters."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
+---
+
+TL;DR: Turns a particle system into a networked weapon for the [Combat System](combat-system): it tracks magazine and reserve ammo, fires in single, half-auto, or full-auto mode, plays sounds, and writes animator parameters. Hits deal damage through a [Damage](damage) component on the particle system.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fields
+
+| Name               | Type              | Default        | Description                                                  |
+|--------------------|-------------------|----------------|--------------------------------------------------------------|
+| `referenceID`      | `string`          | new GUID       | Generated in `Reset()`. Identifies the gun for network shots. Don't edit it. |
+| `particleSystem`   | `ParticleSystem`  | none           | The projectile particle system. Required; without it the gun does nothing. |
+| `shootSounds`      | `List<AudioClip>` | empty          | One is picked at random per shot.                            |
+| `reloadSounds`     | `List<AudioClip>` | empty          | One is picked at random when a reload starts.                |
+| `emptyShootSounds` | `List<AudioClip>` | empty          | One is picked at random when firing with an empty magazine.  |
+| `magazineSize`     | `int`             | `1`            | Rounds per magazine.                                         |
+| `ammoCapacity`     | `int`             | `10`           | Reserve ammo.                                                |
+| `firingMode`       | `FiringMode`      | `HalfAuto`     | See below.                                                   |
+| `firingRate`       | `float`           | `1`            | Rounds per second. Minimum delay between shots is `1 / firingRate`. |
+| `reloadTime`       | `float`           | `1`            | Seconds a reload takes.                                      |
+| `hitDetection`     | `HitDetection`    | `Particle`     | `Particle` (0) or `Raycast` (1), see below.                  |
+| `hitMask`          | `LayerMask`       | layers 0 and 8 | Layers the raycast can hit.                                  |
+
+### Firing modes
+
+| Value          | Behaviour on `ShootDown()`                                                    |
+|----------------|-------------------------------------------------------------------------------|
+| `Single` (0)   | Fires one shot if the fire delay has passed, then starts a reload right away. |
+| `HalfAuto` (1) | Fires one shot if the fire delay has passed. Call `ShootDown()` again for the next shot. |
+| `FullAuto` (2) | Fires every `1 / firingRate` seconds until `ShootUp()` or the magazine is empty. |
+
+### Hit detection
+
+With **Particle**, the game enables collision on the particle system, adds layer 8 to its collision layers, and turns on collision messages. Particles that hit a player or an [Object Health](object-health) deal damage on collision.
+
+With **Raycast**, on each shot the game casts a ray forward from the particle system's transform against `hitMask` (layer 8 is always added; trigger colliders are ignored). A hit on a player or an Object Health deals damage at the hit point. The particle system still emits for visuals, with collision messages off.
+
+In both modes the particle system's own emission (rate over time, rate over distance, bursts) is turned off and the gun emits particles only when it fires.
+
+## Methods
+
+Call these from a [CVR Interactable](cvr-interactable), a pickup's input events, or a UnityEvent.
+
+| Method                   | Description                                                                 |
+|--------------------------|-----------------------------------------------------------------------------|
+| `Shoot()`                | Fires one shot right away, ignoring the firing mode and the fire delay. Still uses ammo. |
+| `ShootDown()`            | Trigger pressed. Starts firing per `firingMode`. In VR, also starts a reload when the magazine is empty. |
+| `ShootUp()`              | Trigger released. Stops full-auto fire.                                     |
+| `Reload()`               | Starts a reload. Moves up to `magazineSize - current` rounds from the reserve after `reloadTime`. Firing a shot cancels a running reload. |
+| `GrantMagazineAmmo(int)` | Adds rounds to the magazine, capped at `magazineSize`.                      |
+| `GrantReserveAmmo(int)`  | Adds rounds to the reserve, capped at `ammoCapacity`.                       |
+
+Firing with an empty magazine (and not reloading) plays an empty sound and sets `dryFire`. Shots, dry fires, and reloads are broadcast so other players see and hear them.
+
+## Animator parameters
+
+If the Gun Controller's GameObject has an `Animator` with a controller, the game writes these parameters. Names are case sensitive.
+
+| Parameter        | Type   | Value                                      |
+|------------------|--------|--------------------------------------------|
+| `clipAmmoMax`    | `int`  | Magazine size, set once at start.          |
+| `clipAmmo`       | `int`  | Rounds in the magazine.                    |
+| `reserveAmmoMax` | `int`  | Reserve capacity, set once at start.       |
+| `reserveAmmo`    | `int`  | Rounds in the reserve.                     |
+| `reloading`      | `bool` | `true` while a reload runs.                |
+| `fire`           | `bool` | Set to `true` on each shot.                |
+| `dryFire`        | `bool` | Set to `true` when firing with no ammo.    |
+
+The game sets `fire` and `dryFire` to `true` but never back to `false`, so use them as triggers or reset them in your animator.
+
+## Related
+
+See [Combat System](combat-system), [Damage](damage), [Object Health](object-health) and [CVR Damage Raycaster](cvr-damage-raycaster).
+
+## Source
+
+The component is `ABI.CCK.Components.GunController` in `Assembly-CSharp.dll`.

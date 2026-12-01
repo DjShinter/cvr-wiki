@@ -1,0 +1,1288 @@
+---
+title: "MaterialPropertyBlock"
+description: "UnityEngine.MaterialPropertyBlock for ChilloutVR WASM scripts: 37 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A set of per renderer shader values applied on top of the material with `Renderer.SetPropertyBlock`. It changes one object's look without creating a material instance. It has 37 bound members and works in worlds and props. In avatars, 37 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.MaterialPropertyBlock](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Light up a row of score lamps** (prop script). Every light shares one material, and one reused property block gives each its own color. No material instances are created, so the lights can still batch.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScoreboardLights : WasmBehaviour
+{
+    public Renderer[] lights;
+    public Color on = Color.green;
+    public Color off = new Color(0.1f, 0.1f, 0.1f);
+
+    [WasmSerialized] private int score;
+
+    private MaterialPropertyBlock block;
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    void Start()
+    {
+        block = new MaterialPropertyBlock();
+        Refresh();
+    }
+
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score = Mathf.Min(score + 1, lights.Length);
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        for (int i = 0; i < lights.Length; i++)
+        {
+            block.SetColor(ColorId, i < score ? on : off);
+            lights[i].SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Clear`](#clear) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`CopyProbeOcclusionArrayFrom`](#copyprobeocclusionarrayfrom) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`CopySHCoefficientArraysFrom`](#copyshcoefficientarraysfrom) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetColor`](#getcolor) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetFloat`](#getfloat) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetFloatArray`](#getfloatarray) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetInt`](#getint) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetInteger`](#getinteger) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMatrix`](#getmatrix) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMatrixArray`](#getmatrixarray) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTexture`](#gettexture) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVector`](#getvector) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVectorArray`](#getvectorarray) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasBuffer`](#hasbuffer) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasColor`](#hascolor) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasConstantBuffer`](#hasconstantbuffer) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasFloat`](#hasfloat) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasInt`](#hasint) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasInteger`](#hasinteger) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasMatrix`](#hasmatrix) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasProperty`](#hasproperty) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasTexture`](#hastexture) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasVector`](#hasvector) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isEmpty`](#isempty) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetBuffer`](#setbuffer) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetColor`](#setcolor) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetConstantBuffer`](#setconstantbuffer) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetFloat`](#setfloat) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetFloatArray`](#setfloatarray) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetInt`](#setint) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetInteger`](#setinteger) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMatrix`](#setmatrix) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMatrixArray`](#setmatrixarray) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTexture`](#settexture) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetVector`](#setvector) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetVectorArray`](#setvectorarray) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### Clear
+
+`Clear` removes every value from the block so you can reuse it. Applying a cleared block puts the renderer back on its material's own values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SelectionHighlight : WasmBehaviour
+{
+    public Renderer[] pieces;
+    public Color selected = Color.yellow;
+
+    private MaterialPropertyBlock block;
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    [ExternallyVisible]
+    public void Select(int index)
+    {
+        for (int i = 0; i < pieces.Length; i++)
+        {
+            // Start from an empty block so old overrides do not carry over.
+            block.Clear();
+            if (i == index) block.SetColor(ColorId, selected);
+            pieces[i].SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.isEmpty`](/wasm/api/types/unityengine/materialpropertyblock#isempty), [`Renderer.SetPropertyBlock`](/wasm/api/types/unityengine/renderer#setpropertyblock). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/clear).
+
+### CopyProbeOcclusionArrayFrom
+
+`CopyProbeOcclusionArrayFrom` supplies baked shadowmask occlusion values for renderers that use custom provided probe data. It is meant for instanced drawing and is rarely needed on normal renderers. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ManualProbeOcclusion : WasmBehaviour
+{
+    public Renderer[] pieces;
+    [Range(0f, 1f)] public float occlusion = 0.5f;
+
+    private MaterialPropertyBlock block;
+
+    void Start()
+    {
+        block = new MaterialPropertyBlock();
+        var values = new Vector4[pieces.Length];
+        for (int i = 0; i < values.Length; i++)
+            values[i] = new Vector4(occlusion, occlusion, occlusion, occlusion);
+        block.CopyProbeOcclusionArrayFrom(values);
+        foreach (Renderer r in pieces)
+            r.SetPropertyBlock(block);
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.CopySHCoefficientArraysFrom`](/wasm/api/types/unityengine/materialpropertyblock#copyshcoefficientarraysfrom), [`Renderer.lightProbeUsage`](/wasm/api/types/unityengine/renderer#lightprobeusage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/copyprobeocclusionarrayfrom).
+
+### CopySHCoefficientArraysFrom
+
+`CopySHCoefficientArraysFrom` gives a renderer your own spherical harmonics probe lighting instead of the scene's probes. It only takes effect with `LightProbeUsage.CustomProvided`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class CustomAmbientLight : WasmBehaviour
+{
+    public Renderer statue;
+    public Color ambient = new Color(0.3f, 0.35f, 0.5f);
+    public Color keyLight = new Color(1f, 0.9f, 0.7f);
+
+    void Start()
+    {
+        var sh = new SphericalHarmonicsL2();
+        sh.AddAmbientLight(ambient);
+        sh.AddDirectionalLight(new Vector3(0.3f, -1f, 0.2f).normalized, keyLight, 1f);
+
+        var block = new MaterialPropertyBlock();
+        block.CopySHCoefficientArraysFrom(new[] { sh });
+        statue.lightProbeUsage = LightProbeUsage.CustomProvided;
+        statue.SetPropertyBlock(block);
+    }
+}
+```
+
+Combine with [`SphericalHarmonicsL2`](/wasm/api/types/unityengine-rendering/sphericalharmonicsl2), [`Renderer.lightProbeUsage`](/wasm/api/types/unityengine/renderer#lightprobeusage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/copyshcoefficientarraysfrom).
+
+### GetColor
+
+`GetColor` reads a color stored in the block. After copying the renderer's block with `GetPropertyBlock`, the lamp eases its flash color back to rest. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ColorFadeBack : WasmBehaviour
+{
+    public Renderer lamp;
+    public Color resting = Color.white;
+
+    private MaterialPropertyBlock block;
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    [ExternallyVisible]
+    public void Flash()
+    {
+        lamp.GetPropertyBlock(block);
+        block.SetColor(ColorId, Color.red);
+        lamp.SetPropertyBlock(block);
+    }
+
+    void Update()
+    {
+        lamp.GetPropertyBlock(block);
+        Color c = block.GetColor(ColorId);
+        block.SetColor(ColorId, Color.Lerp(c, resting, Time.deltaTime * 3f));
+        lamp.SetPropertyBlock(block);
+    }
+}
+```
+
+Combine with [`Renderer.GetPropertyBlock`](/wasm/api/types/unityengine/renderer#getpropertyblock), [`MaterialPropertyBlock.SetColor`](/wasm/api/types/unityengine/materialpropertyblock#setcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/getcolor).
+
+### GetFloat
+
+`GetFloat` reads a float from the block. When the block does not hold the value yet, the knob starts from full brightness. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DimmerKnob : WasmBehaviour
+{
+    public Renderer bulb;
+    public float step = 0.1f;
+
+    private MaterialPropertyBlock block;
+    private static readonly int BrightnessId = Shader.PropertyToID("_Brightness");
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    [ExternallyVisible]
+    public void Brighter() => Change(step);
+
+    [ExternallyVisible]
+    public void Dimmer() => Change(-step);
+
+    private void Change(float delta)
+    {
+        bulb.GetPropertyBlock(block);
+        float current = block.HasFloat(BrightnessId) ? block.GetFloat(BrightnessId) : 1f;
+        block.SetFloat(BrightnessId, Mathf.Clamp01(current + delta));
+        bulb.SetPropertyBlock(block);
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetFloat`](/wasm/api/types/unityengine/materialpropertyblock#setfloat), [`MaterialPropertyBlock.HasFloat`](/wasm/api/types/unityengine/materialpropertyblock#hasfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/getfloat).
+
+### GetFloatArray
+
+`GetFloatArray` returns a float array stored in the block, or `null` when none is set. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BandSnapshot : WasmBehaviour
+{
+    public Renderer bars;
+
+    private MaterialPropertyBlock block;
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    [ExternallyVisible]
+    public void LogBands()
+    {
+        bars.GetPropertyBlock(block);
+        float[] bands = block.GetFloatArray("_Bands");
+        Debug.Log(bands == null ? "No bands yet" : $"{bands.Length} bands, first {bands[0]:F2}");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetFloatArray`](/wasm/api/types/unityengine/materialpropertyblock#setfloatarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/getfloatarray).
+
+### GetInt
+
+`GetInt` reads a legacy int value, which Unity stores as a float. Prefer `GetInteger` for properties declared as `Integer` in the shader. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LegacyIndexReader : WasmBehaviour
+{
+    public Renderer tile;
+
+    private MaterialPropertyBlock block;
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    [ExternallyVisible]
+    public void LogIndex()
+    {
+        tile.GetPropertyBlock(block);
+        if (block.HasInt("_TileIndex"))
+            Debug.Log($"Tile index {block.GetInt("_TileIndex")}");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.GetInteger`](/wasm/api/types/unityengine/materialpropertyblock#getinteger), [`MaterialPropertyBlock.SetInt`](/wasm/api/types/unityengine/materialpropertyblock#setint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/getint).
+
+### GetInteger
+
+`GetInteger` reads an integer stored in the block. Each tile shows a different cell of a texture atlas and steps to the next one on a button press. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AtlasTileStep : WasmBehaviour
+{
+    public Renderer[] tiles;
+    public int tileCount = 16;
+
+    private MaterialPropertyBlock block;
+    private static readonly int TileId = Shader.PropertyToID("_Tile");
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    [ExternallyVisible]
+    public void StepAll()
+    {
+        foreach (Renderer r in tiles)
+        {
+            r.GetPropertyBlock(block);
+            int tile = block.HasInteger(TileId) ? block.GetInteger(TileId) : 0;
+            block.SetInteger(TileId, (tile + 1) % tileCount);
+            r.SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetInteger`](/wasm/api/types/unityengine/materialpropertyblock#setinteger), [`MaterialPropertyBlock.HasInteger`](/wasm/api/types/unityengine/materialpropertyblock#hasinteger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/getinteger).
+
+### GetMatrix
+
+`GetMatrix` reads a matrix stored in the block, here a projector matrix a different script wrote. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlockMatrixReader : WasmBehaviour
+{
+    public Renderer decal;
+
+    private MaterialPropertyBlock block;
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    [ExternallyVisible]
+    public void LogProjector()
+    {
+        decal.GetPropertyBlock(block);
+        if (!block.HasMatrix("_Projector")) return;
+        Matrix4x4 m = block.GetMatrix("_Projector");
+        Debug.Log($"Projector origin {m.MultiplyPoint(Vector3.zero)}");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetMatrix`](/wasm/api/types/unityengine/materialpropertyblock#setmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/getmatrix).
+
+### GetMatrixArray
+
+`GetMatrixArray` returns a matrix array stored in the block or `null` if none was set. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlockMatrixCount : WasmBehaviour
+{
+    public Renderer crowd;
+
+    private MaterialPropertyBlock block;
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    [ExternallyVisible]
+    public void LogCount()
+    {
+        crowd.GetPropertyBlock(block);
+        Matrix4x4[] all = block.GetMatrixArray("_Bones");
+        Debug.Log($"{(all == null ? 0 : all.Length)} matrices in the block");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetMatrixArray`](/wasm/api/types/unityengine/materialpropertyblock#setmatrixarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/getmatrixarray).
+
+### GetTexture
+
+`GetTexture` reads a texture override from the block. Screens that do not have one yet get a fallback image. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PerScreenTexture : WasmBehaviour
+{
+    public Renderer[] screens;
+    public Texture fallback;
+
+    private MaterialPropertyBlock block;
+
+    void Start()
+    {
+        block = new MaterialPropertyBlock();
+        foreach (Renderer r in screens)
+        {
+            r.GetPropertyBlock(block);
+            if (block.GetTexture("_MainTex") != null) continue;
+            block.SetTexture("_MainTex", fallback);
+            r.SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetTexture`](/wasm/api/types/unityengine/materialpropertyblock#settexture), [`MaterialPropertyBlock.HasTexture`](/wasm/api/types/unityengine/materialpropertyblock#hastexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/gettexture).
+
+### GetVector
+
+`GetVector` reads a vector from the block. Each sign scrolls its texture through the `_MainTex_ST` tiling and offset vector without a material instance. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UvScrollPerRenderer : WasmBehaviour
+{
+    public Renderer[] signs;
+    public float speed = 0.2f;
+
+    private MaterialPropertyBlock block;
+    private static readonly int StId = Shader.PropertyToID("_MainTex_ST");
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    void Update()
+    {
+        foreach (Renderer r in signs)
+        {
+            r.GetPropertyBlock(block);
+            Vector4 st = block.HasVector(StId) ? block.GetVector(StId) : new Vector4(1f, 1f, 0f, 0f);
+            st.z = (st.z + speed * Time.deltaTime) % 1f;
+            block.SetVector(StId, st);
+            r.SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetVector`](/wasm/api/types/unityengine/materialpropertyblock#setvector), [`MaterialPropertyBlock.HasVector`](/wasm/api/types/unityengine/materialpropertyblock#hasvector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/getvector).
+
+### GetVectorArray
+
+`GetVectorArray` returns a vector array stored in the block, or `null` before one has been set. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlockRippleCount : WasmBehaviour
+{
+    public Renderer pond;
+
+    private MaterialPropertyBlock block;
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    [ExternallyVisible]
+    public void LogRipples()
+    {
+        pond.GetPropertyBlock(block);
+        Vector4[] ripples = block.GetVectorArray("_Ripples");
+        Debug.Log(ripples == null ? "No ripples" : $"{ripples.Length} ripple slots");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetVectorArray`](/wasm/api/types/unityengine/materialpropertyblock#setvectorarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/getvectorarray).
+
+### HasBuffer
+
+`HasBuffer` tells you whether the block already has a buffer bound, so the world only allocates one when needed. Graphics buffers are world only. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlockBufferCheck : WasmBehaviour
+{
+    public Renderer cloud;
+
+    private GraphicsBuffer points;
+    private MaterialPropertyBlock block;
+
+    void Start()
+    {
+        block = new MaterialPropertyBlock();
+        cloud.GetPropertyBlock(block);
+        if (block.HasBuffer("_Points")) return;
+        points = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 64, 12);
+        block.SetBuffer("_Points", points);
+        cloud.SetPropertyBlock(block);
+    }
+
+    void OnDestroy() => points?.Release();
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetBuffer`](/wasm/api/types/unityengine/materialpropertyblock#setbuffer), [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/hasbuffer).
+
+### HasColor
+
+`HasColor` checks whether the block holds a color for a property. Counting overrides is useful to debug which renderers another script has touched. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ColorOverrideReport : WasmBehaviour
+{
+    public Renderer[] tiles;
+
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        int overridden = 0;
+        foreach (Renderer r in tiles)
+        {
+            r.GetPropertyBlock(block);
+            if (block.HasColor(ColorId)) overridden++;
+        }
+        Debug.Log($"{overridden} of {tiles.Length} tiles override _Color");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetColor`](/wasm/api/types/unityengine/materialpropertyblock#setcolor), [`Renderer.GetPropertyBlock`](/wasm/api/types/unityengine/renderer#getpropertyblock). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/hascolor).
+
+### HasConstantBuffer
+
+`HasConstantBuffer` reports whether the block binds a named constant buffer. It pairs with `SetConstantBuffer` in world scripts that drive custom shaders. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlockCbufferCheck : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        target.GetPropertyBlock(block);
+        Debug.Log(block.HasConstantBuffer("WorldSettings")
+            ? "Block binds WorldSettings"
+            : "Block does not bind WorldSettings");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetConstantBuffer`](/wasm/api/types/unityengine/materialpropertyblock#setconstantbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/hasconstantbuffer).
+
+### HasFloat
+
+`HasFloat` checks whether the block holds a float value. Only ghosts that were faded are reset to full opacity. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetFade : WasmBehaviour
+{
+    public Renderer[] ghosts;
+
+    private static readonly int AlphaId = Shader.PropertyToID("_Alpha");
+
+    [ExternallyVisible]
+    public void ShowAll()
+    {
+        var block = new MaterialPropertyBlock();
+        foreach (Renderer r in ghosts)
+        {
+            r.GetPropertyBlock(block);
+            if (!block.HasFloat(AlphaId)) continue;
+            block.SetFloat(AlphaId, 1f);
+            r.SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetFloat`](/wasm/api/types/unityengine/materialpropertyblock#setfloat), [`MaterialPropertyBlock.GetFloat`](/wasm/api/types/unityengine/materialpropertyblock#getfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/hasfloat).
+
+### HasInt
+
+`HasInt` checks for a value set with the legacy `SetInt`, which is stored as a float. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LegacyIntPresence : WasmBehaviour
+{
+    public Renderer tile;
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        tile.GetPropertyBlock(block);
+        Debug.Log($"Has legacy _TileIndex: {block.HasInt("_TileIndex")}");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetInt`](/wasm/api/types/unityengine/materialpropertyblock#setint), [`MaterialPropertyBlock.HasInteger`](/wasm/api/types/unityengine/materialpropertyblock#hasinteger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/hasint).
+
+### HasInteger
+
+`HasInteger` checks for a true integer value in the block. Flipbooks without a frame get a staggered start frame so they do not animate in sync. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DefaultFrame : WasmBehaviour
+{
+    public Renderer[] flipbooks;
+
+    private static readonly int FrameId = Shader.PropertyToID("_Frame");
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        for (int i = 0; i < flipbooks.Length; i++)
+        {
+            flipbooks[i].GetPropertyBlock(block);
+            if (block.HasInteger(FrameId)) continue;
+            block.SetInteger(FrameId, i % 8);
+            flipbooks[i].SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetInteger`](/wasm/api/types/unityengine/materialpropertyblock#setinteger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/hasinteger).
+
+### HasMatrix
+
+`HasMatrix` checks whether the block already holds a matrix. Together with the material check, the projector only writes when the shader uses the value. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProjectorUpdate : WasmBehaviour
+{
+    public Renderer decal;
+    public Transform projector;
+
+    private MaterialPropertyBlock block;
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    void LateUpdate()
+    {
+        decal.GetPropertyBlock(block);
+        if (!block.HasMatrix("_Projector") && !decal.sharedMaterial.HasMatrix("_Projector")) return;
+        block.SetMatrix("_Projector", projector.worldToLocalMatrix);
+        decal.SetPropertyBlock(block);
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetMatrix`](/wasm/api/types/unityengine/materialpropertyblock#setmatrix), [`Material.HasMatrix`](/wasm/api/types/unityengine/material#hasmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/hasmatrix).
+
+### HasProperty
+
+`HasProperty` checks whether the block holds a value of any type for a name or id. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AnyOverride : WasmBehaviour
+{
+    public Renderer target;
+    public string[] watched = { "_Color", "_MainTex", "_Glow" };
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        var block = new MaterialPropertyBlock();
+        target.GetPropertyBlock(block);
+        foreach (string name in watched)
+            Debug.Log($"{name}: {(block.HasProperty(name) ? "overridden" : "from material")}");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.isEmpty`](/wasm/api/types/unityengine/materialpropertyblock#isempty), [`Material.HasProperty`](/wasm/api/types/unityengine/material#hasproperty). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/hasproperty).
+
+### HasTexture
+
+`HasTexture` checks for a texture override in the block. Since a block has no way to remove a single value, the poster clears it to fall back to the material's texture. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClearTextureOverride : WasmBehaviour
+{
+    public Renderer poster;
+
+    private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+
+    [ExternallyVisible]
+    public void UseMaterialTexture()
+    {
+        var block = new MaterialPropertyBlock();
+        poster.GetPropertyBlock(block);
+        if (!block.HasTexture(MainTexId)) return;
+        // Blocks cannot remove one value, so rebuild without the texture.
+        block.Clear();
+        poster.SetPropertyBlock(block);
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetTexture`](/wasm/api/types/unityengine/materialpropertyblock#settexture), [`MaterialPropertyBlock.Clear`](/wasm/api/types/unityengine/materialpropertyblock#clear). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/hastexture).
+
+### HasVector
+
+`HasVector` checks for a vector value in the block, so a default wind is only applied when nothing else has set one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VectorOverrideCheck : WasmBehaviour
+{
+    public Renderer flag;
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        flag.GetPropertyBlock(block);
+        if (!block.HasVector("_Wind"))
+        {
+            block.SetVector("_Wind", new Vector4(1f, 0f, 0.3f, 0.5f));
+            flag.SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetVector`](/wasm/api/types/unityengine/materialpropertyblock#setvector), [`MaterialPropertyBlock.GetVector`](/wasm/api/types/unityengine/materialpropertyblock#getvector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/hasvector).
+
+### isEmpty
+
+`isEmpty` is true when the block holds no values. After `GetPropertyBlock` it tells you whether a renderer has any overrides at all. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OverrideCleanup : WasmBehaviour
+{
+    public Renderer[] targets;
+
+    [ExternallyVisible]
+    public void CountOverrides()
+    {
+        var block = new MaterialPropertyBlock();
+        int withValues = 0;
+        foreach (Renderer r in targets)
+        {
+            r.GetPropertyBlock(block);
+            if (!block.isEmpty) withValues++;
+        }
+        Debug.Log($"{withValues} renderers carry property block values");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.Clear`](/wasm/api/types/unityengine/materialpropertyblock#clear), [`Renderer.HasPropertyBlock`](/wasm/api/types/unityengine/renderer#haspropertyblock). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/isempty).
+
+### SetBuffer
+
+`SetBuffer` in a block lets renderers that share one material read different structured buffers. Each graph gets its own data. Buffers are world only. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PerRendererBuffers : WasmBehaviour
+{
+    public Renderer[] graphs;
+    public int samples = 64;
+
+    private GraphicsBuffer[] buffers;
+
+    void Start()
+    {
+        buffers = new GraphicsBuffer[graphs.Length];
+        var block = new MaterialPropertyBlock();
+        var values = new float[samples];
+        for (int g = 0; g < graphs.Length; g++)
+        {
+            for (int i = 0; i < samples; i++) values[i] = Mathf.Sin(i * 0.2f + g);
+            buffers[g] = new GraphicsBuffer(GraphicsBuffer.Target.Structured, samples, sizeof(float));
+            buffers[g].SetData(values);
+            block.SetBuffer("_Samples", buffers[g]);
+            graphs[g].SetPropertyBlock(block);
+        }
+    }
+
+    void OnDestroy()
+    {
+        foreach (GraphicsBuffer b in buffers) b?.Release();
+    }
+}
+```
+
+Combine with [`GraphicsBuffer.SetData`](/wasm/api/types/unityengine/graphicsbuffer#setdata), [`Material.SetBuffer`](/wasm/api/types/unityengine/material#setbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setbuffer).
+
+### SetColor
+
+`SetColor` stores a color in the block. Each badge gets a stable color derived from a player's network id, and unused badges turn gray. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlayerColorBadges : WasmBehaviour
+{
+    public Renderer[] badges;
+
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        Player[] players = Player.GetAllPlayers();
+        for (int i = 0; i < badges.Length; i++)
+        {
+            bool used = i < players.Length;
+            float hue = used ? (players[i].GetNetworkId() * 0.137f) % 1f : 0f;
+            block.SetColor(ColorId, used ? Color.HSVToRGB(hue, 0.7f, 1f) : Color.gray);
+            badges[i].SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`Player.GetAllPlayers`](/wasm/api/types/cvr/player#getallplayers), [`Renderer.SetPropertyBlock`](/wasm/api/types/unityengine/renderer#setpropertyblock). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setcolor).
+
+### SetConstantBuffer
+
+`SetConstantBuffer` binds a byte range of a buffer to a `cbuffer` for one renderer. Each zone reads its own slice of one shared buffer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlockCbufferBind : WasmBehaviour
+{
+    public Renderer[] zones;
+
+    private GraphicsBuffer zoneData;
+
+    void Start()
+    {
+        zoneData = new GraphicsBuffer(GraphicsBuffer.Target.Constant, zones.Length, 16);
+        var values = new Vector4[zones.Length];
+        for (int i = 0; i < values.Length; i++) values[i] = new Vector4(i, 1f, 0f, 0f);
+        zoneData.SetData(values);
+
+        var block = new MaterialPropertyBlock();
+        for (int i = 0; i < zones.Length; i++)
+        {
+            // Each renderer sees its own 16 byte slice.
+            block.SetConstantBuffer("ZoneData", zoneData, i * 16, 16);
+            zones[i].SetPropertyBlock(block);
+        }
+    }
+
+    void OnDestroy() => zoneData?.Release();
+}
+```
+
+Combine with [`MaterialPropertyBlock.HasConstantBuffer`](/wasm/api/types/unityengine/materialpropertyblock#hasconstantbuffer), [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setconstantbuffer).
+
+### SetFloat
+
+`SetFloat` stores a float in the block. Runes glow brighter as a hand transform comes close, each with its own value on one shared material. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProximityGlow : WasmBehaviour
+{
+    public Renderer[] runes;
+    public Transform hand;
+    public float range = 1.5f;
+
+    private MaterialPropertyBlock block;
+    private static readonly int GlowId = Shader.PropertyToID("_Glow");
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    void Update()
+    {
+        foreach (Renderer r in runes)
+        {
+            float d = Vector3.Distance(hand.position, r.transform.position);
+            block.SetFloat(GlowId, Mathf.Clamp01(1f - d / range));
+            r.SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.GetFloat`](/wasm/api/types/unityengine/materialpropertyblock#getfloat), [`Renderer.SetPropertyBlock`](/wasm/api/types/unityengine/renderer#setpropertyblock). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setfloat).
+
+### SetFloatArray
+
+`SetFloatArray` stores a float array in the block from a list or array. Each meter renders its own eight levels from one material. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PerBarLevels : WasmBehaviour
+{
+    public Renderer[] meters;
+
+    private MaterialPropertyBlock block;
+    private readonly List<float> levels = new List<float>();
+
+    void Start()
+    {
+        block = new MaterialPropertyBlock();
+        for (int i = 0; i < 8; i++) levels.Add(0f);
+    }
+
+    void Update()
+    {
+        for (int m = 0; m < meters.Length; m++)
+        {
+            for (int i = 0; i < levels.Count; i++)
+                levels[i] = Mathf.PerlinNoise(Time.time + m, i * 0.5f);
+            block.SetFloatArray("_Levels", levels);
+            meters[m].SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.GetFloatArray`](/wasm/api/types/unityengine/materialpropertyblock#getfloatarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setfloatarray).
+
+### SetInt
+
+`SetInt` stores a legacy int value, which is a float internally. Shaders that read an `Int` property expect this; for `Integer` properties use `SetInteger`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LegacyIndexSetter : WasmBehaviour
+{
+    public Renderer[] tiles;
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        for (int i = 0; i < tiles.Length; i++)
+        {
+            block.SetInt("_TileIndex", i);
+            tiles[i].SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.SetInteger`](/wasm/api/types/unityengine/materialpropertyblock#setinteger), [`MaterialPropertyBlock.GetInt`](/wasm/api/types/unityengine/materialpropertyblock#getint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setint).
+
+### SetInteger
+
+`SetInteger` stores a true integer in the block. The shader picks an atlas cell for each chess piece from it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChessPieceType : WasmBehaviour
+{
+    public Renderer[] pieces;
+    public int[] pieceTypes;
+
+    private static readonly int TypeId = Shader.PropertyToID("_PieceType");
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        for (int i = 0; i < pieces.Length && i < pieceTypes.Length; i++)
+        {
+            block.SetInteger(TypeId, pieceTypes[i]);
+            pieces[i].SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.GetInteger`](/wasm/api/types/unityengine/materialpropertyblock#getinteger), [`MaterialPropertyBlock.HasInteger`](/wasm/api/types/unityengine/materialpropertyblock#hasinteger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setinteger).
+
+### SetMatrix
+
+`SetMatrix` stores a matrix in the block. All tiles receive the projector's matrix without creating material instances. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LocalProjector : WasmBehaviour
+{
+    public Renderer[] floorTiles;
+    public Transform projector;
+
+    private MaterialPropertyBlock block;
+    private static readonly int ProjectorId = Shader.PropertyToID("_Projector");
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    void LateUpdate()
+    {
+        block.SetMatrix(ProjectorId, projector.worldToLocalMatrix);
+        foreach (Renderer r in floorTiles)
+            r.SetPropertyBlock(block);
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.GetMatrix`](/wasm/api/types/unityengine/materialpropertyblock#getmatrix), [`Transform.worldToLocalMatrix`](/wasm/api/types/unityengine/transform#worldtolocalmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setmatrix).
+
+### SetMatrixArray
+
+`SetMatrixArray` stores an array of matrices. The stage shader projects light from every spotlight transform. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpotlightMatrices : WasmBehaviour
+{
+    public Renderer stage;
+    public Transform[] spots;
+
+    private MaterialPropertyBlock block;
+    private Matrix4x4[] matrices;
+
+    void Start()
+    {
+        block = new MaterialPropertyBlock();
+        matrices = new Matrix4x4[spots.Length];
+    }
+
+    void LateUpdate()
+    {
+        for (int i = 0; i < spots.Length; i++)
+            matrices[i] = spots[i].worldToLocalMatrix;
+        block.SetMatrixArray("_Spots", matrices);
+        stage.SetPropertyBlock(block);
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.GetMatrixArray`](/wasm/api/types/unityengine/materialpropertyblock#getmatrixarray), [`Material.SetMatrixArray`](/wasm/api/types/unityengine/material#setmatrixarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setmatrixarray).
+
+### SetTexture
+
+`SetTexture` stores a texture in the block, so cards that share one material can each show a different portrait. There is also an overload that picks a sub element of a render texture. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlayerCards : WasmBehaviour
+{
+    public Renderer[] cards;
+    public Texture[] portraits;
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        for (int i = 0; i < cards.Length; i++)
+        {
+            block.SetTexture("_MainTex", portraits[i % portraits.Length]);
+            cards[i].SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.GetTexture`](/wasm/api/types/unityengine/materialpropertyblock#gettexture), [`Texture2D`](/wasm/api/types/unityengine/texture2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/settexture).
+
+### SetVector
+
+`SetVector` stores a vector in the block. Writing `_MainTex_ST` sets tiling and offset per renderer, so stickers show different cells of one atlas. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AtlasOffsets : WasmBehaviour
+{
+    public Renderer[] stickers;
+    public int columns = 4;
+
+    private static readonly int StId = Shader.PropertyToID("_MainTex_ST");
+
+    void Start()
+    {
+        var block = new MaterialPropertyBlock();
+        float size = 1f / columns;
+        for (int i = 0; i < stickers.Length; i++)
+        {
+            int x = i % columns;
+            int y = i / columns;
+            block.SetVector(StId, new Vector4(size, size, x * size, y * size));
+            stickers[i].SetPropertyBlock(block);
+        }
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.GetVector`](/wasm/api/types/unityengine/materialpropertyblock#getvector), [`Material.SetTextureOffset`](/wasm/api/types/unityengine/material#settextureoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setvector).
+
+### SetVectorArray
+
+`SetVectorArray` stores an array of vectors. The snow keeps a ring buffer of the last 16 footprints for its shader to draw. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FootprintTrail : WasmBehaviour
+{
+    public Renderer snow;
+    public Transform foot;
+
+    private readonly Vector4[] prints = new Vector4[16];
+    private MaterialPropertyBlock block;
+    private int next;
+    private float lastStep;
+
+    void Start() => block = new MaterialPropertyBlock();
+
+    void Update()
+    {
+        if (Time.time - lastStep < 0.4f) return;
+        lastStep = Time.time;
+        Vector3 p = foot.position;
+        prints[next] = new Vector4(p.x, p.z, Time.time, 1f);
+        next = (next + 1) % prints.Length;
+        block.SetVectorArray("_Prints", prints);
+        snow.SetPropertyBlock(block);
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock.GetVectorArray`](/wasm/api/types/unityengine/materialpropertyblock#getvectorarray), [`Material.SetVectorArray`](/wasm/api/types/unityengine/material#setvectorarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/materialpropertyblock/setvectorarray).
+
+## Combine with
+
+These are often used together with this type: [`Renderer`](/wasm/api/types/unityengine/renderer), [`Material`](/wasm/api/types/unityengine/material), [`Shader.PropertyToID`](/wasm/api/types/unityengine/shader#propertytoid).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

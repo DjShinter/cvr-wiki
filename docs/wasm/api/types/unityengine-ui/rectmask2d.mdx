@@ -1,0 +1,239 @@
+---
+title: "RectMask2D"
+description: "UnityEngine.UI.RectMask2D for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Clips child UI to a rectangle without the stencil buffer, with padding and soft edges. Cheaper than Mask for scroll views. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.RectMask2D](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RectMask2D.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Soft edged scroll view** (world script). Items fade out over 24 pixels at the top and bottom of the scroll view instead of being cut hard.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SoftScrollEdges : WasmBehaviour
+{
+    public RectMask2D clip;
+    public int fade = 24;
+
+    void Start()
+    {
+        clip.softness = new Vector2Int(0, fade);
+        clip.padding = new Vector4(0f, 8f, 0f, 8f);
+        clip.UpdateClipSoftness();
+        Debug.Log($"Clip rect {clip.canvasRect}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`canvasRect`](#canvasrect) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`IsRaycastLocationValid`](#israycastlocationvalid) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`padding`](#padding) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`PerformClipping`](#performclipping) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`rectTransform`](#recttransform) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`softness`](#softness) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`UpdateClipSoftness`](#updateclipsoftness) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### canvasRect
+
+The mask's rectangle in canvas space. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskArea : WasmBehaviour
+{
+    public RectMask2D mask;
+
+    void Start()
+    {
+        Rect r = mask.canvasRect;
+        Debug.Log($"Mask covers {r.width} x {r.height} canvas units");
+    }
+}
+```
+
+Combine with [`RectMask2D.rectTransform`](/wasm/api/types/unityengine-ui/rectmask2d#recttransform). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RectMask2D.html).
+
+### IsRaycastLocationValid
+
+Checks whether a screen point is inside the mask's visible area, the same test UI raycasts use to ignore clicks on clipped items. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ClickInsideMask : WasmBehaviour
+{
+    public RectMask2D mask;
+    public Camera eventCam;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Vector2 center = eventCam.WorldToScreenPoint(mask.transform.position);
+        Debug.Log($"Center clickable: {mask.IsRaycastLocationValid(center, eventCam)}");
+    }
+}
+```
+
+Combine with [`RectMask2D.canvasRect`](/wasm/api/types/unityengine-ui/rectmask2d#canvasrect), [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#worldtoscreenpoint). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RectMask2D.html).
+
+### padding
+
+Shrinks the clip area from the left, bottom, right and top edges, so content is cut off before it reaches the frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class InsetMask : WasmBehaviour
+{
+    public RectMask2D mask;
+    public float inset = 10f;
+
+    void Start()
+    {
+        mask.padding = new Vector4(inset, inset, inset, inset);
+    }
+}
+```
+
+Combine with [`RectMask2D.softness`](/wasm/api/types/unityengine-ui/rectmask2d#softness). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RectMask2D.html).
+
+### PerformClipping
+
+Applies clipping to children immediately instead of waiting for the canvas update, useful right after moving content by script. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ClipNow : WasmBehaviour
+{
+    public RectMask2D mask;
+    public RectTransform content;
+
+    [ExternallyVisible]
+    public void ScrollDown()
+    {
+        content.anchoredPosition += new Vector2(0f, 50f);
+        mask.PerformClipping();
+    }
+}
+```
+
+Combine with [`RectMask2D.UpdateClipSoftness`](/wasm/api/types/unityengine-ui/rectmask2d#updateclipsoftness). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RectMask2D.html).
+
+### rectTransform
+
+The RectTransform of the mask object. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskSize : WasmBehaviour
+{
+    public RectMask2D mask;
+
+    void Start()
+    {
+        Debug.Log($"Mask size {mask.rectTransform.rect.size}");
+    }
+}
+```
+
+Combine with [`RectMask2D.canvasRect`](/wasm/api/types/unityengine-ui/rectmask2d#canvasrect), [`RectTransform.rect`](/wasm/api/types/unityengine/recttransform#rect). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RectMask2D.html).
+
+### softness
+
+Fades content out over this many pixels at the edges instead of a hard cut, which looks good on scrolling lists. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FadeScroll : WasmBehaviour
+{
+    public RectMask2D mask;
+    public int fade = 30;
+
+    void Start()
+    {
+        mask.softness = new Vector2Int(0, fade);
+    }
+}
+```
+
+Combine with [`RectMask2D.UpdateClipSoftness`](/wasm/api/types/unityengine-ui/rectmask2d#updateclipsoftness), [`RectMask2D.padding`](/wasm/api/types/unityengine-ui/rectmask2d#padding). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RectMask2D.html).
+
+### UpdateClipSoftness
+
+Pushes a changed softness to the clipped children right away. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SoftEdges : WasmBehaviour
+{
+    public RectMask2D mask;
+
+    void Start()
+    {
+        mask.softness = new Vector2Int(20, 20);
+        mask.UpdateClipSoftness();
+    }
+}
+```
+
+Combine with [`RectMask2D.softness`](/wasm/api/types/unityengine-ui/rectmask2d#softness). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RectMask2D.html).
+
+## Combine with
+
+These are often used together with this type: [`Mask`](/wasm/api/types/unityengine-ui/mask), [`ScrollRect`](/wasm/api/types/unityengine-ui/scrollrect).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

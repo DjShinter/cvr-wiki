@@ -1,0 +1,77 @@
+{
+  "type": "CVR.Networking",
+  "summary": "Send byte messages to other players running the same world, prop or avatar script, and read network health. Incoming messages arrive through the `Networking.OnReceiveMessage` delegate.",
+  "example": {
+    "title": "Networked score counter",
+    "target": "world",
+    "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ScoreSync : WasmBehaviour\n{\n    public TMP_Text label;\n    int score;\n\n    void Start()\n    {\n        Networking.OnReceiveMessage += (sender, message) =>\n        {\n            var reader = new BufferReader(message);\n            reader.Read(out score);\n            label.text = score.ToString();\n        };\n    }\n\n    [ExternallyVisible]\n    public void AddPoint()\n    {\n        using var writer = new BufferWriter();\n        writer.Write(score + 1);\n        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);\n    }\n}\n",
+    "explanation": "A button adds a point and sends the new score reliably to everyone, itself included through loopback. Wire `AddPoint` to a UnityEvent and assign the label."
+  },
+  "combine": [
+    "CVR.Player.GetNetworkId",
+    "CVR.Networking.GetInstanceOwner"
+  ],
+  "members": {
+    "SendMessage": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SharedBell : WasmBehaviour\n{\n    public AudioSource bell;\n\n    void Start()\n    {\n        Networking.OnReceiveMessage += (sender, message) =>\n        {\n            var reader = new BufferReader(message);\n            reader.Read(out float pitch);\n            bell.pitch = pitch;\n            bell.Play();\n        };\n    }\n\n    [ExternallyVisible]\n    public void Ring()\n    {\n        using var writer = new BufferWriter();\n        writer.Write(UnityEngine.Random.Range(0.9f, 1.1f));\n        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);\n    }\n}\n",
+      "explanation": "`SendMessage` queues a payload for every other player, or for a list of network IDs. With `loopback: true` the sender's own handler runs too, so everyone hears the same pitch.",
+      "combine": [
+        "CVR.Networking.WillMessageBeDropped",
+        "CVR.Player.GetNetworkId"
+      ]
+    },
+    "WillMessageBeDropped": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ChunkedSender : WasmBehaviour\n{\n    public int chunkSize = 4000;\n\n    public void SendBlob(byte[] data)\n    {\n        for (int offset = 0; offset < data.Length; offset += chunkSize)\n        {\n            int len = Mathf.Min(chunkSize, data.Length - offset);\n            using var writer = new BufferWriter(len + 8);\n            writer.Write(offset);\n            writer.Write(new System.ReadOnlySpan<byte>(data, offset, len));\n            if (Networking.WillMessageBeDropped(writer.Length))\n            {\n                Debug.LogWarning(\"Queue full, stopping at \" + offset);\n                return;\n            }\n            Networking.SendMessage(writer, null, SendType.Reliable);\n        }\n    }\n}\n",
+      "explanation": "`WillMessageBeDropped(int)` is true when a message of that size would overflow the queue or exceed the single message limit. Check it before each chunk of a large transfer.",
+      "combine": [
+        "CVR.Networking.NetworkCloggedPercentage",
+        "CVR.Networking.SendMessage"
+      ]
+    },
+    "NetworkCloggedPercentage": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PositionSync : WasmBehaviour\n{\n    public float interval = 0.1f;\n    float next;\n\n    void Update()\n    {\n        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;\n        if (Time.time < next) return;\n        float clog = Networking.NetworkCloggedPercentage();\n        float wait = interval;\n        if (clog > 0.5f) wait *= 4f;\n        next = Time.time + wait;\n        using var writer = new BufferWriter();\n        writer.Write(transform.position);\n        Networking.SendMessage(writer);\n    }\n}\n",
+      "explanation": "`NetworkCloggedPercentage()` reports how much of the burst budget is used (it can go above 1). The spawner's copy sends position updates less often while the network is busy.",
+      "combine": [
+        "CVR.Networking.WillMessageBeDropped",
+        "CVR.WasmUtils.GetOwnerContext"
+      ]
+    },
+    "GetInstanceOwner": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RoundTimer : WasmBehaviour\n{\n    public float roundLength = 120f;\n    float endsAt;\n\n    bool IsAuthority() => Networking.GetInstanceOwner() == LocalPlayer.PlayerObject;\n\n    void Update()\n    {\n        if (!IsAuthority() || Time.time < endsAt) return;\n        endsAt = Time.time + roundLength;\n        using var writer = new BufferWriter();\n        writer.Write(roundLength);\n        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);\n    }\n\n    void OnInstanceOwnerChange(Player newOwner) => endsAt = Time.time + roundLength;\n}\n",
+      "explanation": "`GetInstanceOwner()` returns the instance owner's `Player`. Letting only that client start rounds avoids every player sending the same event; `OnInstanceOwnerChange` covers handoff.",
+      "combine": [
+        "CVR.LocalPlayer.PlayerObject",
+        "CVR.Networking.SendMessage"
+      ]
+    },
+    "Ping": {
+      "target": "prop",
+      "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PingDisplay : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Update()\n    {\n        int ping = Networking.Ping;\n        label.text = ping + \" ms\";\n        label.color = ping < 80 ? Color.green : ping < 200 ? Color.yellow : Color.red;\n    }\n}\n",
+      "explanation": "`Networking.Ping` is the local client's round trip time to the game server in milliseconds. A wrist display colors it by quality.",
+      "combine": [
+        "CVR.Networking.NetworkCloggedPercentage",
+        "TMPro.TMP_Text"
+      ]
+    },
+    "GetServerStartTime": {
+      "target": "world",
+      "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class InstanceAge : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        long start = Networking.GetServerStartTime();\n        if (start == 0)\n        {\n            label.text = \"Server start time not reported\";\n            return;\n        }\n        var started = System.DateTimeOffset.FromUnixTimeMilliseconds(start);\n        label.text = \"Server up since \" + started.UtcDateTime.ToString(\"HH:mm\") + \" UTC\";\n    }\n}\n",
+      "explanation": "`GetServerStartTime()` is meant to return the server start as Unix milliseconds, but it returns 0 in the current game build. Handle the zero case so the sign still makes sense.",
+      "combine": [
+        "CVR.Networking.GetServerUptime"
+      ]
+    },
+    "GetServerUptime": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SharedClock : WasmBehaviour\n{\n    public Transform hand;\n    public float secondsPerTurn = 60f;\n\n    void Update()\n    {\n        long ms = Networking.GetServerUptime() - Networking.GetServerStartTime();\n        float turns = (ms % (long)(secondsPerTurn * 1000f)) / (secondsPerTurn * 1000f);\n        hand.localRotation = Quaternion.Euler(0f, 0f, -360f * turns);\n    }\n}\n",
+      "explanation": "`GetServerUptime()` returns milliseconds since the server start time. Because that start time is 0 in the current game build, the value is effectively the current Unix time, which still gives every client the same clock.",
+      "combine": [
+        "CVR.Networking.GetServerStartTime"
+      ]
+    }
+  }
+}

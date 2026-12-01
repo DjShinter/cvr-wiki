@@ -1,0 +1,240 @@
+---
+title: "ContactPoint"
+description: "UnityEngine.ContactPoint for ChilloutVR WASM scripts: 6 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: One contact point of a 3D collision: position, normal, impulse and separation. Get them from `Collision.GetContact` or `GetContacts`. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ContactPoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Spark at every impact point** (prop script). Fills a reused array with the collision's contact points and emits sparks at each one that took a strong enough impulse, facing away from the surface. Put it on a metal sword or hammer prop with a `Rigidbody`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ImpactSparks : WasmBehaviour
+{
+    public ParticleSystem sparks;
+    public float minImpulse = 2f;
+    private ContactPoint[] points = new ContactPoint[8];
+
+    void OnCollisionEnter(Collision collision)
+    {
+        int count = collision.GetContacts(points);
+        for (int i = 0; i < count; i++)
+        {
+            ContactPoint p = points[i];
+            if (p.impulse.magnitude < minImpulse) continue;
+            sparks.transform.position = p.point;
+            sparks.transform.rotation = Quaternion.LookRotation(p.normal);
+            sparks.Emit(10);
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`impulse`](#impulse) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normal`](#normal) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`otherCollider`](#othercollider) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`point`](#point) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`separation`](#separation) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`thisCollider`](#thiscollider) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### impulse
+
+The impulse applied at this contact. Summing or checking it per contact tells you where the hardest part of an impact was. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HardestHit : WasmBehaviour
+{
+    public AudioSource clank;
+    private ContactPoint[] points = new ContactPoint[8];
+
+    void OnCollisionEnter(Collision collision)
+    {
+        int count = collision.GetContacts(points);
+        for (int i = 0; i < count; i++)
+        {
+            ContactPoint p = points[i];
+            if (p.impulse.magnitude > 5f) { clank.transform.position = p.point; clank.Play(); }
+        }
+    }
+}
+```
+
+Combine with [`Collision.impulse`](/wasm/api/types/unityengine/collision#impulse), [`ContactPoint.point`](/wasm/api/types/unityengine/contactpoint#point). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint/impulse).
+
+### normal
+
+The surface normal at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, so the ball is pushed back off it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WallJumpHint : WasmBehaviour
+{
+    public Rigidbody body;
+    public float bounce = 4f;
+    private ContactPoint[] points = new ContactPoint[8];
+
+    void OnCollisionEnter(Collision collision)
+    {
+        int count = collision.GetContacts(points);
+        for (int i = 0; i < count; i++)
+        {
+            ContactPoint p = points[i];
+            if (Mathf.Abs(p.normal.y) < 0.3f) body.AddForce(p.normal * bounce, ForceMode.VelocityChange);
+        }
+    }
+}
+```
+
+Combine with [`ContactPoint.point`](/wasm/api/types/unityengine/contactpoint#point), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint/normal).
+
+### otherCollider
+
+The collider on the other object at this contact, which can differ per contact when it has several colliders. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HitZone : WasmBehaviour
+{
+    public TMP_Text label;
+    private ContactPoint[] points = new ContactPoint[8];
+
+    void OnCollisionEnter(Collision collision)
+    {
+        int count = collision.GetContacts(points);
+        for (int i = 0; i < count; i++)
+        {
+            ContactPoint p = points[i];
+            label.text = $"Hit {p.otherCollider.name}";
+        }
+    }
+}
+```
+
+Combine with [`ContactPoint.thisCollider`](/wasm/api/types/unityengine/contactpoint#thiscollider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint/othercollider).
+
+### point
+
+The world position of the contact. Offsetting a little along the normal places a scorch mark decal without z fighting. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScorchMark : WasmBehaviour
+{
+    public Transform decal;
+    private ContactPoint[] points = new ContactPoint[8];
+
+    void OnCollisionEnter(Collision collision)
+    {
+        int count = collision.GetContacts(points);
+        for (int i = 0; i < count; i++)
+        {
+            ContactPoint p = points[i];
+            decal.position = p.point + p.normal * 0.01f;
+            decal.rotation = Quaternion.LookRotation(-p.normal);
+        }
+    }
+}
+```
+
+Combine with [`ContactPoint.normal`](/wasm/api/types/unityengine/contactpoint#normal). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint/point).
+
+### separation
+
+The distance between the colliders at this contact; negative means they overlap. Large negative values hint at objects that are tunnelling. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DeepContact : WasmBehaviour
+{
+    private ContactPoint[] points = new ContactPoint[8];
+
+    void OnCollisionEnter(Collision collision)
+    {
+        int count = collision.GetContacts(points);
+        for (int i = 0; i < count; i++)
+        {
+            ContactPoint p = points[i];
+            if (p.separation < -0.05f) Debug.Log($"Contact {i} is {-p.separation:F2} m deep");
+        }
+    }
+}
+```
+
+Combine with [`ContactPoint.point`](/wasm/api/types/unityengine/contactpoint#point), [`Rigidbody.collisionDetectionMode`](/wasm/api/types/unityengine/rigidbody#collisiondetectionmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint/separation).
+
+### thisCollider
+
+The collider on this object at the contact. With several colliders on one body it tells you which part was hit, here a weak spot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeakSpot : WasmBehaviour
+{
+    public Collider weakSpot;
+    public GameObject brokenModel;
+    private ContactPoint[] points = new ContactPoint[8];
+
+    void OnCollisionEnter(Collision collision)
+    {
+        int count = collision.GetContacts(points);
+        for (int i = 0; i < count; i++)
+        {
+            ContactPoint p = points[i];
+            if (p.thisCollider == weakSpot) brokenModel.SetActive(true);
+        }
+    }
+}
+```
+
+Combine with [`ContactPoint.otherCollider`](/wasm/api/types/unityengine/contactpoint#othercollider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint/thiscollider).
+
+## Combine with
+
+These are often used together with this type: [`Collision.GetContacts`](/wasm/api/types/unityengine/collision#getcontacts), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,1305 @@
+---
+title: "TMP_CharacterInfo"
+description: "TMPro.TMP_CharacterInfo for ChilloutVR WASM scripts: 39 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: Layout data for one character of a laid out TextMeshPro text: its corners, baseline, line, the character itself and where its vertices sit in the mesh. You get an array of them from `textInfo.characterInfo`. It has 39 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 37 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+Unity reference: [TMPro.TMP_CharacterInfo](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Park a caret after the last letter** (prop script). After each key press the script lays the text out again and reads the last `TMP_CharacterInfo` to move a caret object to the right of the final character on its baseline. Wire on screen key buttons to `AddLetter` with the letter as a string argument.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TypingCaret : WasmBehaviour
+{
+    public TextMeshPro label;
+    public Transform caret;
+
+    [ExternallyVisible]
+    public void AddLetter(string letter)
+    {
+        label.text += letter;
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (info.characterCount == 0) return;
+
+        TMP_CharacterInfo last = info.characterInfo[info.characterCount - 1];
+        Vector3 local = new Vector3(last.topRight.x + 0.01f, last.baseLine, 0f);
+        caret.position = label.transform.TransformPoint(local);
+        Debug.Log("Last char '" + last.character + "' on line " + last.lineNumber);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`ascender`](#ascender) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`aspectRatio`](#aspectratio) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`baseLine`](#baseline) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`bottomLeft`](#bottomleft) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`bottomRight`](#bottomright) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`character`](#character) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`color`](#color) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`descender`](#descender) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`elementType`](#elementtype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fontAsset`](#fontasset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+| [`highlightColor`](#highlightcolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`highlightState`](#highlightstate) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`index`](#index) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`isUsingAlternateTypeface`](#isusingalternatetypeface) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`isVisible`](#isvisible) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`lineNumber`](#linenumber) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`material`](#material) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+| [`materialReferenceIndex`](#materialreferenceindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`origin`](#origin) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`pageNumber`](#pagenumber) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`pointSize`](#pointsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`scale`](#scale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`spriteAsset`](#spriteasset) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`spriteIndex`](#spriteindex) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`strikethroughColor`](#strikethroughcolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`strikethroughVertexIndex`](#strikethroughvertexindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`stringLength`](#stringlength) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`style`](#style) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textElement`](#textelement) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+| [`topLeft`](#topleft) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`topRight`](#topright) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`underlineColor`](#underlinecolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`underlineVertexIndex`](#underlinevertexindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`vertex_BL`](#vertex_bl) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`vertex_BR`](#vertex_br) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`vertex_TL`](#vertex_tl) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`vertex_TR`](#vertex_tr) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`vertexIndex`](#vertexindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`xAdvance`](#xadvance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### ascender
+
+ascender is the local y of the font's ascender line for this character. The script parks a marker at the top of the chosen letter, which is handy for floating hints above words on a sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CharHeightMarker : WasmBehaviour
+{
+    public TMP_Text label;
+    public Transform marker;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        Vector3 top = new Vector3(c.origin, c.ascender, 0f);
+        marker.position = label.transform.TransformPoint(top);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### aspectRatio
+
+aspectRatio is the glyph's width divided by its height. A word puzzle prop uses it to describe the shape of the letter a player tapped. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GlyphShape : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        string shape = c.aspectRatio > 1.2f ? "wide" : c.aspectRatio < 0.8f ? "tall" : "square";
+        readout.text = "'" + c.character + "' is " + shape + " (" + c.aspectRatio.ToString("F2") + ")";
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### baseLine
+
+baseLine is the local y the letter sits on. A thin bar is placed and sized under the selected character to highlight it on a scoreboard. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnderlineBar : WasmBehaviour
+{
+    public TMP_Text label;
+    public Transform bar;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        Vector3 left = new Vector3(c.bottomLeft.x, c.baseLine, 0f);
+        bar.position = label.transform.TransformPoint(left);
+        bar.localScale = new Vector3(c.topRight.x - c.bottomLeft.x, 0.005f, 0.005f);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### bottomLeft
+
+bottomLeft and topRight are the corners of the character's box in the text's local space. Together they size a selection box around a letter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CharBox : WasmBehaviour
+{
+    public TMP_Text label;
+    public Transform box;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        Vector3 centre = (c.bottomLeft + c.topRight) * 0.5f;
+        box.position = label.transform.TransformPoint(centre);
+        box.localScale = c.topRight - c.bottomLeft + new Vector3(0f, 0f, 0.01f);
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.topRight`](/wasm/api/types/tmpro/tmp-characterinfo#topright), [`Transform.TransformPoint`](/wasm/api/types/unityengine/transform#transformpoint). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### bottomRight
+
+bottomRight is the lower right corner of the character quad, so a text cursor placed there sits right after the letter on the baseline. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CursorAfter : WasmBehaviour
+{
+    public TMP_Text label;
+    public Transform cursor;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        cursor.position = label.transform.TransformPoint(c.bottomRight);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### character
+
+character is the char that produced this glyph. A spelling toy plays a different sound for vowels and consonants when a letter is selected. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LetterSpeaker : WasmBehaviour
+{
+    public TMP_Text label;
+    public AudioSource voice;
+    public AudioClip vowelClip;
+    public AudioClip consonantClip;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        bool vowel = "aeiouAEIOU".IndexOf(c.character) >= 0;
+        voice.PlayOneShot(vowel ? vowelClip : consonantClip);
+    }
+}
+```
+
+Combine with [`AudioSource.PlayOneShot`](/wasm/api/types/unityengine/audiosource#playoneshot). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### color
+
+color is the vertex color TMP assigned to the character, including rich text color tags. The script copies it onto a swatch so a color picker sign shows the tag color. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ColorProbe : WasmBehaviour
+{
+    public TMP_Text label;
+    public Renderer swatch;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        Color32 col = c.color;
+        swatch.material.color = col;
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### descender
+
+descender is the local y of the font's descender line. Ascender minus descender gives the full line box height for that character's font and size. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LineGap : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        float height = c.ascender - c.descender;
+        readout.text = "Line box for '" + c.character + "': " + height.ToString("F3") + " units";
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### elementType
+
+elementType tells a font character apart from an inline sprite inserted with a sprite tag, which matters when you count letters in text that contains emoji. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpriteOrChar : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        bool isSprite = c.elementType == TMP_TextElementType.Sprite;
+        readout.text = isSprite ? "That is an emoji sprite" : "That is the letter " + c.character;
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### fontAsset
+
+fontAsset is the TMP font that actually rendered the character, which can be a fallback font when the main one lacks a glyph. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FontReport : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        readout.text = "'" + c.character + "' uses " + (c.fontAsset != null ? c.fontAsset.name : "no font");
+    }
+}
+```
+
+Combine with [`TMP_FontAsset`](/wasm/api/types/tmpro/tmp-fontasset). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### highlightColor
+
+highlightColor is the color from a mark tag around the character. A quiz board reports which marker color the selected letter carries. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MarkerCheck : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        Color32 h = c.highlightColor;
+        readout.text = h.a > 0 ? "Highlighted in #" + ColorUtility.ToHtmlStringRGB(h) : "No highlight";
+    }
+}
+```
+
+Combine with [`ColorUtility.ToHtmlStringRGB`](/wasm/api/types/unityengine/colorutility#tohtmlstringrgb). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### highlightState
+
+highlightState holds the mark color and padding TMP used for this character. The script copies the mark color onto a lamp next to the sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MarkState : WasmBehaviour
+{
+    public TMP_Text label;
+    public Renderer lamp;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        HighlightState state = c.highlightState;
+        lamp.material.color = state.color;
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### index
+
+index is the position of the character in the source string, which differs from the glyph index when rich text tags are present. It lets you map a tapped glyph back to the text you set. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SourceIndex : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        string source = label.text;
+        int next = Mathf.Min(source.Length, c.index + c.stringLength);
+        readout.text = "Source text from here: " + source.Substring(next);
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.stringLength`](/wasm/api/types/tmpro/tmp-characterinfo#stringlength), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### isUsingAlternateTypeface
+
+isUsingAlternateTypeface is true when TMP switched to a separate bold or italic font asset instead of faking the style. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TypefaceCheck : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        readout.text = c.isUsingAlternateTypeface ? "Bold or italic font asset" : "Regular font asset";
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### isVisible
+
+isVisible is false for spaces and other characters that produce no geometry. Skipping them is how you count only printed letters. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class VisibleCounter : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        int visible = 0;
+        for (int i = 0; i <= index; i++)
+            if (info.characterInfo[i].isVisible) visible++;
+        readout.text = "Visible letter number " + visible + (c.isVisible ? "" : " (space)");
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### lineNumber
+
+lineNumber is the zero based line the character ended up on after wrapping. Use it to index lineInfo for the line's metrics. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LineHighlighter : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        TMP_LineInfo line = info.lineInfo[c.lineNumber];
+        readout.text = "Line " + (c.lineNumber + 1) + " has " + line.characterCount + " characters";
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.lineInfo`](/wasm/api/types/tmpro/tmp-textinfo#lineinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### material
+
+material is the font material used for the character. A preview quad shows the same material, which helps when several fonts or fallbacks are mixed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GlyphMaterial : WasmBehaviour
+{
+    public TMP_Text label;
+    public Renderer preview;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        if (c.material != null) preview.sharedMaterial = c.material;
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### materialReferenceIndex
+
+materialReferenceIndex picks which meshInfo entry holds this character's vertices. You need it before editing vertex colors or positions. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MeshSlot : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        TMP_MeshInfo mesh = info.meshInfo[c.materialReferenceIndex];
+        readout.text = "Letter lives in sub mesh with " + mesh.vertexCount + " vertices";
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.meshInfo`](/wasm/api/types/tmpro/tmp-textinfo#meshinfo), [`TMP_CharacterInfo.vertexIndex`](/wasm/api/types/tmpro/tmp-characterinfo#vertexindex). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### origin
+
+origin is the local x where the character's pen position starts. With baseLine it gives the exact spot a handwriting pen would start drawing that letter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PenTip : WasmBehaviour
+{
+    public TMP_Text label;
+    public Transform pen;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        pen.position = label.transform.TransformPoint(new Vector3(c.origin, c.baseLine, 0f));
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.xAdvance`](/wasm/api/types/tmpro/tmp-characterinfo#xadvance). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### pageNumber
+
+pageNumber is the page that contains the character when overflow is set to pages. The book prop jumps to the page that holds a search result. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PageJump : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void ShowCharacter(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        label.pageToDisplay = c.pageNumber + 1;
+    }
+}
+```
+
+Combine with [`TMP_Text.pageToDisplay`](/wasm/api/types/tmpro/tmp-text#pagetodisplay). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### pointSize
+
+pointSize is the font size this character was drawn with, after size tags and auto sizing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeReadout : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        readout.text = "'" + c.character + "' is drawn at " + c.pointSize.ToString("F1") + " pt";
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### scale
+
+scale is the factor TMP applied to the glyph's font units to reach the final size, which you need when converting font metrics to local units. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScaleReadout : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        readout.text = "Glyph scale " + c.scale.ToString("F3");
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### spriteAsset
+
+`spriteAsset` is not bound in the current game build, so the call does nothing and returns a default value, and so does `spriteIndex`. Read `textElement` instead: its `textAsset` is the sprite asset the inline sprite came from and its `glyphIndex` identifies the sprite. Both are only meaningful when `elementType` is `Sprite`. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmojiSource : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        if (c.elementType != TMP_TextElementType.Sprite) return;
+        TMP_TextElement element = c.textElement;
+        readout.text = "Emoji from " + element.textAsset.name + ", glyph " + element.glyphIndex;
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.textElement`](/wasm/api/types/tmpro/tmp-characterinfo#textelement), [`TMP_CharacterInfo.elementType`](/wasm/api/types/tmpro/tmp-characterinfo#elementtype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### spriteIndex
+
+`spriteIndex` is not bound in the current game build, so the call does nothing and returns a default value. Use `textElement.glyphIndex` instead to tell inline sprites apart. The script tallies how often each emoji on a reaction board was tapped. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmojiCounter : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+    private int[] hits = new int[64];
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        if (c.elementType != TMP_TextElementType.Sprite) return;
+        int slot = Mathf.Clamp((int)c.textElement.glyphIndex, 0, hits.Length - 1);
+        hits[slot]++;
+        readout.text = "Emoji " + slot + " tapped " + hits[slot] + " times";
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.textElement`](/wasm/api/types/tmpro/tmp-characterinfo#textelement), [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### strikethroughColor
+
+strikethroughColor is the color of the strikethrough line on this character. Checking style first tells you whether a line is drawn at all. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StrikeCheck : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        bool struck = (c.style & FontStyles.Strikethrough) != 0;
+        readout.text = struck ? "Struck in #" + ColorUtility.ToHtmlStringRGB(c.strikethroughColor) : "Not struck";
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.style`](/wasm/api/types/tmpro/tmp-characterinfo#style). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### strikethroughVertexIndex
+
+strikethroughVertexIndex is where the strikethrough quad for this character starts in the mesh. It is mainly useful when you post process TMP vertices. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StrikeIndex : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        Debug.Log("Strikethrough geometry starts at vertex " + c.strikethroughVertexIndex);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### stringLength
+
+stringLength is how many source characters produced this glyph, usually one, but two for surrogate pairs and more for escape sequences. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SourceSlice : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        readout.text = "Source chars: " + label.text.Substring(c.index, c.stringLength);
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.index`](/wasm/api/types/tmpro/tmp-characterinfo#index). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### style
+
+style is the FontStyles flags active on the character, including those set by rich text tags. Test it with a bitwise and. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StyleReport : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        bool bold = (c.style & FontStyles.Bold) != 0;
+        bool italic = (c.style & FontStyles.Italic) != 0;
+        readout.text = (bold ? "Bold " : "") + (italic ? "Italic " : "") + "'" + c.character + "'";
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### textElement
+
+textElement is the font or sprite element behind the character, which exposes the Unicode code point and glyph index. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnicodeReadout : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        TMP_TextElement element = c.textElement;
+        readout.text = "U+" + element.unicode.ToString("X4") + ", glyph " + element.glyphIndex;
+    }
+}
+```
+
+Combine with [`TMP_TextElement`](/wasm/api/types/tmpro/tmp-textelement). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### topLeft
+
+topLeft is the upper left corner of the character quad in local space. A tag object floats just above the start of the letter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FloatingTag : WasmBehaviour
+{
+    public TMP_Text label;
+    public Transform tag;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        tag.position = label.transform.TransformPoint(c.topLeft) + label.transform.up * 0.05f;
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### topRight
+
+topRight with bottomLeft spans the character box. The script resizes a box collider on the label so a player can poke that exact letter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TapTarget : WasmBehaviour
+{
+    public TMP_Text label;
+    public BoxCollider hitBox;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        Vector3 size = c.topRight - c.bottomLeft;
+        hitBox.center = (c.topRight + c.bottomLeft) * 0.5f;
+        hitBox.size = new Vector3(size.x, size.y, 0.02f);
+    }
+}
+```
+
+Combine with [`BoxCollider.size`](/wasm/api/types/unityengine/boxcollider#size). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### underlineColor
+
+underlineColor is the underline color for the character. A lamp lights up in that color when the tapped letter is underlined. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnderlineCheck : WasmBehaviour
+{
+    public TMP_Text label;
+    public Renderer lamp;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        bool underlined = (c.style & FontStyles.Underline) != 0;
+        lamp.material.color = underlined ? (Color)c.underlineColor : Color.black;
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### underlineVertexIndex
+
+underlineVertexIndex is where this character's underline segment begins in the mesh, which only matters for custom vertex effects. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnderlineIndex : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        Debug.Log("Underline geometry starts at vertex " + c.underlineVertexIndex);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### vertex_BL
+
+vertex_BL is the bottom left vertex of the character quad with its position, UVs and color. Reading it shows exactly where TMP placed that corner. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CornerBL : WasmBehaviour
+{
+    public TMP_Text label;
+    public Transform marker;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        marker.position = label.transform.TransformPoint(c.vertex_BL.position);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### vertex_BR
+
+vertex_BR is the bottom right vertex of the character quad with its position, UVs and color. Reading it shows exactly where TMP placed that corner. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CornerBR : WasmBehaviour
+{
+    public TMP_Text label;
+    public Transform marker;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        marker.position = label.transform.TransformPoint(c.vertex_BR.position);
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### vertex_TL
+
+vertex_TL is the top left vertex of the character quad. Its color is the gradient color TMP applied there, copied onto a swatch here. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CornerTL : WasmBehaviour
+{
+    public TMP_Text label;
+    public Renderer swatch;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        swatch.material.color = c.vertex_TL.color;
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### vertex_TR
+
+vertex_TR is the top right vertex of the quad. Its uv shows where on the font atlas the glyph is sampled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CornerTR : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        readout.text = "Top right UV " + c.vertex_TR.uv;
+    }
+}
+```
+
+Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### vertexIndex
+
+vertexIndex is the first of the character's four vertices in its sub mesh. The script recolors only the tapped letter and pushes the change with UpdateVertexData. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LetterTint : WasmBehaviour
+{
+    public TMP_Text label;
+    public Color tint = Color.red;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        if (!c.isVisible) return;
+        Color32[] colors = info.meshInfo[c.materialReferenceIndex].colors32;
+        for (int i = 0; i < 4; i++) colors[c.vertexIndex + i] = tint;
+        info.meshInfo[c.materialReferenceIndex].colors32 = colors;
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
+    }
+}
+```
+
+Combine with [`TMP_MeshInfo.colors32`](/wasm/api/types/tmpro/tmp-meshinfo#colors32), [`TMP_Text.UpdateVertexData`](/wasm/api/types/tmpro/tmp-text#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+### xAdvance
+
+xAdvance is the local x where the next character starts. A typing cursor placed there sits exactly where the next letter will appear. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NextLetterSpot : WasmBehaviour
+{
+    public TMP_Text label;
+    public Transform cursor;
+
+    [ExternallyVisible]
+    public void Inspect(int index)
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (index < 0 || index >= info.characterCount) return;
+        TMP_CharacterInfo c = info.characterInfo[index];
+        cursor.position = label.transform.TransformPoint(new Vector3(c.xAdvance, c.baseLine, 0f));
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.origin`](/wasm/api/types/tmpro/tmp-characterinfo#origin). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate), [`Transform.TransformPoint`](/wasm/api/types/unityengine/transform#transformpoint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

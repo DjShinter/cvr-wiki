@@ -1,0 +1,267 @@
+---
+title: "CVR Parameter Stream"
+description: "Streams game-state values such as time, input, eye tracking, rigidbody velocity, and damage into animator parameters, custom floats, or variable buffers."
+source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
+---
+
+TL;DR: Each entry reads one live game value (time, input, eye tracking, rigidbody velocity, health and more), optionally combines it with a constant, and writes the result to an Animator parameter, a Variable Buffer, the local avatar's animator, or a spawnable sync value.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+Some stream types read from a component found on the same GameObject or a parent, so where you place the Parameter Stream matters. Each category below states its requirement.
+
+## Fields
+
+| Name                       | Type                             | Default | Description |
+|----------------------------|----------------------------------|---------|-------------|
+| `referenceType`            | `ReferenceType`                  | `World` | `World`, `Avatar` or `Spawnable`. Selects which enclosing content the stream belongs to. Not keyable by animations. |
+| `entries`                  | `List<CVRParameterStreamEntry>`  | empty   | One source-to-target mapping per entry. |
+| `onlyUpdateWhenHeld`       | `bool`                           | `false` | Update only while a parent [CVR Pickup Object](cvr-pickup-object) is grabbed by you. |
+| `onlyUpdateWhenAttached`   | `bool`                           | `false` | Update only while a parent [CVR Attachment](cvr-attachment) is attached. |
+| `onlyUpdateWhenControlled` | `bool`                           | `false` | Update only while you sit in a child seat (a `CVRSeat` with `lockControls`, searched under the stream and then under the spawnable). |
+| `onlyUpdateWhenOwner`      | `bool`                           | `false` | Also allow updates while the parent [CVR Spawnable](cvr-spawnable) is yours. |
+
+### Entry fields
+
+| Name              | Type              | Default        | Description |
+|-------------------|-------------------|----------------|-------------|
+| `type`            | `Type`            | `TimeSeconds`  | The value to read (categories below). |
+| `targetType`      | `TargetType`      | `Animator`     | `Animator` (an Animator on `target`), `VariableBuffer` (a [CVR Variable Buffer](cvr-variable-buffer) on `target`), `AvatarAnimator` (the local player's avatar animator) or `CustomFloat` (a spawnable sync value by name). |
+| `applicationType` | `ApplicationType` | `Override`     | How the value is combined before writing (see [Value application](#value-application)). |
+| `staticValue`     | `float`           | `0`            | Constant used by the static and compare operations. |
+| `target`          | `GameObject`      |                | GameObject with the Animator or Variable Buffer. |
+| `parameterName`   | `string`          |                | Animator parameter or sync value name. Case sensitive. |
+
+## Update rules
+
+The update gates only apply to `Spawnable` and `World` references, and only when at least one of held, attached or controlled is ticked. The stream then runs if any ticked condition is true; `onlyUpdateWhenOwner` counts as one more passing condition but doesn't enable gating on its own.
+
+`CustomFloat` entries are skipped unless at least one update gate is ticked, so not every client writes the same sync value.
+
+`VariableBuffer` entries are written on the slow tick only (roughly twice a second); the other targets update every frame.
+
+With `Avatar` the stream does nothing unless it sits under a `CVRAvatar`; with `Spawnable`, unless it sits under a `CVRSpawnable`. `AvatarAnimator` targets are only written for your own avatar.
+
+For `Animator` targets, Float and Int parameters are set directly, Bool parameters are set to `value >= 0.5`, and Trigger parameters aren't written. Parameters driven by an animation curve are skipped.
+
+Streamed values overwrite manual changes each update.
+
+## Stream types
+
+### General
+
+No requirements.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Time Seconds | Float | Local system time in seconds since midnight, with milliseconds as fractions. |
+| Time Seconds Utc | Float | UTC time in seconds since midnight. |
+| Device Mode | Bool | `1` in VR, `0` on desktop. |
+| Headset On Head | Bool | Whether the headset is on your head. |
+| Game Focused | Bool | Whether the game window is focused. |
+| Zoom Factor | Float | Desktop zoom input (`0` none, `1` max). |
+| Zoom Factor Curve | Float | Desktop zoom level. The current game returns the same value as Zoom Factor. |
+| Time Since Headset Removed | Float | Seconds since the headset was taken off. |
+| Time Since Game Unfocused | Float | Seconds since the window lost focus. |
+| Time Since AFK | Float | Seconds since you went AFK; `0` while not AFK. |
+| Time Since Local Avatar Loaded | Float | Seconds since your avatar finished loading. |
+| Local World Download Percentage | Float | Download progress of the next world (`0` to `1`). |
+| Local FPS | Float | Your current FPS. |
+| Local Ping | Int | Your ping to the game server. |
+| Local Player Count | Int | Players in the current online instance. |
+| Local Time Since First World Join | Float | Seconds since the first world join after starting the game. |
+| Local Time Since World Join | Float | Seconds since the last world join. |
+| Local Player Muted | Bool | Whether you are muted. |
+| Local Player Hud Enabled | Bool | Whether your HUD is enabled. |
+| Local Player Nameplates Enabled | Bool | Whether you can see nameplates. |
+| Local Player Height | Float | Your player height in centimeters (set in the menu). |
+| Local Player Left Controller Type | Int | Left controller type, see [Controller types](#controller-types). |
+| Local Player Right Controller Type | Int | Right controller type. |
+| Local Player Full Body Enabled | Bool | Whether full body is enabled with enough trackers. |
+| ChatBox Is Typing | Bool | Whether you are typing in the ChatBox. |
+
+#### Controller types
+
+`0` None, `1` Other, `2` Vive, `3` MixedReality, `4` HpMotion, `5` Index, `6` Oculus, `7` Pico, `8` XRHand, `9` ViveCosmos.
+
+### Instance
+
+No requirements.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Current Instance Type | Int | `0` Public, `1` Friends of Friends, `2` Friends, `3` Group Members Only, `4` Everyone Can Invite, `5` Owner Must Invite, `6` Group Friends Of Members, `7` Group Public. |
+| Is Private Instance | Bool | Whether the instance is private. |
+| Is Public Instance | Bool | Inverse of Is Private Instance. |
+| Is Group Instance | Bool | Whether the instance is a group instance. |
+
+### Eye tracking and lip sync
+
+No requirements.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Eye Movement Left X / Left Y | Float | Left eye movement, `-1` to `1`, `0` centered. |
+| Eye Movement Right X / Right Y | Float | Right eye movement, `-1` to `1`. |
+| Eye Blinking Left / Right | Float | Blink progress, `0` open, `1` closed. |
+| Viseme Level | Float | Voice loudness for single-blendshape or jaw-bone lip sync; otherwise the current viseme index mapped to `0`-`1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
+
+### Input
+
+No requirements.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Trigger Left Value | Float | Left trigger, `0` to `1`. |
+| Trigger Right Value | Float | Right trigger, left mouse button, or gamepad right trigger. |
+| Grip Left Value | Float | Left grip, `0` to `1`. |
+| Grip Right Value | Float | Right grip, right mouse button, or gamepad left trigger. |
+| Gripped Object Left | Bool | Whether your left hand holds an object. |
+| Gripped Object Right | Bool | Whether your right hand (or desktop) holds an object. |
+| Input Movement X / Y | Float | Movement input, `-1` to `1`. |
+| Input Look X / Y | Float | Look input, `-1` to `1`. |
+| Input Jump | Bool | Jump input. |
+
+### Input car
+
+No requirements. Values are set even when you aren't in a vehicle.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Input Car Steering | Float | `-1` to `1`. VR: left stick. Keyboard: A/D. Gamepad: left stick. |
+| Input Car Accelerate | Float | VR and gamepad: right trigger `0` to `1`, left trigger `0` to `-1`. Keyboard: W `1`, S `-1`. |
+| Input Car Brake | Float | `0` to `1`. VR and gamepad: left trigger. Keyboard: S. |
+| Input Car Handbrake | Float | `0` to `1`. VR: right stick down. Keyboard: Space. Gamepad: south button. |
+| Input Car Boost | Float | `0` to `1`. VR: right stick up. Keyboard: F. Gamepad: east button. |
+
+### Avatar and menu
+
+No requirements.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Avatar Height | Float | Viewpoint height of your current avatar in meters. |
+| Avatar Upright | Float | `0` lying on the floor, `1` fully upright. |
+| Is Any Menu Open | Bool | Any menu open. |
+| Is Main Menu Open | Bool | Main menu open. |
+| Is Quick Menu Open | Bool | Quick menu open. |
+
+### Seed and user
+
+Avatars and props only.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Seed Owner | Int | A CRC32 of the wearer's or spawner's user id. |
+| Seed Instance | Int | A number derived from the prop's instance id. |
+| Is Owner | Bool | `1` if you spawned the prop, or if the avatar is your own. |
+
+### Transform
+
+Reads the transform the Parameter Stream is on.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Transform Global Position X / Y / Z | Float | World-space position. |
+| Transform Global Rotation X / Y / Z | Float | World-space euler angles, `0` to `360`. |
+| Transform Local Position X / Y / Z | Float | Local position. |
+| Transform Local Rotation X / Y / Z | Float | Local euler angles, `0` to `360`. |
+
+### Fluid volume
+
+With `Avatar` the values describe your player. Otherwise they come from a [Physics Influencer](physics-influencer) on the same or a parent GameObject.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Fluid Volume Submerged | Bool | Whether the player (shoulders) or influencer is submerged. |
+| Fluid Volume Depth | Float | How submerged, `0` to `1`. |
+| Fluid Volume Time Since Entered | Float | Seconds since a fluid volume was entered. |
+| Fluid Volume Time Since Exit | Float | Seconds since a fluid volume was exited. |
+
+### Rigidbody
+
+Reads the first Rigidbody on the same or a parent GameObject. Acceleration is computed in `FixedUpdate`.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Speed | Float | Speed in m/s. |
+| Velocity X / Y / Z | Float | World-space velocity in m/s. |
+| Local Velocity X / Y / Z | Float | Local-space velocity in m/s. |
+| Acceleration | Float | Acceleration magnitude in m/s². |
+| Acceleration X / Y / Z | Float | World-space acceleration. |
+| Local Acceleration X / Y / Z | Float | Local-space acceleration. |
+
+### Wheels
+
+Reads a [CVR Wheel Hub Controller](cvr-wheel-hub-controller) or [CVR Wheel Controller](cvr-wheel-controller) on the same or a parent GameObject.
+
+| Stream type | Param | Description |
+|---|---|---|
+| WheelHubController Current Speed | Float | Forward speed in m/s; negative when reversing. |
+| WheelHubController Speed Factor | Float | `0` to `1`, where `1` is the configured max speed. |
+| WheelHubController Is Grounded | Bool | At least one wheel touches the ground. |
+| WheelController Is Grounded | Bool | This wheel touches the ground. |
+| WheelController RPM | Float | Wheel RPM. Multiply by `0.016667` for rotations per second. |
+
+### Damage system
+
+Avatars and props. With `Avatar` the values are your player's [Combat System](combat-system) health; with `Spawnable` they come from an [Object Health](object-health) on the same or a parent GameObject. Maximums are set by the combat system or object health.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Current Health | Float | Health. |
+| Current Armor | Float | Armor. |
+| Current Shield | Float | Shield. |
+
+### NavMeshAgent
+
+Reads a NavMeshAgent on the same or a parent GameObject.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Speed | Float | Current speed. |
+| Remaining Distance | Float | Remaining distance to the target. |
+| Has Path | Bool | Whether a path exists. |
+| On OffMeshLink | Bool | Whether the agent is on an OffMeshLink. |
+| OffMeshLink Type | Int | `0` Manual, `1` DropDown, `2` JumpAcross. |
+
+### Leg
+
+Reads a [CVR Leg](cvr-leg) on the same or a parent GameObject.
+
+| Stream type | Param | Description |
+|---|---|---|
+| Is on ground | Bool | Whether the leg touches the ground. |
+
+## Value application
+
+`value` is the streamed value, `current` the target's current value and `static` the entry's `staticValue`.
+
+| Application type | Result |
+|---|---|
+| Override | `value` |
+| Add To Current | `current + value` |
+| Add To Static | `static + value` |
+| Subtract From Current | `current - value` |
+| Subtract From Static | `static - value` |
+| Subtract With Current | `value - current` |
+| Subtract With Static | `value - static` |
+| Multiply With Current | `value * current` |
+| Multiply With Static | `value * static` |
+| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1` if the comparison of `value` against `static` holds, else `0` |
+| Mod | `value % abs(static)` (integer modulo for seed values) |
+| Pow | `value ^ static` |
+
+:::caution[Current value on Animator targets]
+For `Animator` targets the game reads the parameter but discards the result, so the "Current" operations treat `current` as `0`. They work as expected with Variable Buffer, Avatar Animator and Custom Float targets.
+:::
+
+The game-side entry also recognizes a `DateTimeSecondsUtc` stream type, `Clamp`, `Remap` and `ClampRemap` application types and extra `staticValue2` to `staticValue4` fields. CCK 4.0.2 doesn't serialize or expose any of these, so you can't use them from the CCK yet.
+
+## Related
+
+See [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) and [CVR Leg](cvr-leg).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRParameterStream` and `ABI.CCK.Components.CVRParameterStreamEntry` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_CVRParameterStreamEditor` in `Assembly-CSharp-Editor.dll`.

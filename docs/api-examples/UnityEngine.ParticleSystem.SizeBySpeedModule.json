@@ -1,0 +1,113 @@
+{
+  "type": "UnityEngine.ParticleSystem.SizeBySpeedModule",
+  "summary": "Scales particle size by speed. Get it from `particleSystem.sizeBySpeed`.",
+  "example": {
+    "title": "Rain streaks that grow when fast",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RainStreaks : WasmBehaviour\n{\n    public ParticleSystem rain;\n\n    void Start()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = rain.sizeBySpeed;\n        bySpeed.enabled = true;\n        bySpeed.separateAxes = true;\n        bySpeed.range = new Vector2(1f, 12f);\n        bySpeed.x = new ParticleSystem.MinMaxCurve(1f);\n        bySpeed.y = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 4f));\n        bySpeed.z = new ParticleSystem.MinMaxCurve(1f);\n    }\n}\n",
+    "explanation": "With separate axes, raindrops keep their width but stretch up to four times taller as they approach 12 m/s. All three axes use the same curve mode family so the module accepts them."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.SizeOverLifetimeModule",
+    "UnityEngine.ParticleSystem.MinMaxCurve"
+  ],
+  "members": {
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedSizeToggle : WasmBehaviour\n{\n    public ParticleSystem fx;\n\n    [ExternallyVisible]\n    public void SetStretch(bool on)\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.enabled = on;\n    }\n}\n",
+      "explanation": "`enabled` turns size by speed on or off. With it off, particles keep their start size whatever their speed.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.size",
+        "UnityEngine.ParticleSystem.sizeBySpeed"
+      ]
+    },
+    "range": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedWindow : WasmBehaviour\n{\n    public ParticleSystem fx;\n\n    void Start()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.enabled = true;\n        bySpeed.range = new Vector2(0f, 8f);\n        bySpeed.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.5f, 1f, 2f));\n    }\n}\n",
+      "explanation": "`range` maps speeds to the curve's 0 to 1 time axis. Particles at rest are half size and particles at 8 m/s are twice their size.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.size"
+      ]
+    },
+    "separateAxes": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StretchY : WasmBehaviour\n{\n    public ParticleSystem fx;\n\n    void Start()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.enabled = true;\n        bySpeed.separateAxes = true;\n        bySpeed.x = new ParticleSystem.MinMaxCurve(1f);\n        bySpeed.y = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 3f));\n    }\n}\n",
+      "explanation": "With `separateAxes` the x, y and z curves are used instead of `size`, so fast particles get taller without getting wider.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.x",
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.y"
+      ]
+    },
+    "size": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FastBigger : WasmBehaviour\n{\n    public ParticleSystem fx;\n\n    void Start()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.enabled = true;\n        bySpeed.range = new Vector2(0f, 5f);\n        bySpeed.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 2.5f));\n    }\n}\n",
+      "explanation": "`size` is the uniform size curve over the speed range, built in code since curve fields are not serialized on scripts.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.sizeMultiplier",
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.range"
+      ]
+    },
+    "sizeMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoostSize : WasmBehaviour\n{\n    public ParticleSystem fx;\n    public float boost = 1.5f;\n    [ExternallyVisible]\n    public void Boost()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.sizeMultiplier = boost;\n    }\n}\n",
+      "explanation": "`sizeMultiplier` scales the size curve without rebuilding it, a quick way to make a magic burst bigger on a button press.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.size"
+      ]
+    },
+    "x": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StretchXAxis : WasmBehaviour\n{\n    public ParticleSystem fx;\n\n    void Start()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.enabled = true;\n        bySpeed.separateAxes = true;\n        bySpeed.x = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 2f));\n    }\n}\n",
+      "explanation": "`x` is the width curve used when `separateAxes` is on. Only the width doubles as the particle speeds up; the other axes keep their own curves.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.xMultiplier",
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.separateAxes"
+      ]
+    },
+    "xMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaleXAxis : WasmBehaviour\n{\n    public ParticleSystem fx;\n    public float scale = 2f;\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.separateAxes = true;\n        bySpeed.xMultiplier = scale;\n    }\n}\n",
+      "explanation": "`xMultiplier` scales the x curve without replacing it, so the width of fast particles can be tuned at runtime.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.x",
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.separateAxes"
+      ]
+    },
+    "y": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StretchYAxis : WasmBehaviour\n{\n    public ParticleSystem fx;\n\n    void Start()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.enabled = true;\n        bySpeed.separateAxes = true;\n        bySpeed.y = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 2f));\n    }\n}\n",
+      "explanation": "`y` is the height curve used when `separateAxes` is on. Only the height doubles as the particle speeds up; the other axes keep their own curves.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.yMultiplier",
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.separateAxes"
+      ]
+    },
+    "yMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaleYAxis : WasmBehaviour\n{\n    public ParticleSystem fx;\n    public float scale = 2f;\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.separateAxes = true;\n        bySpeed.yMultiplier = scale;\n    }\n}\n",
+      "explanation": "`yMultiplier` scales the y curve without replacing it, so the height of fast particles can be tuned at runtime.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.y",
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.separateAxes"
+      ]
+    },
+    "z": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StretchZAxis : WasmBehaviour\n{\n    public ParticleSystem fx;\n\n    void Start()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.enabled = true;\n        bySpeed.separateAxes = true;\n        bySpeed.z = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 2f));\n    }\n}\n",
+      "explanation": "`z` is the depth curve used when `separateAxes` is on. Only the depth doubles as the particle speeds up; the other axes keep their own curves.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.zMultiplier",
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.separateAxes"
+      ]
+    },
+    "zMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaleZAxis : WasmBehaviour\n{\n    public ParticleSystem fx;\n    public float scale = 2f;\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.SizeBySpeedModule bySpeed = fx.sizeBySpeed;\n        bySpeed.separateAxes = true;\n        bySpeed.zMultiplier = scale;\n    }\n}\n",
+      "explanation": "`zMultiplier` scales the z curve without replacing it, so the depth of fast particles can be tuned at runtime.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.z",
+        "UnityEngine.ParticleSystem.SizeBySpeedModule.separateAxes"
+      ]
+    }
+  }
+}

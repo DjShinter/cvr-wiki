@@ -1,0 +1,32 @@
+{
+  "type": "UnityEngine.ColliderHit",
+  "summary": "A collider hit that Unity's batched overlap query commands return. None of those commands are bound in the WASM surface, so scripts rarely hold one; the type is here for code that passes them around, and only its `collider` can be read.",
+  "example": {
+    "title": "Summarise a list of collider hits",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitSummary : WasmBehaviour\n{\n    // ColliderHit comes from Unity's batched overlap commands, which are not\n    // bound, so this helper only shows what a hit holds.\n    public static string Describe(ColliderHit[] hits)\n    {\n        string text = \"\";\n        foreach (ColliderHit hit in hits)\n        {\n            if (hit.collider == null) continue;\n            text += hit.collider.name + \" (#\" + hit.collider.GetHashCode() + \")\\n\";\n        }\n        return text;\n    }\n}\n",
+    "explanation": "Lists the collider name and a hash of each hit's collider, since `instanceID` is not bound in the current game build. For overlap queries in a ChilloutVR script, use `Physics.OverlapSphere` and friends, which return colliders directly."
+  },
+  "combine": [
+    "UnityEngine.Physics",
+    "UnityEngine.Collider"
+  ],
+  "members": {
+    "collider": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitColliders : WasmBehaviour\n{\n    // ColliderHit comes from Unity's batched overlap commands, which are not\n    // bound, so this helper only shows what a hit holds.\n    public static int CountEnemies(ColliderHit[] hits, string enemyTag)\n    {\n        int count = 0;\n        foreach (ColliderHit hit in hits)\n            if (hit.collider != null && hit.collider.CompareTag(enemyTag)) count++;\n        return count;\n    }\n}\n",
+      "explanation": "`collider` is the collider that was found, or null for unused slots in the results array. Nothing bound in the current game build returns a ColliderHit, so use `Physics.OverlapSphere` in practice.",
+      "combine": [
+        "UnityEngine.Physics.OverlapSphere"
+      ]
+    },
+    "instanceID": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitIds : WasmBehaviour\n{\n    // ColliderHit comes from Unity's batched overlap commands, which are not\n    // bound, so this helper only shows what a hit holds.\n    public static bool Contains(ColliderHit[] hits, Collider target)\n    {\n        foreach (ColliderHit hit in hits)\n            if (hit.collider == target) return true;\n        return false;\n    }\n}\n",
+      "explanation": "`instanceID` is not bound in the current game build, so the call does nothing and returns a default value, and neither is `Object.GetInstanceID`. Compare the hit's `collider` with the target collider directly instead. No bound API in the current game build returns ColliderHit values.",
+      "combine": [
+        "UnityEngine.ColliderHit.collider"
+      ]
+    }
+  }
+}

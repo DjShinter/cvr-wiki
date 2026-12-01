@@ -1,0 +1,310 @@
+---
+title: "ColorBlock"
+description: "UnityEngine.UI.ColorBlock for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: The tint colors a Selectable uses for its normal, highlighted, pressed, selected and disabled states. Copy it from `colors`, change it and assign it back. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.ColorBlock](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Theme a slider for the current team** (world script). `ColorBlock` is a struct, so the copy only takes effect once it is assigned back to `slider.colors`. A short `fadeDuration` makes the tint react quickly in VR.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TeamSliderTheme : WasmBehaviour
+{
+    public Slider slider;
+    public Color teamColor = new Color(0.2f, 0.6f, 1f);
+
+    [ExternallyVisible]
+    public void ApplyTheme()
+    {
+        ColorBlock colors = slider.colors;
+        colors.normalColor = teamColor;
+        colors.highlightedColor = Color.Lerp(teamColor, Color.white, 0.3f);
+        colors.pressedColor = teamColor * 0.7f;
+        colors.fadeDuration = 0.05f;
+        slider.colors = colors;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`colorMultiplier`](#colormultiplier) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`disabledColor`](#disabledcolor) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fadeDuration`](#fadeduration) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`highlightedColor`](#highlightedcolor) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normalColor`](#normalcolor) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`pressedColor`](#pressedcolor) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`selectedColor`](#selectedcolor) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### colorMultiplier
+
+colorMultiplier scales every transition color, letting HDR glow materials or bright states exceed white. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BrightButtons : WasmBehaviour
+{
+    public Slider slider;
+
+
+    void Start()
+    {
+        ColorBlock colors = slider.colors;
+        colors.colorMultiplier = 2f;
+        slider.colors = colors;
+    }
+}
+```
+
+Combine with [`ColorBlock.normalColor`](/wasm/api/types/unityengine-ui/colorblock#normalcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html).
+
+### disabledColor
+
+disabledColor is the tint while interactable is false. A locked world slider greys out. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LockedLook : WasmBehaviour
+{
+    public Slider slider;
+
+
+    void Start()
+    {
+        ColorBlock colors = slider.colors;
+        colors.disabledColor = new Color(0.3f, 0.3f, 0.3f, 0.5f);
+        slider.interactable = false;
+        slider.colors = colors;
+    }
+}
+```
+
+Combine with [`Selectable.interactable`](/wasm/api/types/unityengine-ui/selectable#interactable). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html).
+
+### Equals
+
+Equals compares two ColorBlocks field by field. The script copies a reference slider's theme only if it differs. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ThemeCheck : WasmBehaviour
+{
+    public Slider slider;
+    public Slider reference;
+
+    void Start()
+    {
+        ColorBlock colors = slider.colors;
+        if (colors.Equals(reference.colors)) return;
+        colors = reference.colors;
+        slider.colors = colors;
+    }
+}
+```
+
+Combine with [`ColorBlock.GetHashCode`](/wasm/api/types/unityengine-ui/colorblock#gethashcode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html).
+
+### fadeDuration
+
+fadeDuration is how long transitions take in seconds. A short fade makes a VR slider feel instant. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SnappyFade : WasmBehaviour
+{
+    public Slider slider;
+
+
+    void Start()
+    {
+        ColorBlock colors = slider.colors;
+        colors.fadeDuration = 0.02f;
+        slider.colors = colors;
+    }
+}
+```
+
+Combine with [`ColorBlock.pressedColor`](/wasm/api/types/unityengine-ui/colorblock#pressedcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html).
+
+### GetHashCode
+
+GetHashCode returns a hash of all the colors and settings, handy as a key when caching themes. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ThemeHash : WasmBehaviour
+{
+    public Slider slider;
+
+
+    void Start()
+    {
+        ColorBlock colors = slider.colors;
+        Debug.Log("Theme hash " + colors.GetHashCode());
+        slider.colors = colors;
+    }
+}
+```
+
+Combine with [`ColorBlock.Equals`](/wasm/api/types/unityengine-ui/colorblock#equals). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html).
+
+### highlightedColor
+
+highlightedColor is the tint while a pointer hovers over the slider. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class HoverGlow : WasmBehaviour
+{
+    public Slider slider;
+    public Color hover = Color.cyan;
+
+    void Start()
+    {
+        ColorBlock colors = slider.colors;
+        colors.highlightedColor = hover;
+        slider.colors = colors;
+    }
+}
+```
+
+Combine with [`ColorBlock.selectedColor`](/wasm/api/types/unityengine-ui/colorblock#selectedcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html).
+
+### normalColor
+
+normalColor is the idle tint. A team picker recolors its sliders. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TeamColor : WasmBehaviour
+{
+    public Slider slider;
+
+
+    [ExternallyVisible]
+    public void SetTeam(int team)
+    {
+        ColorBlock colors = slider.colors;
+        colors.normalColor = team == 0 ? Color.red : Color.blue;
+        slider.colors = colors;
+    }
+}
+```
+
+Combine with [`ColorBlock.highlightedColor`](/wasm/api/types/unityengine-ui/colorblock#highlightedcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html).
+
+### pressedColor
+
+pressedColor is the tint while the slider is held down. Darkening the normal color gives clear feedback. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PressDark : WasmBehaviour
+{
+    public Slider slider;
+
+
+    void Start()
+    {
+        ColorBlock colors = slider.colors;
+        colors.pressedColor = colors.normalColor * 0.6f;
+        slider.colors = colors;
+    }
+}
+```
+
+Combine with [`ColorBlock.normalColor`](/wasm/api/types/unityengine-ui/colorblock#normalcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html).
+
+### selectedColor
+
+selectedColor is the tint while the slider is the selected UI element, for example after a click until something else is selected. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SelectedRing : WasmBehaviour
+{
+    public Slider slider;
+
+
+    void Start()
+    {
+        ColorBlock colors = slider.colors;
+        colors.selectedColor = Color.yellow;
+        slider.colors = colors;
+    }
+}
+```
+
+Combine with [`ColorBlock.highlightedColor`](/wasm/api/types/unityengine-ui/colorblock#highlightedcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ColorBlock.html).
+
+## Combine with
+
+These are often used together with this type: [`Selectable.colors`](/wasm/api/types/unityengine-ui/selectable#colors), [`SpriteState`](/wasm/api/types/unityengine-ui/spritestate), [`Slider`](/wasm/api/types/unityengine-ui/slider).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

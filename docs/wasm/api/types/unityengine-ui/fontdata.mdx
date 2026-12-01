@@ -1,0 +1,453 @@
+---
+title: "FontData"
+description: "UnityEngine.UI.FontData for ChilloutVR WASM scripts: 14 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: A bundle of legacy text settings (font, size, style, alignment, wrapping). Scripts can read `FontData.defaultFontData` or build one, then copy its values onto a Text. It has 14 bound members and works in worlds and props. In avatars, 14 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.FontData](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Apply default font settings to a label** (prop script). Text components do not expose their FontData directly, so the script copies the default values field by field to reset a label to the stock look.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class DefaultLabelStyle : WasmBehaviour
+{
+    public Text label;
+
+    void Start()
+    {
+        FontData defaults = FontData.defaultFontData;
+        label.fontSize = defaults.fontSize;
+        label.alignment = defaults.alignment;
+        label.lineSpacing = defaults.lineSpacing;
+        label.supportRichText = defaults.richText;
+        Debug.Log($"Default size {defaults.fontSize}, best fit {defaults.bestFit} ({defaults.minSize} to {defaults.maxSize})");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`alignByGeometry`](#alignbygeometry) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`alignment`](#alignment) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bestFit`](#bestfit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`defaultFontData`](#defaultfontdata) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`font`](#font) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`fontSize`](#fontsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`fontStyle`](#fontstyle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`horizontalOverflow`](#horizontaloverflow) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`lineSpacing`](#linespacing) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`maxSize`](#maxsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`minSize`](#minsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`richText`](#richtext) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`verticalOverflow`](#verticaloverflow) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### alignByGeometry
+
+alignByGeometry aligns text by the glyphs' actual extents instead of the font's metrics. FontData is a plain style record here: the script fills one and copies its values onto Text labels, since Text does not expose its FontData to scripts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TightAlign : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.alignByGeometry = true;
+        foreach (Text label in labels)
+        {
+            label.alignByGeometry = style.alignByGeometry;
+        }
+    }
+}
+```
+
+Combine with [`FontData.alignment`](/wasm/api/types/unityengine-ui/fontdata#alignment), [`Text`](/wasm/api/types/unityengine-ui/text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### alignment
+
+alignment is the TextAnchor that positions text inside its rect. Every label of the sign is centered from one shared style. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CenteredLabels : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.alignment = TextAnchor.MiddleCenter;
+        foreach (Text label in labels)
+        {
+            label.alignment = style.alignment;
+        }
+    }
+}
+```
+
+Combine with [`FontData.alignByGeometry`](/wasm/api/types/unityengine-ui/fontdata#alignbygeometry). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### bestFit
+
+bestFit, together with minSize and maxSize, describes automatic font sizing. On a Text it maps to resizeTextForBestFit and the resize limits. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AutoSizeLabels : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.bestFit = true;
+        style.minSize = 10;
+        style.maxSize = 40;
+        foreach (Text label in labels)
+        {
+            label.resizeTextForBestFit = style.bestFit;
+            label.resizeTextMinSize = style.minSize;
+            label.resizeTextMaxSize = style.maxSize;
+        }
+    }
+}
+```
+
+Combine with [`FontData.minSize`](/wasm/api/types/unityengine-ui/fontdata#minsize), [`FontData.maxSize`](/wasm/api/types/unityengine-ui/fontdata#maxsize). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### defaultFontData
+
+defaultFontData returns a new FontData with Unity's default text settings. Resetting labels to it undoes style changes made at runtime. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ResetToDefaults : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        Debug.Log($"Default font size {style.fontSize}, line spacing {style.lineSpacing}");
+        foreach (Text label in labels)
+        {
+            label.fontSize = style.fontSize;
+            label.lineSpacing = style.lineSpacing;
+        }
+    }
+}
+```
+
+Combine with [`FontData.fontSize`](/wasm/api/types/unityengine-ui/fontdata#fontsize), [`FontData.lineSpacing`](/wasm/api/types/unityengine-ui/fontdata#linespacing). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### font
+
+font is the Font asset of the style. The first label's font becomes the font of every label on the board. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ThemeFont : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        if (labels.Length > 0) style.font = labels[0].font;
+        foreach (Text label in labels)
+        {
+            label.font = style.font;
+        }
+    }
+}
+```
+
+Combine with [`Text.font`](/wasm/api/types/unityengine-ui/text#font). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### fontSize
+
+fontSize is the size in points. A large print preset makes every label on a world info board easier to read. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BigPrintMode : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.fontSize = 32;
+        foreach (Text label in labels)
+        {
+            label.fontSize = style.fontSize;
+        }
+    }
+}
+```
+
+Combine with [`FontData.bestFit`](/wasm/api/types/unityengine-ui/fontdata#bestfit). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### fontStyle
+
+fontStyle is normal, bold, italic or bold and italic. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BoldHeadings : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.fontStyle = FontStyle.Bold;
+        foreach (Text label in labels)
+        {
+            label.fontStyle = style.fontStyle;
+        }
+    }
+}
+```
+
+Combine with [`FontData.richText`](/wasm/api/types/unityengine-ui/fontdata#richtext). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### horizontalOverflow
+
+horizontalOverflow decides whether long lines wrap or run past the rect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class WrapLabels : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.horizontalOverflow = HorizontalWrapMode.Wrap;
+        foreach (Text label in labels)
+        {
+            label.horizontalOverflow = style.horizontalOverflow;
+        }
+    }
+}
+```
+
+Combine with [`FontData.verticalOverflow`](/wasm/api/types/unityengine-ui/fontdata#verticaloverflow). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### lineSpacing
+
+lineSpacing multiplies the distance between lines; 1 is the font's normal spacing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AiryParagraphs : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.lineSpacing = 1.3f;
+        foreach (Text label in labels)
+        {
+            label.lineSpacing = style.lineSpacing;
+        }
+    }
+}
+```
+
+Combine with [`FontData.fontSize`](/wasm/api/types/unityengine-ui/fontdata#fontsize). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### maxSize
+
+maxSize is the largest size best fit may use, which keeps short words from becoming huge. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CapAutoSize : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.bestFit = true;
+        style.maxSize = 24;
+        foreach (Text label in labels)
+        {
+            label.resizeTextForBestFit = style.bestFit;
+            label.resizeTextMaxSize = style.maxSize;
+        }
+    }
+}
+```
+
+Combine with [`FontData.bestFit`](/wasm/api/types/unityengine-ui/fontdata#bestfit), [`FontData.minSize`](/wasm/api/types/unityengine-ui/fontdata#minsize). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### minSize
+
+minSize is the smallest size best fit may shrink to, so long text stays readable. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FloorAutoSize : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.bestFit = true;
+        style.minSize = 12;
+        foreach (Text label in labels)
+        {
+            label.resizeTextForBestFit = style.bestFit;
+            label.resizeTextMinSize = style.minSize;
+        }
+    }
+}
+```
+
+Combine with [`FontData.bestFit`](/wasm/api/types/unityengine-ui/fontdata#bestfit), [`FontData.maxSize`](/wasm/api/types/unityengine-ui/fontdata#maxsize). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### richText
+
+richText says whether tags like &lt;b&gt; are interpreted. Turning it off for labels that show player typed text keeps tags visible as typed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PlainTextLabels : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.richText = false;
+        foreach (Text label in labels)
+        {
+            label.supportRichText = style.richText;
+        }
+    }
+}
+```
+
+Combine with [`Text.supportRichText`](/wasm/api/types/unityengine-ui/text#supportrichtext). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+### verticalOverflow
+
+verticalOverflow decides whether extra lines are cut off or drawn past the bottom of the rect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class OverflowLabels : WasmBehaviour
+{
+    public Text[] labels;
+
+    void Start()
+    {
+        FontData style = FontData.defaultFontData;
+        style.verticalOverflow = VerticalWrapMode.Truncate;
+        foreach (Text label in labels)
+        {
+            label.verticalOverflow = style.verticalOverflow;
+        }
+    }
+}
+```
+
+Combine with [`FontData.horizontalOverflow`](/wasm/api/types/unityengine-ui/fontdata#horizontaloverflow). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.FontData.html).
+
+## Combine with
+
+These are often used together with this type: [`Text`](/wasm/api/types/unityengine-ui/text), [`Font`](/wasm/api/types/unityengine/font).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

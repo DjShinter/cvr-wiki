@@ -1,0 +1,318 @@
+---
+title: "OffMeshLink"
+description: "UnityEngine.AI.OffMeshLink for ChilloutVR WASM scripts: 9 bound members, usable in worlds only."
+tags: [wasm, api, "UnityEngine.AI"]
+---
+
+TL;DR: The built in component that links two transforms for agents, for doors, ladders or jumps. None of its members are bound in the current game build, so configure it in the inspector and open or close the route by enabling or disabling the link's GameObject. It has 9 bound members and works in worlds only.
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.AI.OffMeshLink](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlink) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Door that NPCs only use while it is open** (prop script). Opens the door and turns on the link between its two sides at the same time, and refuses to close while one of the NPCs is still crossing a link (`NavMeshAgent.isOnOffMeshLink`). The `OffMeshLink` members are not bound in the current game build, so set Bi Directional, Auto Update Positions and the start and end transforms in the inspector, and put the link on its own GameObject that the script switches on and off.
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class DoorLink : WasmBehaviour
+{
+    public GameObject doorwayLink;
+    public NavMeshAgent[] walkers;
+    public Animator door;
+    private bool open;
+
+    void Start()
+    {
+        doorwayLink.SetActive(false);
+    }
+
+    [ExternallyVisible]
+    public void ToggleDoor()
+    {
+        foreach (NavMeshAgent walker in walkers)
+            if (walker.isOnOffMeshLink) return;
+        open = !open;
+        door.SetBool("Open", open);
+        doorwayLink.SetActive(open);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`activated`](#activated) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`area`](#area) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`autoUpdatePositions`](#autoupdatepositions) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`biDirectional`](#bidirectional) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`costOverride`](#costoverride) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`endTransform`](#endtransform) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`occupied`](#occupied) | property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`startTransform`](#starttransform) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`UpdatePositions`](#updatepositions) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+
+## Member examples
+
+### activated
+
+`activated` is not bound in the current game build, and neither is any other `OffMeshLink` member, so the call does nothing and returns a default value. Put the link on its own GameObject and switch that object on or off instead. Closing the gate hides the shortcut from pathfinding and shows the barrier. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class GateLink : WasmBehaviour
+{
+    public GameObject jumpLink;
+    public GameObject barrier;
+
+    [ExternallyVisible]
+    public void SetOpen(bool open)
+    {
+        jumpLink.SetActive(open);
+        barrier.SetActive(!open);
+    }
+}
+```
+
+Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive), [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlink/activated).
+
+### area
+
+`area` is not bound in the current game build, and neither is any other `OffMeshLink` member, so the call does nothing and returns a default value. Pick the link's navmesh area in the inspector, then tune how agents treat it from the agent side with `NavMeshAgent.SetAreaCost` or `NavMeshAgent.areaMask`, so a ladder costs more than walking. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class LinkAreaCost : WasmBehaviour
+{
+    public NavMeshAgent climber;
+    public int climbArea = 3;
+    public float climbCost = 4f;
+
+    void Start()
+    {
+        climber.SetAreaCost(climbArea, climbCost);
+        Debug.Log($"Climbing area {climbArea} costs {climber.GetAreaCost(climbArea)} for this agent");
+    }
+}
+```
+
+Combine with [`NavMeshAgent.SetAreaCost`](/wasm/api/types/unityengine-ai/navmeshagent#setareacost), [`NavMeshAgent.areaMask`](/wasm/api/types/unityengine-ai/navmeshagent#areamask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlink/area).
+
+### autoUpdatePositions
+
+`autoUpdatePositions` is not bound in the current game build, and neither is any other `OffMeshLink` member, so the call does nothing and returns a default value. Turn on Auto Update Positions in the inspector. The link then follows its start and end transforms whenever they move, so the script only has to move the end transform with the animated drawbridge. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class FollowEnds : WasmBehaviour
+{
+    public Transform bridgeEnd;
+    public Transform anchor;
+
+    void Update()
+    {
+        bridgeEnd.position = anchor.position;
+    }
+}
+```
+
+Combine with [`Transform.position`](/wasm/api/types/unityengine/transform#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlink/autoupdatepositions).
+
+### biDirectional
+
+`biDirectional` is not bound in the current game build, and neither is any other `OffMeshLink` member, so the call does nothing and returns a default value. Untick Bi Directional on the link in the inspector to make it one way from start to end, matching a ledge an NPC can jump down but not up. The script then only sends the NPC to the spot below. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class OneWayDrop : WasmBehaviour
+{
+    public NavMeshAgent npc;
+    public Transform below;
+
+    [ExternallyVisible]
+    public void JumpDown()
+    {
+        npc.SetDestination(below.position);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlink/bidirectional).
+
+### costOverride
+
+`costOverride` is not bound in the current game build, and neither is any other `OffMeshLink` member, so the call does nothing and returns a default value. Give the elevator link its own navmesh area in the inspector and change that area's cost per agent with `NavMeshAgent.SetAreaCost`. A busy elevator becomes expensive so NPCs take the stairs instead. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class PreferStairs : WasmBehaviour
+{
+    public NavMeshAgent[] visitors;
+    public int elevatorArea = 3;
+
+    [ExternallyVisible]
+    public void SetBusy(bool busy)
+    {
+        foreach (NavMeshAgent visitor in visitors)
+            visitor.SetAreaCost(elevatorArea, busy ? 50f : 1f);
+    }
+}
+```
+
+Combine with [`NavMeshAgent.SetAreaCost`](/wasm/api/types/unityengine-ai/navmeshagent#setareacost), [`NavMeshAgent.SetDestination`](/wasm/api/types/unityengine-ai/navmeshagent#setdestination). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlink/costoverride).
+
+### endTransform
+
+`endTransform` is not bound in the current game build, and neither is any other `OffMeshLink` member, so the call does nothing and returns a default value. Assign the end transform in the inspector with Auto Update Positions on, then move that transform between landing points from the script to change where the zipline delivers agents. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class RetargetLink : WasmBehaviour
+{
+    public Transform ziplineEnd;
+    public Transform[] landings;
+    private int index;
+
+    [ExternallyVisible]
+    public void NextLanding()
+    {
+        index = (index + 1) % landings.Length;
+        ziplineEnd.position = landings[index].position;
+    }
+}
+```
+
+Combine with [`Transform.position`](/wasm/api/types/unityengine/transform#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlink/endtransform).
+
+### occupied
+
+`occupied` is not bound in the current game build, and neither is any other `OffMeshLink` member, so the call does nothing and returns a default value. Ask the agents instead: `NavMeshAgent.isOnOffMeshLink` is true while an agent is crossing a link. A lamp warns other players that an NPC is on the plank. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class BusyLinkLight : WasmBehaviour
+{
+    public NavMeshAgent[] walkers;
+    public Renderer lamp;
+
+    void Update()
+    {
+        bool busy = false;
+        foreach (NavMeshAgent walker in walkers)
+            if (walker.isOnOffMeshLink) busy = true;
+        lamp.material.color = busy ? Color.red : Color.green;
+    }
+}
+```
+
+Combine with [`NavMeshAgent.isOnOffMeshLink`](/wasm/api/types/unityengine-ai/navmeshagent#isonoffmeshlink), [`Renderer.material`](/wasm/api/types/unityengine/renderer#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlink/occupied).
+
+### startTransform
+
+`startTransform` is not bound in the current game build, and neither is any other `OffMeshLink` member, so the call does nothing and returns a default value. Drag the same start and end transforms you assigned on the link in the inspector into the script, and measure between them to get the jump distance for timing an agent's jump animation. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class LinkInfo : WasmBehaviour
+{
+    public Transform linkStart;
+    public Transform linkEnd;
+
+    void Start()
+    {
+        float length = Vector3.Distance(linkStart.position, linkEnd.position);
+        Debug.Log($"Link from {linkStart.name} is {length:F1} m long");
+    }
+}
+```
+
+Combine with [`Transform.position`](/wasm/api/types/unityengine/transform#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlink/starttransform).
+
+### UpdatePositions
+
+`UpdatePositions` is not bound in the current game build, and neither is any other `OffMeshLink` member, so the call does nothing and returns a default value. Turn on Auto Update Positions in the inspector instead and move the end transform from the script; the link then follows the animated platform on its own. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class MovingPlatformLink : WasmBehaviour
+{
+    public Animator platform;
+    public Transform linkEnd;
+    public Transform platformTop;
+
+    [ExternallyVisible]
+    public void MovePlatform(bool up)
+    {
+        platform.SetBool("Up", up);
+    }
+
+    void LateUpdate()
+    {
+        linkEnd.position = platformTop.position;
+    }
+}
+```
+
+Combine with [`Transform.position`](/wasm/api/types/unityengine/transform#position), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlink/updatepositions).
+
+## Combine with
+
+These are often used together with this type: [`OffMeshLinkData`](/wasm/api/types/unityengine-ai/offmeshlinkdata), [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

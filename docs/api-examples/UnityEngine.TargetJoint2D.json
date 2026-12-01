@@ -1,0 +1,64 @@
+{
+  "type": "UnityEngine.TargetJoint2D",
+  "summary": "Pulls a 2D body toward a target point with a spring, as if dragged by a mouse. Scripts move the target every frame.",
+  "example": {
+    "title": "Drag a 2D piece with a pointer",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Drag2D : WasmBehaviour\n{\n    public TargetJoint2D grab;\n    public Transform pointer;\n    private bool held;\n\n    [ExternallyVisible]\n    public void Grab()\n    {\n        held = true;\n        grab.enabled = true;\n        grab.autoConfigureTarget = false;\n        grab.frequency = 6f;\n        grab.dampingRatio = 0.8f;\n    }\n\n    [ExternallyVisible]\n    public void Release() { held = false; grab.enabled = false; }\n\n    void FixedUpdate()\n    {\n        if (held) grab.target = pointer.position;\n    }\n}\n",
+    "explanation": "While held, the 2D piece springs toward the pointer position. `frequency` sets how stiff the pull is and `dampingRatio` how quickly it settles."
+  },
+  "combine": [
+    "UnityEngine.RelativeJoint2D",
+    "UnityEngine.Rigidbody2D"
+  ],
+  "members": {
+    "anchor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrabCorner : WasmBehaviour\n{\n    public TargetJoint2D joint;\n\n\n    void Start()\n    {\n        joint.anchor = new Vector2(0.5f, 0.5f);\n    }\n}\n",
+      "explanation": "anchor is the point on the body, in local space, that is pulled toward the target. Grabbing a crate by its corner makes it swing.",
+      "combine": [
+        "UnityEngine.TargetJoint2D.autoConfigureTarget"
+      ]
+    },
+    "autoConfigureTarget": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ManualTarget : WasmBehaviour\n{\n    public TargetJoint2D joint;\n    public Transform pointer;\n\n    void Start()\n    {\n        joint.autoConfigureTarget = false;\n    }\n\n    void FixedUpdate() { joint.target = pointer.position; }\n}\n",
+      "explanation": "autoConfigureTarget sets the target to the anchor's current world position whenever the anchor changes. Turn it off when the script drives target.",
+      "combine": [
+        "UnityEngine.TargetJoint2D.target"
+      ]
+    },
+    "dampingRatio": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Wobble : WasmBehaviour\n{\n    public TargetJoint2D joint;\n\n\n    [ExternallyVisible]\n    public void SetCalm(bool calm)\n    {\n        joint.dampingRatio = calm ? 1f : 0.1f;\n    }\n}\n",
+      "explanation": "dampingRatio sets how quickly the spring stops oscillating, 1 meaning no bounce.",
+      "combine": [
+        "UnityEngine.TargetJoint2D.frequency"
+      ]
+    },
+    "frequency": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpringStiffness : WasmBehaviour\n{\n    public TargetJoint2D joint;\n\n\n    [ExternallyVisible]\n    public void SetStiffness(float stiffness)\n    {\n        joint.frequency = Mathf.Lerp(1f, 10f, stiffness);\n    }\n}\n",
+      "explanation": "frequency is how stiff the spring toward the target is, in oscillations per second.",
+      "combine": [
+        "UnityEngine.TargetJoint2D.dampingRatio"
+      ]
+    },
+    "maxForce": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeavyCrate : WasmBehaviour\n{\n    public TargetJoint2D joint;\n    public Rigidbody2D body;\n\n    void Start()\n    {\n        joint.maxForce = body.mass * 30f;\n    }\n}\n",
+      "explanation": "maxForce caps how hard the joint pulls. Scaling it with mass keeps heavy crates feeling heavy.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.mass"
+      ]
+    },
+    "target": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FollowPointer : WasmBehaviour\n{\n    public TargetJoint2D joint;\n    public Transform pointer;\n\n    void FixedUpdate()\n    {\n        joint.target = pointer.position;\n    }\n}\n",
+      "explanation": "target is the world point the anchor is pulled toward. Setting it every physics step makes the body follow a pointer with spring lag.",
+      "combine": [
+        "UnityEngine.TargetJoint2D.autoConfigureTarget"
+      ]
+    }
+  }
+}

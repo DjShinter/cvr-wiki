@@ -1,0 +1,221 @@
+---
+title: "TMP_WordInfo"
+description: "TMPro.TMP_WordInfo for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: One word of a laid out TextMeshPro text with its first and last character index and length. Read the array from `textInfo.wordInfo` and call `GetWord` for the string. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_WordInfo](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_WordInfo.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Find the longest word on a sign** (prop script). Walks every `TMP_WordInfo` on the sign, keeps the one with the most characters and prints it with `GetWord`. Call `Analyse` from a button.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LongestWord : WasmBehaviour
+{
+    public TextMeshPro sign;
+    public TextMeshPro readout;
+
+    [ExternallyVisible]
+    public void Analyse()
+    {
+        sign.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = sign.textInfo;
+        TMP_WordInfo[] words = info.wordInfo;
+        int best = -1, bestLength = 0;
+        for (int i = 0; i < info.wordCount; i++)
+        {
+            if (words[i].characterCount <= bestLength) continue;
+            best = i;
+            bestLength = words[i].characterCount;
+        }
+        if (best >= 0)
+            readout.text = "Longest: " + words[best].GetWord() + " (" + bestLength + ")";
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`characterCount`](#charactercount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`firstCharacterIndex`](#firstcharacterindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetWord`](#getword) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`lastCharacterIndex`](#lastcharacterindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textComponent`](#textcomponent) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+
+## Member examples
+
+### characterCount
+
+characterCount is the number of characters in the word. A spelling game shows how long the first word is. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShortWord : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Analyse()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (info.wordCount == 0) return;
+        TMP_WordInfo word = info.wordInfo[0];
+        readout.text = "First word has " + word.characterCount + " letters";
+    }
+}
+```
+
+Combine with [`TMP_WordInfo.GetWord`](/wasm/api/types/tmpro/tmp-wordinfo#getword). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_WordInfo.html).
+
+### firstCharacterIndex
+
+firstCharacterIndex is the index into characterInfo of the word's first letter. The script tints the first letter like a drop cap. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CapitalTint : WasmBehaviour
+{
+    public TMP_Text label;
+    public Color tint = Color.yellow;
+
+    [ExternallyVisible]
+    public void Analyse()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (info.wordCount == 0) return;
+        TMP_WordInfo word = info.wordInfo[0];
+        TMP_CharacterInfo c = info.characterInfo[word.firstCharacterIndex];
+        Color32[] colors = info.meshInfo[c.materialReferenceIndex].colors32;
+        for (int i = 0; i < 4; i++) colors[c.vertexIndex + i] = tint;
+        info.meshInfo[c.materialReferenceIndex].colors32 = colors;
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.vertexIndex`](/wasm/api/types/tmpro/tmp-characterinfo#vertexindex). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_WordInfo.html).
+
+### GetWord
+
+GetWord returns the word's text as a string. A notice board shows its first word as the topic. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TitleWord : WasmBehaviour
+{
+    public TMP_Text label;
+    public TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Analyse()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (info.wordCount == 0) return;
+        TMP_WordInfo word = info.wordInfo[0];
+        readout.text = "Topic: " + word.GetWord().ToUpper();
+    }
+}
+```
+
+Combine with [`TMP_WordInfo.characterCount`](/wasm/api/types/tmpro/tmp-wordinfo#charactercount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_WordInfo.html).
+
+### lastCharacterIndex
+
+lastCharacterIndex is the index of the word's last letter. A marker sits right after the first word. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WordEnd : WasmBehaviour
+{
+    public TMP_Text label;
+    public Transform marker;
+
+    [ExternallyVisible]
+    public void Analyse()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (info.wordCount == 0) return;
+        TMP_WordInfo word = info.wordInfo[0];
+        TMP_CharacterInfo last = info.characterInfo[word.lastCharacterIndex];
+        marker.position = label.transform.TransformPoint(last.bottomRight);
+    }
+}
+```
+
+Combine with [`TMP_CharacterInfo.bottomRight`](/wasm/api/types/tmpro/tmp-characterinfo#bottomright). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_WordInfo.html).
+
+### textComponent
+
+textComponent points back to the TMP text the word came from, useful when a helper only receives the word. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WordOwner : WasmBehaviour
+{
+    public TMP_Text label;
+
+
+    [ExternallyVisible]
+    public void Analyse()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        if (info.wordCount == 0) return;
+        TMP_WordInfo word = info.wordInfo[0];
+        Debug.Log("'" + word.GetWord() + "' belongs to " + word.textComponent.name);
+    }
+}
+```
+
+Combine with [`TMP_Text`](/wasm/api/types/tmpro/tmp-text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_WordInfo.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_TextInfo.wordInfo`](/wasm/api/types/tmpro/tmp-textinfo#wordinfo), [`TMP_TextInfo.wordCount`](/wasm/api/types/tmpro/tmp-textinfo#wordcount), [`TMP_TextUtilities.FindNearestWord`](/wasm/api/types/tmpro/tmp-textutilities#findnearestword).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

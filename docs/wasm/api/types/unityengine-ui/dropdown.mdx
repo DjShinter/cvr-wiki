@@ -1,0 +1,468 @@
+---
+title: "Dropdown"
+description: "UnityEngine.UI.Dropdown for ChilloutVR WASM scripts: 14 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: The legacy UI dropdown. Scripts fill its options, read `value`, and set it without firing the change event. It has 14 bound members and works in worlds and props. In avatars, 14 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.Dropdown](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**A music track picker** (world script). Options are built from the clip names. Wire the dropdown onValueChanged to `OnTrackChanged`, which receives the selected index.
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TrackPicker : WasmBehaviour
+{
+    public Dropdown dropdown;
+    public AudioSource player;
+    public AudioClip[] tracks;
+
+    void Start()
+    {
+        dropdown.ClearOptions();
+        List<Dropdown.OptionData> options = new List<Dropdown.OptionData>();
+        foreach (AudioClip clip in tracks) options.Add(new Dropdown.OptionData(clip.name));
+        dropdown.AddOptions(options);
+        dropdown.SetValueWithoutNotify(0);
+    }
+
+    [ExternallyVisible]
+    public void OnTrackChanged(int index)
+    {
+        player.clip = tracks[index];
+        player.Play();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddOptions`](#addoptions) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`alphaFadeSpeed`](#alphafadespeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`captionImage`](#captionimage) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`captionText`](#captiontext) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ClearOptions`](#clearoptions) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`Hide`](#hide) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`itemImage`](#itemimage) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`itemText`](#itemtext) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`options`](#options) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RefreshShownValue`](#refreshshownvalue) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetValueWithoutNotify`](#setvaluewithoutnotify) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`Show`](#show) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`template`](#template) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`value`](#value) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddOptions
+
+`AddOptions` appends entries built from the clip names; a second overload takes a list of sprites. Wire On Value Changed to `OnPicked` to play the chosen song. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SongPicker : WasmBehaviour
+{
+    public Dropdown picker;
+    public AudioSource speaker;
+    public AudioClip[] songs;
+
+    void Start()
+    {
+        var options = new System.Collections.Generic.List<Dropdown.OptionData>();
+        foreach (AudioClip song in songs) options.Add(new Dropdown.OptionData(song.name));
+        picker.ClearOptions();
+        picker.AddOptions(options);
+    }
+
+    [ExternallyVisible]
+    public void OnPicked()
+    {
+        speaker.clip = songs[picker.value];
+        speaker.Play();
+    }
+}
+```
+
+Combine with [`Dropdown.ClearOptions`](/wasm/api/types/unityengine-ui/dropdown#clearoptions), [`AudioSource`](/wasm/api/types/unityengine/audiosource). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### alphaFadeSpeed
+
+`alphaFadeSpeed` is how long the list takes to fade in and out, in seconds. Zero makes it appear instantly, which feels snappier in VR. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class InstantDropdown : WasmBehaviour
+{
+    public Dropdown menu;
+
+    void Start()
+    {
+        menu.alphaFadeSpeed = 0f;
+    }
+}
+```
+
+Combine with [`Dropdown.Show`](/wasm/api/types/unityengine-ui/dropdown#show). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### captionImage
+
+`captionImage` is the Image that shows the selected option's sprite. Here it is dimmed for every option except the first. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CaptionIcon : WasmBehaviour
+{
+    public Dropdown flags;
+
+    [ExternallyVisible]
+    public void OnChanged()
+    {
+        flags.captionImage.color = flags.value == 0 ? Color.white : new Color(1f, 1f, 1f, 0.8f);
+    }
+}
+```
+
+Combine with [`Dropdown.itemImage`](/wasm/api/types/unityengine-ui/dropdown#itemimage), [`Image`](/wasm/api/types/unityengine-ui/image). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### captionText
+
+`captionText` is the Text that shows the selected option. The first entry, a placeholder such as Pick one, is shown in italics. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CaptionStyle : WasmBehaviour
+{
+    public Dropdown menu;
+
+    [ExternallyVisible]
+    public void OnChanged()
+    {
+        menu.captionText.fontStyle = menu.value == 0 ? FontStyle.Italic : FontStyle.Normal;
+    }
+}
+```
+
+Combine with [`Text`](/wasm/api/types/unityengine-ui/text), [`Dropdown.itemText`](/wasm/api/types/unityengine-ui/dropdown#itemtext). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### ClearOptions
+
+`ClearOptions` removes every entry before the list is rebuilt from the array, so calling `Rebuild` twice never duplicates entries. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RebuildList : WasmBehaviour
+{
+    public Dropdown list;
+    public string[] entries = { "Easy", "Normal", "Hard" };
+
+    [ExternallyVisible]
+    public void Rebuild()
+    {
+        list.ClearOptions();
+        var options = new System.Collections.Generic.List<Dropdown.OptionData>();
+        foreach (string entry in entries) options.Add(new Dropdown.OptionData(entry));
+        list.AddOptions(options);
+        list.SetValueWithoutNotify(0);
+    }
+}
+```
+
+Combine with [`Dropdown.AddOptions`](/wasm/api/types/unityengine-ui/dropdown#addoptions), [`Dropdown.SetValueWithoutNotify`](/wasm/api/types/unityengine-ui/dropdown#setvaluewithoutnotify). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### Hide
+
+`Hide` closes the open list. The menu closes itself after five seconds so it does not stay open when a player walks away. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AutoCloseDropdown : WasmBehaviour
+{
+    public Dropdown menu;
+    public float closeAfter = 5f;
+    private float openedAt = -1f;
+
+    [ExternallyVisible]
+    public void Open()
+    {
+        menu.Show();
+        openedAt = Time.time;
+    }
+
+    void Update()
+    {
+        if (openedAt >= 0f && Time.time - openedAt > closeAfter)
+        {
+            menu.Hide();
+            openedAt = -1f;
+        }
+    }
+}
+```
+
+Combine with [`Dropdown.Show`](/wasm/api/types/unityengine-ui/dropdown#show). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### itemImage
+
+`itemImage` is the Image in the list item template. Changing it before the list opens tints the icon of every entry. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ItemIconTint : WasmBehaviour
+{
+    public Dropdown menu;
+    public Color iconTint = new Color(0.8f, 0.9f, 1f);
+
+    void Start()
+    {
+        menu.itemImage.color = iconTint;
+    }
+}
+```
+
+Combine with [`Dropdown.captionImage`](/wasm/api/types/unityengine-ui/dropdown#captionimage), [`Dropdown.template`](/wasm/api/types/unityengine-ui/dropdown#template). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### itemText
+
+`itemText` is the Text in the item template, so larger text there makes every entry easier to read in VR. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ItemTextSize : WasmBehaviour
+{
+    public Dropdown menu;
+    public int size = 24;
+
+    void Start()
+    {
+        menu.itemText.fontSize = size;
+    }
+}
+```
+
+Combine with [`Dropdown.captionText`](/wasm/api/types/unityengine-ui/dropdown#captiontext), [`Text.fontSize`](/wasm/api/types/unityengine-ui/text#fontsize). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### options
+
+`options` is the list of entries. Each OptionData has `text` and `image`, and the current entry is `options[value]`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class OptionNames : WasmBehaviour
+{
+    public Dropdown menu;
+    public TMP_Text info;
+
+    [ExternallyVisible]
+    public void OnChanged()
+    {
+        Dropdown.OptionData picked = menu.options[menu.value];
+        info.text = $"Picked {picked.text} ({menu.value + 1} of {menu.options.Count})";
+    }
+}
+```
+
+Combine with [`Dropdown.value`](/wasm/api/types/unityengine-ui/dropdown#value), [`Dropdown.AddOptions`](/wasm/api/types/unityengine-ui/dropdown#addoptions). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### RefreshShownValue
+
+Editing an option's text does not update the caption on its own. `RefreshShownValue` redraws the caption with the new name. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RenameOption : WasmBehaviour
+{
+    public Dropdown teams;
+
+    [ExternallyVisible]
+    public void RenameCurrent(string newName)
+    {
+        teams.options[teams.value].text = newName;
+        teams.RefreshShownValue();
+    }
+}
+```
+
+Combine with [`Dropdown.options`](/wasm/api/types/unityengine-ui/dropdown#options), [`Dropdown.captionText`](/wasm/api/types/unityengine-ui/dropdown#captiontext). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### SetValueWithoutNotify
+
+When a value arrives from another player, `SetValueWithoutNotify` updates the dropdown without firing On Value Changed, so the change is not sent back out again. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SyncedDifficulty : WasmBehaviour
+{
+    public Dropdown difficulty;
+    public TMP_Text status;
+
+    [ExternallyVisible]
+    public void ApplyRemote(int index)
+    {
+        difficulty.SetValueWithoutNotify(index);
+        status.text = "Difficulty " + difficulty.options[index].text;
+    }
+}
+```
+
+Combine with [`Dropdown.value`](/wasm/api/types/unityengine-ui/dropdown#value), [`Networking`](/wasm/api/types/cvr/networking). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### Show
+
+`Show` opens the option list. A trigger in front of a kiosk opens it when something enters and closes it again on exit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class OpenOnApproach : WasmBehaviour
+{
+    public Dropdown menu;
+
+    void OnTriggerEnter(Collider other)
+    {
+        menu.Show();
+    }
+
+    void OnTriggerExit(Collider other)
+    {
+        menu.Hide();
+    }
+}
+```
+
+Combine with [`Dropdown.Hide`](/wasm/api/types/unityengine-ui/dropdown#hide), [`Collider`](/wasm/api/types/unityengine/collider). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### template
+
+`template` is the RectTransform the list is cloned from when it opens. Making it taller shows more entries before scrolling. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TallTemplate : WasmBehaviour
+{
+    public Dropdown menu;
+    public float height = 300f;
+
+    void Start()
+    {
+        menu.template.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+    }
+}
+```
+
+Combine with [`RectTransform.SetSizeWithCurrentAnchors`](/wasm/api/types/unityengine/recttransform#setsizewithcurrentanchors), [`Dropdown.itemText`](/wasm/api/types/unityengine-ui/dropdown#itemtext). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+### value
+
+`value` is the index of the selected option. Setting it from code also fires On Value Changed; use `SetValueWithoutNotify` to avoid that. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LightPreset : WasmBehaviour
+{
+    public Dropdown preset;
+    public Light lamp;
+    public Color[] colors = { Color.white, new Color(1f, 0.6f, 0.3f), new Color(0.4f, 0.6f, 1f) };
+
+    [ExternallyVisible]
+    public void OnChanged()
+    {
+        lamp.color = colors[Mathf.Clamp(preset.value, 0, colors.Length - 1)];
+    }
+}
+```
+
+Combine with [`Dropdown.SetValueWithoutNotify`](/wasm/api/types/unityengine-ui/dropdown#setvaluewithoutnotify), [`Light`](/wasm/api/types/unityengine/light). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Dropdown.html).
+
+## Combine with
+
+These are often used together with this type: [`Dropdown.OptionData`](/wasm/api/types/unityengine-ui/dropdown-optiondata), [`TMP_Dropdown`](/wasm/api/types/tmpro/tmp-dropdown), [`AudioSource`](/wasm/api/types/unityengine/audiosource).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

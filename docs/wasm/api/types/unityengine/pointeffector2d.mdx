@@ -1,0 +1,279 @@
+---
+title: "PointEffector2D"
+description: "UnityEngine.PointEffector2D for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Attracts or repels 2D bodies from a point, like a magnet or explosion. Scripts change its force and falloff. It has 8 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.PointEffector2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Switch a 2D magnet between pull and push** (world script). A negative `forceMagnitude` pulls bodies in and a positive one pushes them out. `InverseSquared` makes the force fall off sharply with distance.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Magnet2D : WasmBehaviour
+{
+    public PointEffector2D magnet;
+    public float strength = 15f;
+    private bool repel;
+
+    [ExternallyVisible]
+    public void Flip()
+    {
+        repel = !repel;
+        magnet.forceMagnitude = repel ? strength : -strength;
+        magnet.forceMode = EffectorForceMode2D.InverseSquared;
+        magnet.distanceScale = 1f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`angularDrag`](#angulardrag) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`distanceScale`](#distancescale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`drag`](#drag) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`forceMagnitude`](#forcemagnitude) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`forceMode`](#forcemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`forceSource`](#forcesource) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`forceTarget`](#forcetarget) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`forceVariation`](#forcevariation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### angularDrag
+
+`angularDrag` is not bound in the current game build, so the call does nothing and returns a default value. Set the effector's angular drag in the editor. To calm spinning at runtime, this script on the effector's trigger scales down the `angularVelocity` of each of your own bodies inside it every physics step. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinDamper : WasmBehaviour
+{
+    public bool calm;
+    public float calmFactor = 0.9f;
+
+    [ExternallyVisible]
+    public void SetCalm(bool value)
+    {
+        calm = value;
+    }
+
+    void OnTriggerStay2D(Collider2D other)
+    {
+        Rigidbody2D body = other.attachedRigidbody;
+        if (calm && body != null) body.angularVelocity *= calmFactor;
+    }
+}
+```
+
+Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbody2d#angularvelocity), [`PointEffector2D.forceMagnitude`](/wasm/api/types/unityengine/pointeffector2d#forcemagnitude). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/angulardrag).
+
+### distanceScale
+
+`distanceScale` scales the distance used in the falloff calculation; values below one make the force drop off more slowly, widening the magnet's reach. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WiderField : WasmBehaviour
+{
+    public PointEffector2D magnet;
+
+    [ExternallyVisible]
+    public void SetRange(float scale)
+    {
+        magnet.forceMode = EffectorForceMode2D.InverseSquared;
+        magnet.distanceScale = Mathf.Max(0.1f, scale);
+    }
+}
+```
+
+Combine with [`PointEffector2D.forceMode`](/wasm/api/types/unityengine/pointeffector2d#forcemode), [`PointEffector2D.forceMagnitude`](/wasm/api/types/unityengine/pointeffector2d#forcemagnitude). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/distancescale).
+
+### drag
+
+`drag` is not bound in the current game build, so the call does nothing and returns a default value. Set the effector's drag in the editor. To damp movement from a script, this drain pushes against the velocity of each of your own bodies inside its trigger, so objects drawn in slow down instead of overshooting it. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftPull : WasmBehaviour
+{
+    public PointEffector2D sink;
+    public float damping = 2f;
+
+    void Start()
+    {
+        sink.forceMagnitude = -10f;
+    }
+
+    void OnTriggerStay2D(Collider2D other)
+    {
+        Rigidbody2D body = other.attachedRigidbody;
+        if (body == null) return;
+        Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);
+        body.AddForce(-v * damping * body.mass);
+    }
+}
+```
+
+Combine with [`PointEffector2D.forceMagnitude`](/wasm/api/types/unityengine/pointeffector2d#forcemagnitude), [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/drag).
+
+### forceMagnitude
+
+`forceMagnitude` is the strength of the push; positive repels and negative attracts. The blast pushes everything away for a fifth of a second. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PulseBlast : WasmBehaviour
+{
+    public PointEffector2D blast;
+    public AudioSource boom;
+    private float calmAt;
+
+    [ExternallyVisible]
+    public void Blast()
+    {
+        blast.forceMagnitude = 40f;
+        calmAt = Time.time + 0.2f;
+        boom.Play();
+    }
+
+    void Update()
+    {
+        if (calmAt > 0f && Time.time >= calmAt) { blast.forceMagnitude = 0f; calmAt = 0f; }
+    }
+}
+```
+
+Combine with [`PointEffector2D.forceVariation`](/wasm/api/types/unityengine/pointeffector2d#forcevariation), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/forcemagnitude).
+
+### forceMode
+
+`forceMode` picks how force falls off with distance: `Constant`, `InverseLinear` or `InverseSquared`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FalloffPicker : WasmBehaviour
+{
+    public PointEffector2D field;
+
+    [ExternallyVisible]
+    public void SetConstant(bool constant)
+    {
+        field.forceMode = constant ? EffectorForceMode2D.Constant : EffectorForceMode2D.InverseLinear;
+    }
+}
+```
+
+Combine with [`PointEffector2D.distanceScale`](/wasm/api/types/unityengine/pointeffector2d#distancescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/forcemode).
+
+### forceSource
+
+`forceSource` decides whether distance is measured from the effector's collider or its Rigidbody position, which matters when the collider is offset. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SourceSelect : WasmBehaviour
+{
+    public PointEffector2D field;
+
+    void Start()
+    {
+        field.forceSource = EffectorSelection2D.Collider;
+        field.forceTarget = EffectorSelection2D.Rigidbody;
+    }
+}
+```
+
+Combine with [`PointEffector2D.forceTarget`](/wasm/api/types/unityengine/pointeffector2d#forcetarget). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/forcesource).
+
+### forceTarget
+
+`forceTarget` picks where force is applied: at the Rigidbody's centre of mass (no spin) or at the collider's position, which makes objects tumble. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CenterOfMassPush : WasmBehaviour
+{
+    public PointEffector2D fan;
+
+    [ExternallyVisible]
+    public void SetTumble(bool tumble)
+    {
+        fan.forceTarget = tumble ? EffectorSelection2D.Collider : EffectorSelection2D.Rigidbody;
+    }
+}
+```
+
+Combine with [`PointEffector2D.forceSource`](/wasm/api/types/unityengine/pointeffector2d#forcesource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/forcetarget).
+
+### forceVariation
+
+`forceVariation` adds random variation to the force each step, making an unstable energy field feel alive. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class JitterField : WasmBehaviour
+{
+    public PointEffector2D field;
+
+    void Update()
+    {
+        field.forceVariation = Mathf.PerlinNoise(Time.time, 0f) * 5f;
+    }
+}
+```
+
+Combine with [`PointEffector2D.forceMagnitude`](/wasm/api/types/unityengine/pointeffector2d#forcemagnitude). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/forcevariation).
+
+## Combine with
+
+These are often used together with this type: [`PlatformEffector2D`](/wasm/api/types/unityengine/platformeffector2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

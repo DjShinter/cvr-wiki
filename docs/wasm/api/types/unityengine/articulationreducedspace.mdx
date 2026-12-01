@@ -1,0 +1,109 @@
+---
+title: "ArticulationReducedSpace"
+description: "UnityEngine.ArticulationReducedSpace for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Up to three float values, one per degree of freedom of an articulation joint, as returned by `jointPosition`, `jointVelocity` and `jointForce` on an `ArticulationBody`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ArticulationReducedSpace](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationreducedspace) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Read a robot joint angle** (world script). Shows a revolute joint's angle and speed on a label. Reduced space values for rotation are in radians, so the script converts them to degrees.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JointGauge : WasmBehaviour
+{
+    public ArticulationBody elbow;
+    public TextMeshPro gauge;
+
+    void Update()
+    {
+        ArticulationReducedSpace pos = elbow.jointPosition;
+        ArticulationReducedSpace vel = elbow.jointVelocity;
+        if (pos.dofCount == 0) return;
+
+        float degrees = pos[0] * Mathf.Rad2Deg;
+        gauge.text = degrees.ToString("F1") + " deg, " + (vel[0] * Mathf.Rad2Deg).ToString("F0") + " deg/s";
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationreducedspace) | constructor (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`dofCount`](#dofcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Item`](#item) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### dofCount
+
+dofCount is how many degrees of freedom the values hold, one for a revolute joint and up to three for a spherical one. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DofReport : WasmBehaviour
+{
+    public ArticulationBody joint;
+
+
+    void Start()
+    {
+        ArticulationReducedSpace pos = joint.jointPosition;
+        Debug.Log(joint.name + " moves on " + pos.dofCount + " axes");
+    }
+}
+```
+
+Combine with [`ArticulationBody.jointPosition`](/wasm/api/types/unityengine/articulationbody#jointposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationreducedspace/dofcount).
+
+### Item
+
+The Item indexer (pos[i]) reads the value for one degree of freedom, in radians for rotation. A robot arm clunks when the elbow passes 120 degrees. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ElbowLimit : WasmBehaviour
+{
+    public ArticulationBody elbow;
+    public AudioSource clunk;
+
+
+    void FixedUpdate()
+    {
+        ArticulationReducedSpace pos = elbow.jointPosition;
+        // The Item indexer reads one axis: pos[0]
+        if (pos.dofCount > 0 && pos[0] * Mathf.Rad2Deg > 120f && !clunk.isPlaying) clunk.Play();
+    }
+}
+```
+
+Combine with [`ArticulationReducedSpace.dofCount`](/wasm/api/types/unityengine/articulationreducedspace#dofcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationreducedspace/item).
+
+## Combine with
+
+These are often used together with this type: [`ArticulationBody`](/wasm/api/types/unityengine/articulationbody), [`ArticulationBody.jointPosition`](/wasm/api/types/unityengine/articulationbody#jointposition).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

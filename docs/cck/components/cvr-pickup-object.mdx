@@ -1,0 +1,83 @@
+---
+title: "CVR Pickup Object"
+description: "Marks a GameObject as pickup-able, with grip types, grip origin, theft protection, throw tuning, and snapping references."
+source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
+---
+
+TL;DR: Makes a GameObject grabbable by players' hands or the desktop cursor, with rules for theft, grab distance, grip pose, snapping, movement mode and throwing.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+The object needs a collider on the same GameObject to be grabbed. In game the component derives from `Pickupable`. On `Awake` it adds a kinematic, gravity-free `Rigidbody` if none exists, and a [CVR Shared Physics Controller](cvr-shared-physics-controller) if missing.
+
+## Fields
+
+The inspector groups the fields into Rules, Grip and Snap, and Physics.
+
+### Rules
+
+| Name                    | Type    | Default | Description |
+|-------------------------|---------|---------|-------------|
+| `autoHold`              | `bool`  | `false` | Keep holding after the grab input is released, until you drop it explicitly. |
+| `disallowTheft`         | `bool`  | `false` | Other players can't grab it while someone else holds it. |
+| `disableObjectPushPull` | `bool`  | `false` | Disables pushing and pulling the held object. Only relevant with `Free` grip. |
+| `maximumGrabDistance`   | `float` | `5`     | Maximum grab distance in meters, clamped to `0`-`100`. `0` means proximity grab only. On desktop the game adds `1.5 * playSpaceScale`. |
+
+### Grip and snap
+
+| Name                 | Type                      | Default | Description |
+|----------------------|---------------------------|---------|-------------|
+| `gripType`           | `GripType`                | `Free`  | `Free` (`1`): the object stays where it was grabbed and can be rotated and pushed or pulled. `Origin` (`2`): the object snaps so `gripOrigin` lines up with the hand. |
+| `gripOrigin`         | `Transform`               |         | Hand pose for `Origin` grip (shown only for that grip type). On desktop, a child named `[Desktop]` under it is used instead, so you can author a separate desktop pose. |
+| `snappingReferences` | `List<SnappingReference>` | empty   | Points on the pickup that can snap to a [CVR Snapping Point](cvr-snapping-point). Each has `referencePoint` (`Transform`) and `allowedType` (`string`, matched against the snapping point's type). |
+| `ikReference`        | `Transform`               |         | Optional IK target for posing the hand while held. |
+
+### Physics
+
+| Name                    | Type                  | Default                        | Description |
+|-------------------------|-----------------------|--------------------------------|-------------|
+| `moveMode`              | `MoveMode`            | `Rigidbody`                    | `Rigidbody (Physics)`: sets the velocity of a non-kinematic body, or position and rotation of a kinematic one, late in `FixedUpdate`; somewhat respects collisions. `Transform (Update)`: writes the transform late in `Update`; ignores collisions. |
+| `collisionWithPlayer`   | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) or `DontDisable` (`2`). Controls collision between the held object and the player. |
+| `throwForceMultiplier`  | `float`               | `1.5`                          | Multiplier for throw strength on release. |
+| `throwForceMinVelocity` | `float`               | `1`                            | Minimum velocity before the multiplier applies. |
+| `updateWithPhysics`     | `bool`                | `true`                         | Legacy, replaced by `moveMode`. Only read when migrating old pickups. |
+| `version`               | `int`                 | `1` on new components          | Data version (`LATEST_VERSION = 1`). |
+
+### Migration of old pickups
+
+When `version` is `0`, both the CCK (`OnValidate`) and the game (`Start`) upgrade the data to version `1`: if `updateWithPhysics` was off or `gripType` is `Origin`, `moveMode` becomes `Transform`, and a `maximumGrabDistance` of `0` (formerly unlimited) becomes `100`.
+
+### Game-only fields
+
+The game-side class also has `disableTelepathicGrab`. The CCK doesn't serialize it, so telepathic grab is always allowed on uploaded pickups. The game's `SnappingReference` also carries `target`, `distance` (default `9999`) and a cached `point`, which aren't serialized by the CCK either.
+
+## Behaviour
+
+`CanPickup` is true when the pickup is pickupable, active and enabled, has an enabled collider, and, with `disallowTheft`, isn't held by someone else.
+
+On `Start` the current pose is stored as the respawn pose and the world's respawn height (or `-100`) as the respawn height. Pickups that fall below it are reset.
+
+In the game's runtime gizmo view, the grip origin is drawn as a hand-shaped wire gizmo, as in the editor.
+
+## Runtime API
+
+| Member | Description |
+|---|---|
+| `IsPickupable` | Settable. When false the object can't be grabbed (doesn't force a drop). |
+| `SetAutoHold(bool)` | Changes `autoHold`. |
+| `ForceRelease()` | Drops the object if you hold it. |
+| `ForcePickup()` | Picks the object up into your hand. |
+| `SetRespawnLocation(Vector3, Quaternion)` | Overrides the respawn pose. |
+| `SetRespawnHeight(float)` | Overrides the height below which the pickup resets. |
+| `ResetLocation()` | Moves back to the respawn pose, drops it if you hold it and zeroes velocity on a non-kinematic body. |
+| `GetTimeSinceGrabStart()` | Seconds since the current grab started (`GrabStartTime`). |
+| `IsTelepathicGrabbed` | True while the object is being flung to your hand. |
+| `Initialized` | True once `Start` has run. |
+
+## Related
+
+See [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) and [CVR Object Sync](cvr-object-sync).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` and `ABI.CCK.Components.SnappingReference` in `Assembly-CSharp.dll`.

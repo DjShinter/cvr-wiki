@@ -1,0 +1,94 @@
+{
+  "type": "UnityEngine.ParticleSystem.CustomDataModule",
+  "summary": "Sends extra per particle values (vectors or colors) to the particle shader through the Custom1 and Custom2 streams. Get it from `particleSystem.customData`.",
+  "example": {
+    "title": "Feed a glow value to a particle shader",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlowStream : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CustomDataModule data = ps.customData;\n        data.enabled = true;\n        data.SetMode(ParticleSystemCustomData.Custom1, ParticleSystemCustomDataMode.Vector);\n        data.SetVectorComponentCount(ParticleSystemCustomData.Custom1, 1);\n        data.SetVector(ParticleSystemCustomData.Custom1, 0, new ParticleSystem.MinMaxCurve(0.2f, 1.5f));\n        Debug.Log($\"Custom1 has {data.GetVectorComponentCount(ParticleSystemCustomData.Custom1)} component(s)\");\n    }\n}\n",
+    "explanation": "Custom1 becomes a one component vector with a random value between 0.2 and 1.5 per particle. Enable the Custom1 vertex stream on the renderer so the shader can read it."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystemRenderer.SetActiveVertexStreams",
+    "UnityEngine.ParticleSystem.MinMaxCurve"
+  ],
+  "members": {
+    "GetColor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TintFromData : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Renderer preview;\n\n    void Start()\n    {\n        ParticleSystem.CustomDataModule m = ps.customData;\n        m.SetMode(ParticleSystemCustomData.Custom1, ParticleSystemCustomDataMode.Color);\n        ParticleSystem.MinMaxGradient g = m.GetColor(ParticleSystemCustomData.Custom1);\n        preview.material.color = g.color;\n    }\n}\n",
+      "explanation": "Reads the color or gradient stored in a custom data stream, here copying it to a preview renderer.",
+      "combine": [
+        "UnityEngine.ParticleSystem.CustomDataModule.SetColor",
+        "UnityEngine.ParticleSystem.MinMaxGradient"
+      ]
+    },
+    "GetMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DescribeStreams : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CustomDataModule m = ps.customData;\n        Debug.Log($\"Custom1 is {m.GetMode(ParticleSystemCustomData.Custom1)}, Custom2 is {m.GetMode(ParticleSystemCustomData.Custom2)}\");\n    }\n}\n",
+      "explanation": "Tells you whether a stream is disabled, holds a vector or holds a color, which you need before calling `GetVector` or `GetColor`.",
+      "combine": [
+        "UnityEngine.ParticleSystem.CustomDataModule.SetMode"
+      ]
+    },
+    "GetVector": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReadGlow : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CustomDataModule m = ps.customData;\n        m.SetMode(ParticleSystemCustomData.Custom1, ParticleSystemCustomDataMode.Vector);\n        ParticleSystem.MinMaxCurve glow = m.GetVector(ParticleSystemCustomData.Custom1, 0);\n        Debug.Log($\"Glow between {glow.constantMin} and {glow.constantMax}\");\n    }\n}\n",
+      "explanation": "Reads the curve of one component of a vector stream.",
+      "combine": [
+        "UnityEngine.ParticleSystem.CustomDataModule.SetVector",
+        "UnityEngine.ParticleSystem.MinMaxCurve"
+      ]
+    },
+    "GetVectorComponentCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CountComponents : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CustomDataModule m = ps.customData;\n        int n = m.GetVectorComponentCount(ParticleSystemCustomData.Custom1);\n        for (int i = 0; i < n; i++) Debug.Log($\"Component {i}: {m.GetVector(ParticleSystemCustomData.Custom1, i).constant}\");\n    }\n}\n",
+      "explanation": "Returns how many of the four components a vector stream uses, so you know how many `GetVector` calls make sense.",
+      "combine": [
+        "UnityEngine.ParticleSystem.CustomDataModule.SetVectorComponentCount",
+        "UnityEngine.ParticleSystem.CustomDataModule.GetVector"
+      ]
+    },
+    "SetColor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeamColorData : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Color teamColor = Color.red;\n\n    void Start()\n    {\n        ParticleSystem.CustomDataModule m = ps.customData;\n        m.enabled = true;\n        m.SetMode(ParticleSystemCustomData.Custom1, ParticleSystemCustomDataMode.Color);\n        m.SetColor(ParticleSystemCustomData.Custom1, new ParticleSystem.MinMaxGradient(teamColor));\n    }\n}\n",
+      "explanation": "Stores a color in a custom stream that a particle shader reads from TEXCOORD, so one material can tint each team's effect differently.",
+      "combine": [
+        "UnityEngine.ParticleSystem.CustomDataModule.SetMode",
+        "UnityEngine.ParticleSystemRenderer"
+      ]
+    },
+    "SetMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EnableStream : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CustomDataModule m = ps.customData;\n        m.enabled = true;\n        m.SetMode(ParticleSystemCustomData.Custom1, ParticleSystemCustomDataMode.Vector);\n        m.SetMode(ParticleSystemCustomData.Custom2, ParticleSystemCustomDataMode.Disabled);\n    }\n}\n",
+      "explanation": "Chooses whether a stream holds vectors, colors or nothing. Set the mode before writing vector or color data.",
+      "combine": [
+        "UnityEngine.ParticleSystem.CustomDataModule.SetVector",
+        "UnityEngine.ParticleSystem.CustomDataModule.SetColor"
+      ]
+    },
+    "SetVector": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DissolveCurve : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CustomDataModule m = ps.customData;\n        m.enabled = true;\n        m.SetMode(ParticleSystemCustomData.Custom1, ParticleSystemCustomDataMode.Vector);\n        m.SetVectorComponentCount(ParticleSystemCustomData.Custom1, 1);\n        m.SetVector(ParticleSystemCustomData.Custom1, 0, new ParticleSystem.MinMaxCurve(0f, 1f));\n    }\n}\n",
+      "explanation": "Writes a curve into one component of a vector stream. Here each particle gets a random dissolve value between 0 and 1 for its shader.",
+      "combine": [
+        "UnityEngine.ParticleSystem.CustomDataModule.SetVectorComponentCount",
+        "UnityEngine.ParticleSystem.CustomDataModule.GetVector"
+      ]
+    },
+    "SetVectorComponentCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TwoComponents : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.CustomDataModule m = ps.customData;\n        m.SetMode(ParticleSystemCustomData.Custom1, ParticleSystemCustomDataMode.Vector);\n        m.SetVectorComponentCount(ParticleSystemCustomData.Custom1, 2);\n        m.SetVector(ParticleSystemCustomData.Custom1, 0, new ParticleSystem.MinMaxCurve(0.5f));\n        m.SetVector(ParticleSystemCustomData.Custom1, 1, new ParticleSystem.MinMaxCurve(2f));\n    }\n}\n",
+      "explanation": "Sets how many components (1 to 4) a vector stream sends to the shader. Fewer components keep the vertex stream smaller.",
+      "combine": [
+        "UnityEngine.ParticleSystem.CustomDataModule.SetVector"
+      ]
+    },
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CustomDataToggle : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public bool useData = true;\n\n    void Start()\n    {\n        ParticleSystem.CustomDataModule m = ps.customData;\n        m.enabled = useData;\n    }\n}\n",
+      "explanation": "Turns the custom data module on or off. When off, shaders reading the stream get zeros.",
+      "combine": [
+        "UnityEngine.ParticleSystem.CustomDataModule.SetMode"
+      ]
+    }
+  }
+}

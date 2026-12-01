@@ -1,0 +1,346 @@
+---
+title: "ContactPoint2D"
+description: "UnityEngine.ContactPoint2D for ChilloutVR WASM scripts: 11 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: One contact point of a 2D collision with point, normal, impulses and the bodies involved. Get them from `Collision2D.GetContact` or `Collider2D.GetContacts`; world content only. It has 11 bound members and works in worlds and props. In avatars, 11 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ContactPoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Stomp enemies from above** (world script). Defeats the enemy only when a contact normal shows the player landed on top, then bounces the player upward. Contact normals point from the other body toward this one. Because `Rigidbody2D.velocity` is not bound in the current game build, the bounce sets the upward speed with an impulse of mass times the speed change, using the current speed from `GetPointVelocity`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StompEnemy : WasmBehaviour
+{
+    public float bounce = 8f;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            ContactPoint2D contact = collision.GetContact(i);
+            if (contact.normal.y > -0.7f) continue;
+
+            Rigidbody2D player = contact.rigidbody;
+            if (player != null)
+            {
+                Vector2 v = player.GetPointVelocity(player.worldCenterOfMass);
+                player.AddForce(new Vector2(0f, bounce - v.y) * player.mass, ForceMode2D.Impulse);
+            }
+            gameObject.SetActive(false);
+            return;
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`collider`](#collider) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normal`](#normal) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normalImpulse`](#normalimpulse) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`otherCollider`](#othercollider) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`otherRigidbody`](#otherrigidbody) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`point`](#point) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`relativeVelocity`](#relativevelocity) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rigidbody`](#rigidbody) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`separation`](#separation) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`tangentImpulse`](#tangentimpulse) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### collider
+
+collider is this object's own Collider2D in the contact, which matters when an object has several colliders. Only a hard hit on the breakable tile collider removes it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BreakableTile : WasmBehaviour
+{
+    public GameObject tile;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        if (contact.collider.gameObject == tile && contact.normalImpulse > 5f)
+            tile.SetActive(false);
+    }
+}
+```
+
+Combine with [`ContactPoint2D.otherCollider`](/wasm/api/types/unityengine/contactpoint2d#othercollider), [`ContactPoint2D.normalImpulse`](/wasm/api/types/unityengine/contactpoint2d#normalimpulse). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/collider).
+
+### enabled
+
+enabled is false when an effector such as a one way platform has disabled this contact, so the bodies pass through each other. Ignoring disabled contacts avoids reacting to collisions that had no effect. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OneWayContactCheck : WasmBehaviour
+{
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        if (!contact.enabled) return;
+        Debug.Log("Solid contact at " + contact.point);
+    }
+}
+```
+
+Combine with [`ContactPoint2D.point`](/wasm/api/types/unityengine/contactpoint2d#point), [`PlatformEffector2D`](/wasm/api/types/unityengine/platformeffector2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/enabled).
+
+### normal
+
+normal is the surface direction at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, so the player bounces off it. Because `Rigidbody2D.velocity` is not bound in the current game build, the new speed is applied as an impulse of mass times the speed change, using the current speed from `GetPointVelocity`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WallJumpDetect : WasmBehaviour
+{
+    public Rigidbody2D body;
+    public float wallJumpSpeed = 6f;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        if (Mathf.Abs(contact.normal.x) > 0.9f)
+        {
+            Vector2 target = new Vector2(contact.normal.x * wallJumpSpeed, wallJumpSpeed);
+            Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);
+            body.AddForce((target - v) * body.mass, ForceMode2D.Impulse);
+        }
+    }
+}
+```
+
+Combine with [`ContactPoint2D.point`](/wasm/api/types/unityengine/contactpoint2d#point), [`Rigidbody2D.AddForce`](/wasm/api/types/unityengine/rigidbody2d#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/normal).
+
+### normalImpulse
+
+normalImpulse is how hard the bodies pushed into each other at this contact. Louder thuds for harder hits make a 2D physics game feel weighty. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ImpactSound : WasmBehaviour
+{
+    public AudioSource thud;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        thud.volume = Mathf.Clamp01(contact.normalImpulse / 10f);
+        thud.Play();
+    }
+}
+```
+
+Combine with [`ContactPoint2D.tangentImpulse`](/wasm/api/types/unityengine/contactpoint2d#tangentimpulse), [`ContactPoint2D.relativeVelocity`](/wasm/api/types/unityengine/contactpoint2d#relativevelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/normalimpulse).
+
+### otherCollider
+
+otherCollider is the collider of the other object in the contact. Comparing it with a known collider tells you exactly what was touched. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpikeHazard : WasmBehaviour
+{
+    public Collider2D spikes;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        if (contact.otherCollider == spikes) Debug.Log("Ouch");
+    }
+}
+```
+
+Combine with [`ContactPoint2D.collider`](/wasm/api/types/unityengine/contactpoint2d#collider), [`ContactPoint2D.otherRigidbody`](/wasm/api/types/unityengine/contactpoint2d#otherrigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/othercollider).
+
+### otherRigidbody
+
+otherRigidbody is the other object's Rigidbody2D, or null for static colliders. A bumper pushes whatever hit it back along the contact normal. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PushBack : WasmBehaviour
+{
+    public float force = 3f;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        Rigidbody2D other = contact.otherRigidbody;
+        if (other != null) other.AddForce(-contact.normal * force, ForceMode2D.Impulse);
+    }
+}
+```
+
+Combine with [`ContactPoint2D.rigidbody`](/wasm/api/types/unityengine/contactpoint2d#rigidbody), [`ContactPoint2D.normal`](/wasm/api/types/unityengine/contactpoint2d#normal). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/otherrigidbody).
+
+### point
+
+point is the world position of the contact. Moving a spark effect there and playing it marks every impact. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SparkAtContact : WasmBehaviour
+{
+    public ParticleSystem sparks;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        sparks.transform.position = contact.point;
+        sparks.Play();
+    }
+}
+```
+
+Combine with [`ContactPoint2D.normal`](/wasm/api/types/unityengine/contactpoint2d#normal), [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/point).
+
+### relativeVelocity
+
+relativeVelocity is how fast the two bodies moved toward each other at the contact. A fast landing counts as fall damage. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FallDamage2D : WasmBehaviour
+{
+    public float hurtSpeed = 8f;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        float speed = contact.relativeVelocity.magnitude;
+        if (speed > hurtSpeed) Debug.Log($"Hard landing at {speed:F1} m/s");
+    }
+}
+```
+
+Combine with [`ContactPoint2D.normalImpulse`](/wasm/api/types/unityengine/contactpoint2d#normalimpulse). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/relativevelocity).
+
+### rigidbody
+
+rigidbody is the Rigidbody2D on this object's side of the contact. Stopping it makes the goo ball stick where it lands. Because `Rigidbody2D.velocity` is not bound in the current game build, the body is stopped with an impulse that cancels the speed read from `GetPointVelocity`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StickyGoo : WasmBehaviour
+{
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        Rigidbody2D self = contact.rigidbody;
+        if (self == null) return;
+        Vector2 v = self.GetPointVelocity(self.worldCenterOfMass);
+        self.AddForce(-v * self.mass, ForceMode2D.Impulse);
+        self.angularVelocity = 0f;
+    }
+}
+```
+
+Combine with [`ContactPoint2D.otherRigidbody`](/wasm/api/types/unityengine/contactpoint2d#otherrigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/rigidbody).
+
+### separation
+
+separation is the distance between the colliders at the contact; negative values mean they overlap. Large overlaps hint at objects moving too fast for discrete collision. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PenetrationCheck : WasmBehaviour
+{
+    void OnCollisionStay2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        if (contact.separation < -0.05f) Debug.Log("Bodies overlap by " + (-contact.separation));
+    }
+}
+```
+
+Combine with [`ContactPoint2D.point`](/wasm/api/types/unityengine/contactpoint2d#point). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/separation).
+
+### tangentImpulse
+
+tangentImpulse is the friction impulse along the surface. A crate sliding along the floor plays a scraping sound that follows how hard it grinds. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScrapeSound : WasmBehaviour
+{
+    public AudioSource scrape;
+
+    void OnCollisionStay2D(Collision2D collision)
+    {
+        ContactPoint2D contact = collision.GetContact(0);
+        scrape.volume = Mathf.Clamp01(Mathf.Abs(contact.tangentImpulse) * 2f);
+        if (!scrape.isPlaying) scrape.Play();
+    }
+}
+```
+
+Combine with [`ContactPoint2D.normalImpulse`](/wasm/api/types/unityengine/contactpoint2d#normalimpulse). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/tangentimpulse).
+
+## Combine with
+
+These are often used together with this type: [`Collision2D`](/wasm/api/types/unityengine/collision2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d), [`ContactFilter2D`](/wasm/api/types/unityengine/contactfilter2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

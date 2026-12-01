@@ -1,0 +1,190 @@
+{
+  "type": "UnityEngine.ParticleSystem.TextureSheetAnimationModule",
+  "summary": "Animates particles through the tiles of a texture sheet or a list of sprites. Get it from `particleSystem.textureSheetAnimation`.",
+  "example": {
+    "title": "Switch an emoji sheet row",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EmojiRow : WasmBehaviour\n{\n    public ParticleSystem emojis;\n\n    [ExternallyVisible]\n    public void ShowRow(int row)\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = emojis.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.numTilesX = 4;\n        sheet.numTilesY = 4;\n        sheet.animation = ParticleSystemAnimationType.SingleRow;\n        sheet.rowMode = ParticleSystemAnimationRowMode.Custom;\n        sheet.rowIndex = Mathf.Clamp(row, 0, 3);\n        sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f, 1f);\n    }\n}\n",
+    "explanation": "Buttons call `ShowRow` with a row index, so the particles show one row of a 4 by 4 emoji sheet. The random frame value picks a different emoji from that row for each particle."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.MinMaxCurve",
+    "UnityEngine.ParticleSystemRenderer"
+  ],
+  "members": {
+    "AddSprite": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteFlipbook : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Sprite[] frames;\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.mode = ParticleSystemAnimationMode.Sprites;\n        foreach (Sprite s in frames) sheet.AddSprite(s);\n    }\n}\n",
+      "explanation": "AddSprite appends a sprite to the module when its mode is Sprites, so a flipbook can be built from loose sprites instead of a grid texture.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.mode",
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.spriteCount"
+      ]
+    },
+    "GetSprite": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteList : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        for (int i = 0; i < sheet.spriteCount; i++)\n            Debug.Log(\"Frame \" + i + \": \" + sheet.GetSprite(i).name);\n    }\n}\n",
+      "explanation": "GetSprite returns the sprite at an index in Sprites mode. The script lists the flipbook frames, which helps check their order.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.spriteCount"
+      ]
+    },
+    "RemoveSprite": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DropLastFrame : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void Shorten()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        if (sheet.spriteCount > 1) sheet.RemoveSprite(sheet.spriteCount - 1);\n    }\n}\n",
+      "explanation": "RemoveSprite deletes a sprite from the list. The button shortens a spell effect's flipbook by its last frame.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.AddSprite"
+      ]
+    },
+    "SetSprite": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SeasonLeaves : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Sprite autumnLeaf;\n\n    [ExternallyVisible]\n    public void Autumn()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.mode = ParticleSystemAnimationMode.Sprites;\n        if (sheet.spriteCount > 0) sheet.SetSprite(0, autumnLeaf);\n    }\n}\n",
+      "explanation": "SetSprite replaces the sprite at an index. A world season switch swaps the first falling leaf sprite for an autumn one.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.GetSprite"
+      ]
+    },
+    "animation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WholeSheet : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.numTilesX = 4;\n        sheet.numTilesY = 4;\n        sheet.animation = ParticleSystemAnimationType.WholeSheet;\n    }\n}\n",
+      "explanation": "animation chooses between playing every tile of the grid (WholeSheet) or only one row (SingleRow). An explosion uses all sixteen tiles.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.rowMode"
+      ]
+    },
+    "cycleCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LoopingFire : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.cycleCount = 3;\n    }\n}\n",
+      "explanation": "cycleCount is how many times the animation loops over a particle's lifetime. Three cycles make a long lived flame flicker faster.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.frameOverTime"
+      ]
+    },
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SheetToggle : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void SetAnimated(bool animated)\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.enabled = animated;\n    }\n}\n",
+      "explanation": "enabled turns the module on or off. A quality toggle shows a static first frame when animation is switched off.",
+      "combine": [
+        "UnityEngine.ParticleSystem.textureSheetAnimation",
+        "UnityEngine.ParticleSystemRenderer"
+      ]
+    },
+    "fps": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FpsFlames : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.timeMode = ParticleSystemAnimationTimeMode.FPS;\n        sheet.fps = 24f;\n    }\n}\n",
+      "explanation": "fps sets a fixed playback rate when timeMode is FPS, so frames advance at the same speed no matter how long a particle lives.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.timeMode"
+      ]
+    },
+    "frameOverTime": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReverseSheet : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        AnimationCurve back = AnimationCurve.Linear(0f, 1f, 1f, 0f);\n        sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, back);\n    }\n}\n",
+      "explanation": "frameOverTime maps lifetime to frame, from 0 to 1 across the sheet. A falling curve plays a smoke puff backwards to make it suck in.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxCurve",
+        "UnityEngine.AnimationCurve.Linear"
+      ]
+    },
+    "frameOverTimeMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HalfSheet : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.frameOverTimeMultiplier = 0.5f;\n    }\n}\n",
+      "explanation": "frameOverTimeMultiplier scales the frameOverTime curve, so 0.5 stops the animation half way through the sheet.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.frameOverTime"
+      ]
+    },
+    "mode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GridMode : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.mode = ParticleSystemAnimationMode.Grid;\n        sheet.numTilesX = 8;\n        sheet.numTilesY = 8;\n    }\n}\n",
+      "explanation": "mode picks Grid, which slices the material texture into tiles, or Sprites, which uses a sprite list.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.AddSprite"
+      ]
+    },
+    "numTilesX": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WideSheet : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public int columns = 8;\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.numTilesX = columns;\n    }\n}\n",
+      "explanation": "numTilesX is the number of tile columns in the grid texture. It must match how the artist laid out the sheet.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.numTilesY"
+      ]
+    },
+    "numTilesY": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TallSheet : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public int rows = 4;\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.numTilesY = rows;\n    }\n}\n",
+      "explanation": "numTilesY is the number of tile rows. With SingleRow animation each row can hold a different variant.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.rowIndex"
+      ]
+    },
+    "rowIndex": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PickEmoji : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void React(int row)\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.animation = ParticleSystemAnimationType.SingleRow;\n        sheet.rowMode = ParticleSystemAnimationRowMode.Custom;\n        sheet.rowIndex = row;\n        ps.Emit(5);\n    }\n}\n",
+      "explanation": "rowIndex selects the row to play when rowMode is Custom. A reaction button bursts five particles from the chosen emoji row.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.rowMode",
+        "UnityEngine.ParticleSystem.Emit"
+      ]
+    },
+    "rowMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RandomRows : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.animation = ParticleSystemAnimationType.SingleRow;\n        sheet.rowMode = ParticleSystemAnimationRowMode.Random;\n    }\n}\n",
+      "explanation": "rowMode decides which row each particle plays in SingleRow animation: random, a custom index, or one row per mesh.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.rowIndex"
+      ]
+    },
+    "speedRange": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FastSparks : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.timeMode = ParticleSystemAnimationTimeMode.Speed;\n        sheet.speedRange = new Vector2(0f, 5f);\n    }\n}\n",
+      "explanation": "speedRange maps particle speed to frames when timeMode is Speed. Fast sparks show the end of the sheet and slow ones the start.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.timeMode"
+      ]
+    },
+    "spriteCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FrameCount : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        Debug.Log(ps.name + \" flipbook has \" + sheet.spriteCount + \" sprites\");\n    }\n}\n",
+      "explanation": "spriteCount is the number of sprites in Sprites mode. Use it to loop over GetSprite.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.GetSprite"
+      ]
+    },
+    "startFrame": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RandomStart : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 15f);\n    }\n}\n",
+      "explanation": "startFrame is the frame each particle starts on, here random across sixteen tiles so a fire does not pulse in sync.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.startFrameMultiplier"
+      ]
+    },
+    "startFrameMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FrameOffset : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.startFrameMultiplier = 4f;\n    }\n}\n",
+      "explanation": "startFrameMultiplier scales the startFrame value, a quick way to skip the first frames of every particle.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.startFrame"
+      ]
+    },
+    "timeMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LifetimeMode : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.timeMode = ParticleSystemAnimationTimeMode.Lifetime;\n    }\n}\n",
+      "explanation": "timeMode chooses whether frames follow the particle's lifetime, its speed, or a fixed FPS.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.fps",
+        "UnityEngine.ParticleSystem.TextureSheetAnimationModule.speedRange"
+      ]
+    },
+    "uvChannelMask": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UvMask : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;\n        sheet.enabled = true;\n        sheet.uvChannelMask = UnityEngine.Rendering.UVChannelFlags.UV0;\n    }\n}\n",
+      "explanation": "uvChannelMask limits which UV channels the flipbook drives. Leave other channels free when a mesh particle shader uses UV1 for something else.",
+      "combine": [
+        "UnityEngine.ParticleSystem.textureSheetAnimation",
+        "UnityEngine.ParticleSystemRenderer"
+      ]
+    }
+  }
+}

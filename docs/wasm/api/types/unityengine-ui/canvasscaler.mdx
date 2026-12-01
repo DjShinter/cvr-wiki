@@ -1,0 +1,314 @@
+---
+title: "CanvasScaler"
+description: "UnityEngine.UI.CanvasScaler for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Controls how a canvas scales its UI. On world space canvases `dynamicPixelsPerUnit` sets text sharpness. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.CanvasScaler](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Sharper text on a world canvas** (world script). World space canvases in ChilloutVR often look blurry up close. Raising `dynamicPixelsPerUnit` renders dynamic text at higher resolution at some memory cost.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CanvasSharpness : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    [ExternallyVisible]
+    public void SetQuality(int level)
+    {
+        scaler.dynamicPixelsPerUnit = Mathf.Clamp(level, 1, 4) * 2f;
+        scaler.referencePixelsPerUnit = 100f;
+        Debug.Log($"Scale mode {scaler.uiScaleMode}, dynamic ppu {scaler.dynamicPixelsPerUnit}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`defaultSpriteDPI`](#defaultspritedpi) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`dynamicPixelsPerUnit`](#dynamicpixelsperunit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`fallbackScreenDPI`](#fallbackscreendpi) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`matchWidthOrHeight`](#matchwidthorheight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`physicalUnit`](#physicalunit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`referencePixelsPerUnit`](#referencepixelsperunit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`referenceResolution`](#referenceresolution) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`scaleFactor`](#scalefactor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`screenMatchMode`](#screenmatchmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`uiScaleMode`](#uiscalemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### defaultSpriteDPI
+
+defaultSpriteDPI is the DPI assumed for sprites in Constant Physical Size mode. Sprites drawn at 96 DPI keep their intended physical size. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PhysicalSpriteDpi : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    void Start()
+    {
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPhysicalSize;
+        scaler.defaultSpriteDPI = 96f;
+    }
+}
+```
+
+Combine with [`CanvasScaler.fallbackScreenDPI`](/wasm/api/types/unityengine-ui/canvasscaler#fallbackscreendpi), [`CanvasScaler.uiScaleMode`](/wasm/api/types/unityengine-ui/canvasscaler#uiscalemode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html).
+
+### dynamicPixelsPerUnit
+
+dynamicPixelsPerUnit sets how many pixels per unit dynamically generated UI such as Text uses. On a world space menu, raising it keeps legacy Text sharp when players walk close. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SharpWorldText : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    void Start()
+    {
+        scaler.dynamicPixelsPerUnit = 10f;
+    }
+}
+```
+
+Combine with [`CanvasScaler.referencePixelsPerUnit`](/wasm/api/types/unityengine-ui/canvasscaler#referencepixelsperunit). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html).
+
+### fallbackScreenDPI
+
+fallbackScreenDPI is used in Constant Physical Size mode when the screen's real DPI is unknown. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FallbackDpi : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    void Start()
+    {
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPhysicalSize;
+        scaler.fallbackScreenDPI = 110f;
+    }
+}
+```
+
+Combine with [`CanvasScaler.defaultSpriteDPI`](/wasm/api/types/unityengine-ui/canvasscaler#defaultspritedpi), [`CanvasScaler.physicalUnit`](/wasm/api/types/unityengine-ui/canvasscaler#physicalunit). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html).
+
+### matchWidthOrHeight
+
+matchWidthOrHeight blends between scaling by width (0) and by height (1) in Scale With Screen Size mode. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AspectBalance : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    [ExternallyVisible]
+    public void SetMatch(float value)
+    {
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = Mathf.Clamp01(value);
+    }
+}
+```
+
+Combine with [`CanvasScaler.screenMatchMode`](/wasm/api/types/unityengine-ui/canvasscaler#screenmatchmode), [`CanvasScaler.referenceResolution`](/wasm/api/types/unityengine-ui/canvasscaler#referenceresolution). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html).
+
+### physicalUnit
+
+physicalUnit is the unit UI positions and sizes are measured in for Constant Physical Size mode. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MillimeterLayout : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    void Start()
+    {
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPhysicalSize;
+        scaler.physicalUnit = CanvasScaler.Unit.Millimeters;
+    }
+}
+```
+
+Combine with [`CanvasScaler.uiScaleMode`](/wasm/api/types/unityengine-ui/canvasscaler#uiscalemode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html).
+
+### referencePixelsPerUnit
+
+referencePixelsPerUnit means a sprite with this pixels per unit setting covers one UI unit per pixel. Match it to your sprites' import setting so they appear at their native size. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SpriteScaleMatch : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    void Start()
+    {
+        scaler.referencePixelsPerUnit = 100f;
+    }
+}
+```
+
+Combine with [`CanvasScaler.dynamicPixelsPerUnit`](/wasm/api/types/unityengine-ui/canvasscaler#dynamicpixelsperunit). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html).
+
+### referenceResolution
+
+referenceResolution is the resolution the UI was designed for in Scale With Screen Size mode. It mostly matters for screen space canvases. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class DesignResolution : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    void Start()
+    {
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+    }
+}
+```
+
+Combine with [`CanvasScaler.matchWidthOrHeight`](/wasm/api/types/unityengine-ui/canvasscaler#matchwidthorheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html).
+
+### scaleFactor
+
+scaleFactor scales every UI element in Constant Pixel Size mode. A zoom slider lets players make a screen space menu bigger. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class UiZoom : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    [ExternallyVisible]
+    public void SetZoom(float zoom)
+    {
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+        scaler.scaleFactor = Mathf.Clamp(zoom, 0.5f, 2f);
+    }
+}
+```
+
+Combine with [`CanvasScaler.uiScaleMode`](/wasm/api/types/unityengine-ui/canvasscaler#uiscalemode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html).
+
+### screenMatchMode
+
+screenMatchMode decides how the canvas adapts when the aspect ratio differs from the reference: match width or height, expand, or shrink. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ExpandToFit : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    void Start()
+    {
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+    }
+}
+```
+
+Combine with [`CanvasScaler.matchWidthOrHeight`](/wasm/api/types/unityengine-ui/canvasscaler#matchwidthorheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html).
+
+### uiScaleMode
+
+uiScaleMode picks Constant Pixel Size, Scale With Screen Size or Constant Physical Size. World space canvases ignore the mode except for the pixels per unit settings. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ScaleModeLabel : WasmBehaviour
+{
+    public CanvasScaler scaler;
+
+    void Start()
+    {
+        Debug.Log("Canvas scale mode: " + scaler.uiScaleMode);
+        if (scaler.uiScaleMode != CanvasScaler.ScaleMode.ConstantPixelSize) scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+    }
+}
+```
+
+Combine with [`CanvasScaler.scaleFactor`](/wasm/api/types/unityengine-ui/canvasscaler#scalefactor), [`CanvasScaler.referenceResolution`](/wasm/api/types/unityengine-ui/canvasscaler#referenceresolution). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.CanvasScaler.html).
+
+## Combine with
+
+These are often used together with this type: [`Canvas`](/wasm/api/types/unityengine/canvas), [`Text`](/wasm/api/types/unityengine-ui/text).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

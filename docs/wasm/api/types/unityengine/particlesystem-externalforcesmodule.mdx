@@ -1,0 +1,381 @@
+---
+title: "ParticleSystem.ExternalForcesModule"
+description: "UnityEngine.ParticleSystem.ExternalForcesModule for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Lets a particle system be pushed by ParticleSystemForceField components and wind zones. Get it from `particleSystem.externalForces`. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.ExternalForcesModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Pull leaves into a vortex on demand** (world script). With `influenceFilter` set to `List`, only force fields added with `AddInfluence` move the particles. The button adds or removes the vortex field each time it is pressed.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VortexLeaves : WasmBehaviour
+{
+    public ParticleSystem leaves;
+    public ParticleSystemForceField vortex;
+
+    [ExternallyVisible]
+    public void ToggleVortex()
+    {
+        ParticleSystem.ExternalForcesModule forces = leaves.externalForces;
+        forces.enabled = true;
+        forces.influenceFilter = ParticleSystemGameObjectFilter.List;
+        if (forces.IsAffectedBy(vortex)) forces.RemoveInfluence(vortex);
+        else forces.AddInfluence(vortex);
+        forces.multiplier = 1.5f;
+        Debug.Log($"Leaves now follow {forces.influenceCount} force field(s)");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddInfluence`](#addinfluence) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetInfluence`](#getinfluence) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`influenceCount`](#influencecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`influenceFilter`](#influencefilter) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`influenceMask`](#influencemask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsAffectedBy`](#isaffectedby) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`multiplier`](#multiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`multiplierCurve`](#multipliercurve) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`RemoveAllInfluences`](#removeallinfluences) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`RemoveInfluence`](#removeinfluence) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own content only |
+| [`SetInfluence`](#setinfluence) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### AddInfluence
+
+AddInfluence adds a force field to the list the particles react to when influenceFilter is List. A fan button blows the confetti around. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FanOn : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public ParticleSystemForceField fan;
+
+    [ExternallyVisible]
+    public void TurnOnFan()
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        forces.enabled = true;
+        forces.influenceFilter = ParticleSystemGameObjectFilter.List;
+        if (!forces.IsAffectedBy(fan)) forces.AddInfluence(fan);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ExternalForcesModule.influenceFilter`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule#influencefilter). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+enabled turns the External Forces module on or off. Off, particles ignore every force field and wind zone. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ForcesToggle : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    [ExternallyVisible]
+    public void SetForces(bool on)
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        forces.enabled = on;
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField`](/wasm/api/types/unityengine/particlesystemforcefield), [`ParticleSystem.externalForces`](/wasm/api/types/unityengine/particlesystem#externalforces). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetInfluence
+
+GetInfluence returns a force field from the influence list by index. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FieldList : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        for (int i = 0; i < forces.influenceCount; i++)
+            Debug.Log("Influence " + i + ": " + forces.GetInfluence(i).name);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ExternalForcesModule.influenceCount`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule#influencecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### influenceCount
+
+influenceCount is the length of the influence list, not the number of fields actually acting. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FieldCounter : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public TMPro.TMP_Text readout;
+
+    void Update()
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        readout.text = forces.influenceCount + " fields in the list";
+    }
+}
+```
+
+Combine with [`ParticleSystem.ExternalForcesModule.GetInfluence`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule#getinfluence). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### influenceFilter
+
+influenceFilter chooses whether fields are picked by layer mask, by the explicit list, or both. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerFilter : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        forces.enabled = true;
+        forces.influenceFilter = ParticleSystemGameObjectFilter.LayerMask;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ExternalForcesModule.influenceMask`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule#influencemask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### influenceMask
+
+influenceMask is the layer mask used when the filter includes LayerMask. Bubbles only react to force fields on the water layer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WaterFieldsOnly : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public LayerMask fieldLayers;
+
+    void Start()
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        forces.influenceFilter = ParticleSystemGameObjectFilter.LayerMask;
+        forces.influenceMask = fieldLayers;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ExternalForcesModule.influenceFilter`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule#influencefilter). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### IsAffectedBy
+
+IsAffectedBy says whether a force field affects these particles under the current filter and mask. A lamp shows whether the magnet field is active on the sparks. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FieldCheck : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public ParticleSystemForceField magnet;
+    public Renderer lamp;
+
+    void Update()
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        lamp.material.color = forces.IsAffectedBy(magnet) ? Color.green : Color.red;
+    }
+}
+```
+
+Combine with [`ParticleSystem.ExternalForcesModule.AddInfluence`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule#addinfluence). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### multiplier
+
+multiplier scales how strongly every field pushes the particles. A storm slider strengthens the effect of the existing wind. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindStrength : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    [ExternallyVisible]
+    public void SetStorm(float amount)
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        forces.multiplier = Mathf.Lerp(0f, 3f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ExternalForcesModule.multiplierCurve`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule#multipliercurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### multiplierCurve
+
+multiplierCurve scales the force over each particle's lifetime. Young particles barely move and older ones get swept away. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FadeInForce : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        AnimationCurve ramp = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+        forces.multiplierCurve = new ParticleSystem.MinMaxCurve(2f, ramp);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`AnimationCurve.Linear`](/wasm/api/types/unityengine/animationcurve#linear). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### RemoveAllInfluences
+
+RemoveAllInfluences empties the influence list, so with a List filter no force field affects the particles anymore. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CalmAir : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    [ExternallyVisible]
+    public void Calm()
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        forces.RemoveAllInfluences();
+    }
+}
+```
+
+Combine with [`ParticleSystem.ExternalForcesModule.AddInfluence`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule#addinfluence). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### RemoveInfluence
+
+RemoveInfluence takes a field out of the list, by reference or by index. The fan switch stops it from pushing the particles. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target and own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FanOff : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public ParticleSystemForceField fan;
+
+    [ExternallyVisible]
+    public void TurnOffFan()
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        if (forces.IsAffectedBy(fan)) forces.RemoveInfluence(fan);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ExternalForcesModule.AddInfluence`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule#addinfluence). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetInfluence
+
+SetInfluence replaces the field at an index in the list. A dial swaps between a vortex and a wind field for the same smoke. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwapField : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public ParticleSystemForceField[] modes;
+
+    [ExternallyVisible]
+    public void SetMode(int mode)
+    {
+        ParticleSystem.ExternalForcesModule forces = ps.externalForces;
+        if (forces.influenceCount == 0) forces.AddInfluence(modes[mode]);
+        else forces.SetInfluence(0, modes[mode]);
+    }
+}
+```
+
+Combine with [`ParticleSystem.ExternalForcesModule.GetInfluence`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule#getinfluence). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystemForceField`](/wasm/api/types/unityengine/particlesystemforcefield), [`ParticleSystem.ForceOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-forceoverlifetimemodule).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

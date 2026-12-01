@@ -1,0 +1,60 @@
+---
+title: "Fluid Volume"
+description: "Defines a box or sphere of fluid with density and an optional stream, used for buoyancy with Physics Influencer and for player swimming."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
+---
+
+TL;DR: Marks an area as filled with fluid. Rigidbodies with a [Physics Influencer](physics-influencer) float in it and get pushed by its stream, and players inside it swim.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+On props, players can strip Fluid Volumes with their prop content filter.
+
+## Fields
+
+| Name                   | Type             | Default       | Description                                                             |
+|------------------------|------------------|---------------|-------------------------------------------------------------------------|
+| `volumeType`           | `VolumeType`     | `Box`         | `Box` (1) or `Sphere` (2).                                              |
+| `extend`               | `Vector2`        | `(10, 10)`    | Box only. Width along local X and length along local Z.                 |
+| `depth`                | `float`          | `5`           | Box: height along local Y. Sphere: radius.                              |
+| `placeFromCenter`      | `bool`           | `false`       | Box only. `false` puts the top face at the GameObject's position, so the fluid extends downward. `true` centers the box on it. |
+| `density`              | `float`          | `1`           | Fluid density in kg/L (`1` is water). Multiplied by 1000 for buoyancy.  |
+| `streamType`           | `StreamType`     | `Directional` | `Directional` (1): one direction for the whole volume. `Outwards` (2): away from the GameObject's position. |
+| `streamAngle`          | `float`          | `0`           | Directional only. Angle in degrees around local Y, `0` is local +Z.     |
+| `streamStrength`       | `float`          | `0`           | Stream force. For Physics Influencers it is multiplied by the submerged volume. Negative values reverse the stream. |
+| `splashParticleSystem` | `ParticleSystem` | none          | Emits one particle when an object enters, at the object's position with `startSize` set from its bounds. |
+
+## Behaviour
+
+On `Start`, the volume creates a child GameObject named `FluidTrigger` on layer 4 (Water) with a trigger collider. For a box it is a `BoxCollider` sized `(extend.x, depth, extend.y)`, centered or shifted down by half the depth per `placeFromCenter`. For a sphere it is a `SphereCollider` with radius `depth`, and the child is scaled to the largest axis of the parent's scale so the sphere stays round.
+
+Only that generated collider counts as the volume's trigger (`IsMainTrigger`). Other colliders on the GameObject don't. Objects whose layer or colliders are set to ignore collisions with the volume are not affected.
+
+`IsInside(point)` tests the shape. For a box with `placeFromCenter` off, any point below the top face within the X and Z bounds counts. `GetStreamForce(position)` returns the stream direction times `streamStrength` (directional) or the normalized offset from the volume's position times `streamStrength` (outwards).
+
+When the volume is disabled, the player is treated as having left it. [Force Applicator](force-applicator) can be set to work only inside a Fluid Volume.
+
+## Shader properties
+
+If the GameObject has a Renderer, the game writes these properties every frame through a `MaterialPropertyBlock`:
+
+| Property           | Type     | Value                                                         |
+|--------------------|----------|---------------------------------------------------------------|
+| `_StreamDirection` | `Vector` | World-space stream direction (directional streams).           |
+| `_StreamStrength`  | `Float`  | `streamStrength`.                                             |
+| `_StreamTime`      | `Float`  | Accumulates `streamStrength * deltaTime`, for scrolling textures. |
+
+In the editor, gizmo drawing writes the same values into the Renderer's shared material so you can preview the flow.
+
+## Gizmos
+
+The editor draws a translucent box or sphere for the volume and, when `streamStrength` is not zero, an arrow for the stream direction.
+
+## Related
+
+See [Physics Influencer](physics-influencer), [Gravity Zone](gravity-zone) and [Force Applicator](force-applicator).
+
+## Source
+
+`ABI.CCK.Components.FluidVolume` in `Assembly-CSharp.dll`.

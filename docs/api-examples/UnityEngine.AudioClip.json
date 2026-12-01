@@ -1,0 +1,142 @@
+{
+  "type": "UnityEngine.AudioClip",
+  "summary": "A sound asset that an AudioSource plays. Scripts read its length and format, control when its data is loaded, and in DecompressOnLoad clips read or write raw samples; world scripts can also create clips in code.",
+  "example": {
+    "title": "Show clip details on a prop",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ClipInfoBoard : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = clip.name + \"\\n\" + clip.length.ToString(\"0.0\") + \" s, \"\n            + clip.channels + \" ch, \" + clip.frequency + \" Hz\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void PlayClip()\n    {\n        speaker.clip = clip;\n        speaker.Play();\n    }\n}\n",
+    "explanation": "An info board on a prop that shows a clip's length, channel count and sample rate, and plays it on a button press. Wire the Button's On Click or a CVR Interactable to `PlayClip`, which must be public and carry `[ExternallyVisible]`. Assign clips from your own content in the inspector."
+  },
+  "combine": [
+    "UnityEngine.AudioSource",
+    "UnityEngine.AudioSettings",
+    "TMPro.TMP_Text"
+  ],
+  "members": {
+    "length": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SongTimer : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = clip;\n    }\n\n    void Update()\n    {\n        if (speaker.isPlaying)\n            label.text = (clip.length - speaker.time).ToString(\"0\") + \" s left\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`length` is the clip duration in seconds. Subtracting the source's `time` gives a remaining time readout for a jukebox.",
+      "combine": [
+        "UnityEngine.AudioSource.time",
+        "UnityEngine.AudioClip.samples"
+      ]
+    },
+    "samples": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SampleProgress : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.clip = clip;\n    }\n\n    void Update()\n    {\n        if (speaker.isPlaying)\n            label.text = Mathf.RoundToInt(100f * speaker.timeSamples / clip.samples) + \"%\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`samples` is the clip length in samples per channel. Dividing the source's `timeSamples` by it gives an exact progress value.",
+      "combine": [
+        "UnityEngine.AudioSource.timeSamples",
+        "UnityEngine.AudioClip.length"
+      ]
+    },
+    "channels": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class MonoWarning : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = clip.channels == 1 ? \"Mono, fine for 3D\" : clip.channels + \" channels\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.spatialBlend = clip.channels == 1 ? 1f : 0f;\n        speaker.PlayOneShot(clip);\n    }\n}\n",
+      "explanation": "`channels` is 1 for mono and 2 for stereo. Mono suits positioned 3D sound, so the script makes stereo clips play in 2D instead.",
+      "combine": [
+        "UnityEngine.AudioSource.spatialBlend",
+        "UnityEngine.AudioClip.frequency"
+      ]
+    },
+    "frequency": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SampleRate : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = clip.frequency + \" Hz\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        // Play at the output rate's ratio to show a pitch artifact\n        speaker.pitch = (float)clip.frequency / AudioSettings.outputSampleRate;\n        speaker.PlayOneShot(clip);\n    }\n}\n",
+      "explanation": "`frequency` is the clip's sample rate in Hz. Compare it with `AudioSettings.outputSampleRate` when converting sample counts to output time.",
+      "combine": [
+        "UnityEngine.AudioSettings.outputSampleRate",
+        "UnityEngine.AudioClip.samples"
+      ]
+    },
+    "ambisonic": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class AmbisonicCheck : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = clip.ambisonic ? \"Ambisonic clip\" : \"Regular clip\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.clip = clip;\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`ambisonic` is true for clips imported as ambisonic, which need an ambisonic decoder plugin to sound right.",
+      "combine": [
+        "UnityEngine.AudioSource.SetAmbisonicDecoderFloat"
+      ]
+    },
+    "loadState": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WaitForLoad : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        clip.LoadAudioData();\n        label.text = \"Loading...\";\n    }\n\n    void Update()\n    {\n        if (clip.loadState == AudioDataLoadState.Loaded) label.text = \"Ready\";\n        else if (clip.loadState == AudioDataLoadState.Failed) label.text = \"Could not load\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.PlayOneShot(clip);\n    }\n}\n",
+      "explanation": "`loadState` tells you whether the clip's data is `Unloaded`, `Loading`, `Loaded` or `Failed`. Wait for Loaded before playing to avoid a silent first press.",
+      "combine": [
+        "UnityEngine.AudioClip.LoadAudioData",
+        "UnityEngine.AudioDataLoadState"
+      ]
+    },
+    "LoadAudioData": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PreloadOnStart : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        bool ok = clip.LoadAudioData();\n        label.text = ok ? \"Loading clip\" : \"Load failed\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.clip = clip;\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`LoadAudioData` loads a clip whose Preload Audio Data option is off. Call it a bit before you need the sound, then check `loadState`.",
+      "combine": [
+        "UnityEngine.AudioClip.loadState",
+        "UnityEngine.AudioClip.UnloadAudioData"
+      ]
+    },
+    "UnloadAudioData": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class FreeMemory : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        clip.LoadAudioData();\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.Stop();\n        clip.UnloadAudioData();\n        label.text = \"Music unloaded\";\n    }\n}\n",
+      "explanation": "`UnloadAudioData` frees the clip's sample data; the clip object stays and can be loaded again. Useful for long music tracks you no longer need.",
+      "combine": [
+        "UnityEngine.AudioClip.LoadAudioData",
+        "UnityEngine.AudioSource.Stop"
+      ]
+    },
+    "loadType": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LoadTypeInfo : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = clip.loadType.ToString();\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.PlayOneShot(clip);\n    }\n}\n",
+      "explanation": "`loadType` reports the import setting: `DecompressOnLoad`, `CompressedInMemory` or `Streaming`. Streaming clips cannot be read with `GetData`.",
+      "combine": [
+        "UnityEngine.AudioClip.GetData",
+        "UnityEngine.AudioClip.preloadAudioData"
+      ]
+    },
+    "preloadAudioData": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PreloadInfo : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        if (!clip.preloadAudioData) clip.LoadAudioData();\n        label.text = clip.preloadAudioData ? \"Preloaded\" : \"Loaded on demand\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.PlayOneShot(clip);\n    }\n}\n",
+      "explanation": "`preloadAudioData` is the import option that loads sample data with the scene. When it is off, call `LoadAudioData` yourself.",
+      "combine": [
+        "UnityEngine.AudioClip.LoadAudioData",
+        "UnityEngine.AudioClip.loadInBackground"
+      ]
+    },
+    "loadInBackground": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BackgroundInfo : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = clip.loadInBackground ? \"Loads in background\" : \"Loads immediately\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        if (clip.loadState == AudioDataLoadState.Loaded) speaker.PlayOneShot(clip);\n    }\n}\n",
+      "explanation": "`loadInBackground` is the import option that loads data on a background thread. Such clips may not be ready right away, so check `loadState` first.",
+      "combine": [
+        "UnityEngine.AudioClip.loadState",
+        "UnityEngine.AudioClip.preloadAudioData"
+      ]
+    },
+    "GetData": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PeakMeter : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    private float peak = 1f;\n\n    void Start()\n    {\n        float[] data = new float[clip.samples * clip.channels];\n        clip.GetData(data, 0);\n        peak = 0f;\n        foreach (float s in data) peak = Mathf.Max(peak, Mathf.Abs(s));\n        label.text = \"Peak \" + peak.ToString(\"0.00\");\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.volume = 0.9f / Mathf.Max(0.01f, peak);\n        speaker.PlayOneShot(clip);\n    }\n}\n",
+      "explanation": "`GetData` copies sample data into an array, interleaved by channel. Finding the peak lets the script normalize volume. The clip must be DecompressOnLoad, not Streaming.",
+      "combine": [
+        "UnityEngine.AudioClip.SetData",
+        "UnityEngine.AudioClip.loadType"
+      ]
+    },
+    "SetData": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ReverseClip : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Press to reverse\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        float[] data = new float[clip.samples * clip.channels];\n        clip.GetData(data, 0);\n        System.Array.Reverse(data);\n        clip.SetData(data, 0);\n        speaker.PlayOneShot(clip);\n    }\n}\n",
+      "explanation": "`SetData` writes sample data back into a clip from your content. Reversing the samples plays the sound backwards. Like `GetData`, it needs a DecompressOnLoad clip.",
+      "combine": [
+        "UnityEngine.AudioClip.GetData",
+        "UnityEngine.AudioClip.Create"
+      ]
+    },
+    "Create": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ToneGenerator : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip clip;\n    public TMP_Text label;\n\n    void Start()\n    {\n        int rate = 44100;\n        var tone = AudioClip.Create(\"Beep\", rate / 2, 1, rate, false);\n        float[] data = new float[rate / 2];\n        for (int i = 0; i < data.Length; i++)\n            data[i] = Mathf.Sin(2f * Mathf.PI * 440f * i / rate) * 0.3f;\n        tone.SetData(data, 0);\n        clip = tone;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Beep()\n    {\n        speaker.PlayOneShot(clip);\n        label.text = \"Beep\";\n    }\n}\n",
+      "explanation": "`AudioClip.Create` makes an empty clip in code, here half a second of a 440 Hz sine wave filled with `SetData`. It is world only; in props it does nothing.",
+      "combine": [
+        "UnityEngine.AudioClip.SetData",
+        "UnityEngine.AudioSource.PlayOneShot"
+      ]
+    }
+  }
+}

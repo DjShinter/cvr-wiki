@@ -1,0 +1,23 @@
+---
+title: "BoundingSphere"
+description: "UnityEngine.BoundingSphere for ChilloutVR WASM scripts: 1 bound member, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: `UnityEngine.BoundingSphere` is bound for ChilloutVR WASM scripts. It has 1 bound member and works in worlds and props. In avatars, 1 member throws in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.BoundingSphere](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boundingsphere) (the game runs Unity 6000.3.26f1).
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/boundingsphere) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

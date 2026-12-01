@@ -1,0 +1,167 @@
+---
+title: "AspectRatioFitter"
+description: "UnityEngine.UI.AspectRatioFitter for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Resizes a RectTransform to keep a given aspect ratio. Useful for screens that show camera feeds or videos of different shapes. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.AspectRatioFitter](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AspectRatioFitter.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Match a video screen to its texture** (world script). After a new texture is shown on the RawImage, the fitter takes its aspect ratio and fits the screen inside its parent without stretching.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ScreenAspect : WasmBehaviour
+{
+    public AspectRatioFitter fitter;
+    public RawImage screen;
+
+    [ExternallyVisible]
+    public void Refit()
+    {
+        Texture tex = screen.texture;
+        if (tex == null || tex.height == 0) return;
+        fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+        fitter.aspectRatio = (float)tex.width / tex.height;
+        Debug.Log($"Aspect {fitter.aspectRatio:F2}, valid {fitter.IsAspectModeValid()}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`aspectMode`](#aspectmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`aspectRatio`](#aspectratio) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`IsAspectModeValid`](#isaspectmodevalid) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`IsComponentValidOnObject`](#iscomponentvalidonobject) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### aspectMode
+
+FitInParent letterboxes the image inside its parent, EnvelopeParent fills it and crops the overflow. A button switches a screen between the two. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class VideoFit : WasmBehaviour
+{
+    public AspectRatioFitter fitter;
+
+    [ExternallyVisible]
+    public void ToggleFill()
+    {
+        fitter.aspectMode = fitter.aspectMode == AspectRatioFitter.AspectMode.FitInParent
+            ? AspectRatioFitter.AspectMode.EnvelopeParent
+            : AspectRatioFitter.AspectMode.FitInParent;
+    }
+}
+```
+
+Combine with [`AspectRatioFitter.aspectRatio`](/wasm/api/types/unityengine-ui/aspectratiofitter#aspectratio), [`RawImage`](/wasm/api/types/unityengine-ui/rawimage). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AspectRatioFitter.html).
+
+### aspectRatio
+
+`aspectRatio` is width divided by height. Setting it from the texture keeps a photo frame from stretching portrait or wide images. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MatchTexture : WasmBehaviour
+{
+    public AspectRatioFitter fitter;
+    public RawImage screen;
+
+    [ExternallyVisible]
+    public void ShowTexture(Texture tex)
+    {
+        screen.texture = tex;
+        fitter.aspectRatio = tex.width / (float)tex.height;
+    }
+}
+```
+
+Combine with [`AspectRatioFitter.aspectMode`](/wasm/api/types/unityengine-ui/aspectratiofitter#aspectmode), [`RawImage`](/wasm/api/types/unityengine-ui/rawimage). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AspectRatioFitter.html).
+
+### IsAspectModeValid
+
+`IsAspectModeValid` returns false when the chosen mode cannot work, for example a fit in parent mode on an object without a parent rect. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FitterCheck : WasmBehaviour
+{
+    public AspectRatioFitter fitter;
+
+    void Start()
+    {
+        if (!fitter.IsAspectModeValid())
+            Debug.LogWarning($"{fitter.name}: the aspect mode needs a parent RectTransform");
+    }
+}
+```
+
+Combine with [`AspectRatioFitter.aspectMode`](/wasm/api/types/unityengine-ui/aspectratiofitter#aspectmode), [`AspectRatioFitter.IsComponentValidOnObject`](/wasm/api/types/unityengine-ui/aspectratiofitter#iscomponentvalidonobject). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AspectRatioFitter.html).
+
+### IsComponentValidOnObject
+
+`IsComponentValidOnObject` is false when the fitter sits on a root canvas, where the canvas controls its own size. The script disables it there. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FitterSanity : WasmBehaviour
+{
+    public AspectRatioFitter fitter;
+
+    void Start()
+    {
+        if (!fitter.IsComponentValidOnObject())
+        {
+            Debug.LogWarning($"{fitter.name} is on a Canvas root and will be ignored");
+            fitter.enabled = false;
+        }
+    }
+}
+```
+
+Combine with [`AspectRatioFitter.IsAspectModeValid`](/wasm/api/types/unityengine-ui/aspectratiofitter#isaspectmodevalid). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.AspectRatioFitter.html).
+
+## Combine with
+
+These are often used together with this type: [`RawImage`](/wasm/api/types/unityengine-ui/rawimage), [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

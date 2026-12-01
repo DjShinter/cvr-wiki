@@ -1,0 +1,367 @@
+---
+title: "QualitySettings"
+description: "UnityEngine.QualitySettings for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The local player graphics quality. Scripts can read every setting, and worlds can change the shadow distance and cascade splits. It has 12 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.QualitySettings](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Tighter shadows in a small room** (world script). Trigger events at the room entrance shorten `shadowDistance` so shadow maps spend their resolution nearby, and restore the player value on the way out. Only the shadow distance and cascade split setters work, and only in worlds.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RoomShadows : WasmBehaviour
+{
+    public float roomShadowDistance = 25f;
+    private float originalDistance;
+
+    void Start()
+    {
+        originalDistance = QualitySettings.shadowDistance;
+        Debug.Log($"Quality level {QualitySettings.GetQualityLevel()}, AA {QualitySettings.antiAliasing}x, cascades {QualitySettings.shadowCascades}");
+    }
+
+    [ExternallyVisible]
+    public void EnterRoom()
+    {
+        QualitySettings.shadowDistance = roomShadowDistance;
+    }
+
+    [ExternallyVisible]
+    public void LeaveRoom()
+    {
+        QualitySettings.shadowDistance = originalDistance;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`antiAliasing`](#antialiasing) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetQualityLevel`](#getqualitylevel) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`lodBias`](#lodbias) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`maximumLODLevel`](#maximumlodlevel) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`pixelLightCount`](#pixellightcount) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`shadowCascade2Split`](#shadowcascade2split) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`shadowCascade4Split`](#shadowcascade4split) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`shadowCascades`](#shadowcascades) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`shadowDistance`](#shadowdistance) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`shadowResolution`](#shadowresolution) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`shadows`](#shadows) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`vSyncCount`](#vsynccount) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### antiAliasing
+
+`antiAliasing` is the MSAA sample count (0, 2, 4 or 8). Very thin geometry shimmers without it, so the prop only shows its fine wire detail at 4x or more. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AAWarning : WasmBehaviour
+{
+    public GameObject thinLines;
+
+    void Start()
+    {
+        int msaa = QualitySettings.antiAliasing;
+        thinLines.SetActive(msaa >= 4);
+    }
+}
+```
+
+Combine with [`QualitySettings.GetQualityLevel`](/wasm/api/types/unityengine/qualitysettings#getqualitylevel), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/antialiasing).
+
+### GetQualityLevel
+
+`GetQualityLevel` returns the index of the player's quality preset. The prop hides expensive effects on low presets. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class QualityBadge : WasmBehaviour
+{
+    public TMP_Text label;
+    public GameObject fancyEffects;
+
+    void Start()
+    {
+        int level = QualitySettings.GetQualityLevel();
+        label.text = level < 2 ? "Low graphics: effects reduced" : "Graphics level " + level;
+        fancyEffects.SetActive(level >= 2);
+    }
+}
+```
+
+Combine with [`QualitySettings.shadows`](/wasm/api/types/unityengine/qualitysettings#shadows), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/getqualitylevel).
+
+### lodBias
+
+`lodBias` scales LOD switching distances. Below one, players see lower LODs sooner, so the prop also drops its detail particles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LODAwareDetail : WasmBehaviour
+{
+    public ParticleSystem detailParticles;
+
+    void Start()
+    {
+        Debug.Log("LOD bias " + QualitySettings.lodBias);
+        if (QualitySettings.lodBias < 1f) detailParticles.Stop();
+    }
+}
+```
+
+Combine with [`QualitySettings.maximumLODLevel`](/wasm/api/types/unityengine/qualitysettings#maximumlodlevel), [`LODGroup`](/wasm/api/types/unityengine/lodgroup). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/lodbias).
+
+### maximumLODLevel
+
+`maximumLODLevel` is the highest detail LOD the player allows; a value above zero means LOD0 never shows. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LowestLODCheck : WasmBehaviour
+{
+    void Start()
+    {
+        int maxLod = QualitySettings.maximumLODLevel;
+        if (maxLod > 0) Debug.Log("LOD0 is skipped on this preset; LOD" + maxLod + " is the best shown");
+    }
+}
+```
+
+Combine with [`QualitySettings.lodBias`](/wasm/api/types/unityengine/qualitysettings#lodbias), [`LODGroup`](/wasm/api/types/unityengine/lodgroup). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/maximumlodlevel).
+
+### pixelLightCount
+
+`pixelLightCount` is how many per pixel lights the player's settings allow on an object. The prop marks only that many of its lamps as pixel lights. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightBudget : WasmBehaviour
+{
+    public Light[] lamps;
+
+    void Start()
+    {
+        int budget = QualitySettings.pixelLightCount;
+        for (int i = 0; i < lamps.Length; i++)
+            lamps[i].renderMode = i < budget ? LightRenderMode.ForcePixel : LightRenderMode.ForceVertex;
+    }
+}
+```
+
+Combine with [`QualitySettings.shadows`](/wasm/api/types/unityengine/qualitysettings#shadows), [`Light.renderMode`](/wasm/api/types/unityengine/light#rendermode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/pixellightcount).
+
+### shadowCascade2Split
+
+`shadowCascade2Split` is where the first of two cascades ends, as a fraction of the shadow distance. A lower split sharpens nearby shadows. Setting it works only in worlds. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TwoCascadeSplit : WasmBehaviour
+{
+    void Start()
+    {
+        if (QualitySettings.shadowCascades == 2)
+            QualitySettings.shadowCascade2Split = 0.2f;
+    }
+}
+```
+
+Combine with [`QualitySettings.shadowCascades`](/wasm/api/types/unityengine/qualitysettings#shadowcascades), [`QualitySettings.shadowDistance`](/wasm/api/types/unityengine/qualitysettings#shadowdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/shadowcascade2split).
+
+### shadowCascade4Split
+
+`shadowCascade4Split` holds the three split points for four cascades. Tight first splits suit an indoor world. Setting it works only in worlds. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FourCascadeSplit : WasmBehaviour
+{
+    void Start()
+    {
+        if (QualitySettings.shadowCascades == 4)
+            QualitySettings.shadowCascade4Split = new Vector3(0.05f, 0.15f, 0.4f);
+    }
+}
+```
+
+Combine with [`QualitySettings.shadowCascades`](/wasm/api/types/unityengine/qualitysettings#shadowcascades), [`QualitySettings.shadowCascade2Split`](/wasm/api/types/unityengine/qualitysettings#shadowcascade2split). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/shadowcascade4split).
+
+### shadowCascades
+
+`shadowCascades` is how many cascades the player's preset uses (1, 2 or 4). It is read only for scripts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CascadeInfo : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = "Shadow cascades: " + QualitySettings.shadowCascades;
+    }
+}
+```
+
+Combine with [`QualitySettings.shadowCascade4Split`](/wasm/api/types/unityengine/qualitysettings#shadowcascade4split), [`QualitySettings.shadowDistance`](/wasm/api/types/unityengine/qualitysettings#shadowdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/shadowcascades).
+
+### shadowDistance
+
+`shadowDistance` is how far shadows render. A tight interior zone shortens it for sharper shadows and restores the original on exit. Setting it works only in worlds. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowDistanceZone : WasmBehaviour
+{
+    private float original;
+
+    void Start()
+    {
+        original = QualitySettings.shadowDistance;
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        QualitySettings.shadowDistance = 20f;
+    }
+
+    void OnTriggerExit(Collider other)
+    {
+        QualitySettings.shadowDistance = original;
+    }
+}
+```
+
+Combine with [`QualitySettings.shadowCascades`](/wasm/api/types/unityengine/qualitysettings#shadowcascades), [`Collider`](/wasm/api/types/unityengine/collider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/shadowdistance).
+
+### shadowResolution
+
+`shadowResolution` is the player's shadow map resolution setting (Low to VeryHigh), read only. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowResLabel : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = "Shadow map: " + QualitySettings.shadowResolution;
+    }
+}
+```
+
+Combine with [`QualitySettings.shadows`](/wasm/api/types/unityengine/qualitysettings#shadows), [`Light.shadowResolution`](/wasm/api/types/unityengine/light#shadowresolution). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/shadowresolution).
+
+### shadows
+
+`shadows` tells whether the player has shadows off, hard only or all. When they are off, the prop shows a simple blob shadow instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FakeShadowFallback : WasmBehaviour
+{
+    public GameObject blobShadow;
+
+    void Start()
+    {
+        blobShadow.SetActive(QualitySettings.shadows == ShadowQuality.Disable);
+    }
+}
+```
+
+Combine with [`QualitySettings.shadowDistance`](/wasm/api/types/unityengine/qualitysettings#shadowdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/shadows).
+
+### vSyncCount
+
+`vSyncCount` is 0 when vertical sync is off and 1 or more when frames wait for the display. It is read only for scripts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class VSyncInfo : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = QualitySettings.vSyncCount > 0 ? "VSync on" : "VSync off";
+    }
+}
+```
+
+Combine with [`QualitySettings.GetQualityLevel`](/wasm/api/types/unityengine/qualitysettings#getqualitylevel), [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/qualitysettings/vsynccount).
+
+## Combine with
+
+These are often used together with this type: [`RenderSettings`](/wasm/api/types/unityengine/rendersettings), [`Light.shadows`](/wasm/api/types/unityengine/light#shadows).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

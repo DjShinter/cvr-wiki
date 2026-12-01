@@ -1,0 +1,44 @@
+{
+  "type": "UnityEngine.Avatar",
+  "summary": "The Unity rig asset an `Animator` uses (not to be confused with a ChilloutVR avatar, `CVR.Avatar`). Check `isValid` and `isHuman` before relying on humanoid bones.",
+  "example": {
+    "title": "Puppet that only uses bones when the rig is humanoid",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PuppetHat : WasmBehaviour\n{\n    public Animator puppet;\n    public Transform hat;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isValid)\n        {\n            Debug.Log(\"Puppet has no usable rig\");\n            return;\n        }\n\n        Transform head = rig.isHuman ? puppet.GetBoneTransform(HumanBodyBones.Head) : puppet.transform;\n        hat.SetParent(head, false);\n        hat.localPosition = new Vector3(0f, 0.15f, 0f);\n    }\n}\n",
+    "explanation": "Checks the Animator's Unity `Avatar` and puts a hat on the head bone when the rig is humanoid, or on the root otherwise."
+  },
+  "combine": [
+    "UnityEngine.Animator.avatar",
+    "UnityEngine.Animator.GetBoneTransform",
+    "UnityEngine.HumanDescription"
+  ],
+  "members": {
+    "humanDescription": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RigInfo : WasmBehaviour\n{\n    public Animator puppet;\n    public TMP_Text label;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        HumanDescription desc = rig.humanDescription;\n        label.text = $\"{desc.human.Length} mapped bones, arm stretch {desc.armStretch:F2}\";\n    }\n}\n",
+      "explanation": "The humanoid mapping and muscle settings the rig was imported with. Here it reports how many bones are mapped.",
+      "combine": [
+        "UnityEngine.HumanDescription",
+        "UnityEngine.Avatar.isHuman"
+      ]
+    },
+    "isHuman": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HandProp : WasmBehaviour\n{\n    public Animator puppet;\n    public Transform torch;\n\n    void Start()\n    {\n        if (puppet.avatar != null && puppet.avatar.isHuman)\n            torch.SetParent(puppet.GetBoneTransform(HumanBodyBones.RightHand), false);\n    }\n}\n",
+      "explanation": "True for humanoid rigs. `GetBoneTransform` only works on humanoids, so check it before attaching a torch to the right hand.",
+      "combine": [
+        "UnityEngine.Animator.GetBoneTransform",
+        "UnityEngine.Avatar.isValid"
+      ]
+    },
+    "isValid": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RigCheck : WasmBehaviour\n{\n    public Animator[] puppets;\n\n    void Start()\n    {\n        foreach (Animator a in puppets)\n            if (a.avatar == null || !a.avatar.isValid) a.enabled = false;\n    }\n}\n",
+      "explanation": "True when the rig was set up correctly. Disabling animators with a broken rig avoids error spam from a misconfigured puppet.",
+      "combine": [
+        "UnityEngine.Avatar.isHuman",
+        "UnityEngine.Animator.avatar"
+      ]
+    }
+  }
+}

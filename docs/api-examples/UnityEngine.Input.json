@@ -1,0 +1,153 @@
+{
+  "type": "UnityEngine.Input",
+  "summary": "Unity's legacy input manager: keyboard keys, mouse buttons and the project's named axes and buttons. It is world only and reads the local desktop devices, so it suits desktop shortcuts and debug keys; use CVRInput for controls that must also work in VR.",
+  "example": {
+    "title": "Desktop flashlight hotkey",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlashlightHotkey : WasmBehaviour\n{\n    public Light flashlight;\n    public AudioSource click;\n\n    void Update()\n    {\n        if (!Input.GetKeyDown(KeyCode.F)) return;\n        flashlight.enabled = !flashlight.enabled;\n        click.Play();\n    }\n}\n",
+    "explanation": "In a world, Input.GetKeyDown is true on the frame a key goes down. Desktop players press F to toggle the world's flashlight. Keys the game already uses for movement or menus still trigger their normal action too, so pick free keys, and offer an in world button for VR players."
+  },
+  "combine": [
+    "CVR.CVRInput",
+    "UnityEngine.KeyCode",
+    "CVR.LocalPlayer"
+  ],
+  "members": {
+    "GetAxis": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RcCarDesktop : WasmBehaviour\n{\n    public Transform car;\n    public float speed = 4f;\n    public float turnRate = 120f;\n\n    void Update()\n    {\n        float throttle = Input.GetAxis(\"Vertical\");\n        float steer = Input.GetAxis(\"Horizontal\");\n        car.Rotate(0f, steer * turnRate * Time.deltaTime, 0f);\n        car.Translate(Vector3.forward * throttle * speed * Time.deltaTime);\n    }\n}\n",
+      "explanation": "GetAxis reads a named axis from the input manager, smoothed between minus one and one. The world's remote control car drives with the default Horizontal and Vertical axes; the player's own avatar may move with the same keys at the same time.",
+      "combine": [
+        "UnityEngine.Input.GetAxisRaw",
+        "UnityEngine.Transform.Translate",
+        "CVR.CVRInput.Movement"
+      ]
+    },
+    "GetAxisRaw": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GridCursor : WasmBehaviour\n{\n    public Transform cursor;\n    public float cellSize = 0.25f;\n    private bool held;\n\n    void Update()\n    {\n        float x = Input.GetAxisRaw(\"Horizontal\");\n        float z = Input.GetAxisRaw(\"Vertical\");\n        bool pressed = x != 0f || z != 0f;\n        if (pressed && !held)\n            cursor.localPosition += new Vector3(x, 0f, z) * cellSize;\n        held = pressed;\n    }\n}\n",
+      "explanation": "GetAxisRaw returns the axis without smoothing, so keys give exactly minus one, zero or one. That suits step movement such as this board game cursor, which moves one cell per key press.",
+      "combine": [
+        "UnityEngine.Input.GetAxis",
+        "UnityEngine.Transform.localPosition"
+      ]
+    },
+    "GetButton": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChargeMeter : WasmBehaviour\n{\n    public Transform bar;\n    public float fillTime = 2f;\n    private float charge;\n\n    void Update()\n    {\n        if (Input.GetButton(\"Fire1\"))\n            charge = Mathf.Min(1f, charge + Time.deltaTime / fillTime);\n        else\n            charge = Mathf.Max(0f, charge - Time.deltaTime);\n        bar.localScale = new Vector3(charge, 1f, 1f);\n    }\n}\n",
+      "explanation": "GetButton is true every frame a named button from the input manager is held. The meter fills while Fire1 (left mouse or left Ctrl by default) is held and drains when released.",
+      "combine": [
+        "UnityEngine.Input.GetButtonDown",
+        "UnityEngine.Input.GetButtonUp"
+      ]
+    },
+    "GetButtonDown": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JumpCounter : WasmBehaviour\n{\n    public TextMeshProUGUI label;\n    private int jumps;\n\n    void Update()\n    {\n        if (!Input.GetButtonDown(\"Jump\")) return;\n        jumps++;\n        label.text = $\"Jumps: {jumps}\";\n    }\n}\n",
+      "explanation": "GetButtonDown is true only on the frame the button is pressed, so each press counts once. The world counts how often the local desktop player presses the Jump button; the jump itself still happens as usual.",
+      "combine": [
+        "UnityEngine.Input.GetButton",
+        "CVR.CVRInput.WasPressedThisFrame"
+      ]
+    },
+    "GetButtonUp": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChargedThrow : WasmBehaviour\n{\n    public Rigidbody ball;\n    public Transform hand;\n    public float maxForce = 15f;\n    private float heldSince;\n\n    void Update()\n    {\n        if (Input.GetButtonDown(\"Fire1\")) heldSince = Time.time;\n        if (!Input.GetButtonUp(\"Fire1\")) return;\n        float power = Mathf.Clamp01((Time.time - heldSince) / 1.5f);\n        ball.position = hand.position;\n        Vector3 current = ball.GetPointVelocity(ball.worldCenterOfMass);\n        ball.AddForce(hand.forward * (power * maxForce) - current, ForceMode.VelocityChange);\n    }\n}\n",
+      "explanation": "GetButtonUp is true on the frame the button is released. Together with GetButtonDown it measures how long the button was held, which sets the throw strength of the ball. Because `Rigidbody.velocity` is not bound in the current game build, the throw replaces the ball's speed with `AddForce` in `ForceMode.VelocityChange`, subtracting the current speed read with `GetPointVelocity`.",
+      "combine": [
+        "UnityEngine.Input.GetButtonDown",
+        "UnityEngine.Rigidbody.AddForce"
+      ]
+    },
+    "GetKey": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CameraDolly : WasmBehaviour\n{\n    public Transform dolly;\n    public float speed = 1f;\n\n    void Update()\n    {\n        float boost = Input.GetKey(KeyCode.LeftShift) ? 3f : 1f;\n        float dir = 0f;\n        if (Input.GetKey(\"page up\")) dir += 1f;\n        if (Input.GetKey(\"page down\")) dir -= 1f;\n        dolly.Translate(0f, dir * speed * boost * Time.deltaTime, 0f);\n    }\n}\n",
+      "explanation": "GetKey is true every frame the key is held. It takes a KeyCode or a key name string; the KeyCode form avoids typos. The world's camera dolly moves up and down with Page Up and Page Down, faster while Shift is held.",
+      "combine": [
+        "UnityEngine.Input.GetKeyDown",
+        "UnityEngine.KeyCode"
+      ]
+    },
+    "GetKeyDown": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScoreboardHotkey : WasmBehaviour\n{\n    public GameObject scoreboard;\n    public GameObject[] stations;\n\n    void Update()\n    {\n        if (Input.GetKeyDown(KeyCode.Tab))\n            scoreboard.SetActive(!scoreboard.activeSelf);\n\n        for (int i = 0; i < stations.Length && i < 9; i++)\n        {\n            if (Input.GetKeyDown(KeyCode.Alpha1 + i))\n                Debug.Log($\"Selected station {stations[i].name}\");\n        }\n    }\n}\n",
+      "explanation": "GetKeyDown fires once on the frame a key is pressed. Tab toggles the world's scoreboard, and the number keys pick a station, using the fact that Alpha1 to Alpha9 are consecutive KeyCode values.",
+      "combine": [
+        "UnityEngine.Input.GetKeyUp",
+        "UnityEngine.GameObject.SetActive"
+      ]
+    },
+    "GetKeyUp": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoldToReveal : WasmBehaviour\n{\n    public GameObject hiddenPath;\n\n    void Update()\n    {\n        if (Input.GetKeyDown(KeyCode.R))\n            hiddenPath.SetActive(true);\n        if (Input.GetKeyUp(KeyCode.R))\n            hiddenPath.SetActive(false);\n    }\n}\n",
+      "explanation": "GetKeyUp fires once on the frame a key is released. The hidden path of this puzzle world is visible only while R is held down.",
+      "combine": [
+        "UnityEngine.Input.GetKeyDown",
+        "UnityEngine.Input.GetKey"
+      ]
+    },
+    "GetMouseButton": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TurntableSpin : WasmBehaviour\n{\n    public Transform turntable;\n    public float sensitivity = 200f;\n\n    void Update()\n    {\n        if (!Input.GetMouseButton(1)) return;\n        float dx = Input.GetAxis(\"Mouse X\");\n        turntable.Rotate(0f, -dx * sensitivity * Time.deltaTime, 0f, Space.World);\n    }\n}\n",
+      "explanation": "GetMouseButton is true while a mouse button is held: 0 is left, 1 is right and 2 is middle. Holding the right button and moving the mouse spins the showcase turntable in this world.",
+      "combine": [
+        "UnityEngine.Input.GetAxis",
+        "UnityEngine.Transform.Rotate"
+      ]
+    },
+    "GetMouseButtonDown": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClickPainter : WasmBehaviour\n{\n    public Transform viewSource;\n    public Transform paintDot;\n\n    void Update()\n    {\n        if (!Input.GetMouseButtonDown(0)) return;\n        if (Physics.Raycast(viewSource.position, viewSource.forward, out RaycastHit hit, 30f))\n        {\n            paintDot.position = hit.point + hit.normal * 0.01f;\n            paintDot.rotation = Quaternion.LookRotation(-hit.normal);\n        }\n    }\n}\n",
+      "explanation": "GetMouseButtonDown is true on the frame a mouse button goes down. On each left click the world casts a ray from a view source you place and moves a paint mark to the surface it hits.",
+      "combine": [
+        "UnityEngine.Physics.Raycast",
+        "UnityEngine.Input.GetMouseButtonUp"
+      ]
+    },
+    "GetMouseButtonUp": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DragMeasure : WasmBehaviour\n{\n    public Transform pointer;\n    private Vector3 start;\n\n    void Update()\n    {\n        if (Input.GetMouseButtonDown(0)) start = pointer.position;\n        if (!Input.GetMouseButtonUp(0)) return;\n        float distance = Vector3.Distance(start, pointer.position);\n        Debug.Log($\"Measured {distance:F2} m\");\n    }\n}\n",
+      "explanation": "GetMouseButtonUp is true on the frame a mouse button is released. Pressing and releasing the left button marks the start and end of a measurement taken from a pointer object in the world.",
+      "combine": [
+        "UnityEngine.Input.GetMouseButtonDown",
+        "UnityEngine.Vector3.Distance"
+      ]
+    },
+    "anyKey": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IdleScreensaver : WasmBehaviour\n{\n    public GameObject screensaver;\n    public float idleSeconds = 60f;\n    private float lastInput;\n\n    void Update()\n    {\n        if (Input.anyKey)\n            lastInput = Time.time;\n        screensaver.SetActive(Time.time - lastInput > idleSeconds);\n    }\n}\n",
+      "explanation": "anyKey is true while any key or mouse button is held. The world shows a screensaver on an in world monitor after a minute without desktop input and hides it as soon as something is pressed.",
+      "combine": [
+        "UnityEngine.Input.anyKeyDown",
+        "UnityEngine.Time.time"
+      ]
+    },
+    "anyKeyDown": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PressAnyKey : WasmBehaviour\n{\n    public TextMeshProUGUI prompt;\n    public GameObject gameRoot;\n    private bool started;\n\n    void Update()\n    {\n        if (started || !Input.anyKeyDown) return;\n        started = true;\n        prompt.text = \"\";\n        gameRoot.SetActive(true);\n    }\n}\n",
+      "explanation": "anyKeyDown is true on the frame any key or mouse button is first pressed. It drives a classic press any key splash on an arcade cabinet in the world.",
+      "combine": [
+        "UnityEngine.Input.anyKey",
+        "UnityEngine.Input.inputString"
+      ]
+    },
+    "imeIsSelected": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeShortcuts : WasmBehaviour\n{\n    public GameObject helpPanel;\n\n    void Update()\n    {\n        if (Input.imeIsSelected) return;\n        if (Input.GetKeyDown(KeyCode.H))\n            helpPanel.SetActive(!helpPanel.activeSelf);\n    }\n}\n",
+      "explanation": "imeIsSelected is true while the player has an input method editor active, which many players use to type Japanese, Chinese or Korean. Skipping single key shortcuts while it is on keeps them from firing while the player is composing text.",
+      "combine": [
+        "UnityEngine.Input.inputString",
+        "UnityEngine.Input.GetKeyDown"
+      ]
+    },
+    "inputString": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TypingBoard : WasmBehaviour\n{\n    public TextMeshProUGUI board;\n    private string text = \"\";\n\n    void Update()\n    {\n        foreach (char c in Input.inputString)\n        {\n            if (c == '\\b') { if (text.Length > 0) text = text.Substring(0, text.Length - 1); }\n            else if (c == '\\n' || c == '\\r') text = \"\";\n            else if (text.Length < 64) text += c;\n        }\n        board.text = text;\n    }\n}\n",
+      "explanation": "inputString holds the characters typed this frame, including backspace as a backspace character and Enter as a newline. The typing board in this world shows what the desktop player types and clears on Enter.",
+      "combine": [
+        "UnityEngine.Input.imeIsSelected",
+        "TMPro.TMP_Text.text"
+      ]
+    }
+  }
+}

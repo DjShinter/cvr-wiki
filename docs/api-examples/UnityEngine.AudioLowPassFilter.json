@@ -1,0 +1,43 @@
+{
+  "type": "UnityEngine.AudioLowPassFilter",
+  "summary": "An audio filter that removes frequencies above `cutoffFrequency`, which muffles a sound as if it were behind a wall or underwater.",
+  "example": {
+    "title": "Music muffled by a closed door",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MuffledBehindDoor : WasmBehaviour\n{\n    public AudioLowPassFilter muffle;\n    public HingeJoint doorHinge;\n    public float closedCutoff = 600f;\n    public float openCutoff = 22000f;\n\n    void Update()\n    {\n        float open = Mathf.Clamp01(Mathf.Abs(doorHinge.angle) / 90f);\n        float target = Mathf.Lerp(closedCutoff, openCutoff, open * open);\n        muffle.cutoffFrequency = Mathf.Lerp(muffle.cutoffFrequency, target, Time.deltaTime * 8f);\n        muffle.lowpassResonanceQ = 1f;\n    }\n}\n",
+    "explanation": "Reads how far the door hinge is open and lifts the cutoff from a heavy muffle to full range, so music from the room gets clearer as the door swings open."
+  },
+  "combine": [
+    "UnityEngine.AudioHighPassFilter",
+    "UnityEngine.HingeJoint.angle",
+    "UnityEngine.AudioReverbFilter"
+  ],
+  "members": {
+    "customCutoffCurve": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DistanceMuffle : WasmBehaviour\n{\n    public AudioLowPassFilter muffle;\n\n    void Start()\n    {\n        muffle.customCutoffCurve = AnimationCurve.Linear(0f, 1f, 1f, 0.1f);\n    }\n}\n",
+      "explanation": "customCutoffCurve maps the AudioSource's distance (0 to 1 of its max distance) to the cutoff, as a share of 22 kHz. The linear curve muffles sound more the further away the listener is. It is built in code because curve fields are not serialized.",
+      "combine": [
+        "UnityEngine.AudioLowPassFilter.cutoffFrequency",
+        "UnityEngine.AnimationCurve.Linear"
+      ]
+    },
+    "cutoffFrequency": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UnderwaterAudio : WasmBehaviour\n{\n    public AudioLowPassFilter muffle;\n\n    void OnTriggerEnter(Collider other) { if (other.name == \"Water\") muffle.cutoffFrequency = 800f; }\n    void OnTriggerExit(Collider other) { if (other.name == \"Water\") muffle.cutoffFrequency = 22000f; }\n}\n",
+      "explanation": "cutoffFrequency is the frequency in hertz above which sound is cut. Dropping it when the prop sinks into water makes its sound muffled.",
+      "combine": [
+        "UnityEngine.AudioLowPassFilter.lowpassResonanceQ",
+        "UnityEngine.AudioHighPassFilter"
+      ]
+    },
+    "lowpassResonanceQ": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResonantSweep : WasmBehaviour\n{\n    public AudioLowPassFilter filter;\n\n    void Update()\n    {\n        filter.cutoffFrequency = 500f + Mathf.PingPong(Time.time * 2000f, 4000f);\n        filter.lowpassResonanceQ = 4f;\n    }\n}\n",
+      "explanation": "lowpassResonanceQ boosts frequencies around the cutoff. A high Q while sweeping the cutoff gives the wah sound of a synth filter.",
+      "combine": [
+        "UnityEngine.AudioLowPassFilter.cutoffFrequency"
+      ]
+    }
+  }
+}

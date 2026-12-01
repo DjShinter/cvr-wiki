@@ -1,0 +1,88 @@
+---
+title: "Extents"
+description: "TMPro.Extents for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: A min and max corner pair that TextMeshPro uses for the bounds of a line of text. You read it from `TMP_LineInfo.lineExtents` after the text has been laid out. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.Extents](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.Extents.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Measure each line of a sign** (prop script). Forces a layout pass, then walks the laid out lines and reads each line's `Extents` to find lines wider than the sign allows. Assign the prop's `TextMeshPro` to `label`.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LineWidthReadout : WasmBehaviour
+{
+    public TextMeshPro label;
+    public float maxLineWidth = 2f;
+
+    void Start()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        TMP_LineInfo[] lines = info.lineInfo;
+        for (int i = 0; i < info.lineCount; i++)
+        {
+            Extents ext = lines[i].lineExtents;
+            float width = ext.max.x - ext.min.x;
+            if (width > maxLineWidth)
+                Debug.Log("Line " + i + " is too wide: " + ext.ToString());
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.Extents.html) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ToString`](#tostring) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### ToString
+
+`ToString` prints the min and max corners of a line's extents, handy for checking line widths while laying out a sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LineBoxLog : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void LogLines()
+    {
+        label.ForceMeshUpdate(false, false);
+        TMP_TextInfo info = label.textInfo;
+        for (int i = 0; i < info.lineCount; i++)
+            Debug.Log($"Line {i}: {info.lineInfo[i].lineExtents.ToString()}");
+    }
+}
+```
+
+Combine with [`TMP_TextInfo`](/wasm/api/types/tmpro/tmp-textinfo), [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.Extents.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_TextInfo`](/wasm/api/types/tmpro/tmp-textinfo), [`TMP_TextInfo.lineInfo`](/wasm/api/types/tmpro/tmp-textinfo#lineinfo), [`TMP_Text.ForceMeshUpdate`](/wasm/api/types/tmpro/tmp-text#forcemeshupdate).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

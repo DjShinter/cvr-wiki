@@ -1,0 +1,297 @@
+---
+title: "HingeJoint2D"
+description: "UnityEngine.HingeJoint2D for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A 2D joint that lets a body rotate around a point, with optional angle limits and motor. Only kept on world content. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.HingeJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Pinball flipper** (world script). Limits the flipper to sixty degrees of swing and drives it with a strong motor up while the button is held and back down when released.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Flipper : WasmBehaviour
+{
+    public HingeJoint2D hinge;
+    public float speed = 1500f;
+    public float torque = 10000f;
+
+    void Start()
+    {
+        JointAngleLimits2D limits = new JointAngleLimits2D();
+        limits.min = -30f;
+        limits.max = 30f;
+        hinge.limits = limits;
+        hinge.useLimits = true;
+        hinge.useMotor = true;
+        SetPressed(false);
+    }
+
+    [ExternallyVisible]
+    public void SetPressed(bool pressed)
+    {
+        JointMotor2D motor = hinge.motor;
+        motor.motorSpeed = pressed ? -speed : speed;
+        motor.maxMotorTorque = torque;
+        hinge.motor = motor;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetMotorTorque`](#getmotortorque) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`jointAngle`](#jointangle) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`jointSpeed`](#jointspeed) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`limits`](#limits) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`limitState`](#limitstate) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`motor`](#motor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`referenceAngle`](#referenceangle) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`useLimits`](#uselimits) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useMotor`](#usemotor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### GetMotorTorque
+
+GetMotorTorque returns the torque the motor applied over a time step. It shows how hard the windmill motor works against whatever blocks it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindmillLoad : WasmBehaviour
+{
+    public HingeJoint2D hinge;
+    public TMPro.TMP_Text label;
+
+    void FixedUpdate()
+    {
+        label.text = $"Torque {hinge.GetMotorTorque(Time.fixedDeltaTime):F0}";
+    }
+}
+```
+
+Combine with [`HingeJoint2D.motor`](/wasm/api/types/unityengine/hingejoint2d#motor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d/getmotortorque).
+
+### jointAngle
+
+jointAngle is the current hinge angle relative to the reference angle. A dial in a 2D puzzle shows its angle. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DialReadout : WasmBehaviour
+{
+    public HingeJoint2D hinge;
+    public TMPro.TMP_Text label;
+
+    void Update()
+    {
+        label.text = $"{hinge.jointAngle:F0} degrees";
+    }
+}
+```
+
+Combine with [`HingeJoint2D.limits`](/wasm/api/types/unityengine/hingejoint2d#limits), [`HingeJoint2D.jointSpeed`](/wasm/api/types/unityengine/hingejoint2d#jointspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d/jointangle).
+
+### jointSpeed
+
+jointSpeed is the hinge's angular speed in degrees per second. The whirr pitch rises as the spinner turns faster. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinnerSound : WasmBehaviour
+{
+    public HingeJoint2D hinge;
+    public AudioSource whirr;
+
+    void Update()
+    {
+        whirr.pitch = 0.5f + Mathf.Abs(hinge.jointSpeed) / 720f;
+    }
+}
+```
+
+Combine with [`HingeJoint2D.jointAngle`](/wasm/api/types/unityengine/hingejoint2d#jointangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d/jointspeed).
+
+### limits
+
+limits sets the minimum and maximum angle. Copy the struct, change it and assign it back. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwingGate2D : WasmBehaviour
+{
+    public HingeJoint2D hinge;
+
+    void Start()
+    {
+        JointAngleLimits2D l = hinge.limits;
+        l.min = 0f;
+        l.max = 100f;
+        hinge.limits = l;
+        hinge.useLimits = true;
+    }
+}
+```
+
+Combine with [`HingeJoint2D.useLimits`](/wasm/api/types/unityengine/hingejoint2d#uselimits), [`JointAngleLimits2D`](/wasm/api/types/unityengine/jointanglelimits2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d/limits).
+
+### limitState
+
+limitState tells whether the hinge sits at a limit. Pulling the lever all the way to its upper limit opens the door. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LeverSwitch : WasmBehaviour
+{
+    public HingeJoint2D hinge;
+    public GameObject door;
+
+    void Update()
+    {
+        door.SetActive(hinge.limitState != JointLimitState2D.UpperLimit);
+    }
+}
+```
+
+Combine with [`HingeJoint2D.limits`](/wasm/api/types/unityengine/hingejoint2d#limits). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d/limitstate).
+
+### motor
+
+motor holds the target speed in degrees per second and the maximum torque. The waterwheel turns steadily until something heavy blocks it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Waterwheel : WasmBehaviour
+{
+    public HingeJoint2D hinge;
+    public float speed = 90f;
+
+    void Start()
+    {
+        JointMotor2D m = hinge.motor;
+        m.motorSpeed = speed;
+        m.maxMotorTorque = 1000f;
+        hinge.motor = m;
+        hinge.useMotor = true;
+    }
+}
+```
+
+Combine with [`HingeJoint2D.useMotor`](/wasm/api/types/unityengine/hingejoint2d#usemotor), [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d/motor).
+
+### referenceAngle
+
+referenceAngle is the angle between the bodies when the joint was created, read only. jointAngle is measured from it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HingeRestAngle : WasmBehaviour
+{
+    public HingeJoint2D hinge;
+
+    void Start()
+    {
+        Debug.Log($"Hinge rest angle {hinge.referenceAngle}, now {hinge.jointAngle}");
+    }
+}
+```
+
+Combine with [`HingeJoint2D.jointAngle`](/wasm/api/types/unityengine/hingejoint2d#jointangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d/referenceangle).
+
+### useLimits
+
+useLimits turns the angle limits on or off. Unlocking removes the limits so the trapdoor swings all the way. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnlockDoor2D : WasmBehaviour
+{
+    public HingeJoint2D hinge;
+
+    [ExternallyVisible]
+    public void Unlock()
+    {
+        hinge.useLimits = false;
+    }
+}
+```
+
+Combine with [`HingeJoint2D.limits`](/wasm/api/types/unityengine/hingejoint2d#limits). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d/uselimits).
+
+### useMotor
+
+useMotor engages the motor. With it off, the flipper hangs loose. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlipperPower : WasmBehaviour
+{
+    public HingeJoint2D hinge;
+
+    [ExternallyVisible]
+    public void SetPowered(bool on)
+    {
+        hinge.useMotor = on;
+    }
+}
+```
+
+Combine with [`HingeJoint2D.motor`](/wasm/api/types/unityengine/hingejoint2d#motor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint2d/usemotor).
+
+## Combine with
+
+These are often used together with this type: [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d), [`JointAngleLimits2D`](/wasm/api/types/unityengine/jointanglelimits2d), [`AnchoredJoint2D`](/wasm/api/types/unityengine/anchoredjoint2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

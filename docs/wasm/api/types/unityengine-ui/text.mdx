@@ -1,0 +1,788 @@
+---
+title: "Text"
+description: "UnityEngine.UI.Text for ChilloutVR WASM scripts: 26 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: The legacy UI text component. Prefer TextMeshPro for new content, but many existing worlds and props still use it. It has 26 bound members and works in worlds and props. In avatars, 26 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.Text](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**A countdown label** (prop script). The label shows minutes and seconds left and turns red and bold for the last ten seconds.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CountdownLabel : WasmBehaviour
+{
+    public Text label;
+    public float seconds = 60f;
+    private float endTime;
+
+    [ExternallyVisible]
+    public void StartCountdown()
+    {
+        endTime = Time.time + seconds;
+    }
+
+    void Update()
+    {
+        float left = Mathf.Max(0f, endTime - Time.time);
+        label.text = $"{Mathf.FloorToInt(left / 60f)}:{Mathf.FloorToInt(left % 60f):00}";
+        label.color = left < 10f ? Color.red : Color.white;
+        label.fontStyle = left < 10f ? FontStyle.Bold : FontStyle.Normal;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`alignByGeometry`](#alignbygeometry) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`alignment`](#alignment) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`cachedTextGenerator`](#cachedtextgenerator) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`cachedTextGeneratorForLayout`](#cachedtextgeneratorforlayout) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`flexibleHeight`](#flexibleheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`flexibleWidth`](#flexiblewidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`font`](#font) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`fontSize`](#fontsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`fontStyle`](#fontstyle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetGenerationSettings`](#getgenerationsettings) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTextAnchorPivot`](#gettextanchorpivot) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`horizontalOverflow`](#horizontaloverflow) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`layoutPriority`](#layoutpriority) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`lineSpacing`](#linespacing) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`mainTexture`](#maintexture) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`minHeight`](#minheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`minWidth`](#minwidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`pixelsPerUnit`](#pixelsperunit) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`preferredHeight`](#preferredheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`preferredWidth`](#preferredwidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`resizeTextForBestFit`](#resizetextforbestfit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`resizeTextMaxSize`](#resizetextmaxsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`resizeTextMinSize`](#resizetextminsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`supportRichText`](#supportrichtext) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`text`](#text) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`verticalOverflow`](#verticaloverflow) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### alignByGeometry
+
+`alignByGeometry` aligns by the drawn glyph bounds instead of the font metrics, so a large countdown number sits exactly centred on its panel. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TightAlign : WasmBehaviour
+{
+    public Text bigNumber;
+
+    void Start()
+    {
+        bigNumber.alignByGeometry = true;
+        bigNumber.alignment = TextAnchor.MiddleCenter;
+    }
+}
+```
+
+Combine with [`Text.alignment`](/wasm/api/types/unityengine-ui/text#alignment). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### alignment
+
+`alignment` sets where the text sits inside its rectangle. A button on a sign cycles through three layouts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AlignCycle : WasmBehaviour
+{
+    public Text label;
+    private int index;
+    private readonly TextAnchor[] modes = { TextAnchor.UpperLeft, TextAnchor.MiddleCenter, TextAnchor.LowerRight };
+
+    [ExternallyVisible]
+    public void NextAlignment()
+    {
+        index = (index + 1) % modes.Length;
+        label.alignment = modes[index];
+    }
+}
+```
+
+Combine with [`Text.GetTextAnchorPivot`](/wasm/api/types/unityengine-ui/text#gettextanchorpivot), [`Text.alignByGeometry`](/wasm/api/types/unityengine-ui/text#alignbygeometry). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### cachedTextGenerator
+
+`cachedTextGenerator` holds the result of the last draw of the label, so it reports how many lines and visible characters ended up on screen. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LineCounter : WasmBehaviour
+{
+    public Text label;
+    public TMP_Text info;
+
+    void LateUpdate()
+    {
+        TextGenerator gen = label.cachedTextGenerator;
+        info.text = $"{gen.lineCount} lines, {gen.characterCountVisible} visible characters";
+    }
+}
+```
+
+Combine with [`TextGenerator`](/wasm/api/types/unityengine/textgenerator), [`Text.verticalOverflow`](/wasm/api/types/unityengine-ui/text#verticaloverflow). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### cachedTextGeneratorForLayout
+
+`cachedTextGeneratorForLayout` is the generator used for measuring rather than drawing. The panel is sized to the measured text width plus padding. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MeasureName : WasmBehaviour
+{
+    public Text label;
+    public RectTransform panel;
+
+    [ExternallyVisible]
+    public void ShowName()
+    {
+        label.text = "Welcome back";
+        TextGenerationSettings settings = label.GetGenerationSettings(Vector2.zero);
+        float width = label.cachedTextGeneratorForLayout.GetPreferredWidth(label.text, settings) / label.pixelsPerUnit;
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width + 24f);
+    }
+}
+```
+
+Combine with [`Text.GetGenerationSettings`](/wasm/api/types/unityengine-ui/text#getgenerationsettings), [`Text.pixelsPerUnit`](/wasm/api/types/unityengine-ui/text#pixelsperunit). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### flexibleHeight
+
+Text reports -1 for `flexibleHeight` and `flexibleWidth`, so it never asks a layout group for spare space by itself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TextFlexible : WasmBehaviour
+{
+    public Text label;
+
+    void Start()
+    {
+        Debug.Log($"Text flexible size {label.flexibleWidth} x {label.flexibleHeight}");
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`Text.preferredHeight`](/wasm/api/types/unityengine-ui/text#preferredheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### flexibleWidth
+
+When the label itself does not stretch (`flexibleWidth` below zero), a LayoutElement on the same object is told to take spare width instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class StretchCheck : WasmBehaviour
+{
+    public Text label;
+    public LayoutElement element;
+
+    void Start()
+    {
+        if (label.flexibleWidth < 0f) element.flexibleWidth = 1f;
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### font
+
+`font` swaps the Font asset used to draw the label. Both fonts are assigned in the inspector. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FontSwap : WasmBehaviour
+{
+    public Text label;
+    public Font funFont;
+    public Font plainFont;
+
+    [ExternallyVisible]
+    public void ToggleFont()
+    {
+        label.font = label.font == funFont ? plainFont : funFont;
+    }
+}
+```
+
+Combine with [`Font`](/wasm/api/types/unityengine/font), [`Text.fontStyle`](/wasm/api/types/unityengine-ui/text#fontstyle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### fontSize
+
+`fontSize` is an integer point size. Pulsing it slightly draws attention to a sale sign or a countdown. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PulseSize : WasmBehaviour
+{
+    public Text label;
+    public int baseSize = 28;
+
+    void Update()
+    {
+        label.fontSize = baseSize + Mathf.RoundToInt(Mathf.Sin(Time.time * 4f) * 3f);
+    }
+}
+```
+
+Combine with [`Text.resizeTextForBestFit`](/wasm/api/types/unityengine-ui/text#resizetextforbestfit), [`Text.fontStyle`](/wasm/api/types/unityengine-ui/text#fontstyle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### fontStyle
+
+`fontStyle` switches a label between normal, bold and italic. The winner's name on a scoreboard is shown in bold. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BoldWinner : WasmBehaviour
+{
+    public Text[] names;
+
+    [ExternallyVisible]
+    public void MarkWinner(int index)
+    {
+        for (int i = 0; i < names.Length; i++)
+            names[i].fontStyle = i == index ? FontStyle.Bold : FontStyle.Normal;
+    }
+}
+```
+
+Combine with [`Graphic.color`](/wasm/api/types/unityengine-ui/graphic#color), [`Text.supportRichText`](/wasm/api/types/unityengine-ui/text#supportrichtext). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### GetGenerationSettings
+
+`GetGenerationSettings` returns the font, size and wrap settings the label would use for a box of the given size. Feeding them to a TextGenerator measures a string before showing it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FitCheck : WasmBehaviour
+{
+    public Text label;
+    public string candidate = "A much longer headline";
+
+    [ExternallyVisible]
+    public void TryHeadline()
+    {
+        Vector2 size = label.rectTransform.rect.size;
+        TextGenerationSettings settings = label.GetGenerationSettings(size);
+        float needed = label.cachedTextGeneratorForLayout.GetPreferredWidth(candidate, settings);
+        if (needed <= size.x) label.text = candidate;
+    }
+}
+```
+
+Combine with [`Text.cachedTextGeneratorForLayout`](/wasm/api/types/unityengine-ui/text#cachedtextgeneratorforlayout), [`TextGenerator`](/wasm/api/types/unityengine/textgenerator). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### GetTextAnchorPivot
+
+The static `GetTextAnchorPivot` turns a TextAnchor into a normalized pivot, here (1, 0). It lines up a badge's pivot with the label's alignment. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AnchorPivot : WasmBehaviour
+{
+    public Text label;
+    public RectTransform marker;
+
+    void Start()
+    {
+        label.alignment = TextAnchor.LowerRight;
+        marker.pivot = Text.GetTextAnchorPivot(label.alignment);
+    }
+}
+```
+
+Combine with [`Text.alignment`](/wasm/api/types/unityengine-ui/text#alignment), [`RectTransform.pivot`](/wasm/api/types/unityengine/recttransform#pivot). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### horizontalOverflow
+
+With Overflow the line never wraps, so a news ticker can scroll one long line sideways across a masked panel. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TickerText : WasmBehaviour
+{
+    public Text ticker;
+    public RectTransform tickerRect;
+    public float speed = 60f;
+
+    void Start()
+    {
+        ticker.horizontalOverflow = HorizontalWrapMode.Overflow;
+    }
+
+    void Update()
+    {
+        Vector2 p = tickerRect.anchoredPosition;
+        p.x -= speed * Time.deltaTime;
+        if (p.x < -ticker.preferredWidth) p.x = 400f;
+        tickerRect.anchoredPosition = p;
+    }
+}
+```
+
+Combine with [`Text.verticalOverflow`](/wasm/api/types/unityengine-ui/text#verticaloverflow), [`Text.preferredWidth`](/wasm/api/types/unityengine-ui/text#preferredwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### layoutPriority
+
+Text reports a `layoutPriority` of 0. Any LayoutElement with priority 1 on the same object overrides the sizes the Text reports. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TextPriority : WasmBehaviour
+{
+    public Text label;
+
+    void Start()
+    {
+        Debug.Log($"{label.name} layout priority {label.layoutPriority}");
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### lineSpacing
+
+`lineSpacing` multiplies the distance between lines. A credits board reads better with a little extra space. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SpacedCredits : WasmBehaviour
+{
+    public Text credits;
+    public float spacing = 1.4f;
+
+    void Start()
+    {
+        credits.lineSpacing = spacing;
+        credits.alignment = TextAnchor.UpperCenter;
+    }
+}
+```
+
+Combine with [`Text.alignment`](/wasm/api/types/unityengine-ui/text#alignment), [`Text.verticalOverflow`](/wasm/api/types/unityengine-ui/text#verticaloverflow). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### mainTexture
+
+`mainTexture` is the font atlas the label draws from. Showing it on a RawImage is a quick way to check which glyphs a dynamic font has rendered. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FontAtlasPreview : WasmBehaviour
+{
+    public Text label;
+    public RawImage preview;
+
+    void Start()
+    {
+        preview.texture = label.mainTexture;
+    }
+}
+```
+
+Combine with [`RawImage`](/wasm/api/types/unityengine-ui/rawimage), [`Font.RequestCharactersInTexture`](/wasm/api/types/unityengine/font#requestcharactersintexture). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### minHeight
+
+Text reports zero for `minHeight` and `minWidth`; layout groups size it from the preferred values instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TextMinSize : WasmBehaviour
+{
+    public Text label;
+    public TMP_Text info;
+
+    void Start()
+    {
+        info.text = $"min {label.minWidth} x {label.minHeight}";
+    }
+}
+```
+
+Combine with [`Text.preferredHeight`](/wasm/api/types/unityengine-ui/text#preferredheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### minWidth
+
+Because Text has no minimum width of its own, the script gives the LayoutElement a 100 unit floor so the label never collapses. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TextMinWidth : WasmBehaviour
+{
+    public Text label;
+    public LayoutElement element;
+
+    void Start()
+    {
+        element.minWidth = Mathf.Max(label.minWidth, 100f);
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### pixelsPerUnit
+
+`pixelsPerUnit` comes from the canvas scaler and the font. Divide generator sizes by it to convert them to rect units. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PixelDensity : WasmBehaviour
+{
+    public Text label;
+
+    void Start()
+    {
+        Debug.Log($"{label.name}: {label.pixelsPerUnit} pixels per unit on canvas {label.canvas.name}");
+    }
+}
+```
+
+Combine with [`Text.cachedTextGeneratorForLayout`](/wasm/api/types/unityengine-ui/text#cachedtextgeneratorforlayout), [`CanvasScaler`](/wasm/api/types/unityengine-ui/canvasscaler). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### preferredHeight
+
+`preferredHeight` is the height the text needs at the current width. The note box grows to fit whatever is written. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AutoHeightNote : WasmBehaviour
+{
+    public Text note;
+    public RectTransform box;
+
+    [ExternallyVisible]
+    public void SetNote(string value)
+    {
+        note.text = value;
+        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, note.preferredHeight + 16f);
+    }
+}
+```
+
+Combine with [`Text.preferredWidth`](/wasm/api/types/unityengine-ui/text#preferredwidth), [`RectTransform.SetSizeWithCurrentAnchors`](/wasm/api/types/unityengine/recttransform#setsizewithcurrentanchors). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### preferredWidth
+
+`preferredWidth` is the width of the text on one line. The badge background is sized to the text plus a margin. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BadgeWidth : WasmBehaviour
+{
+    public Text badge;
+    public RectTransform background;
+
+    void Start()
+    {
+        background.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, badge.preferredWidth + 20f);
+    }
+}
+```
+
+Combine with [`Text.preferredHeight`](/wasm/api/types/unityengine-ui/text#preferredheight), [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### resizeTextForBestFit
+
+Best fit shrinks or grows the font between the min and max sizes until the text fits its rectangle, so long world names still fit the title plate. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BestFitTitle : WasmBehaviour
+{
+    public Text title;
+
+    void Start()
+    {
+        title.resizeTextForBestFit = true;
+        title.resizeTextMinSize = 12;
+        title.resizeTextMaxSize = 60;
+    }
+}
+```
+
+Combine with [`Text.resizeTextMinSize`](/wasm/api/types/unityengine-ui/text#resizetextminsize), [`Text.resizeTextMaxSize`](/wasm/api/types/unityengine-ui/text#resizetextmaxsize). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### resizeTextMaxSize
+
+`resizeTextMaxSize` caps how large best fit may make the text, so a one word label does not fill the whole panel. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaxFitSize : WasmBehaviour
+{
+    public Text label;
+    public int max = 48;
+
+    void Start()
+    {
+        label.resizeTextForBestFit = true;
+        label.resizeTextMaxSize = max;
+    }
+}
+```
+
+Combine with [`Text.resizeTextForBestFit`](/wasm/api/types/unityengine-ui/text#resizetextforbestfit), [`Text.resizeTextMinSize`](/wasm/api/types/unityengine-ui/text#resizetextminsize). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### resizeTextMinSize
+
+`resizeTextMinSize` is the smallest size best fit may pick, which keeps text readable in VR. The generator reports the size it actually used. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MinFitSize : WasmBehaviour
+{
+    public Text label;
+    public TMP_Text info;
+
+    void Start()
+    {
+        label.resizeTextForBestFit = true;
+        label.resizeTextMinSize = 14;
+    }
+
+    void LateUpdate()
+    {
+        info.text = $"Using size {label.cachedTextGenerator.fontSizeUsedForBestFit}";
+    }
+}
+```
+
+Combine with [`Text.resizeTextMaxSize`](/wasm/api/types/unityengine-ui/text#resizetextmaxsize), [`Text.cachedTextGenerator`](/wasm/api/types/unityengine-ui/text#cachedtextgenerator). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### supportRichText
+
+With `supportRichText` on, tags such as `<b>` and `<color>` are rendered instead of shown literally. Turn it off when displaying text players typed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RichScore : WasmBehaviour
+{
+    public Text score;
+    public int points;
+
+    void Start()
+    {
+        score.supportRichText = true;
+    }
+
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        points++;
+        score.text = $"Score <b><color=#ffcc00>{points}</color></b>";
+    }
+}
+```
+
+Combine with [`Text.text`](/wasm/api/types/unityengine-ui/text#text), [`Text.fontStyle`](/wasm/api/types/unityengine-ui/text#fontstyle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### text
+
+`text` is the string the label shows. A wall clock in the world shows each player's local time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ClockText : WasmBehaviour
+{
+    public Text clock;
+
+    void Update()
+    {
+        clock.text = System.DateTime.Now.ToString("HH:mm:ss");
+    }
+}
+```
+
+Combine with [`Text.fontSize`](/wasm/api/types/unityengine-ui/text#fontsize), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+### verticalOverflow
+
+Truncate cuts off lines that do not fit, while Overflow lets them spill outside the box. The log also keeps only the last eight lines. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ChatLog : WasmBehaviour
+{
+    public Text log;
+    public int maxLines = 8;
+    private readonly System.Collections.Generic.List<string> lines = new System.Collections.Generic.List<string>();
+
+    void Start()
+    {
+        log.verticalOverflow = VerticalWrapMode.Truncate;
+    }
+
+    [ExternallyVisible]
+    public void Add(string line)
+    {
+        lines.Add(line);
+        if (lines.Count > maxLines) lines.RemoveAt(0);
+        log.text = string.Join("\n", lines);
+    }
+}
+```
+
+Combine with [`Text.horizontalOverflow`](/wasm/api/types/unityengine-ui/text#horizontaloverflow), [`Text.lineSpacing`](/wasm/api/types/unityengine-ui/text#linespacing). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Text.html).
+
+## Combine with
+
+These are often used together with this type: [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`Graphic`](/wasm/api/types/unityengine-ui/graphic).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

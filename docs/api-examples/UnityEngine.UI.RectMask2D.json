@@ -1,0 +1,75 @@
+{
+  "type": "UnityEngine.UI.RectMask2D",
+  "summary": "Clips child UI to a rectangle without the stencil buffer, with padding and soft edges. Cheaper than Mask for scroll views.",
+  "example": {
+    "title": "Soft edged scroll view",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SoftScrollEdges : WasmBehaviour\n{\n    public RectMask2D clip;\n    public int fade = 24;\n\n    void Start()\n    {\n        clip.softness = new Vector2Int(0, fade);\n        clip.padding = new Vector4(0f, 8f, 0f, 8f);\n        clip.UpdateClipSoftness();\n        Debug.Log($\"Clip rect {clip.canvasRect}\");\n    }\n}\n",
+    "explanation": "Items fade out over 24 pixels at the top and bottom of the scroll view instead of being cut hard."
+  },
+  "combine": [
+    "UnityEngine.UI.Mask",
+    "UnityEngine.UI.ScrollRect"
+  ],
+  "members": {
+    "IsRaycastLocationValid": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ClickInsideMask : WasmBehaviour\n{\n    public RectMask2D mask;\n    public Camera eventCam;\n\n    [ExternallyVisible]\n    public void Probe()\n    {\n        Vector2 center = eventCam.WorldToScreenPoint(mask.transform.position);\n        Debug.Log($\"Center clickable: {mask.IsRaycastLocationValid(center, eventCam)}\");\n    }\n}\n",
+      "explanation": "Checks whether a screen point is inside the mask's visible area, the same test UI raycasts use to ignore clicks on clipped items.",
+      "combine": [
+        "UnityEngine.UI.RectMask2D.canvasRect",
+        "UnityEngine.Camera.WorldToScreenPoint"
+      ]
+    },
+    "PerformClipping": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ClipNow : WasmBehaviour\n{\n    public RectMask2D mask;\n    public RectTransform content;\n\n    [ExternallyVisible]\n    public void ScrollDown()\n    {\n        content.anchoredPosition += new Vector2(0f, 50f);\n        mask.PerformClipping();\n    }\n}\n",
+      "explanation": "Applies clipping to children immediately instead of waiting for the canvas update, useful right after moving content by script.",
+      "combine": [
+        "UnityEngine.UI.RectMask2D.UpdateClipSoftness"
+      ]
+    },
+    "UpdateClipSoftness": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SoftEdges : WasmBehaviour\n{\n    public RectMask2D mask;\n\n    void Start()\n    {\n        mask.softness = new Vector2Int(20, 20);\n        mask.UpdateClipSoftness();\n    }\n}\n",
+      "explanation": "Pushes a changed softness to the clipped children right away.",
+      "combine": [
+        "UnityEngine.UI.RectMask2D.softness"
+      ]
+    },
+    "canvasRect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MaskArea : WasmBehaviour\n{\n    public RectMask2D mask;\n\n    void Start()\n    {\n        Rect r = mask.canvasRect;\n        Debug.Log($\"Mask covers {r.width} x {r.height} canvas units\");\n    }\n}\n",
+      "explanation": "The mask's rectangle in canvas space.",
+      "combine": [
+        "UnityEngine.UI.RectMask2D.rectTransform"
+      ]
+    },
+    "padding": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class InsetMask : WasmBehaviour\n{\n    public RectMask2D mask;\n    public float inset = 10f;\n\n    void Start()\n    {\n        mask.padding = new Vector4(inset, inset, inset, inset);\n    }\n}\n",
+      "explanation": "Shrinks the clip area from the left, bottom, right and top edges, so content is cut off before it reaches the frame.",
+      "combine": [
+        "UnityEngine.UI.RectMask2D.softness"
+      ]
+    },
+    "rectTransform": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MaskSize : WasmBehaviour\n{\n    public RectMask2D mask;\n\n    void Start()\n    {\n        Debug.Log($\"Mask size {mask.rectTransform.rect.size}\");\n    }\n}\n",
+      "explanation": "The RectTransform of the mask object.",
+      "combine": [
+        "UnityEngine.UI.RectMask2D.canvasRect",
+        "UnityEngine.RectTransform.rect"
+      ]
+    },
+    "softness": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FadeScroll : WasmBehaviour\n{\n    public RectMask2D mask;\n    public int fade = 30;\n\n    void Start()\n    {\n        mask.softness = new Vector2Int(0, fade);\n    }\n}\n",
+      "explanation": "Fades content out over this many pixels at the edges instead of a hard cut, which looks good on scrolling lists.",
+      "combine": [
+        "UnityEngine.UI.RectMask2D.UpdateClipSoftness",
+        "UnityEngine.UI.RectMask2D.padding"
+      ]
+    }
+  }
+}

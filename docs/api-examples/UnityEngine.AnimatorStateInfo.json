@@ -1,0 +1,99 @@
+{
+  "type": "UnityEngine.AnimatorStateInfo",
+  "summary": "Information about the state an Animator layer is in: name and tag checks, normalized time, length, speed and loop flag. Get it from `GetCurrentAnimatorStateInfo` or `GetNextAnimatorStateInfo`.",
+  "example": {
+    "title": "Only accept input when the door is idle",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeDoor : WasmBehaviour\n{\n    public Animator door;\n    public AudioSource lockedSound;\n    private static readonly int Open = Animator.StringToHash(\"Open\");\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        AnimatorStateInfo state = door.GetCurrentAnimatorStateInfo(0);\n        bool busy = door.IsInTransition(0) || (state.IsTag(\"Moving\") && state.normalizedTime < 1f);\n        if (busy)\n        {\n            lockedSound.Play();\n            return;\n        }\n        door.SetBool(Open, !door.GetBool(Open));\n    }\n}\n",
+    "explanation": "Ignores the button and plays a buzz while the door is in a transition or in a state tagged Moving that has not finished yet. Tag the opening and closing states Moving in the Animator."
+  },
+  "combine": [
+    "UnityEngine.Animator.GetCurrentAnimatorStateInfo",
+    "UnityEngine.AnimatorTransitionInfo",
+    "UnityEngine.Animator.IsInTransition"
+  ],
+  "members": {
+    "IsName": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorSound : WasmBehaviour\n{\n    public Animator anim;\n    public AudioSource creak;\n    private bool wasOpening;\n\n    void Update()\n    {\n        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);\n        bool opening = state.IsName(\"Opening\");\n        if (opening && !wasOpening) creak.Play();\n        wasOpening = opening;\n    }\n}\n",
+      "explanation": "IsName checks the current state by name (or layer.name path). The door plays a creak once when it enters its Opening state.",
+      "combine": [
+        "UnityEngine.AudioSource.Play"
+      ]
+    },
+    "IsTag": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BusyButton : WasmBehaviour\n{\n    public Animator anim;\n    public Collider button;\n\n    void Update()\n    {\n        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);\n        button.enabled = !state.IsTag(\"Busy\");\n    }\n}\n",
+      "explanation": "IsTag checks the tag set on the state in the Animator window. Tag every busy state and the button is disabled while any of them plays.",
+      "combine": [
+        "UnityEngine.AnimatorStateInfo.IsName"
+      ]
+    },
+    "fullPathHash": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StateChange : WasmBehaviour\n{\n    public Animator anim;\n    private int lastState;\n\n    void Update()\n    {\n        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);\n        if (state.fullPathHash == lastState) return;\n        lastState = state.fullPathHash;\n        Debug.Log(\"Entered a new state on layer 0\");\n    }\n}\n",
+      "explanation": "fullPathHash is the hash of the layer and state name. Comparing it frame to frame is a cheap way to detect a state change.",
+      "combine": [
+        "UnityEngine.Animator.StringToHash",
+        "UnityEngine.AnimatorStateInfo.shortNameHash"
+      ]
+    },
+    "length": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipTimer : WasmBehaviour\n{\n    public Animator anim;\n    public TMPro.TMP_Text readout;\n\n    void Update()\n    {\n        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);\n        float remaining = state.length * (1f - Mathf.Repeat(state.normalizedTime, 1f));\n        readout.text = remaining.ToString(\"F1\") + \" s left\";\n    }\n}\n",
+      "explanation": "length is the duration of the current state in seconds, after speed. With normalizedTime it gives the time left in a cutscene.",
+      "combine": [
+        "UnityEngine.AnimatorStateInfo.normalizedTime"
+      ]
+    },
+    "loop": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LoopWait : WasmBehaviour\n{\n    public Animator anim;\n    public GameObject doneIcon;\n\n    void Update()\n    {\n        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);\n        doneIcon.SetActive(!state.loop && state.normalizedTime >= 1f);\n    }\n}\n",
+      "explanation": "loop says whether the current clip loops. Only a non looping state can finish, so the done icon checks both.",
+      "combine": [
+        "UnityEngine.AnimatorStateInfo.normalizedTime"
+      ]
+    },
+    "normalizedTime": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ProgressBar : WasmBehaviour\n{\n    public Animator anim;\n    public UnityEngine.UI.Image bar;\n\n    void Update()\n    {\n        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);\n        bar.fillAmount = Mathf.Clamp01(state.normalizedTime);\n    }\n}\n",
+      "explanation": "normalizedTime is the state's progress, where 1 is one full play. Its integer part counts loops, so clamp it for a progress bar.",
+      "combine": [
+        "UnityEngine.UI.Image.fillAmount"
+      ]
+    },
+    "shortNameHash": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NameHash : WasmBehaviour\n{\n    public Animator anim;\n    private static readonly int Idle = Animator.StringToHash(\"Idle\");\n    public Light lamp;\n\n    void Update()\n    {\n        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);\n        lamp.enabled = state.shortNameHash != Idle;\n    }\n}\n",
+      "explanation": "shortNameHash is the hash of the state name without the layer. Comparing it with Animator.StringToHash is cheaper than IsName each frame.",
+      "combine": [
+        "UnityEngine.Animator.StringToHash"
+      ]
+    },
+    "speed": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReverseCheck : WasmBehaviour\n{\n    public Animator anim;\n\n\n    void Update()\n    {\n        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);\n        if (state.speed < 0f) Debug.Log(\"State is set to play backwards\");\n    }\n}\n",
+      "explanation": "speed is the speed set on the state in the Animator window, negative for reversed clips.",
+      "combine": [
+        "UnityEngine.AnimatorStateInfo.speedMultiplier",
+        "UnityEngine.Animator.speed"
+      ]
+    },
+    "speedMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedReadout : WasmBehaviour\n{\n    public Animator anim;\n    public TMPro.TMP_Text readout;\n\n    void Update()\n    {\n        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);\n        readout.text = \"Playback x\" + (state.speed * state.speedMultiplier).ToString(\"F2\");\n    }\n}\n",
+      "explanation": "speedMultiplier is the value of the state's speed multiplier parameter. Multiplied by speed it gives the actual playback rate.",
+      "combine": [
+        "UnityEngine.Animator.SetFloat"
+      ]
+    },
+    "tagHash": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TagHash : WasmBehaviour\n{\n    public Animator anim;\n    private static readonly int Attack = Animator.StringToHash(\"Attack\");\n    public Collider hitbox;\n\n    void Update()\n    {\n        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);\n        hitbox.enabled = state.tagHash == Attack;\n    }\n}\n",
+      "explanation": "tagHash is the hash of the state's tag. A weapon prop enables its hitbox only during states tagged Attack.",
+      "combine": [
+        "UnityEngine.AnimatorStateInfo.IsTag"
+      ]
+    }
+  }
+}

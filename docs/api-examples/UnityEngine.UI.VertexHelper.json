@@ -1,0 +1,113 @@
+{
+  "type": "UnityEngine.UI.VertexHelper",
+  "summary": "A builder for UI meshes: add vertices and triangles, then fill a Mesh. Scripts can use it to build simple quads into a Mesh.",
+  "example": {
+    "title": "Build a gradient quad mesh",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class GradientQuad : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color top = Color.cyan;\n    public Color bottom = Color.blue;\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        vh.AddVert(new Vector3(-0.5f, -0.5f, 0f), bottom, new Vector4(0f, 0f, 0f, 0f));\n        vh.AddVert(new Vector3(-0.5f, 0.5f, 0f), top, new Vector4(0f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(0.5f, 0.5f, 0f), top, new Vector4(1f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(0.5f, -0.5f, 0f), bottom, new Vector4(1f, 0f, 0f, 0f));\n        vh.AddTriangle(0, 1, 2);\n        vh.AddTriangle(2, 3, 0);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        Debug.Log($\"Built {vh.currentVertCount} vertices, {vh.currentIndexCount} indices\");\n        vh.Dispose();\n        filter.mesh = mesh;\n    }\n}\n",
+    "explanation": "Four colored vertices and two triangles make a quad with a vertical gradient, written into a new Mesh. Creating a Mesh is world only."
+  },
+  "combine": [
+    "UnityEngine.Mesh",
+    "UnityEngine.UI.BaseMeshEffect",
+    "UnityEngine.MeshFilter"
+  ],
+  "members": {
+    "AddTriangle": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TriangleSign : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));\n        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));\n\n        vh.AddTriangle(0, 1, 2);\n        vh.AddTriangle(2, 3, 0);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "AddTriangle adds a triangle from three vertex indices. Two triangles turn the four vertices into a quad mesh for a sign.",
+      "combine": [
+        "UnityEngine.UI.VertexHelper.AddVert"
+      ]
+    },
+    "AddUIVertexQuad": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class QuadAtOnce : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        UIVertex[] quad = new UIVertex[4];\n        Vector3[] corners = { new Vector3(0f, 0f, 0f), new Vector3(0f, 1f, 0f), new Vector3(1f, 1f, 0f), new Vector3(1f, 0f, 0f) };\n        for (int i = 0; i < 4; i++)\n        {\n            quad[i].position = corners[i];\n            quad[i].color = color;\n            quad[i].uv0 = new Vector4(corners[i].x, corners[i].y, 0f, 0f);\n        }\n        vh.AddUIVertexQuad(quad);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "AddUIVertexQuad adds four vertices and both triangles in one call, which is the shortest way to build a panel mesh.",
+      "combine": [
+        "UnityEngine.UIVertex"
+      ]
+    },
+    "AddUIVertexStream": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class StreamTriangle : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        List<UIVertex> verts = new List<UIVertex>();\n        foreach (Vector3 p in new[] { Vector3.zero, Vector3.up, Vector3.right })\n        {\n            UIVertex v = new UIVertex();\n            v.position = p;\n            v.color = color;\n            verts.Add(v);\n        }\n        vh.AddUIVertexStream(verts, new List<int> { 0, 1, 2 });\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "AddUIVertexStream appends a list of vertices with a matching index list. It suits geometry built elsewhere as lists.",
+      "combine": [
+        "UnityEngine.UI.VertexHelper.AddUIVertexTriangleStream"
+      ]
+    },
+    "AddUIVertexTriangleStream": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TriStream : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        List<UIVertex> tris = new List<UIVertex>();\n        foreach (Vector3 p in new[] { Vector3.zero, Vector3.up, Vector3.right, Vector3.right, Vector3.up, new Vector3(1f, 1f, 0f) })\n        {\n            UIVertex v = new UIVertex();\n            v.position = p;\n            v.color = color;\n            tris.Add(v);\n        }\n        vh.AddUIVertexTriangleStream(tris);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "AddUIVertexTriangleStream takes vertices in groups of three, each group one triangle, so no index list is needed.",
+      "combine": [
+        "UnityEngine.UI.VertexHelper.AddUIVertexStream"
+      ]
+    },
+    "AddVert": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class VertexFan : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n    public int segments = 12;\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        vh.AddVert(Vector3.zero, color, Vector4.zero);\n        for (int i = 0; i <= segments; i++)\n        {\n            float a = i * Mathf.PI * 2f / segments;\n            vh.AddVert(new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * 0.5f, color, Vector4.zero);\n            if (i > 0) vh.AddTriangle(0, i + 1, i);\n        }\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "AddVert adds one vertex from position, color and UV (or a full UIVertex). The script builds a round disc as a triangle fan.",
+      "combine": [
+        "UnityEngine.UI.VertexHelper.AddTriangle"
+      ]
+    },
+    "Clear": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RebuildQuad : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));\n        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));\n\n        vh.Clear();\n\n        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));\n        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));\n\n        vh.AddTriangle(0, 1, 2);\n        vh.AddTriangle(2, 3, 0);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "Clear removes all vertices and indices so one VertexHelper can be reused to build another mesh.",
+      "combine": [
+        "UnityEngine.UI.VertexHelper.currentVertCount"
+      ]
+    },
+    "Dispose": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CleanBuild : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));\n        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));\n\n        vh.AddTriangle(0, 1, 2);\n        vh.AddTriangle(2, 3, 0);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "Dispose releases the helper's internal lists once the mesh is filled. Call it when you are done so the memory is returned.",
+      "combine": [
+        "UnityEngine.UI.VertexHelper.FillMesh"
+      ]
+    },
+    "FillMesh": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BakeQuad : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));\n        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));\n\n        vh.AddTriangle(0, 1, 2);\n        vh.AddTriangle(2, 3, 0);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "FillMesh writes the collected vertices and triangles into a Mesh, replacing what it had. Creating the Mesh in code needs a world script.",
+      "combine": [
+        "UnityEngine.MeshFilter.mesh"
+      ]
+    },
+    "PopulateUIVertex": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TintCorner : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));\n        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));\n\n        vh.AddTriangle(0, 1, 2);\n        vh.AddTriangle(2, 3, 0);\n        UIVertex corner = new UIVertex();\n        vh.PopulateUIVertex(ref corner, 2);\n        corner.color = Color.red;\n        vh.SetUIVertex(corner, 2);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "PopulateUIVertex copies one stored vertex into a UIVertex you pass by ref, so you can read or modify it.",
+      "combine": [
+        "UnityEngine.UI.VertexHelper.SetUIVertex"
+      ]
+    },
+    "SetUIVertex": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LiftCorner : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));\n        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));\n\n        vh.AddTriangle(0, 1, 2);\n        vh.AddTriangle(2, 3, 0);\n        UIVertex top = new UIVertex();\n        vh.PopulateUIVertex(ref top, 1);\n        top.position += new Vector3(0f, 0.3f, 0f);\n        vh.SetUIVertex(top, 1);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "SetUIVertex overwrites a stored vertex by index. Moving one corner up turns the quad into a slanted banner.",
+      "combine": [
+        "UnityEngine.UI.VertexHelper.PopulateUIVertex"
+      ]
+    },
+    "currentIndexCount": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class IndexCount : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));\n        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));\n\n        vh.AddTriangle(0, 1, 2);\n        vh.AddTriangle(2, 3, 0);\n        Debug.Log(\"Indices so far: \" + vh.currentIndexCount);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "currentIndexCount is the number of triangle indices added, three per triangle.",
+      "combine": [
+        "UnityEngine.UI.VertexHelper.currentVertCount"
+      ]
+    },
+    "currentVertCount": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NextIndex : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color color = Color.white;\n\n\n    void Start()\n    {\n        VertexHelper vh = new VertexHelper();\n        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));\n        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));\n        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));\n\n        int start = vh.currentVertCount;\n        vh.AddVert(new Vector3(0.5f, 1.5f, 0f), color, Vector4.zero);\n        vh.AddTriangle(1, start, 2);\n        vh.AddTriangle(0, 1, 2);\n        vh.AddTriangle(2, 3, 0);\n        Mesh mesh = new Mesh();\n        vh.FillMesh(mesh);\n        filter.mesh = mesh;\n        vh.Dispose();\n    }\n}\n",
+      "explanation": "currentVertCount is the number of vertices so far, which is the index the next AddVert will get. The script uses it to add a roof point to a quad.",
+      "combine": [
+        "UnityEngine.UI.VertexHelper.AddVert"
+      ]
+    }
+  }
+}

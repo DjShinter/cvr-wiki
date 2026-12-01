@@ -1,0 +1,336 @@
+---
+title: "ParticleSystem.SizeOverLifetimeModule"
+description: "UnityEngine.ParticleSystem.SizeOverLifetimeModule for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Scales particle size over their lifetime, for puffs that grow or sparks that shrink. Get it from `particleSystem.sizeOverLifetime`. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.SizeOverLifetimeModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Smoke puffs that grow then shrink** (prop script). Puffs start at a fifth of their size, swell to full size in the first 30 percent of their life, then shrink away. `sizeMultiplier` scales the whole curve.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PuffSize : WasmBehaviour
+{
+    public ParticleSystem puffs;
+
+    void Start()
+    {
+        AnimationCurve curve = new AnimationCurve(new Keyframe[]
+        {
+            new Keyframe(0f, 0.2f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0f)
+        });
+        ParticleSystem.SizeOverLifetimeModule size = puffs.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, curve);
+        size.sizeMultiplier = 1.5f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`separateAxes`](#separateaxes) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`size`](#size) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sizeMultiplier`](#sizemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`x`](#x) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`xMultiplier`](#xmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`y`](#y) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`yMultiplier`](#ymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`z`](#z) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`zMultiplier`](#zmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### enabled
+
+`enabled` turns size over lifetime on or off. With it on, sparks shrink to nothing by the end of their life. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShrinkingSparks : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetShrink(bool on)
+    {
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+
+        size.enabled = on;
+        size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe[] { new Keyframe(0f, 1f), new Keyframe(1f, 0f) }));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeOverLifetimeModule.size`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#size), [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### separateAxes
+
+`separateAxes` lets x, y and z scale independently. Raindrops become thin streaks. The particle main module needs 3D start size for the axes to matter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StretchedRain : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+
+        size.enabled = true;
+        size.separateAxes = true;
+        size.x = new ParticleSystem.MinMaxCurve(0.2f);
+        size.y = new ParticleSystem.MinMaxCurve(1f);
+        size.z = new ParticleSystem.MinMaxCurve(0.2f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeOverLifetimeModule.x`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#x), [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### size
+
+`size` is the curve multiplied onto each particle's start size over its life. Bubbles pop into view with a small overshoot and then stay at full size. Build the curve in code. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PopInBubbles : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+
+        AnimationCurve grow = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), new Keyframe(0.1f, 1.2f), new Keyframe(0.2f, 1f) });
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, grow);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeOverLifetimeModule.sizeMultiplier`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#sizemultiplier), [`Keyframe`](/wasm/api/types/unityengine/keyframe). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### sizeMultiplier
+
+`sizeMultiplier` scales the size curve without replacing it, so a power slider makes the glow bigger or smaller. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PowerUpGlow : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetPower(float power)
+    {
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+
+        size.enabled = true;
+        size.sizeMultiplier = Mathf.Lerp(0.5f, 2f, power);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeOverLifetimeModule.size`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#size), [`ParticleSystem.SizeOverLifetimeModule.enabled`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### x
+
+`x` is the size curve for width when `separateAxes` is on. Here particles start narrow on that axis and stretch out as they age. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeXCurve : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+
+        size.enabled = true;
+        size.separateAxes = true;
+        size.x = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0.2f), new Keyframe(1f, 1.5f) }));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeOverLifetimeModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#separateaxes), [`ParticleSystem.SizeOverLifetimeModule.xMultiplier`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#xmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### xMultiplier
+
+`xMultiplier` scales the x size curve on its own, which squashes particle width from a slider. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeXSquash : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void Squash(float amount)
+    {
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+
+        size.separateAxes = true;
+        size.xMultiplier = Mathf.Lerp(1f, 0.2f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeOverLifetimeModule.x`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#x), [`ParticleSystem.SizeOverLifetimeModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### y
+
+`y` is the size curve for height when `separateAxes` is on. Here particles start narrow on that axis and stretch out as they age. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeYCurve : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+
+        size.enabled = true;
+        size.separateAxes = true;
+        size.y = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0.2f), new Keyframe(1f, 1.5f) }));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeOverLifetimeModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#separateaxes), [`ParticleSystem.SizeOverLifetimeModule.yMultiplier`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#ymultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### yMultiplier
+
+`yMultiplier` scales the y size curve on its own, which squashes particle height from a slider. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeYSquash : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void Squash(float amount)
+    {
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+
+        size.separateAxes = true;
+        size.yMultiplier = Mathf.Lerp(1f, 0.2f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeOverLifetimeModule.y`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#y), [`ParticleSystem.SizeOverLifetimeModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### z
+
+`z` is the size curve for depth when `separateAxes` is on. Here particles start narrow on that axis and stretch out as they age. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeZCurve : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+
+        size.enabled = true;
+        size.separateAxes = true;
+        size.z = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0.2f), new Keyframe(1f, 1.5f) }));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeOverLifetimeModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#separateaxes), [`ParticleSystem.SizeOverLifetimeModule.zMultiplier`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#zmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### zMultiplier
+
+`zMultiplier` scales the z size curve on its own, which squashes particle depth from a slider. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeZSquash : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void Squash(float amount)
+    {
+        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+
+        size.separateAxes = true;
+        size.zMultiplier = Mathf.Lerp(1f, 0.2f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SizeOverLifetimeModule.z`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#z), [`ParticleSystem.SizeOverLifetimeModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`Keyframe`](/wasm/api/types/unityengine/keyframe), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,315 @@
+---
+title: "ParticleSystem.MinMaxCurve"
+description: "UnityEngine.ParticleSystem.MinMaxCurve for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A particle value that can be a constant, a random range, a curve or a pair of curves. Most module fields such as start size and emission rate take one. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.MinMaxCurve](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Random sizes and an evaluated curve** (prop script). The two float constructor gives random start sizes, and the curve constructor makes bubbles grow with an ease. `Evaluate` samples the curve, which is useful to sync other effects to the particles.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeCurveDemo : WasmBehaviour
+{
+    public ParticleSystem bubbles;
+
+    void Start()
+    {
+        ParticleSystem.MainModule main = bubbles.main;
+        main.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.1f);
+
+        ParticleSystem.MinMaxCurve grow = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.2f, 1f, 1f));
+        ParticleSystem.SizeOverLifetimeModule size = bubbles.sizeOverLifetime;
+        size.enabled = true;
+        size.size = grow;
+        Debug.Log($"Mode {grow.mode}, half way size {grow.Evaluate(0.5f):F2}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) | constructor (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own content only |
+| [`constant`](#constant) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`constantMax`](#constantmax) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`constantMin`](#constantmin) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`curve`](#curve) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`curveMax`](#curvemax) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`curveMin`](#curvemin) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`curveMultiplier`](#curvemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Evaluate`](#evaluate) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`mode`](#mode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### constant
+
+constant is the single value used in Constant mode. A slider grows a campfire's flames. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FireSize : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    [ExternallyVisible]
+    public void SetFire(float amount)
+    {
+        ParticleSystem.MainModule main = ps.main;
+        ParticleSystem.MinMaxCurve size = main.startSize;
+        size.constant = Mathf.Lerp(0.1f, 1f, amount);
+        main.startSize = size;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSize`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### constantMax
+
+constantMax is the upper bound in TwoConstants mode. A fountain's power knob raises the top speed while keeping slow droplets. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedRange : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    [ExternallyVisible]
+    public void SetPower(float power)
+    {
+        ParticleSystem.MainModule main = ps.main;
+        ParticleSystem.MinMaxCurve speed = main.startSpeed;
+        speed.mode = ParticleSystemCurveMode.TwoConstants;
+        speed.constantMin = 1f;
+        speed.constantMax = Mathf.Lerp(2f, 10f, power);
+        main.startSpeed = speed;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxCurve.constantMin`](/wasm/api/types/unityengine/particlesystem-minmaxcurve#constantmin). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### constantMin
+
+constantMin is the lower bound in TwoConstants mode. Particles get a random lifetime between the two. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LifeRange : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.MainModule main = ps.main;
+        ParticleSystem.MinMaxCurve life = main.startLifetime;
+        life.mode = ParticleSystemCurveMode.TwoConstants;
+        life.constantMin = 0.5f;
+        life.constantMax = 2f;
+        main.startLifetime = life;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxCurve.constantMax`](/wasm/api/types/unityengine/particlesystem-minmaxcurve#constantmax). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### curve
+
+curve is the AnimationCurve used in Curve mode. Replacing it makes bubbles shrink smoothly before they pop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FadeSize : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.MainModule main = ps.main;
+        ParticleSystem.SizeOverLifetimeModule sol = ps.sizeOverLifetime;
+        ParticleSystem.MinMaxCurve s = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 1f));
+        s.curve = AnimationCurve.EaseInOut(0f, 1f, 1f, 0f);
+        sol.enabled = true;
+        sol.size = s;
+    }
+}
+```
+
+Combine with [`AnimationCurve.EaseInOut`](/wasm/api/types/unityengine/animationcurve#easeinout), [`ParticleSystem.SizeOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### curveMax
+
+curveMax is the upper curve in TwoCurves mode; each particle picks a random value between the two curves. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WobbleMax : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.MainModule main = ps.main;
+        ParticleSystem.MinMaxCurve rot = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0f), AnimationCurve.Linear(0f, 0f, 1f, 1f));
+        rot.curveMax = AnimationCurve.EaseInOut(0f, 0f, 1f, 2f);
+        main.startRotation = rot;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxCurve.curveMin`](/wasm/api/types/unityengine/particlesystem-minmaxcurve#curvemin). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### curveMin
+
+curveMin is the lower curve in TwoCurves mode. Raising it narrows the random range. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WobbleMin : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.MainModule main = ps.main;
+        ParticleSystem.MinMaxCurve delay = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0f), AnimationCurve.Linear(0f, 1f, 1f, 1f));
+        delay.curveMin = AnimationCurve.Linear(0f, 0.2f, 1f, 0.2f);
+        main.startDelay = delay;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxCurve.curveMax`](/wasm/api/types/unityengine/particlesystem-minmaxcurve#curvemax). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### curveMultiplier
+
+curveMultiplier scales the curve values, so one curve shape can be reused at different strengths. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CurveScale : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.MainModule main = ps.main;
+        ParticleSystem.MinMaxCurve size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0f, 1f, 1f));
+        size.curveMultiplier = 0.3f;
+        main.startSize = size;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxCurve.curve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve#curve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### Evaluate
+
+Evaluate samples the curve at a time, and the lerpFactor picks between min and max for two value modes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedPreview : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.MainModule main = ps.main;
+        ParticleSystem.MinMaxCurve speed = new ParticleSystem.MinMaxCurve(2f, 6f);
+        main.startSpeed = speed;
+        Debug.Log("Slowest " + speed.Evaluate(0f, 0f) + ", fastest " + speed.Evaluate(0f, 1f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxCurve.mode`](/wasm/api/types/unityengine/particlesystem-minmaxcurve#mode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### mode
+
+mode tells you which fields of the curve are used: constant, two constants, a curve or two curves. Check it before reading values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ModeReport : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.MainModule main = ps.main;
+        ParticleSystem.MinMaxCurve speed = main.startSpeed;
+        if (speed.mode == ParticleSystemCurveMode.Constant) Debug.Log("Speed is fixed at " + speed.constant);
+        else Debug.Log("Speed uses mode " + speed.mode);
+    }
+}
+```
+
+[Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule), [`ParticleSystem.SizeOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-sizeoverlifetimemodule), [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

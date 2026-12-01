@@ -1,0 +1,80 @@
+---
+title: "RendererExtensions"
+description: "UnityEngine.RendererExtensions for ChilloutVR WASM scripts: 1 bound member, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Holds `UpdateGIMaterials`, which refreshes realtime global illumination after a renderer material changes, for example a glowing emissive panel. Call it as a static method. It has 1 bound member and works in worlds and props. In avatars, 1 member throws in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.RendererExtensions](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendererextensions) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Update GI after changing emission** (world script). After the emissive color changes, `UpdateGIMaterials` tells Enlighten realtime GI to pick it up so the panel lights the room. Without realtime GI in the scene the call does nothing visible.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GlowPanel : WasmBehaviour
+{
+    public Renderer panel;
+    public Color glow = Color.cyan;
+
+    [ExternallyVisible]
+    public void TurnOn()
+    {
+        panel.material.EnableKeyword("_EMISSION");
+        panel.material.SetColor("_EmissionColor", glow * 2f);
+        RendererExtensions.UpdateGIMaterials(panel);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`UpdateGIMaterials`](#updategimaterials) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### UpdateGIMaterials
+
+`UpdateGIMaterials` pushes a renderer's changed emission into realtime global illumination, so a glowing wall's color bleeds onto nearby surfaces. It only has a visible effect when the world uses realtime GI. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ColorChangeGI : WasmBehaviour
+{
+    public Renderer wall;
+    public Color[] colors;
+    private int index;
+
+    [ExternallyVisible]
+    public void NextColor()
+    {
+        index = (index + 1) % colors.Length;
+        wall.material.SetColor("_EmissionColor", colors[index]);
+        RendererExtensions.UpdateGIMaterials(wall);
+    }
+}
+```
+
+Combine with [`Material.SetColor`](/wasm/api/types/unityengine/material#setcolor), [`Renderer.material`](/wasm/api/types/unityengine/renderer#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendererextensions/updategimaterials).
+
+## Combine with
+
+These are often used together with this type: [`Renderer.material`](/wasm/api/types/unityengine/renderer#material), [`Material.SetColor`](/wasm/api/types/unityengine/material#setcolor).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

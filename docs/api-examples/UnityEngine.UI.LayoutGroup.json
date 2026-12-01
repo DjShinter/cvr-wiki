@@ -1,0 +1,95 @@
+{
+  "type": "UnityEngine.UI.LayoutGroup",
+  "summary": "Base class of the UI layout groups, with padding and child alignment. Reference grid, horizontal or vertical groups through it.",
+  "example": {
+    "title": "Center a menu and swap its padding",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MenuPadding : WasmBehaviour\n{\n    public LayoutGroup group;\n    public LayoutGroup centeredPadding;\n    public LayoutGroup defaultPadding;\n\n    [ExternallyVisible]\n    public void Center(bool centered)\n    {\n        group.childAlignment = centered ? TextAnchor.MiddleCenter : TextAnchor.UpperLeft;\n        group.padding = centered ? centeredPadding.padding : defaultPadding.padding;\n        Debug.Log($\"Preferred size {group.preferredWidth} x {group.preferredHeight}\");\n    }\n}\n",
+    "explanation": "The group switches between centred and top left alignment and copies its padding from one of two template groups, because `RectOffset` exposes no fields to edit in scripts. `preferredWidth` and `preferredHeight` report the size the layout wants."
+  },
+  "combine": [
+    "UnityEngine.UI.GridLayoutGroup",
+    "UnityEngine.UI.HorizontalOrVerticalLayoutGroup",
+    "UnityEngine.RectOffset"
+  ],
+  "members": {
+    "childAlignment": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CenterButtons : WasmBehaviour\n{\n    public LayoutGroup group;\n\n    [ExternallyVisible]\n    public void ToggleAlign()\n    {\n        group.childAlignment = group.childAlignment == TextAnchor.UpperLeft\n            ? TextAnchor.MiddleCenter\n            : TextAnchor.UpperLeft;\n    }\n}\n",
+      "explanation": "`childAlignment` sets where children sit when they do not fill the group. A menu switches between left aligned and centred buttons.",
+      "combine": [
+        "UnityEngine.UI.GridLayoutGroup",
+        "UnityEngine.UI.HorizontalOrVerticalLayoutGroup"
+      ]
+    },
+    "flexibleHeight": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class GroupFlexible : WasmBehaviour\n{\n    public LayoutGroup group;\n    public TMP_Text info;\n\n    void LateUpdate()\n    {\n        info.text = $\"flexible {group.flexibleWidth} x {group.flexibleHeight}\";\n    }\n}\n",
+      "explanation": "A layout group sums its children's sizes and reports them to its own parent. `flexibleHeight` is the combined flexible height of the children.",
+      "combine": [
+        "UnityEngine.UI.LayoutGroup.preferredHeight",
+        "UnityEngine.UI.LayoutElement"
+      ]
+    },
+    "flexibleWidth": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NestedStretch : WasmBehaviour\n{\n    public LayoutGroup inner;\n    public LayoutElement wrapper;\n\n    void LateUpdate()\n    {\n        wrapper.flexibleWidth = inner.flexibleWidth > 0f ? 1f : 0f;\n    }\n}\n",
+      "explanation": "If any child of the inner group wants spare width, the wrapper element is set to stretch too.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement",
+        "UnityEngine.UI.LayoutGroup.flexibleHeight"
+      ]
+    },
+    "layoutPriority": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class GroupPriority : WasmBehaviour\n{\n    public LayoutGroup group;\n\n    void Start()\n    {\n        Debug.Log($\"{group.name} layout priority {group.layoutPriority}\");\n    }\n}\n",
+      "explanation": "Layout groups report a `layoutPriority` of 0, so a LayoutElement on the same object overrides their reported sizes.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement"
+      ]
+    },
+    "minHeight": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MinHeightPanel : WasmBehaviour\n{\n    public LayoutGroup list;\n    public RectTransform panel;\n\n    void LateUpdate()\n    {\n        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(list.minHeight, 80f));\n    }\n}\n",
+      "explanation": "`minHeight` is the smallest height the group can shrink to, made of child minimums plus padding and spacing.",
+      "combine": [
+        "UnityEngine.UI.LayoutGroup.preferredHeight",
+        "UnityEngine.RectTransform.SetSizeWithCurrentAnchors"
+      ]
+    },
+    "minWidth": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MinWidthLog : WasmBehaviour\n{\n    public LayoutGroup toolbar;\n\n    [ExternallyVisible]\n    public void Report()\n    {\n        Debug.Log($\"Toolbar needs at least {toolbar.minWidth} units\");\n    }\n}\n",
+      "explanation": "`minWidth` is the total minimum width of the children plus padding and spacing, useful when deciding how small a toolbar may get.",
+      "combine": [
+        "UnityEngine.UI.LayoutGroup.preferredWidth"
+      ]
+    },
+    "padding": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CopyPadding : WasmBehaviour\n{\n    public LayoutGroup source;\n    public LayoutGroup[] targets;\n\n    void Start()\n    {\n        RectOffset pad = source.padding;\n        foreach (LayoutGroup g in targets) g.padding = pad;\n    }\n}\n",
+      "explanation": "`padding` is a RectOffset. Its fields are not bound in scripts, so the useful pattern is copying one group's padding to others for a consistent look.",
+      "combine": [
+        "UnityEngine.UI.LayoutGroup.childAlignment"
+      ]
+    },
+    "preferredHeight": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FitScrollContent : WasmBehaviour\n{\n    public LayoutGroup content;\n    public RectTransform contentRect;\n\n    [ExternallyVisible]\n    public void Refit()\n    {\n        LayoutRebuilder.ForceRebuildLayoutImmediate(contentRect);\n        contentRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, content.preferredHeight);\n    }\n}\n",
+      "explanation": "After rebuilding the layout, `preferredHeight` is the height all children need. Setting the content rect to it makes a scroll list end exactly after the last entry.",
+      "combine": [
+        "UnityEngine.UI.LayoutRebuilder",
+        "UnityEngine.UI.ScrollRect"
+      ]
+    },
+    "preferredWidth": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FitRowWidth : WasmBehaviour\n{\n    public LayoutGroup row;\n    public RectTransform rowRect;\n\n    void LateUpdate()\n    {\n        rowRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, row.preferredWidth);\n    }\n}\n",
+      "explanation": "`preferredWidth` is the width the children want side by side, so the row hugs its buttons.",
+      "combine": [
+        "UnityEngine.UI.LayoutGroup.preferredHeight",
+        "UnityEngine.UI.ContentSizeFitter"
+      ]
+    }
+  }
+}

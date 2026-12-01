@@ -1,0 +1,25 @@
+{
+  "type": "UnityEngine.AnimatorUtility",
+  "summary": "Static helpers for Animator rigs. `DeoptimizeTransformHierarchy` brings back the bone transforms of a rig imported with Optimize Game Objects, so scripts can attach things to bones.",
+  "example": {
+    "title": "Restore bones before attaching a prop",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AttachToHand : WasmBehaviour\n{\n    public Animator puppet;\n    public Transform heldItem;\n\n    void Start()\n    {\n        Transform hand = puppet.GetBoneTransform(HumanBodyBones.RightHand);\n        if (hand == null)\n        {\n            AnimatorUtility.DeoptimizeTransformHierarchy(puppet.gameObject);\n            hand = puppet.GetBoneTransform(HumanBodyBones.RightHand);\n        }\n        if (hand == null) return;\n\n        heldItem.SetParent(hand, false);\n        heldItem.localPosition = Vector3.zero;\n    }\n}\n",
+    "explanation": "If the puppet's hand bone is not exposed because the rig was optimized, the script deoptimizes the hierarchy and then parents the held item to the hand."
+  },
+  "combine": [
+    "UnityEngine.Animator.GetBoneTransform",
+    "UnityEngine.Transform.SetParent",
+    "UnityEngine.Avatar"
+  ],
+  "members": {
+    "DeoptimizeTransformHierarchy": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ExposeBones : WasmBehaviour\n{\n    public Animator puppet;\n    public Transform hat;\n\n    [ExternallyVisible]\n    public void AttachHat()\n    {\n        Transform head = puppet.GetBoneTransform(HumanBodyBones.Head);\n        if (head == null)\n        {\n            AnimatorUtility.DeoptimizeTransformHierarchy(puppet.gameObject);\n            head = puppet.GetBoneTransform(HumanBodyBones.Head);\n        }\n        if (head != null) hat.SetParent(head, false);\n    }\n}\n",
+      "explanation": "DeoptimizeTransformHierarchy restores the bone GameObjects of a model imported with Optimize Game Objects, so scripts can find and parent things to them. Here a hat is attached to a puppet's head.",
+      "combine": [
+        "UnityEngine.Animator.GetBoneTransform"
+      ]
+    }
+  }
+}

@@ -1,0 +1,424 @@
+---
+title: "LightProbeProxyVolume"
+description: "UnityEngine.LightProbeProxyVolume for ChilloutVR WASM scripts: 14 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Samples a 3D grid of light probes across a large object so it is lit per region instead of from a single probe. Scripts can change its resolution or refresh it after moving the object. It has 14 bound members and works in worlds and props. In avatars, 14 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.LightProbeProxyVolume](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Refresh probe lighting on a moving platform** (world script). With `refreshMode` set to `ViaScripting`, the volume only resamples when the script calls `Update`, here once the platform has moved half a metre. That saves work compared to refreshing every frame.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProbeVolumeRefresher : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+    public Transform platform;
+    private Vector3 lastPosition;
+
+    void Start()
+    {
+        volume.refreshMode = LightProbeProxyVolume.RefreshMode.ViaScripting;
+        volume.probeDensity = 1f;
+        lastPosition = platform.position;
+        volume.Update();
+    }
+
+    void LateUpdate()
+    {
+        if ((platform.position - lastPosition).sqrMagnitude < 0.25f) return;
+        lastPosition = platform.position;
+        volume.Update();
+        Debug.Log($"Probe grid {volume.gridResolutionX}x{volume.gridResolutionY}x{volume.gridResolutionZ} refreshed");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`boundingBoxMode`](#boundingboxmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`boundsGlobal`](#boundsglobal) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`dataFormat`](#dataformat) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`gridResolutionX`](#gridresolutionx) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`gridResolutionY`](#gridresolutiony) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`gridResolutionZ`](#gridresolutionz) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`originCustom`](#origincustom) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`probeDensity`](#probedensity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`probePositionMode`](#probepositionmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`qualityMode`](#qualitymode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`refreshMode`](#refreshmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`resolutionMode`](#resolutionmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sizeCustom`](#sizecustom) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Update`](#update) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### boundingBoxMode
+
+`boundingBoxMode` decides whether the volume sizes itself to the renderers (AutomaticLocal or AutomaticWorld) or uses `sizeCustom` and `originCustom`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CustomBounds : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.Custom;
+        volume.sizeCustom = new Vector3(2f, 3f, 2f);
+        volume.originCustom = Vector3.zero;
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.sizeCustom`](/wasm/api/types/unityengine/lightprobeproxyvolume#sizecustom), [`LightProbeProxyVolume.originCustom`](/wasm/api/types/unityengine/lightprobeproxyvolume#origincustom). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/boundingboxmode).
+
+### boundsGlobal
+
+`boundsGlobal` is the world space box the volume covers. Read `size` into a Vector3 before using it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProbeBoundsLog : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        Bounds b = volume.boundsGlobal;
+        Vector3 size = b.size;
+        Debug.Log("Probe volume covers " + size.x + " by " + size.y + " by " + size.z + " m");
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.boundingBoxMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#boundingboxmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/boundsglobal).
+
+### dataFormat
+
+`dataFormat` picks float or half float storage for the probe texture. Half float uses less memory and is fine for most props. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HalfPrecision : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.dataFormat = LightProbeProxyVolume.DataFormat.HalfFloat;
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.qualityMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#qualitymode), [`LightProbeProxyVolume.resolutionMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#resolutionmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/dataformat).
+
+### gridResolutionX
+
+`gridResolutionX` is the number of probe samples along X when `resolutionMode` is Custom. More samples give smoother lighting across a long object at more cost. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GridResolutionX : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;
+        volume.gridResolutionX = 8;
+        volume.Update();
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.resolutionMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#resolutionmode), [`LightProbeProxyVolume.probeDensity`](/wasm/api/types/unityengine/lightprobeproxyvolume#probedensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/gridresolutionx).
+
+### gridResolutionY
+
+`gridResolutionY` is the number of probe samples along Y when `resolutionMode` is Custom. More samples give smoother lighting across a long object at more cost. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GridResolutionY : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;
+        volume.gridResolutionY = 8;
+        volume.Update();
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.resolutionMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#resolutionmode), [`LightProbeProxyVolume.probeDensity`](/wasm/api/types/unityengine/lightprobeproxyvolume#probedensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/gridresolutiony).
+
+### gridResolutionZ
+
+`gridResolutionZ` is the number of probe samples along Z when `resolutionMode` is Custom. More samples give smoother lighting across a long object at more cost. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GridResolutionZ : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;
+        volume.gridResolutionZ = 8;
+        volume.Update();
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.resolutionMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#resolutionmode), [`LightProbeProxyVolume.probeDensity`](/wasm/api/types/unityengine/lightprobeproxyvolume#probedensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/gridresolutionz).
+
+### originCustom
+
+`originCustom` is the local center of a custom bounding box, here raised a metre to cover a tall lamp. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OffsetVolume : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.Custom;
+        volume.originCustom = new Vector3(0f, 1f, 0f);
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.sizeCustom`](/wasm/api/types/unityengine/lightprobeproxyvolume#sizecustom), [`LightProbeProxyVolume.boundingBoxMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#boundingboxmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/origincustom).
+
+### probeDensity
+
+`probeDensity` is probes per unit in Automatic resolution mode. A higher density catches finer light changes along the object. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DensitySlider : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    [ExternallyVisible]
+    public void SetDensity(float d)
+    {
+        volume.resolutionMode = LightProbeProxyVolume.ResolutionMode.Automatic;
+        volume.probeDensity = Mathf.Lerp(0.5f, 4f, d);
+        volume.Update();
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.resolutionMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#resolutionmode), [`LightProbeProxyVolume.gridResolutionX`](/wasm/api/types/unityengine/lightprobeproxyvolume#gridresolutionx). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/probedensity).
+
+### probePositionMode
+
+`probePositionMode` places samples at the corners or the centers of grid cells. Corners reach the edges of the volume. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CellCorners : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.probePositionMode = LightProbeProxyVolume.ProbePositionMode.CellCorner;
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.gridResolutionX`](/wasm/api/types/unityengine/lightprobeproxyvolume#gridresolutionx), [`LightProbeProxyVolume.boundingBoxMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#boundingboxmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/probepositionmode).
+
+### qualityMode
+
+`qualityMode` Low uses fewer spherical harmonics bands, which is cheaper and usually enough for diffuse lighting. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LowQualityProbes : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.qualityMode = LightProbeProxyVolume.QualityMode.Low;
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.dataFormat`](/wasm/api/types/unityengine/lightprobeproxyvolume#dataformat), [`LightProbeProxyVolume.refreshMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#refreshmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/qualitymode).
+
+### refreshMode
+
+`refreshMode` decides when the volume resamples: automatically, every frame, or only when scripted. The prop refreshes every frame while carried and once when dropped. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RefreshWhileHeld : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    [ExternallyVisible]
+    public void SetHeld(bool held)
+    {
+        volume.refreshMode = held ? LightProbeProxyVolume.RefreshMode.EveryFrame : LightProbeProxyVolume.RefreshMode.ViaScripting;
+        if (!held) volume.Update();
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.Update`](/wasm/api/types/unityengine/lightprobeproxyvolume#update), [`Prop`](/wasm/api/types/cvr/prop). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/refreshmode).
+
+### resolutionMode
+
+`resolutionMode` chooses between density based (Automatic) and explicit grid sizes (Custom). A tall pillar gets most samples vertically. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FixedGrid : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;
+        volume.gridResolutionX = 4;
+        volume.gridResolutionY = 16;
+        volume.gridResolutionZ = 4;
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.gridResolutionY`](/wasm/api/types/unityengine/lightprobeproxyvolume#gridresolutiony), [`LightProbeProxyVolume.probeDensity`](/wasm/api/types/unityengine/lightprobeproxyvolume#probedensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/resolutionmode).
+
+### sizeCustom
+
+`sizeCustom` is the size of a custom bounding box in local units, here twice the prop's scale. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScaledVolume : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.Custom;
+        volume.sizeCustom = transform.localScale * 2f;
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.originCustom`](/wasm/api/types/unityengine/lightprobeproxyvolume#origincustom), [`LightProbeProxyVolume.boundingBoxMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#boundingboxmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/sizecustom).
+
+### Update
+
+`Update` resamples the probes into the volume when `refreshMode` is ViaScripting. Call it after the prop is placed instead of every frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ManualProbeRefresh : WasmBehaviour
+{
+    public LightProbeProxyVolume volume;
+
+    void Start()
+    {
+        volume.refreshMode = LightProbeProxyVolume.RefreshMode.ViaScripting;
+    }
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        volume.Update();
+    }
+}
+```
+
+Combine with [`LightProbeProxyVolume.refreshMode`](/wasm/api/types/unityengine/lightprobeproxyvolume#refreshmode), [`Renderer`](/wasm/api/types/unityengine/renderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lightprobeproxyvolume/update).
+
+## Combine with
+
+These are often used together with this type: [`Renderer`](/wasm/api/types/unityengine/renderer), [`Transform`](/wasm/api/types/unityengine/transform).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

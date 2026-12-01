@@ -1,0 +1,326 @@
+---
+title: "Gradient"
+description: "UnityEngine.Gradient for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A color and alpha ramp you evaluate by a value from 0 to 1. Gradient fields are not serialized on a `WasmBehaviour`, so build one in code with `SetKeys`. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Gradient](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Health bar that shifts from green to red** (prop script). Creates a red, yellow and green gradient at start and colors a filled health bar image by evaluating it at the current health fraction.
+
+```csharp
+using UnityEngine.UI;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HealthBarColor : WasmBehaviour
+{
+    public Image fill;
+    public float maxHealth = 100f;
+    private float health = 100f;
+    private Gradient ramp;
+
+    void Start()
+    {
+        ramp = new Gradient();
+        ramp.SetKeys(
+            new[] { new GradientColorKey(Color.red, 0f), new GradientColorKey(Color.yellow, 0.4f), new GradientColorKey(Color.green, 1f) },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+        Refresh();
+    }
+
+    [ExternallyVisible]
+    public void Damage(float amount)
+    {
+        health = Mathf.Clamp(health - amount, 0f, maxHealth);
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        float t = health / maxHealth;
+        fill.fillAmount = t;
+        fill.color = ramp.Evaluate(t);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`alphaKeys`](#alphakeys) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`colorKeys`](#colorkeys) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`colorSpace`](#colorspace) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Equals`](#equals) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Evaluate`](#evaluate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetHashCode`](#gethashcode) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`mode`](#mode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetKeys`](#setkeys) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### alphaKeys
+
+alphaKeys gets or sets the alpha keys alone, here fading the ramp to transparent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FadeRamp : WasmBehaviour
+{
+    public Renderer lamp;
+    private Gradient ramp;
+
+
+    void Start()
+    {
+        ramp = new Gradient();
+        ramp.SetKeys(
+            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+        ramp.alphaKeys = new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) };
+        lamp.material.color = ramp.Evaluate(0.5f);
+    }
+}
+```
+
+Combine with [`GradientAlphaKey`](/wasm/api/types/unityengine/gradientalphakey). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient/alphakeys).
+
+### colorKeys
+
+colorKeys gets or sets the color keys alone without touching alpha. A traffic light ramp gets a yellow middle stop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThreeStop : WasmBehaviour
+{
+    public Renderer lamp;
+    private Gradient ramp;
+
+
+    void Start()
+    {
+        ramp = new Gradient();
+        ramp.SetKeys(
+            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+        ramp.colorKeys = new GradientColorKey[] { new GradientColorKey(Color.green, 0f), new GradientColorKey(Color.yellow, 0.5f), new GradientColorKey(Color.red, 1f) };
+        lamp.material.color = ramp.Evaluate(0.25f);
+    }
+}
+```
+
+Combine with [`GradientColorKey`](/wasm/api/types/unityengine/gradientcolorkey). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient/colorkeys).
+
+### colorSpace
+
+colorSpace sets whether keys blend in gamma or linear space, which changes how the midpoint looks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinearBlend : WasmBehaviour
+{
+    public Renderer lamp;
+    private Gradient ramp;
+
+
+    void Start()
+    {
+        ramp = new Gradient();
+        ramp.SetKeys(
+            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+        ramp.colorSpace = ColorSpace.Linear;
+        lamp.material.color = ramp.Evaluate(0.5f);
+    }
+}
+```
+
+Combine with [`Gradient.mode`](/wasm/api/types/unityengine/gradient#mode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient/colorspace).
+
+### Equals
+
+Equals compares two gradients by keys and mode, useful before rebuilding materials from a gradient. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RampCompare : WasmBehaviour
+{
+    public Renderer lamp;
+    private Gradient ramp;
+
+
+    void Start()
+    {
+        ramp = new Gradient();
+        ramp.SetKeys(
+            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+        Gradient copy = new Gradient();
+        copy.SetKeys(ramp.colorKeys, ramp.alphaKeys);
+        Debug.Log("Copies match: " + ramp.Equals(copy));
+    }
+}
+```
+
+Combine with [`Gradient.GetHashCode`](/wasm/api/types/unityengine/gradient#gethashcode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient/equals).
+
+### Evaluate
+
+Evaluate returns the color at a point from 0 to 1. A thermometer lamp goes from blue when cold to red when hot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Thermometer : WasmBehaviour
+{
+    public Renderer lamp;
+    private Gradient ramp;
+    public float minTemp = -10f;
+    public float maxTemp = 40f;
+
+    void Start()
+    {
+        ramp = new Gradient();
+        ramp.SetKeys(
+            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+    }
+
+    [ExternallyVisible]
+    public void SetTemperature(float t)
+    {
+        lamp.material.color = ramp.Evaluate(Mathf.InverseLerp(minTemp, maxTemp, t));
+    }
+}
+```
+
+Combine with [`GradientColorKey`](/wasm/api/types/unityengine/gradientcolorkey), [`Gradient.Evaluate`](/wasm/api/types/unityengine/gradient#evaluate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient/evaluate).
+
+### GetHashCode
+
+GetHashCode returns a hash of the gradient's keys, usable as a cache key for baked ramp textures. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RampHash : WasmBehaviour
+{
+    public Renderer lamp;
+    private Gradient ramp;
+
+
+    void Start()
+    {
+        ramp = new Gradient();
+        ramp.SetKeys(
+            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+        Debug.Log("Gradient hash " + ramp.GetHashCode());
+    }
+}
+```
+
+Combine with [`Gradient.Equals`](/wasm/api/types/unityengine/gradient#equals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient/gethashcode).
+
+### mode
+
+mode switches between blended keys and fixed steps. Fixed gives hard bands, good for a health bar that jumps between colors. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SteppedRamp : WasmBehaviour
+{
+    public Renderer lamp;
+    private Gradient ramp;
+
+
+    void Start()
+    {
+        ramp = new Gradient();
+        ramp.SetKeys(
+            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.red, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+        ramp.mode = GradientMode.Fixed;
+        lamp.material.color = ramp.Evaluate(0.4f);
+    }
+}
+```
+
+[Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient/mode).
+
+### SetKeys
+
+SetKeys sets the color and alpha keys at once. Gradient fields are not serialized on a WasmBehaviour, so build them in Start. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SunsetRamp : WasmBehaviour
+{
+    public Renderer lamp;
+    private Gradient ramp;
+
+
+    void Start()
+    {
+        ramp = new Gradient();
+        ramp.SetKeys(
+            new GradientColorKey[] { new GradientColorKey(new Color(1f, 0.5f, 0.2f), 0f), new GradientColorKey(new Color(0.2f, 0.1f, 0.4f), 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+    }
+
+    void Update()
+    {
+        lamp.material.color = ramp.Evaluate(Mathf.PingPong(Time.time * 0.05f, 1f));
+    }
+}
+```
+
+Combine with [`GradientColorKey`](/wasm/api/types/unityengine/gradientcolorkey), [`Gradient.Evaluate`](/wasm/api/types/unityengine/gradient#evaluate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gradient/setkeys).
+
+## Combine with
+
+These are often used together with this type: [`Image`](/wasm/api/types/unityengine-ui/image), [`Image.fillAmount`](/wasm/api/types/unityengine-ui/image#fillamount), [`LineRenderer.colorGradient`](/wasm/api/types/unityengine/linerenderer#colorgradient).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

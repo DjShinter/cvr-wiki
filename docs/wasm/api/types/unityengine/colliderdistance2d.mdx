@@ -1,0 +1,218 @@
+---
+title: "ColliderDistance2D"
+description: "UnityEngine.ColliderDistance2D for ChilloutVR WASM scripts: 6 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The result of `Collider2D.Distance`: the closest points on two colliders, the distance between them (negative when overlapping) and the separation normal. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ColliderDistance2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colliderdistance2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Proximity warning between two 2D ships** (world script). Shows a red marker on the point of the player's ship closest to an asteroid, getting more opaque as the gap shrinks and fully red once they overlap.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProximityAlarm : WasmBehaviour
+{
+    public Collider2D player;
+    public Collider2D asteroid;
+    public SpriteRenderer warning;
+    public float warnDistance = 1.5f;
+
+    void Update()
+    {
+        ColliderDistance2D d = player.Distance(asteroid);
+        if (!d.isValid) return;
+
+        float danger = d.isOverlapped ? 1f : Mathf.Clamp01(1f - d.distance / warnDistance);
+        warning.color = new Color(1f, 0f, 0f, danger);
+        warning.transform.position = d.pointA;
+        warning.transform.up = -d.normal;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`distance`](#distance) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`isOverlapped`](#isoverlapped) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`isValid`](#isvalid) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normal`](#normal) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`pointA`](#pointa) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`pointB`](#pointb) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### distance
+
+`distance` is the gap between the two colliders, negative when they overlap. The beep gets louder as the player gets closer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProximityBeep : WasmBehaviour
+{
+    public Collider2D player;
+    public Collider2D hazard;
+    public AudioSource beep;
+    void Update()
+    {
+        ColliderDistance2D d = player.Distance(hazard);
+        beep.volume = d.isValid ? Mathf.Clamp01(1f - d.distance / 3f) : 0f;
+    }
+}
+```
+
+Combine with [`ColliderDistance2D.isOverlapped`](/wasm/api/types/unityengine/colliderdistance2d#isoverlapped), [`Collider2D.Distance`](/wasm/api/types/unityengine/collider2d#distance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colliderdistance2d/distance).
+
+### isOverlapped
+
+`isOverlapped` is true when the colliders intersect, a simple overlap test without trigger callbacks. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class DamageZone : WasmBehaviour
+{
+    public Collider2D player;
+    public Collider2D hazard;
+    public TMP_Text status;
+    void Update()
+    {
+        ColliderDistance2D d = player.Distance(hazard);
+        status.text = d.isOverlapped ? "Taking damage" : "Safe";
+    }
+}
+```
+
+Combine with [`ColliderDistance2D.distance`](/wasm/api/types/unityengine/colliderdistance2d#distance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colliderdistance2d/isoverlapped).
+
+### isValid
+
+`isValid` is false when the distance could not be computed, for example if a collider is disabled. Always check it before using the other values. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeDistance : WasmBehaviour
+{
+    public Collider2D player;
+    public Collider2D hazard;
+    public TMP_Text label;
+    void Update()
+    {
+        ColliderDistance2D d = player.Distance(hazard);
+        if (!d.isValid) { label.text = "No distance"; return; }
+        label.text = $"{d.distance:F2} m";
+    }
+}
+```
+
+Combine with [`ColliderDistance2D.distance`](/wasm/api/types/unityengine/colliderdistance2d#distance), [`Physics2D.Distance`](/wasm/api/types/unityengine/physics2d#distance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colliderdistance2d/isvalid).
+
+### normal
+
+`normal` points from A to B. While the colliders overlap `distance` is negative, so adding normal times distance moves A back out of B. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PushApart : WasmBehaviour
+{
+    public Collider2D player;
+    public Collider2D hazard;
+    public Rigidbody2D playerBody;
+    void Update()
+    {
+        ColliderDistance2D d = player.Distance(hazard);
+        if (d.isValid && d.isOverlapped)
+            playerBody.position += d.normal * d.distance;
+    }
+}
+```
+
+Combine with [`ColliderDistance2D.distance`](/wasm/api/types/unityengine/colliderdistance2d#distance), [`Rigidbody2D.position`](/wasm/api/types/unityengine/rigidbody2d#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colliderdistance2d/normal).
+
+### pointA
+
+`pointA` and `pointB` are the closest points on each collider. A line between them visualises the gap like a tether. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LaserLine : WasmBehaviour
+{
+    public Collider2D player;
+    public Collider2D hazard;
+    public LineRenderer line;
+    void Update()
+    {
+        ColliderDistance2D d = player.Distance(hazard);
+        if (!d.isValid) return;
+        line.SetPosition(0, d.pointA);
+        line.SetPosition(1, d.pointB);
+    }
+}
+```
+
+Combine with [`ColliderDistance2D.pointB`](/wasm/api/types/unityengine/colliderdistance2d#pointb), [`LineRenderer.SetPosition`](/wasm/api/types/unityengine/linerenderer#setposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colliderdistance2d/pointa).
+
+### pointB
+
+`pointB` is the closest point on the second collider, here the spot of the hazard nearest to the player. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClosestMarker : WasmBehaviour
+{
+    public Collider2D player;
+    public Collider2D hazard;
+    public Transform marker;
+    void Update()
+    {
+        ColliderDistance2D d = player.Distance(hazard);
+        if (d.isValid) marker.position = d.pointB;
+    }
+}
+```
+
+Combine with [`ColliderDistance2D.pointA`](/wasm/api/types/unityengine/colliderdistance2d#pointa). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colliderdistance2d/pointb).
+
+## Combine with
+
+These are often used together with this type: [`Collider2D.Distance`](/wasm/api/types/unityengine/collider2d#distance), [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`Physics2D`](/wasm/api/types/unityengine/physics2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,160 @@
+---
+title: "LensFlare"
+description: "UnityEngine.LensFlare for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The built-in render pipeline lens flare component. Scripts can fade its brightness and tint it, for example for a lighthouse or a sun. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.LensFlare](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lensflare) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Pulse a lighthouse flare** (world script). The flare gets a warm `color` once and its `brightness` follows a sine wave so it appears to sweep past. `fadeSpeed` controls how quickly Unity fades the flare in and out when it is occluded.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LighthouseFlare : WasmBehaviour
+{
+    public LensFlare flare;
+    public float maxBrightness = 2f;
+    public float period = 6f;
+    public Color warm = new Color(1f, 0.85f, 0.6f);
+
+    void Start()
+    {
+        flare.color = warm;
+        flare.fadeSpeed = 4f;
+    }
+
+    void Update()
+    {
+        float beam = Mathf.Clamp01(Mathf.Sin(Time.time * Mathf.PI * 2f / period));
+        flare.brightness = beam * maxBrightness;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`brightness`](#brightness) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`color`](#color) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`fadeSpeed`](#fadespeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`flare`](#flare) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### brightness
+
+`brightness` scales the flare. Tying it to the sun light's intensity dims the flare at dusk. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SunFlare : WasmBehaviour
+{
+    public LensFlare flare;
+    public Light sun;
+
+    void Update()
+    {
+        flare.brightness = Mathf.Clamp01(sun.intensity) * 1.5f;
+    }
+}
+```
+
+Combine with [`LensFlare.color`](/wasm/api/types/unityengine/lensflare#color), [`Light.intensity`](/wasm/api/types/unityengine/light#intensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lensflare/brightness).
+
+### color
+
+`color` tints the whole flare, here turning a beacon red during an alarm. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AlarmFlare : WasmBehaviour
+{
+    public LensFlare flare;
+
+    [ExternallyVisible]
+    public void SetAlarm(bool alarm)
+    {
+        flare.color = alarm ? Color.red : Color.white;
+    }
+}
+```
+
+Combine with [`LensFlare.brightness`](/wasm/api/types/unityengine/lensflare#brightness), [`Light.color`](/wasm/api/types/unityengine/light#color). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lensflare/color).
+
+### fadeSpeed
+
+`fadeSpeed` is how fast the flare fades in and out when it becomes visible or hidden behind geometry. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SnappyFlare : WasmBehaviour
+{
+    public LensFlare flare;
+
+    void Start()
+    {
+        flare.fadeSpeed = 10f;
+    }
+}
+```
+
+Combine with [`LensFlare.brightness`](/wasm/api/types/unityengine/lensflare#brightness), [`LensFlare.flare`](/wasm/api/types/unityengine/lensflare#flare). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lensflare/fadespeed).
+
+### flare
+
+`flare` is the Flare asset drawn. Swapping assets changes the look between day and night. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlareSwap : WasmBehaviour
+{
+    public LensFlare lensFlare;
+    public Flare day;
+    public Flare night;
+
+    [ExternallyVisible]
+    public void SetNight(bool isNight)
+    {
+        lensFlare.flare = isNight ? night : day;
+    }
+}
+```
+
+Combine with [`LensFlare.color`](/wasm/api/types/unityengine/lensflare#color). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lensflare/flare).
+
+## Combine with
+
+These are often used together with this type: [`Light`](/wasm/api/types/unityengine/light), [`Time`](/wasm/api/types/unityengine/time).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

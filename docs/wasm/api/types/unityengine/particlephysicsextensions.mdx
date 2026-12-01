@@ -1,0 +1,142 @@
+---
+title: "ParticlePhysicsExtensions"
+description: "UnityEngine.ParticlePhysicsExtensions for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Static helpers for particle collision and trigger buffers. In scripts they are called as static methods, `ParticlePhysicsExtensions.Method(ps, ...)`, not as extension methods. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticlePhysicsExtensions](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlephysicsextensions) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Size a buffer and tint particles in a trigger** (world script). `GetSafeTriggerParticlesSize` reports how many particles entered a trigger, and `SetTriggerParticles` writes a modified list back. `GetTriggerParticles` is not bound, so the list here has to be filled by your own logic, which limits how useful these helpers are today.
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TriggerTint : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private List<ParticleSystem.Particle> inside = new List<ParticleSystem.Particle>();
+
+    void OnParticleTrigger()
+    {
+        int size = ParticlePhysicsExtensions.GetSafeTriggerParticlesSize(ps, ParticleSystemTriggerEventType.Enter);
+        Debug.Log($"Up to {size} particles entered, {ParticlePhysicsExtensions.GetSafeCollisionEventSize(ps)} collision events");
+        for (int i = 0; i < inside.Count; i++)
+        {
+            ParticleSystem.Particle p = inside[i];
+            p.startColor = new Color32(80, 200, 255, 255);
+            inside[i] = p;
+        }
+        ParticlePhysicsExtensions.SetTriggerParticles(ps, ParticleSystemTriggerEventType.Enter, inside);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetSafeCollisionEventSize`](#getsafecollisioneventsize) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetSafeTriggerParticlesSize`](#getsafetriggerparticlessize) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetTriggerParticles`](#settriggerparticles) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### GetSafeCollisionEventSize
+
+`GetSafeCollisionEventSize` returns an array size big enough for all collision events of the system, so you can allocate a buffer once. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CollisionBudget : WasmBehaviour
+{
+    public ParticleSystem rain;
+
+    void OnParticleCollision(GameObject other)
+    {
+        int size = ParticlePhysicsExtensions.GetSafeCollisionEventSize(rain);
+        Debug.Log($"Up to {size} rain collision events this frame on {other.name}");
+    }
+}
+```
+
+Combine with [`ParticleCollisionEvent`](/wasm/api/types/unityengine/particlecollisionevent), [`ParticlePhysicsExtensions.GetSafeTriggerParticlesSize`](/wasm/api/types/unityengine/particlephysicsextensions#getsafetriggerparticlessize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlephysicsextensions/getsafecollisioneventsize).
+
+### GetSafeTriggerParticlesSize
+
+`GetSafeTriggerParticlesSize` returns how many particles match a trigger event type, which sizes the list you pass to trigger particle functions. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TriggerBudget : WasmBehaviour
+{
+    public ParticleSystem bubbles;
+    private List<ParticleSystem.Particle> inside = new List<ParticleSystem.Particle>();
+
+    void OnParticleTrigger()
+    {
+        int size = ParticlePhysicsExtensions.GetSafeTriggerParticlesSize(bubbles, ParticleSystemTriggerEventType.Inside);
+        if (inside.Capacity < size) inside.Capacity = size;
+        Debug.Log($"{size} bubbles inside the trigger");
+    }
+}
+```
+
+Combine with [`ParticlePhysicsExtensions.SetTriggerParticles`](/wasm/api/types/unityengine/particlephysicsextensions#settriggerparticles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlephysicsextensions/getsafetriggerparticlessize).
+
+### SetTriggerParticles
+
+`SetTriggerParticles` writes modified particles back for a trigger event type. There is no bound way to read the trigger particles, so the list here stays empty in the current game build and the call does nothing visible. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FreezeInZone : WasmBehaviour
+{
+    public ParticleSystem snow;
+    private List<ParticleSystem.Particle> entered = new List<ParticleSystem.Particle>();
+
+    void OnParticleTrigger()
+    {
+        for (int i = 0; i < entered.Count; i++)
+        {
+            ParticleSystem.Particle p = entered[i];
+            p.velocity = Vector3.zero;
+            entered[i] = p;
+        }
+        ParticlePhysicsExtensions.SetTriggerParticles(snow, ParticleSystemTriggerEventType.Enter, entered);
+    }
+}
+```
+
+Combine with [`ParticlePhysicsExtensions.GetSafeTriggerParticlesSize`](/wasm/api/types/unityengine/particlephysicsextensions#getsafetriggerparticlessize), [`ParticleSystem.Particle`](/wasm/api/types/unityengine/particlesystem-particle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlephysicsextensions/settriggerparticles).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.TriggerModule`](/wasm/api/types/unityengine/particlesystem-triggermodule), [`ParticleSystem.Particle`](/wasm/api/types/unityengine/particlesystem-particle).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,35 @@
+---
+title: "CVR Builder Spawnable"
+description: "Deprecated builder-mode spawnable that only tints its renderers; not implemented in the client and not whitelisted."
+source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
+---
+
+TL;DR: A deprecated leftover from a builder mode that never shipped. Use [CVR Spawnable](cvr-spawnable) for props.
+
+<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+
+## Status
+
+The CCK class is marked `[CVRComponent(ComponentStatus.Deprecated)]` and hidden from the Add Component menu with the comment "Not implemented". It has no serialized fields. Its only logic is in `Reset()`: if the GameObject already has a `CVRSpawnable`, the component destroys itself. It is not in the game's content filter allow list.
+
+## Game-side fields
+
+The class in the game files still declares these fields. The CCK version doesn't serialize them, so you can't set them from the CCK.
+
+| Name                   | Type     | Default    | Description |
+|------------------------|----------|------------|-------------|
+| `allowGenerateTrigger` | `bool`   | `true`     | Builder flag. Nothing else in the class reads it. |
+| `PrimaryColour`        | `string` | `#E100FF`  | HTML colour written to `_PrimaryColor` and `_Color`. |
+| `SecondaryColour`      | `string` | `#E100FF`  | HTML colour written to `_SecondaryColor` and `_EmissionColor`. |
+| `guid`                 | `string` | `""`       | Asset id. Nothing else in the class reads it. |
+| `instanceId`           | `string` | `""`       | Instance id. Nothing else in the class reads it. |
+
+`SetColours(string primary, string secondary)` parses both strings with `ColorUtility.TryParseHtmlString`, throws if either is invalid, and applies a `MaterialPropertyBlock` to every child renderer. `Start()` calls it with the stored colours. The game class no longer contains any networking or sync code.
+
+## Related
+
+See [CVR Spawnable](cvr-spawnable).
+
+## Source
+
+`ABI.CCK.Components.CVRBuilderSpawnable` in `Assembly-CSharp.dll`.

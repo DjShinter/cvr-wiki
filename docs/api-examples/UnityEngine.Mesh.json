@@ -1,0 +1,733 @@
+{
+  "type": "UnityEngine.Mesh",
+  "summary": "Geometry data: vertices, triangles, normals, UVs, colors, submeshes and blend shapes. World scripts can build meshes from nothing with new Mesh(), and prop scripts can read and edit meshes that belong to their own content, such as the per object copy from MeshFilter.mesh.",
+  "example": {
+    "title": "Build a rippling water plane in a world",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaterPlane : WasmBehaviour\n{\n    public MeshFilter filter;\n    public int size = 32;\n    public float spacing = 0.5f;\n    private Mesh mesh;\n    private Vector3[] verts;\n\n    void Start()\n    {\n        mesh = new Mesh();\n        mesh.MarkDynamic();\n        verts = new Vector3[size * size];\n        int[] tris = new int[(size - 1) * (size - 1) * 6];\n        for (int z = 0, t = 0; z < size; z++)\n            for (int x = 0; x < size; x++)\n            {\n                verts[z * size + x] = new Vector3(x * spacing, 0f, z * spacing);\n                if (x == size - 1 || z == size - 1) continue;\n                int i = z * size + x;\n                tris[t++] = i; tris[t++] = i + size; tris[t++] = i + 1;\n                tris[t++] = i + 1; tris[t++] = i + size; tris[t++] = i + size + 1;\n            }\n        mesh.vertices = verts;\n        mesh.triangles = tris;\n        filter.sharedMesh = mesh;\n    }\n    void Update()\n    {\n        for (int i = 0; i < verts.Length; i++)\n            verts[i].y = Mathf.Sin(Time.time * 2f + verts[i].x + verts[i].z * 0.7f) * 0.1f;\n        mesh.vertices = verts;\n        mesh.RecalculateNormals();\n    }\n}\n",
+    "explanation": "The script creates a grid mesh at startup, assigns it to a MeshFilter, and moves the vertices every frame to make waves. Creating a mesh is a world feature, so put this on a world object with a MeshFilter and a MeshRenderer that uses a water material."
+  },
+  "combine": [
+    "UnityEngine.MeshFilter",
+    "UnityEngine.MeshRenderer",
+    "UnityEngine.MeshCollider",
+    "UnityEngine.SkinnedMeshRenderer"
+  ],
+  "members": {
+    "AddBlendShapeFrame": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BulgeShape : WasmBehaviour\n{\n    public MeshFilter filter;\n    public SkinnedMeshRenderer skinned;\n\n    void Start()\n    {\n        Mesh mesh = new Mesh();\n        mesh.CombineMeshes(new[] { new CombineInstance { mesh = filter.sharedMesh, transform = Matrix4x4.identity } });\n        Vector3[] baseVerts = mesh.vertices;\n        Vector3[] delta = new Vector3[baseVerts.Length];\n        for (int i = 0; i < delta.Length; i++)\n            delta[i] = baseVerts[i].normalized * 0.2f;\n        mesh.AddBlendShapeFrame(\"Bulge\", 100f, delta, null, null);\n        skinned.sharedMesh = mesh;\n        skinned.SetBlendShapeWeight(mesh.GetBlendShapeIndex(\"Bulge\"), 50f);\n    }\n}\n",
+      "explanation": "AddBlendShapeFrame adds a target shape made of per vertex offsets. The script copies a source mesh, adds a Bulge shape that pushes every vertex outward, and drives it at half strength on a SkinnedMeshRenderer. The source mesh needs Read/Write enabled.",
+      "combine": [
+        "UnityEngine.SkinnedMeshRenderer.SetBlendShapeWeight",
+        "UnityEngine.Mesh.GetBlendShapeIndex",
+        "UnityEngine.Mesh.ClearBlendShapes"
+      ]
+    },
+    "Clear": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RebuildableTile : WasmBehaviour\n{\n    public MeshFilter filter;\n    private Mesh mesh;\n\n    void Start()\n    {\n        mesh = new Mesh();\n        filter.sharedMesh = mesh;\n        Build(1f);\n    }\n\n    [ExternallyVisible]\n    public void MakeBig() { Build(3f); }\n\n    private void Build(float s)\n    {\n        mesh.Clear();\n        mesh.vertices = new[] { new Vector3(0, 0, 0), new Vector3(0, 0, s), new Vector3(s, 0, s), new Vector3(s, 0, 0) };\n        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };\n        mesh.RecalculateNormals();\n        mesh.RecalculateBounds();\n    }\n}\n",
+      "explanation": "Clear empties the vertex and index data so you can fill the mesh again with a different vertex count. Without it, assigning fewer vertices than the old triangles reference throws an error. Wire MakeBig to a button to rebuild the tile larger.",
+      "combine": [
+        "UnityEngine.Mesh.vertices",
+        "UnityEngine.Mesh.triangles",
+        "UnityEngine.Mesh.RecalculateBounds"
+      ]
+    },
+    "ClearBlendShapes": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StripBlendShapes : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Strip()\n    {\n        Mesh mesh = skinned.sharedMesh;\n        int before = mesh.blendShapeCount;\n        mesh.ClearBlendShapes();\n        label.text = $\"Removed {before} blend shapes\";\n    }\n}\n",
+      "explanation": "ClearBlendShapes removes every blend shape from the mesh, which also drops the cost of evaluating them. Only do this on a mesh that belongs to your prop, because a shared asset changes for every object that uses it.",
+      "combine": [
+        "UnityEngine.Mesh.blendShapeCount",
+        "UnityEngine.Mesh.AddBlendShapeFrame"
+      ]
+    },
+    "CombineMeshes": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class MergeDecorations : WasmBehaviour\n{\n    public MeshFilter target;\n    public MeshFilter[] parts;\n\n    void Start()\n    {\n        var combine = new CombineInstance[parts.Length];\n        Matrix4x4 toLocal = target.transform.worldToLocalMatrix;\n        for (int i = 0; i < parts.Length; i++)\n        {\n            combine[i].mesh = parts[i].sharedMesh;\n            combine[i].transform = toLocal * parts[i].transform.localToWorldMatrix;\n            parts[i].gameObject.SetActive(false);\n        }\n        Mesh merged = new Mesh();\n        merged.indexFormat = IndexFormat.UInt32;\n        merged.CombineMeshes(combine, true, true);\n        target.sharedMesh = merged;\n    }\n}\n",
+      "explanation": "CombineMeshes bakes many meshes into one so a cluster of world decorations draws with fewer calls. Each CombineInstance takes a mesh and a matrix that places it relative to the target. The parts are hidden after merging, and all of them should share one material when mergeSubMeshes is true.",
+      "combine": [
+        "UnityEngine.CombineInstance",
+        "UnityEngine.Mesh.indexFormat",
+        "UnityEngine.Transform.localToWorldMatrix"
+      ]
+    },
+    "GetBaseVertex": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SubMeshReport : WasmBehaviour\n{\n    public MeshFilter filter;\n    public TMP_Text label;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        string text = \"\";\n        for (int i = 0; i < mesh.subMeshCount; i++)\n            text += $\"Submesh {i}: start {mesh.GetIndexStart(i)}, count {mesh.GetIndexCount(i)}, base vertex {mesh.GetBaseVertex(i)}\\n\";\n        label.text = text;\n    }\n}\n",
+      "explanation": "GetBaseVertex returns the offset added to every index of a submesh. It is usually 0, but meshes made by CombineMeshes or SetIndices with a baseVertex can use it. The script lists the index layout of each submesh on a debug label.",
+      "combine": [
+        "UnityEngine.Mesh.GetIndexStart",
+        "UnityEngine.Mesh.GetIndexCount",
+        "UnityEngine.Mesh.subMeshCount"
+      ]
+    },
+    "GetBlendShapeBufferRange": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlendShapeRangeCheck : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n    public string shapeName = \"Smile\";\n\n    void Start()\n    {\n        Mesh mesh = skinned.sharedMesh;\n        int index = mesh.GetBlendShapeIndex(shapeName);\n        if (index < 0)\n        {\n            Debug.Log($\"{shapeName} not found\");\n            return;\n        }\n        BlendShapeBufferRange range = mesh.GetBlendShapeBufferRange(index);\n        Debug.Log($\"{shapeName} has GPU buffer range data: {range}\");\n    }\n}\n",
+      "explanation": "GetBlendShapeBufferRange returns where a blend shape's deltas sit in the GPU blend shape buffer. The struct has no readable fields in the WASM module, so in practice this is only useful as a quick existence check; use GetBlendShapeFrameVertices to read the actual deltas.",
+      "combine": [
+        "UnityEngine.Mesh.GetBlendShapeIndex",
+        "UnityEngine.Mesh.GetBlendShapeFrameVertices"
+      ]
+    },
+    "GetBlendShapeFrameCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlendShapeFrames : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n\n    void Start()\n    {\n        Mesh mesh = skinned.sharedMesh;\n        for (int s = 0; s < mesh.blendShapeCount; s++)\n        {\n            int frames = mesh.GetBlendShapeFrameCount(s);\n            string weights = \"\";\n            for (int f = 0; f < frames; f++)\n                weights += mesh.GetBlendShapeFrameWeight(s, f) + \" \";\n            Debug.Log($\"{mesh.GetBlendShapeName(s)}: {frames} frames at {weights}\");\n        }\n    }\n}\n",
+      "explanation": "Most blend shapes have one frame at weight 100, but in between shapes can have several frames that Unity blends between. GetBlendShapeFrameCount tells you how many to loop over before reading each frame.",
+      "combine": [
+        "UnityEngine.Mesh.GetBlendShapeFrameWeight",
+        "UnityEngine.Mesh.GetBlendShapeName",
+        "UnityEngine.Mesh.blendShapeCount"
+      ]
+    },
+    "GetBlendShapeFrameVertices": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlendShapeExtent : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n    public string shapeName = \"Inflate\";\n\n    void Start()\n    {\n        Mesh mesh = skinned.sharedMesh;\n        int shape = mesh.GetBlendShapeIndex(shapeName);\n        if (shape < 0) return;\n        var deltas = new Vector3[mesh.vertexCount];\n        mesh.GetBlendShapeFrameVertices(shape, 0, deltas, null, null);\n        float max = 0f;\n        for (int i = 0; i < deltas.Length; i++)\n            max = Mathf.Max(max, deltas[i].magnitude);\n        Debug.Log($\"{shapeName} moves vertices up to {max:F3} units\");\n    }\n}\n",
+      "explanation": "GetBlendShapeFrameVertices fills arrays you provide with the per vertex offsets of one blend shape frame. The arrays must be vertexCount long; pass null for normals or tangents you do not need. The script measures how far a shape moves the mesh.",
+      "combine": [
+        "UnityEngine.Mesh.GetBlendShapeIndex",
+        "UnityEngine.Mesh.vertexCount",
+        "UnityEngine.Mesh.AddBlendShapeFrame"
+      ]
+    },
+    "GetBlendShapeFrameWeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlendShapeSweep : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n    public string shapeName = \"Open\";\n    public float speed = 1f;\n\n    private int shape = -1;\n    private float fullWeight = 100f;\n\n    void Start()\n    {\n        Mesh mesh = skinned.sharedMesh;\n        shape = mesh.GetBlendShapeIndex(shapeName);\n        if (shape >= 0)\n            fullWeight = mesh.GetBlendShapeFrameWeight(shape, mesh.GetBlendShapeFrameCount(shape) - 1);\n    }\n\n    void Update()\n    {\n        if (shape < 0) return;\n        skinned.SetBlendShapeWeight(shape, Mathf.PingPong(Time.time * speed, 1f) * fullWeight);\n    }\n}\n",
+      "explanation": "GetBlendShapeFrameWeight returns the weight at which a frame is fully applied. Reading the last frame's weight means the sweep reaches the full shape even on meshes exported with a weight other than 100.",
+      "combine": [
+        "UnityEngine.SkinnedMeshRenderer.SetBlendShapeWeight",
+        "UnityEngine.Mesh.GetBlendShapeFrameCount"
+      ]
+    },
+    "GetBlendShapeIndex": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlinkProp : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n\n    private int blink;\n    private float nextBlink;\n\n    void Start()\n    {\n        blink = skinned.sharedMesh.GetBlendShapeIndex(\"Blink\");\n        nextBlink = Time.time + 3f;\n    }\n\n    void Update()\n    {\n        if (blink < 0) return;\n        float t = Time.time - nextBlink;\n        if (t > 0.2f) nextBlink = Time.time + UnityEngine.Random.Range(2f, 6f);\n        float w = t > 0f && t < 0.2f ? Mathf.Sin(t / 0.2f * Mathf.PI) * 100f : 0f;\n        skinned.SetBlendShapeWeight(blink, w);\n    }\n}\n",
+      "explanation": "GetBlendShapeIndex looks up a blend shape by name and returns minus one when it is missing. Look it up once in Start and keep the index. The script makes a mascot prop blink at random intervals.",
+      "combine": [
+        "UnityEngine.SkinnedMeshRenderer.SetBlendShapeWeight",
+        "UnityEngine.Mesh.GetBlendShapeName"
+      ]
+    },
+    "GetBlendShapeName": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BlendShapeList : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n    public TMP_Text label;\n\n    void Start()\n    {\n        Mesh mesh = skinned.sharedMesh;\n        string text = $\"{mesh.blendShapeCount} blend shapes\\n\";\n        for (int i = 0; i < mesh.blendShapeCount; i++)\n            text += $\"{i}: {mesh.GetBlendShapeName(i)}\\n\";\n        label.text = text;\n    }\n}\n",
+      "explanation": "GetBlendShapeName returns the name of the shape at an index. The script fills a label with every shape on the prop's mesh, which helps when you need the exact names for GetBlendShapeIndex.",
+      "combine": [
+        "UnityEngine.Mesh.blendShapeCount",
+        "UnityEngine.Mesh.GetBlendShapeIndex"
+      ]
+    },
+    "GetIndexCount": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TriangleCounter : WasmBehaviour\n{\n    public MeshFilter[] filters;\n    public TMP_Text label;\n\n    void Start()\n    {\n        long total = 0;\n        foreach (MeshFilter f in filters)\n        {\n            Mesh mesh = f.sharedMesh;\n            if (mesh == null) continue;\n            for (int s = 0; s < mesh.subMeshCount; s++)\n                if (mesh.GetTopology(s) == MeshTopology.Triangles)\n                    total += mesh.GetIndexCount(s) / 3;\n        }\n        label.text = $\"{total} triangles\";\n    }\n}\n",
+      "explanation": "GetIndexCount reads how many indices a submesh has without copying the index array, so it works even when the mesh is not readable. Dividing by three gives triangles. The script totals the triangle count across a prop's parts.",
+      "combine": [
+        "UnityEngine.Mesh.GetTopology",
+        "UnityEngine.Mesh.subMeshCount",
+        "UnityEngine.Mesh.GetIndexStart"
+      ]
+    },
+    "GetIndexStart": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SubMeshOffsets : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        int[] all = mesh.triangles;\n        for (int s = 0; s < mesh.subMeshCount; s++)\n        {\n            uint start = mesh.GetIndexStart(s);\n            uint count = mesh.GetIndexCount(s);\n            Debug.Log($\"Submesh {s} uses indices {start} to {start + count} of {all.Length}\");\n        }\n    }\n}\n",
+      "explanation": "GetIndexStart gives the position of a submesh's first index in the shared index buffer. Together with GetIndexCount it tells you which slice of the full triangle list belongs to each material slot.",
+      "combine": [
+        "UnityEngine.Mesh.GetIndexCount",
+        "UnityEngine.Mesh.triangles",
+        "UnityEngine.Mesh.GetBaseVertex"
+      ]
+    },
+    "GetIndices": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WireframeLines : WasmBehaviour\n{\n    public MeshFilter source;\n    public LineRenderer line;\n\n    void Start()\n    {\n        Mesh mesh = source.sharedMesh;\n        if (mesh.GetTopology(0) != MeshTopology.Triangles) return;\n        int[] idx = mesh.GetIndices(0);\n        Vector3[] verts = mesh.vertices;\n        int tris = Mathf.Min(idx.Length / 3, 50);\n        line.useWorldSpace = false;\n        line.positionCount = tris * 4;\n        for (int t = 0; t < tris; t++)\n            for (int k = 0; k < 4; k++)\n                line.SetPosition(t * 4 + k, verts[idx[t * 3 + k % 3]]);\n    }\n}\n",
+      "explanation": "GetIndices returns the index list of one submesh whatever its topology. Check GetTopology first so you know how to read it. The script outlines the first 50 triangles with a LineRenderer placed on the same object; the mesh needs Read/Write enabled.",
+      "combine": [
+        "UnityEngine.Mesh.GetTopology",
+        "UnityEngine.Mesh.vertices",
+        "UnityEngine.LineRenderer.SetPosition"
+      ]
+    },
+    "GetSubMesh": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SplitFirstSubMesh : WasmBehaviour\n{\n    public MeshFilter source;\n    public MeshFilter target;\n\n    void Start()\n    {\n        Mesh src = source.sharedMesh;\n        Mesh copy = new Mesh();\n        copy.vertices = src.vertices;\n        copy.subMeshCount = 1;\n        copy.SetTriangles(src.GetTriangles(0), 0);\n        SubMeshDescriptor desc = copy.GetSubMesh(0);\n        copy.SetSubMesh(0, desc, MeshUpdateFlags.Default);\n        copy.RecalculateNormals();\n        target.sharedMesh = copy;\n    }\n}\n",
+      "explanation": "GetSubMesh returns the descriptor Unity keeps for a submesh. Its fields are not readable from WASM, so use it to copy a descriptor back with SetSubMesh, and use GetIndexStart, GetIndexCount and GetTopology to read the values. The script copies only the first material slot of a mesh into a new one.",
+      "combine": [
+        "UnityEngine.Mesh.SetSubMesh",
+        "UnityEngine.Mesh.GetTriangles",
+        "UnityEngine.Mesh.GetIndexCount"
+      ]
+    },
+    "GetTopology": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TopologyCheck : WasmBehaviour\n{\n    public MeshFilter filter;\n    public MeshCollider meshCollider;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        for (int s = 0; s < mesh.subMeshCount; s++)\n        {\n            if (mesh.GetTopology(s) != MeshTopology.Triangles)\n            {\n                Debug.Log($\"Submesh {s} is {mesh.GetTopology(s)}, skipping collider\");\n                return;\n            }\n        }\n        meshCollider.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "GetTopology tells you whether a submesh is triangles, quads, lines or points. Physics only works with triangle meshes, so the script assigns the mesh to a MeshCollider only when every submesh is made of triangles.",
+      "combine": [
+        "UnityEngine.MeshCollider.sharedMesh",
+        "UnityEngine.Mesh.GetIndices"
+      ]
+    },
+    "GetTriangles": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlipFaces : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    [ExternallyVisible]\n    public void FlipInsideOut()\n    {\n        Mesh mesh = filter.mesh;\n        for (int s = 0; s < mesh.subMeshCount; s++)\n        {\n            int[] tris = mesh.GetTriangles(s);\n            for (int i = 0; i < tris.Length; i += 3)\n            {\n                int tmp = tris[i];\n                tris[i] = tris[i + 1];\n                tris[i + 1] = tmp;\n            }\n            mesh.SetTriangles(tris, s);\n        }\n        mesh.RecalculateNormals();\n    }\n}\n",
+      "explanation": "GetTriangles returns the triangle list of one submesh. Swapping two indices of each triangle reverses its winding, which turns a sphere prop inside out so you can stand in it. The mesh needs Read/Write enabled.",
+      "combine": [
+        "UnityEngine.Mesh.SetTriangles",
+        "UnityEngine.MeshFilter.mesh",
+        "UnityEngine.Mesh.RecalculateNormals"
+      ]
+    },
+    "GetUVDistributionMetric": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TexelDensityReport : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        float metric = mesh.GetUVDistributionMetric(0);\n        if (metric <= 0f)\n        {\n            mesh = filter.mesh;\n            mesh.RecalculateUVDistributionMetric(0, 1e-9f);\n            metric = mesh.GetUVDistributionMetric(0);\n        }\n        Debug.Log($\"UV0 distribution metric: {metric}\");\n    }\n}\n",
+      "explanation": "GetUVDistributionMetric returns the average ratio between world area and UV area that texture mipmap streaming uses. A value of zero means it was never calculated, so the script recalculates it on the prop's own copy first.",
+      "combine": [
+        "UnityEngine.Mesh.RecalculateUVDistributionMetric",
+        "UnityEngine.Mesh.uv"
+      ]
+    },
+    "GetVertexAttribute": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LayoutDump : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        for (int i = 0; i < mesh.vertexAttributeCount; i++)\n        {\n            VertexAttributeDescriptor d = mesh.GetVertexAttribute(i);\n            Debug.Log($\"Attribute {i}: {d}\");\n        }\n        Debug.Log($\"Stride of stream 0: {mesh.GetVertexBufferStride(0)} bytes\");\n    }\n}\n",
+      "explanation": "GetVertexAttribute returns the descriptor at one position of the vertex layout. The descriptor's fields are not readable from WASM, so to inspect a specific attribute ask the mesh directly with GetVertexAttributeFormat or GetVertexAttributeDimension.",
+      "combine": [
+        "UnityEngine.Mesh.vertexAttributeCount",
+        "UnityEngine.Mesh.GetVertexAttributeFormat"
+      ]
+    },
+    "GetVertexAttributeDimension": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ColorChannelCheck : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        if (!mesh.HasVertexAttribute(VertexAttribute.TexCoord0))\n        {\n            Debug.Log(\"Mesh has no UVs\");\n            return;\n        }\n        int dims = mesh.GetVertexAttributeDimension(VertexAttribute.TexCoord0);\n        Debug.Log(dims > 2 ? $\"UV0 stores {dims} components, extra data is packed in it\" : \"UV0 is a plain 2D UV\");\n    }\n}\n",
+      "explanation": "GetVertexAttributeDimension returns how many components an attribute has, for example 2 for normal UVs or 4 for UVs that carry extra shader data. Check HasVertexAttribute first, because missing attributes return 0.",
+      "combine": [
+        "UnityEngine.Mesh.HasVertexAttribute",
+        "UnityEngine.Mesh.SetUVs"
+      ]
+    },
+    "GetVertexAttributeFormat": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CompressionCheck : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        VertexAttributeFormat pos = mesh.GetVertexAttributeFormat(VertexAttribute.Position);\n        VertexAttributeFormat uv = mesh.GetVertexAttributeFormat(VertexAttribute.TexCoord0);\n        if (pos != VertexAttributeFormat.Float32)\n            Debug.Log($\"Positions are compressed as {pos}, vertex edits lose precision\");\n        Debug.Log($\"Position {pos}, UV {uv}\");\n    }\n}\n",
+      "explanation": "GetVertexAttributeFormat reports the storage type of an attribute, such as Float32 or Float16. Meshes imported with vertex compression store some attributes at half precision, which matters if your script deforms them.",
+      "combine": [
+        "UnityEngine.Mesh.GetVertexAttributeDimension",
+        "UnityEngine.Mesh.vertices"
+      ]
+    },
+    "GetVertexAttributeOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class AttributeOffsets : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        VertexAttribute[] check = { VertexAttribute.Position, VertexAttribute.Normal, VertexAttribute.TexCoord0 };\n        foreach (VertexAttribute a in check)\n        {\n            if (!mesh.HasVertexAttribute(a)) continue;\n            int stream = mesh.GetVertexAttributeStream(a);\n            int offset = mesh.GetVertexAttributeOffset(a);\n            Debug.Log($\"{a}: stream {stream}, byte offset {offset} of {mesh.GetVertexBufferStride(stream)}\");\n        }\n    }\n}\n",
+      "explanation": "GetVertexAttributeOffset returns the byte offset of an attribute inside one vertex in its stream. This is mainly diagnostic in a WASM script, for example to confirm the layout a custom shader expects.",
+      "combine": [
+        "UnityEngine.Mesh.GetVertexAttributeStream",
+        "UnityEngine.Mesh.GetVertexBufferStride"
+      ]
+    },
+    "GetVertexAttributes": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CopyLayout : WasmBehaviour\n{\n    public MeshFilter source;\n    public MeshFilter target;\n\n    void Start()\n    {\n        Mesh src = source.sharedMesh;\n        VertexAttributeDescriptor[] layout = src.GetVertexAttributes();\n        Debug.Log($\"Source uses {layout.Length} attributes\");\n\n        Mesh copy = new Mesh();\n        copy.SetVertexBufferParams(src.vertexCount, layout);\n        copy.vertices = src.vertices;\n        copy.normals = src.normals;\n        copy.triangles = src.triangles;\n        target.sharedMesh = copy;\n    }\n}\n",
+      "explanation": "GetVertexAttributes returns the whole vertex layout as an array, and a second overload fills an array you pass in and returns the count. Passing the layout to SetVertexBufferParams gives a new mesh the same attributes and formats as the source.",
+      "combine": [
+        "UnityEngine.Mesh.SetVertexBufferParams",
+        "UnityEngine.Mesh.vertexAttributeCount"
+      ]
+    },
+    "GetVertexAttributeStream": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class StreamCheck : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        if (mesh.vertexBufferCount == 1)\n        {\n            Debug.Log(\"Single interleaved vertex stream\");\n            return;\n        }\n        for (int a = 0; a <= (int)VertexAttribute.BlendIndices; a++)\n        {\n            var attr = (VertexAttribute)a;\n            if (mesh.HasVertexAttribute(attr))\n                Debug.Log($\"{attr} is in stream {mesh.GetVertexAttributeStream(attr)}\");\n        }\n    }\n}\n",
+      "explanation": "GetVertexAttributeStream returns which vertex buffer holds an attribute. Most meshes use one stream, while skinned meshes often keep blend weights in a separate one.",
+      "combine": [
+        "UnityEngine.Mesh.vertexBufferCount",
+        "UnityEngine.Mesh.GetVertexAttributeOffset"
+      ]
+    },
+    "GetVertexBufferStride": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MemoryEstimate : WasmBehaviour\n{\n    public MeshFilter[] filters;\n    public TMP_Text label;\n\n    void Start()\n    {\n        long bytes = 0;\n        foreach (MeshFilter f in filters)\n        {\n            Mesh m = f.sharedMesh;\n            for (int s = 0; s < m.vertexBufferCount; s++)\n                bytes += (long)m.GetVertexBufferStride(s) * m.vertexCount;\n        }\n        label.text = $\"Vertex data: {bytes / 1024f:F1} KB\";\n    }\n}\n",
+      "explanation": "GetVertexBufferStride returns the size in bytes of one vertex in a stream. Multiplying by vertexCount for every stream gives a quick estimate of the GPU memory a prop's meshes use.",
+      "combine": [
+        "UnityEngine.Mesh.vertexBufferCount",
+        "UnityEngine.Mesh.vertexCount"
+      ]
+    },
+    "HasVertexAttribute": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class VertexColorTint : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color tint = Color.cyan;\n\n    void Start()\n    {\n        Mesh mesh = filter.mesh;\n        Color[] colors;\n        if (mesh.HasVertexAttribute(VertexAttribute.Color))\n            colors = mesh.colors;\n        else\n        {\n            colors = new Color[mesh.vertexCount];\n            for (int i = 0; i < colors.Length; i++) colors[i] = Color.white;\n        }\n        for (int i = 0; i < colors.Length; i++) colors[i] *= tint;\n        mesh.colors = colors;\n    }\n}\n",
+      "explanation": "HasVertexAttribute tells you whether the mesh stores an attribute at all. Here it decides whether to tint existing vertex colors or start from white, since reading colors on a mesh without them returns an empty array. The material must use a shader that shows vertex colors.",
+      "combine": [
+        "UnityEngine.Mesh.colors",
+        "UnityEngine.Mesh.GetVertexAttributeDimension"
+      ]
+    },
+    "MarkDynamic": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DynamicRibbon : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Transform follow;\n    private Mesh mesh;\n    private Vector3[] verts = new Vector3[64];\n\n    void Start()\n    {\n        mesh = new Mesh();\n        mesh.MarkDynamic();\n        int[] idx = new int[verts.Length];\n        for (int i = 0; i < idx.Length; i++) idx[i] = i;\n        mesh.vertices = verts;\n        mesh.SetIndices(idx, MeshTopology.LineStrip, 0);\n        filter.sharedMesh = mesh;\n    }\n\n    void Update()\n    {\n        for (int i = verts.Length - 1; i > 0; i--) verts[i] = verts[i - 1];\n        verts[0] = filter.transform.InverseTransformPoint(follow.position);\n        mesh.vertices = verts;\n        mesh.RecalculateBounds();\n    }\n}\n",
+      "explanation": "MarkDynamic tells Unity the mesh will be rewritten often, so it keeps the buffers in memory that is cheaper to update. Call it once before the first upload. The script draws a line that trails behind a moving object every frame.",
+      "combine": [
+        "UnityEngine.Mesh.SetIndices",
+        "UnityEngine.Mesh.vertices",
+        "UnityEngine.Mesh.RecalculateBounds"
+      ]
+    },
+    "MarkModified": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NotifyAfterEdit : WasmBehaviour\n{\n    public MeshFilter filter;\n    public MeshCollider meshCollider;\n\n    [ExternallyVisible]\n    public void Squash()\n    {\n        Mesh mesh = filter.mesh;\n        Vector3[] v = mesh.vertices;\n        for (int i = 0; i < v.Length; i++) v[i].y *= 0.5f;\n        mesh.vertices = v;\n        mesh.RecalculateBounds();\n        mesh.MarkModified();\n        meshCollider.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "MarkModified tells renderers and colliders that use the mesh that its data changed, which matters when an update was done with flags that skip that notification. The script squashes a prop and hands the result to its MeshCollider so physics matches.",
+      "combine": [
+        "UnityEngine.MeshCollider.sharedMesh",
+        "UnityEngine.Mesh.vertices"
+      ]
+    },
+    "Optimize": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OptimizedRock : WasmBehaviour\n{\n    public MeshFilter filter;\n    public int rings = 12;\n\n    void Start()\n    {\n        Mesh mesh = new Mesh();\n        mesh.CombineMeshes(new[] { new CombineInstance { mesh = filter.sharedMesh, transform = Matrix4x4.identity } });\n        Vector3[] v = mesh.vertices;\n        for (int i = 0; i < v.Length; i++)\n            v[i] *= 1f + Mathf.PerlinNoise(v[i].x * 3f + 7f, v[i].z * 3f) * 0.3f;\n        mesh.vertices = v;\n        mesh.RecalculateNormals();\n        mesh.Optimize();\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "Optimize reorders vertices and indices for better GPU cache use. It is slow, so run it once after you finish building a mesh, never every frame. The script makes a lumpy rock from a sphere and optimizes the result.",
+      "combine": [
+        "UnityEngine.Mesh.OptimizeIndexBuffers",
+        "UnityEngine.Mesh.OptimizeReorderVertexBuffer",
+        "UnityEngine.Mesh.CombineMeshes"
+      ]
+    },
+    "OptimizeIndexBuffers": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TerrainChunk : WasmBehaviour\n{\n    public MeshFilter filter;\n    public int res = 48;\n\n    void Start()\n    {\n        var verts = new Vector3[res * res];\n        var tris = new int[(res - 1) * (res - 1) * 6];\n        for (int z = 0, t = 0; z < res; z++)\n            for (int x = 0; x < res; x++)\n            {\n                verts[z * res + x] = new Vector3(x, Mathf.PerlinNoise(x * 0.08f, z * 0.08f) * 6f, z);\n                if (x == res - 1 || z == res - 1) continue;\n                int i = z * res + x;\n                tris[t++] = i; tris[t++] = i + res; tris[t++] = i + 1;\n                tris[t++] = i + 1; tris[t++] = i + res; tris[t++] = i + res + 1;\n            }\n        Mesh mesh = new Mesh();\n        mesh.vertices = verts;\n        mesh.triangles = tris;\n        mesh.OptimizeIndexBuffers();\n        mesh.RecalculateNormals();\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "OptimizeIndexBuffers reorders only the triangle lists for the vertex cache and leaves vertex order alone, so vertex indices you keep for later edits stay valid. The script generates a Perlin noise terrain chunk for a world.",
+      "combine": [
+        "UnityEngine.Mesh.Optimize",
+        "UnityEngine.Mesh.triangles",
+        "UnityEngine.MeshCollider.sharedMesh"
+      ]
+    },
+    "OptimizeReorderVertexBuffer": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReorderedCopy : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh src = filter.sharedMesh;\n        Mesh mesh = new Mesh();\n        mesh.vertices = src.vertices;\n        mesh.normals = src.normals;\n        mesh.uv = src.uv;\n        mesh.triangles = src.triangles;\n        mesh.OptimizeIndexBuffers();\n        mesh.OptimizeReorderVertexBuffer();\n        filter.sharedMesh = mesh;\n        Debug.Log($\"Reordered {mesh.vertexCount} vertices\");\n    }\n}\n",
+      "explanation": "OptimizeReorderVertexBuffer sorts vertices into the order the triangles use them, which improves memory fetches. Run it after OptimizeIndexBuffers. Vertex indices change, so do not use it on a mesh whose vertices you address by index later.",
+      "combine": [
+        "UnityEngine.Mesh.OptimizeIndexBuffers",
+        "UnityEngine.Mesh.Optimize"
+      ]
+    },
+    "RecalculateBounds": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class StretchProp : WasmBehaviour\n{\n    public MeshFilter filter;\n    public float stretch = 2f;\n\n    private Mesh mesh;\n    private Vector3[] baseVerts;\n    private Vector3[] work;\n\n    void Start()\n    {\n        mesh = filter.mesh;\n        baseVerts = mesh.vertices;\n        work = new Vector3[baseVerts.Length];\n    }\n\n    void Update()\n    {\n        float s = 1f + Mathf.PingPong(Time.time, 1f) * (stretch - 1f);\n        for (int i = 0; i < work.Length; i++)\n            work[i] = new Vector3(baseVerts[i].x, baseVerts[i].y * s, baseVerts[i].z);\n        mesh.SetVertices(work, 0, work.Length, MeshUpdateFlags.DontRecalculateBounds);\n        mesh.RecalculateBounds();\n    }\n}\n",
+      "explanation": "RecalculateBounds fits the bounding box to the current vertices. Without correct bounds, a stretched prop gets culled when its old box leaves the view. The script skips the automatic bounds update in SetVertices and recalculates once explicitly.",
+      "combine": [
+        "UnityEngine.Mesh.bounds",
+        "UnityEngine.Mesh.SetVertices"
+      ]
+    },
+    "RecalculateNormals": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DentOnHit : WasmBehaviour\n{\n    public MeshFilter filter;\n    public float radius = 0.15f;\n\n    void OnCollisionEnter(Collision c)\n    {\n        Mesh mesh = filter.mesh;\n        Vector3 local = filter.transform.InverseTransformPoint(c.GetContact(0).point);\n        Vector3[] v = mesh.vertices;\n        for (int i = 0; i < v.Length; i++)\n        {\n            float d = Vector3.Distance(v[i], local);\n            if (d < radius) v[i] = Vector3.Lerp(v[i], Vector3.zero, (1f - d / radius) * 0.2f);\n        }\n        mesh.vertices = v;\n        mesh.RecalculateNormals();\n        mesh.RecalculateBounds();\n    }\n}\n",
+      "explanation": "After you move vertices, RecalculateNormals rebuilds the lighting normals so the shape shades correctly. The script dents a can prop toward its centre where something hits it. The mesh needs Read/Write enabled.",
+      "combine": [
+        "UnityEngine.Mesh.vertices",
+        "UnityEngine.Collision.GetContact",
+        "UnityEngine.Mesh.RecalculateTangents"
+      ]
+    },
+    "RecalculateTangents": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NormalMappedDeform : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    [ExternallyVisible]\n    public void Twist()\n    {\n        Mesh mesh = filter.mesh;\n        Vector3[] v = mesh.vertices;\n        for (int i = 0; i < v.Length; i++)\n        {\n            Quaternion q = Quaternion.Euler(0f, v[i].y * 90f, 0f);\n            v[i] = q * v[i];\n        }\n        mesh.vertices = v;\n        mesh.RecalculateNormals();\n        mesh.RecalculateTangents();\n        mesh.RecalculateBounds();\n    }\n}\n",
+      "explanation": "Tangents orient normal maps. After a deformation, recalculate normals first and then RecalculateTangents, which needs normals and UVs, or the normal map lighting looks wrong. The script twists a pillar prop around its vertical axis.",
+      "combine": [
+        "UnityEngine.Mesh.RecalculateNormals",
+        "UnityEngine.Mesh.tangents"
+      ]
+    },
+    "RecalculateUVDistributionMetric": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GeneratedQuadMetric : WasmBehaviour\n{\n    public MeshFilter filter;\n    public float width = 4f;\n\n    void Start()\n    {\n        Mesh mesh = new Mesh();\n        mesh.vertices = new[] { new Vector3(0, 0, 0), new Vector3(0, 1, 0), new Vector3(width, 1, 0), new Vector3(width, 0, 0) };\n        mesh.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };\n        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };\n        mesh.RecalculateNormals();\n        mesh.RecalculateUVDistributionMetric(0, 1e-9f);\n        Debug.Log($\"UV0 metric {mesh.GetUVDistributionMetric(0)}\");\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "RecalculateUVDistributionMetric computes the texel density metric for one UV channel. Generated meshes start without it, which makes texture mipmap streaming pick poor mip levels for them. The second argument ignores triangles with a UV area below that threshold.",
+      "combine": [
+        "UnityEngine.Mesh.GetUVDistributionMetric",
+        "UnityEngine.Mesh.RecalculateUVDistributionMetrics"
+      ]
+    },
+    "RecalculateUVDistributionMetrics": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BannerMesh : WasmBehaviour\n{\n    public MeshFilter filter;\n    public int segments = 16;\n\n    void Start()\n    {\n        var verts = new Vector3[(segments + 1) * 2];\n        var uvs = new Vector2[verts.Length];\n        var tris = new int[segments * 6];\n        for (int i = 0; i <= segments; i++)\n        {\n            float u = i / (float)segments;\n            verts[i * 2] = new Vector3(u * 5f, 0f, Mathf.Sin(u * 6f) * 0.3f);\n            verts[i * 2 + 1] = verts[i * 2] + Vector3.up;\n            uvs[i * 2] = new Vector2(u, 0f);\n            uvs[i * 2 + 1] = new Vector2(u, 1f);\n            if (i == segments) break;\n            int b = i * 2, t = i * 6;\n            tris[t] = b; tris[t + 1] = b + 1; tris[t + 2] = b + 2;\n            tris[t + 3] = b + 2; tris[t + 4] = b + 1; tris[t + 5] = b + 3;\n        }\n        Mesh mesh = new Mesh();\n        mesh.vertices = verts; mesh.uv = uvs; mesh.triangles = tris;\n        mesh.RecalculateNormals();\n        mesh.RecalculateUVDistributionMetrics(1e-9f);\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "RecalculateUVDistributionMetrics computes the metric for every UV channel at once. The script builds a wavy banner strip for a world and finishes it with the metrics so mipmap streaming treats it like an imported mesh.",
+      "combine": [
+        "UnityEngine.Mesh.RecalculateUVDistributionMetric",
+        "UnityEngine.Mesh.uv"
+      ]
+    },
+    "SetColors": {
+      "target": "prop",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HeightGradient : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color bottom = Color.blue;\n    public Color top = Color.yellow;\n\n    void Start()\n    {\n        Mesh mesh = filter.mesh;\n        Vector3[] verts = mesh.vertices;\n        Bounds b = mesh.bounds;\n        var colors = new List<Color>(verts.Length);\n        foreach (Vector3 v in verts)\n            colors.Add(Color.Lerp(bottom, top, Mathf.InverseLerp(b.min.y, b.max.y, v.y)));\n        mesh.SetColors(colors);\n    }\n}\n",
+      "explanation": "SetColors assigns vertex colors from a list or array of Color or Color32, without allocating a new array each call. The script paints a vertical gradient on a prop using its bounds. Use a material whose shader shows vertex colors.",
+      "combine": [
+        "UnityEngine.Mesh.colors",
+        "UnityEngine.Mesh.bounds",
+        "UnityEngine.Mesh.colors32"
+      ]
+    },
+    "SetIndexBufferParams": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class BigPointCloud : WasmBehaviour\n{\n    public MeshFilter filter;\n    public int count = 100000;\n\n    void Start()\n    {\n        var verts = new Vector3[count];\n        var idx = new int[count];\n        for (int i = 0; i < count; i++)\n        {\n            verts[i] = UnityEngine.Random.insideUnitSphere * 20f;\n            idx[i] = i;\n        }\n        Mesh mesh = new Mesh();\n        mesh.vertices = verts;\n        mesh.SetIndexBufferParams(count, IndexFormat.UInt32);\n        mesh.SetIndices(idx, MeshTopology.Points, 0);\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "SetIndexBufferParams sizes the index buffer and picks 16 or 32 bit indices before you fill it. A mesh with more than 65535 vertices needs UInt32. The script fills a world with a star field drawn as points, which needs a shader that renders point topology.",
+      "combine": [
+        "UnityEngine.Mesh.indexFormat",
+        "UnityEngine.Mesh.SetIndices"
+      ]
+    },
+    "SetIndices": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GridLines : WasmBehaviour\n{\n    public MeshFilter filter;\n    public int lines = 21;\n    public float size = 10f;\n\n    void Start()\n    {\n        var verts = new Vector3[lines * 4];\n        var idx = new int[verts.Length];\n        for (int i = 0; i < lines; i++)\n        {\n            float p = i / (float)(lines - 1) * size - size * 0.5f;\n            verts[i * 4] = new Vector3(p, 0f, -size * 0.5f);\n            verts[i * 4 + 1] = new Vector3(p, 0f, size * 0.5f);\n            verts[i * 4 + 2] = new Vector3(-size * 0.5f, 0f, p);\n            verts[i * 4 + 3] = new Vector3(size * 0.5f, 0f, p);\n        }\n        for (int i = 0; i < idx.Length; i++) idx[i] = i;\n        Mesh mesh = new Mesh();\n        mesh.vertices = verts;\n        mesh.SetIndices(idx, MeshTopology.Lines, 0);\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "SetIndices sets the index list of a submesh with an explicit topology, which lets you draw lines or points instead of triangles. The script draws a floor grid for a world build area as one line mesh.",
+      "combine": [
+        "UnityEngine.Mesh.GetTopology",
+        "UnityEngine.Mesh.SetIndexBufferParams",
+        "UnityEngine.Mesh.SetTriangles"
+      ]
+    },
+    "SetNormals": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FlatShadedHex : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        var verts = new List<Vector3>();\n        var normals = new List<Vector3>();\n        var tris = new List<int>();\n        for (int i = 0; i < 6; i++)\n        {\n            float a = i * 60f * Mathf.Deg2Rad, b = (i + 1) * 60f * Mathf.Deg2Rad;\n            verts.Add(Vector3.zero);\n            verts.Add(new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b)));\n            verts.Add(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)));\n            for (int k = 0; k < 3; k++) { normals.Add(Vector3.up); tris.Add(i * 3 + k); }\n        }\n        Mesh mesh = new Mesh();\n        mesh.SetVertices(verts);\n        mesh.SetNormals(normals);\n        mesh.SetTriangles(tris, 0);\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "SetNormals assigns normals from a list or array, so you can give a mesh exact normals instead of calling RecalculateNormals. The script builds a flat hexagon tile for a board game world, with every normal pointing up.",
+      "combine": [
+        "UnityEngine.Mesh.SetVertices",
+        "UnityEngine.Mesh.SetTriangles",
+        "UnityEngine.Mesh.normals"
+      ]
+    },
+    "SetSubMesh": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class TwoMaterialQuad : WasmBehaviour\n{\n    public MeshFilter filter;\n    public MeshRenderer meshRenderer;\n    public Material front;\n    public Material back;\n\n    void Start()\n    {\n        Mesh mesh = new Mesh();\n        mesh.vertices = new[] { new Vector3(0, 0, 0), new Vector3(0, 1, 0), new Vector3(1, 1, 0), new Vector3(1, 0, 0) };\n        mesh.subMeshCount = 2;\n        mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);\n        mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 1);\n        SubMeshDescriptor backDesc = mesh.GetSubMesh(1);\n        mesh.SetSubMesh(1, backDesc, MeshUpdateFlags.DontRecalculateBounds);\n        mesh.RecalculateNormals();\n        mesh.RecalculateBounds();\n        filter.sharedMesh = mesh;\n        meshRenderer.sharedMaterials = new[] { front, back };\n    }\n}\n",
+      "explanation": "SetSubMesh writes a submesh descriptor. SubMeshDescriptor has no settable fields from WASM, so the practical use is writing back a descriptor you got from GetSubMesh, here with flags that skip a bounds update. The script builds a sign with a different material on each side.",
+      "combine": [
+        "UnityEngine.Mesh.GetSubMesh",
+        "UnityEngine.Mesh.subMeshCount",
+        "UnityEngine.Renderer.sharedMaterials"
+      ]
+    },
+    "SetSubMeshes": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CopySubMeshLayout : WasmBehaviour\n{\n    public MeshFilter source;\n    public MeshFilter target;\n\n    void Start()\n    {\n        Mesh src = source.sharedMesh;\n        Mesh copy = new Mesh();\n        copy.vertices = src.vertices;\n        copy.normals = src.normals;\n        copy.uv = src.uv;\n        copy.SetIndexBufferParams(src.triangles.Length, IndexFormat.UInt32);\n        var descs = new SubMeshDescriptor[src.subMeshCount];\n        for (int i = 0; i < descs.Length; i++) descs[i] = src.GetSubMesh(i);\n        copy.subMeshCount = descs.Length;\n        for (int i = 0; i < descs.Length; i++) copy.SetTriangles(src.GetTriangles(i), i);\n        copy.SetSubMeshes(descs, MeshUpdateFlags.Default);\n        target.sharedMesh = copy;\n    }\n}\n",
+      "explanation": "SetSubMeshes writes several submesh descriptors in one call. Because descriptors can only come from GetSubMesh in WASM, the script copies all of a source mesh's descriptors onto a rebuilt copy so the material slots match the original.",
+      "combine": [
+        "UnityEngine.Mesh.GetSubMesh",
+        "UnityEngine.Mesh.SetSubMesh",
+        "UnityEngine.Mesh.subMeshCount"
+      ]
+    },
+    "SetTangents": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TangentQuad : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = new Mesh();\n        mesh.vertices = new[] { new Vector3(0, 0, 0), new Vector3(0, 0, 2), new Vector3(2, 0, 2), new Vector3(2, 0, 0) };\n        mesh.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };\n        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };\n        mesh.SetNormals(new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up });\n        var t = new Vector4(1f, 0f, 0f, -1f);\n        mesh.SetTangents(new[] { t, t, t, t });\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "SetTangents assigns tangents directly, with w set to 1 or minus 1 for the bitangent direction. For a flat floor tile the tangent is simply the U direction, so there is no need to call RecalculateTangents. A normal mapped material then lights correctly.",
+      "combine": [
+        "UnityEngine.Mesh.RecalculateTangents",
+        "UnityEngine.Mesh.tangents",
+        "UnityEngine.Mesh.SetNormals"
+      ]
+    },
+    "SetTriangles": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HideHalf : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    private int[] original;\n    private bool hidden;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        Mesh mesh = filter.mesh;\n        if (original == null) original = mesh.GetTriangles(0);\n        hidden = !hidden;\n        if (!hidden)\n        {\n            mesh.SetTriangles(original, 0);\n            return;\n        }\n        int keep = original.Length / 6 * 3;\n        mesh.SetTriangles(original, 0, keep, 0, true, 0);\n    }\n}\n",
+      "explanation": "SetTriangles replaces the triangles of a submesh, and the overload with start and length uses only part of an array. The script toggles between the full prop and its first half of triangles, which works as a simple cutaway effect.",
+      "combine": [
+        "UnityEngine.Mesh.GetTriangles",
+        "UnityEngine.Mesh.triangles",
+        "UnityEngine.MeshFilter.mesh"
+      ]
+    },
+    "SetUVs": {
+      "target": "prop",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class WindWeights : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.mesh;\n        Vector3[] v = mesh.vertices;\n        Bounds b = mesh.bounds;\n        var data = new List<Vector4>(v.Length);\n        foreach (Vector3 p in v)\n        {\n            float sway = Mathf.InverseLerp(b.min.y, b.max.y, p.y);\n            data.Add(new Vector4(sway, UnityEngine.Random.value, 0f, 0f));\n        }\n        mesh.SetUVs(2, data);\n    }\n}\n",
+      "explanation": "SetUVs writes any UV channel with 2, 3 or 4 components, which is how you pass custom per vertex data to a shader. The script stores a sway weight that grows with height and a random phase in channel 2 of a plant prop, for a wind shader to read.",
+      "combine": [
+        "UnityEngine.Mesh.uv3",
+        "UnityEngine.Mesh.GetVertexAttributeDimension"
+      ]
+    },
+    "SetVertexBufferParams": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ReserveLayout : WasmBehaviour\n{\n    public MeshFilter template;\n    public MeshFilter target;\n    public int vertexCount = 4;\n\n    void Start()\n    {\n        VertexAttributeDescriptor[] layout = template.sharedMesh.GetVertexAttributes();\n        Mesh mesh = new Mesh();\n        mesh.SetVertexBufferParams(vertexCount, layout);\n        mesh.SetVertices(new[] { new Vector3(0, 0, 0), new Vector3(0, 1, 0), new Vector3(1, 1, 0), new Vector3(1, 0, 0) });\n        mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);\n        mesh.RecalculateNormals();\n        target.sharedMesh = mesh;\n        Debug.Log($\"New mesh has {mesh.vertexAttributeCount} attributes\");\n    }\n}\n",
+      "explanation": "SetVertexBufferParams sets the vertex count and the attribute layout in one step. VertexAttributeDescriptor cannot be configured from WASM, so take the layout from an existing mesh with GetVertexAttributes. The script makes a quad that matches a template mesh's layout.",
+      "combine": [
+        "UnityEngine.Mesh.GetVertexAttributes",
+        "UnityEngine.Mesh.SetVertices"
+      ]
+    },
+    "SetVertices": {
+      "target": "world",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ProceduralTube : WasmBehaviour\n{\n    public MeshFilter filter;\n    public int sides = 12;\n    public float radius = 0.2f;\n    public float length = 3f;\n\n    void Start()\n    {\n        var verts = new List<Vector3>();\n        var tris = new List<int>();\n        for (int i = 0; i <= sides; i++)\n        {\n            float a = i / (float)sides * Mathf.PI * 2f;\n            Vector3 ring = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * radius;\n            verts.Add(ring);\n            verts.Add(ring + Vector3.forward * length);\n            if (i == sides) break;\n            int b = i * 2;\n            tris.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 });\n        }\n        Mesh mesh = new Mesh();\n        mesh.SetVertices(verts);\n        mesh.SetTriangles(tris, 0);\n        mesh.RecalculateNormals();\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "SetVertices takes a List or array of positions, and the list overload is handy when you do not know the vertex count up front. The script builds a pipe segment for a world. Set the vertices before the triangles that reference them.",
+      "combine": [
+        "UnityEngine.Mesh.SetTriangles",
+        "UnityEngine.Mesh.vertices",
+        "UnityEngine.Mesh.RecalculateNormals"
+      ]
+    },
+    "UploadMeshData": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StaticPlatform : WasmBehaviour\n{\n    public MeshFilter filter;\n    public MeshCollider meshCollider;\n    public float width = 6f;\n\n    void Start()\n    {\n        Mesh mesh = new Mesh();\n        float w = width * 0.5f;\n        mesh.vertices = new[] { new Vector3(-w, 0, -w), new Vector3(-w, 0, w), new Vector3(w, 0, w), new Vector3(w, 0, -w) };\n        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };\n        mesh.RecalculateNormals();\n        meshCollider.sharedMesh = mesh;\n        filter.sharedMesh = mesh;\n        mesh.UploadMeshData(true);\n    }\n}\n",
+      "explanation": "UploadMeshData sends pending changes to the GPU now, and passing true frees the CPU copy so the mesh becomes unreadable. Do it last, after a MeshCollider has used the data, since you can no longer read or edit the mesh afterwards.",
+      "combine": [
+        "UnityEngine.Mesh.isReadable",
+        "UnityEngine.MeshCollider.sharedMesh"
+      ]
+    },
+    "bindposeCount": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SkinInfo : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n    public TMP_Text label;\n\n    void Start()\n    {\n        Mesh mesh = skinned.sharedMesh;\n        int bones = skinned.bones.Length;\n        label.text = mesh.bindposeCount == bones\n            ? $\"{bones} bones, bind poses match\"\n            : $\"Warning: {mesh.bindposeCount} bind poses for {bones} bones\";\n    }\n}\n",
+      "explanation": "bindposeCount returns how many bind pose matrices the mesh has without copying the array. It should equal the renderer's bone count, so the script uses it as a cheap sanity check on a skinned prop.",
+      "combine": [
+        "UnityEngine.Mesh.bindposes",
+        "UnityEngine.SkinnedMeshRenderer.bones"
+      ]
+    },
+    "bindposes": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkinnedFlag : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n    public Transform pole;\n    public Transform tip;\n\n    void Start()\n    {\n        Mesh mesh = new Mesh();\n        mesh.vertices = new[] { new Vector3(0, 0, 0), new Vector3(0, 1, 0), new Vector3(1, 1, 0), new Vector3(1, 0, 0) };\n        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };\n        var w0 = new BoneWeight { boneIndex0 = 0, weight0 = 1f };\n        var w1 = new BoneWeight { boneIndex0 = 1, weight0 = 1f };\n        mesh.boneWeights = new[] { w0, w0, w1, w1 };\n        Matrix4x4 root = skinned.transform.localToWorldMatrix;\n        mesh.bindposes = new[] { pole.worldToLocalMatrix * root, tip.worldToLocalMatrix * root };\n        mesh.RecalculateNormals();\n        skinned.bones = new[] { pole, tip };\n        skinned.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "bindposes are the inverse bone matrices at bind time, one per bone, in the same order as SkinnedMeshRenderer.bones. The script builds a two bone flag in a world: moving or animating the tip transform bends the cloth edge with it.",
+      "combine": [
+        "UnityEngine.Mesh.boneWeights",
+        "UnityEngine.SkinnedMeshRenderer.bones",
+        "UnityEngine.Mesh.bindposeCount"
+      ]
+    },
+    "blendShapeCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RandomExpression : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n\n    [ExternallyVisible]\n    public void Randomize()\n    {\n        int count = skinned.sharedMesh.blendShapeCount;\n        for (int i = 0; i < count; i++)\n            skinned.SetBlendShapeWeight(i, 0f);\n        if (count == 0) return;\n        skinned.SetBlendShapeWeight(UnityEngine.Random.Range(0, count), 100f);\n    }\n}\n",
+      "explanation": "blendShapeCount is the number of blend shapes on the mesh, and shape indices run from 0 to that count minus one. Wire Randomize to an interactable to give a face prop a random expression on each press.",
+      "combine": [
+        "UnityEngine.SkinnedMeshRenderer.SetBlendShapeWeight",
+        "UnityEngine.Mesh.GetBlendShapeName"
+      ]
+    },
+    "boneWeights": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WeightAudit : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n\n    void Start()\n    {\n        BoneWeight[] weights = skinned.sharedMesh.boneWeights;\n        int unweighted = 0;\n        int multi = 0;\n        foreach (BoneWeight w in weights)\n        {\n            float sum = w.weight0 + w.weight1 + w.weight2 + w.weight3;\n            if (sum < 0.99f) unweighted++;\n            if (w.weight1 > 0f) multi++;\n        }\n        Debug.Log($\"{weights.Length} vertices, {unweighted} not fully weighted, {multi} use more than one bone\");\n    }\n}\n",
+      "explanation": "boneWeights returns up to four bone influences per vertex. The script audits a skinned prop for vertices whose weights do not add up to one, which usually shows up as stretching. The mesh needs Read/Write enabled.",
+      "combine": [
+        "UnityEngine.BoneWeight",
+        "UnityEngine.Mesh.bindposes",
+        "UnityEngine.Mesh.skinWeightBufferLayout"
+      ]
+    },
+    "bounds": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SitOnFloor : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Bounds b = filter.sharedMesh.bounds;\n        Vector3 bottom = new Vector3(b.center.x, b.min.y, b.center.z);\n        Vector3 offset = filter.transform.TransformVector(bottom);\n        if (Physics.Raycast(filter.transform.position + Vector3.up, Vector3.down, out RaycastHit hit, 10f))\n            filter.transform.position = hit.point - offset;\n    }\n}\n",
+      "explanation": "bounds is the mesh's box in local space. The script uses the bottom of that box to drop a prop so its lowest point rests exactly on the surface below it, whatever its pivot.",
+      "combine": [
+        "UnityEngine.Mesh.RecalculateBounds",
+        "UnityEngine.Renderer.bounds",
+        "UnityEngine.Physics.Raycast"
+      ]
+    },
+    "colors": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintOnTouch : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color paint = Color.red;\n    public float radius = 0.1f;\n\n    private Mesh mesh;\n    private Vector3[] verts;\n    private Color[] colors;\n\n    void Start()\n    {\n        mesh = filter.mesh;\n        verts = mesh.vertices;\n        colors = new Color[verts.Length];\n        for (int i = 0; i < colors.Length; i++) colors[i] = Color.white;\n        mesh.colors = colors;\n    }\n\n    void OnTriggerStay(Collider brush)\n    {\n        Vector3 local = filter.transform.InverseTransformPoint(brush.transform.position);\n        for (int i = 0; i < verts.Length; i++)\n            if ((verts[i] - local).sqrMagnitude < radius * radius) colors[i] = paint;\n        mesh.colors = colors;\n    }\n}\n",
+      "explanation": "colors holds one Color per vertex. The script lets a brush trigger collider paint a canvas prop by coloring nearby vertices, so denser meshes give finer strokes. The material needs a shader that shows vertex colors.",
+      "combine": [
+        "UnityEngine.Mesh.colors32",
+        "UnityEngine.Mesh.SetColors",
+        "UnityEngine.Mesh.vertices"
+      ]
+    },
+    "colors32": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TeamColorSync : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Color32[] teamColors = { new Color32(220, 40, 40, 255), new Color32(40, 90, 220, 255) };\n\n    void Start()\n    {\n        Networking.OnReceiveMessage += OnMessage;\n    }\n\n    [ExternallyVisible]\n    public void PickTeam(int team)\n    {\n        Networking.SendMessage(new byte[] { (byte)team }, null, SendType.Reliable, true);\n    }\n\n    private void OnMessage(Player sender, System.Span<byte> msg)\n    {\n        Mesh mesh = filter.mesh;\n        var c = new Color32[mesh.vertexCount];\n        for (int i = 0; i < c.Length; i++) c[i] = teamColors[msg[0] % teamColors.Length];\n        mesh.colors32 = c;\n    }\n}\n",
+      "explanation": "colors32 stores vertex colors as four bytes each, which is smaller and faster to set than colors. The script recolors a flag prop for everyone when someone picks a team; loopback makes the sender's own copy update too.",
+      "combine": [
+        "UnityEngine.Mesh.colors",
+        "CVR.Networking.SendMessage"
+      ]
+    },
+    "indexBufferTarget": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IndexBufferFlags : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = new Mesh();\n        mesh.indexBufferTarget |= GraphicsBuffer.Target.Raw;\n        mesh.vertices = new[] { Vector3.zero, Vector3.up, Vector3.right };\n        mesh.triangles = new[] { 0, 1, 2 };\n        filter.sharedMesh = mesh;\n        Debug.Log($\"Index buffer target: {mesh.indexBufferTarget}\");\n    }\n}\n",
+      "explanation": "indexBufferTarget sets extra usage flags for the mesh's index buffer, such as Raw for shaders that read it as a byte address buffer. GraphicsBuffer itself is not usable from WASM, so this only matters for shaders that sample the mesh buffers. Set it before filling the mesh.",
+      "combine": [
+        "UnityEngine.Mesh.vertexBufferTarget",
+        "UnityEngine.Mesh.indexFormat"
+      ]
+    },
+    "indexFormat": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LargeTerrain : WasmBehaviour\n{\n    public MeshFilter filter;\n    public int res = 300;\n\n    void Start()\n    {\n        var verts = new Vector3[res * res];\n        var tris = new int[(res - 1) * (res - 1) * 6];\n        for (int z = 0, t = 0; z < res; z++)\n            for (int x = 0; x < res; x++)\n            {\n                verts[z * res + x] = new Vector3(x, Mathf.PerlinNoise(x * 0.02f, z * 0.02f) * 20f, z);\n                if (x == res - 1 || z == res - 1) continue;\n                int i = z * res + x;\n                tris[t++] = i; tris[t++] = i + res; tris[t++] = i + 1;\n                tris[t++] = i + 1; tris[t++] = i + res; tris[t++] = i + res + 1;\n            }\n        Mesh mesh = new Mesh();\n        mesh.indexFormat = verts.Length > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;\n        mesh.vertices = verts;\n        mesh.triangles = tris;\n        mesh.RecalculateNormals();\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "indexFormat chooses 16 or 32 bit indices. The default UInt16 only addresses 65535 vertices, so a 300 by 300 terrain needs UInt32 set before the vertices are assigned.",
+      "combine": [
+        "UnityEngine.Mesh.SetIndexBufferParams",
+        "UnityEngine.Mesh.vertices"
+      ]
+    },
+    "isReadable": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeDeform : WasmBehaviour\n{\n    public MeshFilter filter;\n    public float scale = 1.2f;\n\n    [ExternallyVisible]\n    public void Inflate()\n    {\n        Mesh mesh = filter.mesh;\n        if (!mesh.isReadable)\n        {\n            Debug.LogWarning(\"Enable Read/Write on this mesh's import settings\");\n            return;\n        }\n        Vector3[] v = mesh.vertices;\n        for (int i = 0; i < v.Length; i++) v[i] *= scale;\n        mesh.vertices = v;\n        mesh.RecalculateBounds();\n    }\n}\n",
+      "explanation": "isReadable is false when the mesh's CPU data is not available, either because Read/Write is off in the import settings or because UploadMeshData freed it. Check it before reading vertices so the script fails with a clear message.",
+      "combine": [
+        "UnityEngine.Mesh.UploadMeshData",
+        "UnityEngine.Mesh.vertices"
+      ]
+    },
+    "normals": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Extrude : WasmBehaviour\n{\n    public MeshFilter filter;\n    public float distance = 0.02f;\n\n    private Mesh mesh;\n    private Vector3[] baseVerts;\n    private Vector3[] normals;\n    private Vector3[] work;\n\n    void Start()\n    {\n        mesh = filter.mesh;\n        baseVerts = mesh.vertices;\n        normals = mesh.normals;\n        work = new Vector3[baseVerts.Length];\n    }\n\n    void Update()\n    {\n        float d = (Mathf.Sin(Time.time * 4f) * 0.5f + 0.5f) * distance;\n        for (int i = 0; i < work.Length; i++) work[i] = baseVerts[i] + normals[i] * d;\n        mesh.vertices = work;\n    }\n}\n",
+      "explanation": "normals holds one direction per vertex for lighting. Pushing vertices along their normals makes a prop breathe or pulse evenly over its whole surface. Read the arrays once in Start rather than every frame, since each read copies them.",
+      "combine": [
+        "UnityEngine.Mesh.RecalculateNormals",
+        "UnityEngine.Mesh.SetNormals",
+        "UnityEngine.Mesh.vertices"
+      ]
+    },
+    "skinWeightBufferLayout": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkinLayout : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n\n    void Start()\n    {\n        Mesh mesh = skinned.sharedMesh;\n        SkinWeights layout = mesh.skinWeightBufferLayout;\n        if (layout == SkinWeights.None)\n            Debug.Log(\"Mesh has no skin weights\");\n        else if (layout == SkinWeights.Unlimited)\n            Debug.Log(\"Mesh uses more than four bones per vertex\");\n        else\n            Debug.Log($\"Skin layout: {layout}\");\n    }\n}\n",
+      "explanation": "skinWeightBufferLayout reports how many bone influences per vertex the mesh stores. It is read only and helps you decide whether boneWeights (four bones) describes the mesh fully.",
+      "combine": [
+        "UnityEngine.Mesh.boneWeights",
+        "UnityEngine.SkinnedMeshRenderer.quality"
+      ]
+    },
+    "subMeshCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MaterialSlotCheck : WasmBehaviour\n{\n    public MeshFilter filter;\n    public MeshRenderer meshRenderer;\n\n    void Start()\n    {\n        int slots = filter.sharedMesh.subMeshCount;\n        int mats = meshRenderer.sharedMaterials.Length;\n        if (mats != slots)\n            Debug.LogWarning($\"{name}: {slots} submeshes but {mats} materials\");\n    }\n}\n",
+      "explanation": "subMeshCount is the number of material slots in a mesh. Each submesh draws with the material at the same index. Setting it on your own mesh resizes the list before you call SetTriangles for each slot.",
+      "combine": [
+        "UnityEngine.Mesh.SetTriangles",
+        "UnityEngine.Renderer.sharedMaterials",
+        "UnityEngine.Mesh.GetSubMesh"
+      ]
+    },
+    "tangents": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TangentCheck : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.mesh;\n        Vector4[] t = mesh.tangents;\n        if (t.Length == 0)\n        {\n            mesh.RecalculateTangents();\n            Debug.Log(\"Generated tangents for normal mapping\");\n            return;\n        }\n        int mirrored = 0;\n        foreach (Vector4 v in t) if (v.w < 0f) mirrored++;\n        Debug.Log($\"{t.Length} tangents, {mirrored} on mirrored UVs\");\n    }\n}\n",
+      "explanation": "tangents holds a Vector4 per vertex, where w gives the bitangent sign. An empty array means the mesh has none, so the script generates them before a normal mapped material is used on the prop.",
+      "combine": [
+        "UnityEngine.Mesh.RecalculateTangents",
+        "UnityEngine.Mesh.SetTangents"
+      ]
+    },
+    "triangles": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShatterPreview : WasmBehaviour\n{\n    public MeshFilter filter;\n    public float spread = 0.3f;\n\n    [ExternallyVisible]\n    public void Explode()\n    {\n        Mesh mesh = filter.mesh;\n        Vector3[] v = mesh.vertices;\n        int[] tris = mesh.triangles;\n        var outV = new Vector3[tris.Length];\n        var outT = new int[tris.Length];\n        for (int i = 0; i < tris.Length; i += 3)\n        {\n            Vector3 c = (v[tris[i]] + v[tris[i + 1]] + v[tris[i + 2]]) / 3f;\n            for (int k = 0; k < 3; k++)\n            {\n                outV[i + k] = v[tris[i + k]] + c.normalized * spread;\n                outT[i + k] = i + k;\n            }\n        }\n        mesh.Clear();\n        mesh.vertices = outV;\n        mesh.triangles = outT;\n        mesh.RecalculateNormals();\n    }\n}\n",
+      "explanation": "triangles is the index list of every submesh joined together, three indices per triangle. The script gives each triangle its own vertices and pushes it away from the centre, which makes a prop look like it bursts apart. Large meshes may need IndexFormat.UInt32.",
+      "combine": [
+        "UnityEngine.Mesh.vertices",
+        "UnityEngine.Mesh.Clear",
+        "UnityEngine.Mesh.GetTriangles"
+      ]
+    },
+    "uv": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScrollingScreen : WasmBehaviour\n{\n    public MeshFilter filter;\n    public Vector2 speed = new Vector2(0.1f, 0f);\n\n    private Mesh mesh;\n    private Vector2[] baseUv;\n    private Vector2[] work;\n\n    void Start()\n    {\n        mesh = filter.mesh;\n        baseUv = mesh.uv;\n        work = new Vector2[baseUv.Length];\n    }\n\n    void Update()\n    {\n        Vector2 offset = speed * Time.time;\n        for (int i = 0; i < work.Length; i++) work[i] = baseUv[i] + offset;\n        mesh.uv = work;\n    }\n}\n",
+      "explanation": "uv is the main texture coordinate channel. Shifting it scrolls the texture across the mesh, which suits a news ticker prop. A material with wrap mode Repeat keeps the texture tiling; for big meshes a material offset is cheaper.",
+      "combine": [
+        "UnityEngine.Mesh.SetUVs",
+        "UnityEngine.Material.mainTextureOffset"
+      ]
+    },
+    "uv2": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LightmapUvCopy : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh src = filter.sharedMesh;\n        Mesh mesh = new Mesh();\n        mesh.vertices = src.vertices;\n        mesh.normals = src.normals;\n        mesh.uv = src.uv;\n        mesh.uv2 = src.uv2.Length == src.vertexCount ? src.uv2 : src.uv;\n        mesh.triangles = src.triangles;\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "uv2 is the second UV channel, which Unity uses for lightmap coordinates. When the source has none, the script falls back to the main UVs so a shader that samples the second channel still has data.",
+      "combine": [
+        "UnityEngine.Mesh.uv",
+        "UnityEngine.Renderer.lightmapScaleOffset"
+      ]
+    },
+    "uv3": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PerVertexSeed : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.mesh;\n        int n = mesh.vertexCount;\n        var seeds = new Vector2[n];\n        for (int i = 0; i < n; i++)\n            seeds[i] = new Vector2(UnityEngine.Random.value, UnityEngine.Random.value);\n        mesh.uv3 = seeds;\n        Debug.Log($\"Wrote {n} random seeds into UV2 for the sparkle shader\");\n    }\n}\n",
+      "explanation": "uv3 is the third UV channel (TEXCOORD2 in a shader) and is free for custom data. The script fills it with random values per vertex so a sparkle shader on a crystal prop can vary its flicker per point.",
+      "combine": [
+        "UnityEngine.Mesh.SetUVs",
+        "UnityEngine.Mesh.uv4"
+      ]
+    },
+    "uv4": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TerrainHeightData : WasmBehaviour\n{\n    public MeshFilter filter;\n    public float maxHeight = 20f;\n\n    void Start()\n    {\n        Mesh mesh = new Mesh();\n        mesh.CombineMeshes(new[] { new CombineInstance { mesh = filter.sharedMesh, transform = Matrix4x4.identity } });\n        Vector3[] v = mesh.vertices;\n        var data = new Vector2[v.Length];\n        for (int i = 0; i < v.Length; i++)\n            data[i] = new Vector2(Mathf.Clamp01(v[i].y / maxHeight), 0f);\n        mesh.uv4 = data;\n        filter.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "uv4 is the fourth UV channel (TEXCOORD3). The script copies a terrain mesh and stores normalized height in it, so a world shader can blend grass, rock and snow without recomputing height per pixel.",
+      "combine": [
+        "UnityEngine.Mesh.uv3",
+        "UnityEngine.Mesh.CombineMeshes"
+      ]
+    },
+    "uv5": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class UvChannelReport : WasmBehaviour\n{\n    public MeshFilter filter;\n    public TMP_Text label;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        label.text = $\"uv {mesh.uv.Length}, uv2 {mesh.uv2.Length}, uv3 {mesh.uv3.Length}, uv4 {mesh.uv4.Length}\\n\" +\n                     $\"uv5 {mesh.uv5.Length}, uv6 {mesh.uv6.Length}, uv7 {mesh.uv7.Length}, uv8 {mesh.uv8.Length}\";\n    }\n}\n",
+      "explanation": "uv5 is the fifth UV channel (TEXCOORD4). Each uv property returns an empty array when the channel is unused, so their lengths show which channels a mesh carries. The script prints all eight for a prop.",
+      "combine": [
+        "UnityEngine.Mesh.HasVertexAttribute",
+        "UnityEngine.Mesh.uv6"
+      ]
+    },
+    "uv6": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PivotData : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.mesh;\n        Vector3[] v = mesh.vertices;\n        Vector3 c = mesh.bounds.center;\n        var pivots = new Vector2[v.Length];\n        for (int i = 0; i < v.Length; i++)\n            pivots[i] = new Vector2(c.x, c.z);\n        mesh.uv6 = pivots;\n    }\n}\n",
+      "explanation": "uv6 is the sixth UV channel (TEXCOORD5). The script stores the prop's horizontal centre in every vertex so a shader can rotate or sway the whole object around its pivot.",
+      "combine": [
+        "UnityEngine.Mesh.uv5",
+        "UnityEngine.Mesh.bounds"
+      ]
+    },
+    "uv7": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DistanceToCenter : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.mesh;\n        Vector3[] v = mesh.vertices;\n        float max = mesh.bounds.size.magnitude * 0.5f;\n        var dist = new Vector2[v.Length];\n        for (int i = 0; i < v.Length; i++)\n            dist[i] = new Vector2(v[i].magnitude / max, 0f);\n        mesh.uv7 = dist;\n    }\n}\n",
+      "explanation": "uv7 is the seventh UV channel (TEXCOORD6). The script stores each vertex's distance from the centre, from 0 to 1, which a dissolve shader can use to burn the prop away from the middle outward.",
+      "combine": [
+        "UnityEngine.Mesh.uv8",
+        "UnityEngine.Mesh.SetUVs"
+      ]
+    },
+    "uv8": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClearUv8 : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = filter.mesh;\n        if (mesh.uv8.Length > 0)\n        {\n            mesh.uv8 = new Vector2[0];\n            Debug.Log(\"Removed unused UV channel 8 to save vertex memory\");\n        }\n    }\n}\n",
+      "explanation": "uv8 is the last UV channel (TEXCOORD7). Exporters sometimes leave unused channels behind. Assigning an empty array removes the channel from the prop's mesh copy, which shrinks each vertex.",
+      "combine": [
+        "UnityEngine.Mesh.uv7",
+        "UnityEngine.Mesh.GetVertexBufferStride"
+      ]
+    },
+    "vertexAttributeCount": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AttributeCount : WasmBehaviour\n{\n    public MeshFilter filter;\n    public TMP_Text label;\n\n    void Start()\n    {\n        Mesh mesh = filter.sharedMesh;\n        int count = mesh.vertexAttributeCount;\n        label.text = $\"{count} vertex attributes, {mesh.GetVertexBufferStride(0)} bytes per vertex\";\n    }\n}\n",
+      "explanation": "vertexAttributeCount returns how many attributes, such as position, normal and UV0, the vertex layout contains. Use it as the loop bound for GetVertexAttribute.",
+      "combine": [
+        "UnityEngine.Mesh.GetVertexAttribute",
+        "UnityEngine.Mesh.GetVertexAttributes"
+      ]
+    },
+    "vertexBufferCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BufferCount : WasmBehaviour\n{\n    public SkinnedMeshRenderer skinned;\n\n    void Start()\n    {\n        Mesh mesh = skinned.sharedMesh;\n        int streams = mesh.vertexBufferCount;\n        for (int s = 0; s < streams; s++)\n            Debug.Log($\"Stream {s}: {mesh.GetVertexBufferStride(s)} bytes per vertex\");\n    }\n}\n",
+      "explanation": "vertexBufferCount is the number of vertex streams the mesh uses. Loop up to it when you query GetVertexBufferStride for each stream.",
+      "combine": [
+        "UnityEngine.Mesh.GetVertexBufferStride",
+        "UnityEngine.Mesh.GetVertexAttributeStream"
+      ]
+    },
+    "vertexBufferTarget": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VertexBufferFlags : WasmBehaviour\n{\n    public MeshFilter filter;\n\n    void Start()\n    {\n        Mesh mesh = new Mesh();\n        mesh.vertexBufferTarget |= GraphicsBuffer.Target.Raw;\n        mesh.vertices = new[] { Vector3.zero, Vector3.up, Vector3.right };\n        mesh.triangles = new[] { 0, 1, 2 };\n        filter.sharedMesh = mesh;\n        Debug.Log($\"Vertex buffer target: {mesh.vertexBufferTarget}\");\n    }\n}\n",
+      "explanation": "vertexBufferTarget adds usage flags to the vertex buffers, for example Raw so a shader can read vertex data as a byte address buffer. WASM scripts cannot use GraphicsBuffer directly, so this only helps shaders that read the buffers themselves.",
+      "combine": [
+        "UnityEngine.Mesh.indexBufferTarget",
+        "UnityEngine.Mesh.SetVertexBufferParams"
+      ]
+    },
+    "vertexCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PolyBudget : WasmBehaviour\n{\n    public MeshFilter[] parts;\n    public int budget = 20000;\n\n    void Start()\n    {\n        int total = 0;\n        foreach (MeshFilter f in parts)\n            if (f.sharedMesh != null) total += f.sharedMesh.vertexCount;\n        if (total > budget)\n            Debug.LogWarning($\"Prop uses {total} vertices, budget is {budget}\");\n    }\n}\n",
+      "explanation": "vertexCount returns the number of vertices without copying them, so it works on meshes that are not readable. The script adds up a prop's parts against a vertex budget.",
+      "combine": [
+        "UnityEngine.Mesh.vertices",
+        "UnityEngine.Mesh.GetIndexCount"
+      ]
+    },
+    "vertices": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MeltDown : WasmBehaviour\n{\n    public MeshFilter filter;\n    public float speed = 0.2f;\n\n    private Mesh mesh;\n    private Vector3[] baseVerts;\n    private Vector3[] work;\n    private float melt;\n\n    void Start()\n    {\n        mesh = filter.mesh;\n        baseVerts = mesh.vertices;\n        work = new Vector3[baseVerts.Length];\n    }\n\n    void Update()\n    {\n        melt = Mathf.Min(1f, melt + Time.deltaTime * speed);\n        float floor = mesh.bounds.min.y;\n        for (int i = 0; i < work.Length; i++)\n        {\n            Vector3 v = baseVerts[i];\n            float y = Mathf.Lerp(v.y, floor, melt * melt);\n            work[i] = new Vector3(v.x * (1f + melt * 0.5f), y, v.z * (1f + melt * 0.5f));\n        }\n        mesh.vertices = work;\n        mesh.RecalculateNormals();\n    }\n}\n",
+      "explanation": "vertices returns a copy of all positions, and assigning an array writes them back. Keep the original array from Start and write into a reused buffer to avoid garbage every frame. The script melts an ice cream prop into a puddle; the mesh needs Read/Write enabled.",
+      "combine": [
+        "UnityEngine.Mesh.SetVertices",
+        "UnityEngine.Mesh.RecalculateNormals",
+        "UnityEngine.MeshFilter.mesh"
+      ]
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "type": "UnityEngine.Animations.ConstraintSource",
+  "summary": "One weighted source transform of a Unity constraint. Create one, set `sourceTransform` and `weight`, and pass it to `AddSource`, `SetSource` or `SetSources`; read them back with `GetSource`.",
+  "example": {
+    "title": "Hand a sword between two hands",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class HandSwap : WasmBehaviour\n{\n    public ParentConstraint grip;\n    public Transform leftHand;\n    public Transform rightHand;\n    public float blendSpeed = 4f;\n    private bool useRight = true;\n\n    void Start()\n    {\n        ConstraintSource left = new ConstraintSource();\n        left.sourceTransform = leftHand;\n        ConstraintSource right = new ConstraintSource();\n        right.sourceTransform = rightHand;\n        grip.AddSource(left);\n        grip.AddSource(right);\n        grip.constraintActive = true;\n    }\n\n    [ExternallyVisible]\n    public void Swap() { useRight = !useRight; }\n\n    void Update()\n    {\n        for (int i = 0; i < 2; i++)\n        {\n            ConstraintSource s = grip.GetSource(i);\n            float target = (i == 1) == useRight ? 1f : 0f;\n            s.weight = Mathf.MoveTowards(s.weight, target, blendSpeed * Time.deltaTime);\n            grip.SetSource(i, s);\n        }\n    }\n}\n",
+    "explanation": "Adds both hands as sources of a parent constraint and blends their weights so the held object glides from one hand to the other when `Swap` is called. `GetSource` returns a copy, so write it back with `SetSource`."
+  },
+  "combine": [
+    "UnityEngine.Animations.ParentConstraint.AddSource",
+    "UnityEngine.Animations.ParentConstraint.SetSource",
+    "UnityEngine.Animations.AimConstraint"
+  ],
+  "members": {
+    "sourceTransform": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class HandOffTarget : WasmBehaviour\n{\n    public PositionConstraint follower;\n    public Transform[] holders;\n    private int current;\n\n    [ExternallyVisible]\n    public void PassOn()\n    {\n        current = (current + 1) % holders.Length;\n        ConstraintSource s = follower.GetSource(0);\n        s.sourceTransform = holders[current];\n        follower.SetSource(0, s);\n    }\n}\n",
+      "explanation": "`sourceTransform` is the transform a source follows. Pointing source 0 at the next holder passes a floating orb around a circle.",
+      "combine": [
+        "UnityEngine.Animations.PositionConstraint.SetSource",
+        "UnityEngine.Animations.ConstraintSource.weight"
+      ]
+    },
+    "weight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class TugOfWar : WasmBehaviour\n{\n    public PositionConstraint ball;\n    [Range(0f, 1f)] public float teamA = 0.5f;\n\n    void Update()\n    {\n        ConstraintSource a = ball.GetSource(0);\n        ConstraintSource b = ball.GetSource(1);\n        a.weight = teamA;\n        b.weight = 1f - teamA;\n        ball.SetSource(0, a);\n        ball.SetSource(1, b);\n    }\n}\n",
+      "explanation": "`weight` is a source's share of the result. Shifting weight between two anchors moves the ball between the team sides.",
+      "combine": [
+        "UnityEngine.Animations.ConstraintSource.sourceTransform",
+        "UnityEngine.Animations.PositionConstraint"
+      ]
+    }
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "type": "UnityEngine.CharacterController",
+  "summary": "Unity's capsule mover for objects that walk without a Rigidbody, such as NPCs, pets and robots in a world. Props strip the component, so it only works in world scripts. It is a separate component from the local player's controller, which you reach through CVR.LocalPlayer.CharacterController.",
+  "example": {
+    "title": "A world pet that walks after the local player",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class FollowPet : WasmBehaviour\n{\n    public UnityEngine.CharacterController controller;\n    public float speed = 2f;\n    public float stopDistance = 2f;\n\n    void Update()\n    {\n        Player me = LocalPlayer.PlayerObject;\n        if (me == null) return;\n        Vector3 toPlayer = me.GetGameObject().transform.position - controller.transform.position;\n        toPlayer.y = 0f;\n        if (toPlayer.magnitude < stopDistance) { controller.SimpleMove(Vector3.zero); return; }\n        controller.transform.rotation = Quaternion.LookRotation(toPlayer);\n        controller.SimpleMove(toPlayer.normalized * speed);\n    }\n}\n",
+    "explanation": "The pet turns toward the local player and walks with SimpleMove, which applies gravity on its own, stopping two meters away. Put a CharacterController on the pet root and assign it. Writing the full name UnityEngine.CharacterController keeps it clearly apart from CVR.LocalPlayer.CharacterController."
+  },
+  "combine": [
+    "UnityEngine.CapsuleCollider",
+    "UnityEngine.Physics.Raycast",
+    "CVR.LocalPlayer",
+    "CVR.Player.GetGameObject"
+  ],
+  "members": {
+    "Move": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoppingRobot : WasmBehaviour\n{\n    public CharacterController controller;\n    public float forwardSpeed = 1.5f;\n    public float hopSpeed = 4f;\n    public float gravity = -9.81f;\n\n    private float verticalSpeed;\n\n    void Update()\n    {\n        if (controller.isGrounded) verticalSpeed = hopSpeed;\n        verticalSpeed += gravity * Time.deltaTime;\n        Vector3 motion = controller.transform.forward * forwardSpeed + Vector3.up * verticalSpeed;\n        CollisionFlags flags = controller.Move(motion * Time.deltaTime);\n        if ((flags & CollisionFlags.Sides) != 0) controller.transform.Rotate(0f, 180f, 0f);\n    }\n}\n",
+      "explanation": "Move takes an absolute displacement for this frame and applies no gravity, so the script adds its own. This world robot hops forward along its facing direction and lands using its own vertical speed.",
+      "combine": [
+        "UnityEngine.CharacterController.isGrounded",
+        "UnityEngine.CollisionFlags",
+        "UnityEngine.Time.deltaTime"
+      ]
+    },
+    "SimpleMove": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindUpToy : WasmBehaviour\n{\n    public CharacterController controller;\n    public float speed = 0.4f;\n    public float turnRate = 45f;\n\n    [WasmSerialized] private bool fell;\n\n    void Update()\n    {\n        controller.transform.Rotate(0f, turnRate * Time.deltaTime, 0f);\n        bool grounded = controller.SimpleMove(controller.transform.forward * speed);\n        if (!grounded && !fell)\n        {\n            fell = true;\n            Debug.Log(\"The toy walked off the edge\");\n        }\n    }\n}\n",
+      "explanation": "SimpleMove takes a speed in meters per second, ignores the y component and applies gravity itself, and it returns true when grounded. A wind up toy in the world walks in a circle until it falls off a table.",
+      "combine": [
+        "UnityEngine.CharacterController.Move",
+        "UnityEngine.Transform.Rotate"
+      ]
+    },
+    "center": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GuardCrouch : WasmBehaviour\n{\n    public CharacterController controller;\n    public float standHeight = 1.8f;\n    public float crouchHeight = 1f;\n\n    [ExternallyVisible]\n    public void SetCrouched(bool crouched)\n    {\n        float h = crouched ? crouchHeight : standHeight;\n        controller.height = h;\n        controller.center = new Vector3(0f, h * 0.5f, 0f);\n        Debug.Log($\"Guard capsule center {controller.center}\");\n    }\n}\n",
+      "explanation": "center is the capsule offset from the object's pivot. A crouching guard NPC lowers its height and center together so its feet stay on the floor.",
+      "combine": [
+        "UnityEngine.CharacterController.height",
+        "UnityEngine.CharacterController.radius"
+      ]
+    },
+    "collisionFlags": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BumpCritter : WasmBehaviour\n{\n    public CharacterController controller;\n    public float speed = 1f;\n\n    private Vector3 direction = Vector3.forward;\n    private float lift = 2f;\n\n    void Update()\n    {\n        lift -= 9.81f * Time.deltaTime;\n        controller.Move((direction * speed + Vector3.up * lift) * Time.deltaTime);\n        CollisionFlags flags = controller.collisionFlags;\n        if ((flags & CollisionFlags.Sides) != 0) direction = -direction;\n        if ((flags & CollisionFlags.Above) != 0 && lift > 0f) lift = 0f;\n        if ((flags & CollisionFlags.Below) != 0) lift = 3f;\n    }\n}\n",
+      "explanation": "collisionFlags reports which side of the capsule touched something during the last Move. A bouncing critter reverses when it hits a wall and stops rising when it bumps the ceiling.",
+      "combine": [
+        "UnityEngine.CharacterController.Move",
+        "UnityEngine.CollisionFlags"
+      ]
+    },
+    "detectCollisions": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GhostNpc : WasmBehaviour\n{\n    public CharacterController controller;\n    public Renderer body;\n\n    [ExternallyVisible]\n    public void ToggleGhost()\n    {\n        controller.detectCollisions = !controller.detectCollisions;\n        Color c = body.material.color;\n        c.a = controller.detectCollisions ? 1f : 0.3f;\n        body.material.color = c;\n    }\n}\n",
+      "explanation": "detectCollisions decides whether other bodies and controllers collide with this controller. A ghost NPC lets thrown objects pass through it while in ghost form, but its own Move still collides with the level.",
+      "combine": [
+        "UnityEngine.CharacterController.enabled",
+        "UnityEngine.Collider.isTrigger"
+      ]
+    },
+    "enableOverlapRecovery": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NpcSpawnPads : WasmBehaviour\n{\n    public CharacterController npc;\n    public Transform[] pads;\n\n    void Start()\n    {\n        npc.enableOverlapRecovery = true;\n    }\n\n    [ExternallyVisible]\n    public void SendToRandomPad()\n    {\n        if (pads.Length == 0) return;\n        Transform pad = pads[UnityEngine.Random.Range(0, pads.Length)];\n        npc.enabled = false;\n        npc.transform.position = pad.position + Vector3.up * 0.1f;\n        npc.enabled = true;\n        npc.Move(Vector3.zero);\n    }\n}\n",
+      "explanation": "enableOverlapRecovery pushes the controller out of colliders it starts inside. A world that teleports an NPC onto spawn pads keeps recovery on so the NPC never gets stuck in a pad that slides into it.",
+      "combine": [
+        "UnityEngine.CharacterController.Move",
+        "UnityEngine.Transform.position"
+      ]
+    },
+    "height": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrowingSlime : WasmBehaviour\n{\n    public CharacterController controller;\n    public Transform mesh;\n    public float baseHeight = 0.5f;\n\n    [WasmSerialized] private float scale = 1f;\n\n    [ExternallyVisible]\n    public void Feed()\n    {\n        scale = Mathf.Min(scale + 0.25f, 3f);\n        mesh.localScale = Vector3.one * scale;\n        controller.height = baseHeight * scale;\n        controller.radius = controller.height * 0.5f;\n        controller.center = new Vector3(0f, controller.height * 0.5f, 0f);\n    }\n}\n",
+      "explanation": "height is the capsule length in local units. A growing slime NPC scales its mesh and keeps the controller height and center in line so it still walks on the floor.",
+      "combine": [
+        "UnityEngine.CharacterController.center",
+        "UnityEngine.CharacterController.radius",
+        "UnityEngine.Transform.localScale"
+      ]
+    },
+    "isGrounded": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class JumpingFrog : WasmBehaviour\n{\n    public CharacterController controller;\n    public AudioSource sounds;\n    public AudioClip landClip;\n\n    private Vector3 velocity;\n    private bool wasGrounded;\n\n    void Update()\n    {\n        bool grounded = controller.isGrounded;\n        if (grounded && !wasGrounded) sounds.PlayOneShot(landClip);\n        if (grounded && UnityEngine.Random.value < 0.01f)\n            velocity = controller.transform.forward * 2f + Vector3.up * 5f;\n        velocity.y -= 9.81f * Time.deltaTime;\n        controller.Move(velocity * Time.deltaTime);\n        if (controller.isGrounded) velocity = Vector3.zero;\n        wasGrounded = grounded;\n    }\n}\n",
+      "explanation": "isGrounded is true when the last Move touched ground below. A world frog NPC jumps only from the ground and plays a landing sound the frame it touches down again.",
+      "combine": [
+        "UnityEngine.CharacterController.Move",
+        "UnityEngine.AudioSource.PlayOneShot"
+      ]
+    },
+    "minMoveDistance": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CreepingTurret : WasmBehaviour\n{\n    public CharacterController controller;\n    public Transform target;\n    public float speed = 0.3f;\n\n    void Start()\n    {\n        controller.minMoveDistance = 0.002f;\n    }\n\n    void Update()\n    {\n        Vector3 to = target.position - controller.transform.position;\n        to.y = 0f;\n        Vector3 step = Vector3.ClampMagnitude(to, speed * Time.deltaTime);\n        controller.Move(step + Vector3.down * 0.01f);\n    }\n}\n",
+      "explanation": "Moves shorter than minMoveDistance are skipped, which stops micro jitter on a controller that idles. This turret base creeps toward a target and uses a small threshold so it settles instead of trembling.",
+      "combine": [
+        "UnityEngine.CharacterController.Move",
+        "UnityEngine.CharacterController.skinWidth"
+      ]
+    },
+    "radius": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CarrierNpc : WasmBehaviour\n{\n    public CharacterController controller;\n    public GameObject crate;\n    public float normalRadius = 0.3f;\n    public float carryRadius = 0.6f;\n\n    [ExternallyVisible]\n    public void ToggleCarry()\n    {\n        bool carrying = !crate.activeSelf;\n        crate.SetActive(carrying);\n        controller.radius = carrying ? carryRadius : normalRadius;\n        Debug.Log($\"Carrier radius {controller.radius}\");\n    }\n}\n",
+      "explanation": "radius sets the capsule thickness. A world NPC that carries a wide crate widens its controller while carrying so it no longer fits through narrow doors.",
+      "combine": [
+        "UnityEngine.CharacterController.height",
+        "UnityEngine.Physics.CheckSphere"
+      ]
+    },
+    "skinWidth": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NpcSkinSetup : WasmBehaviour\n{\n    public CharacterController[] npcs;\n\n    void Start()\n    {\n        foreach (CharacterController npc in npcs)\n        {\n            npc.skinWidth = Mathf.Max(0.01f, npc.radius * 0.1f);\n            Debug.Log($\"{npc.gameObject.name}: skin {npc.skinWidth:F3}\");\n        }\n    }\n}\n",
+      "explanation": "skinWidth is how far other colliders may sink into the capsule, and Unity recommends about ten percent of the radius. This world script sets it from the radius at start so small NPCs do not snag on edges.",
+      "combine": [
+        "UnityEngine.CharacterController.radius",
+        "UnityEngine.CharacterController.minMoveDistance"
+      ]
+    },
+    "slopeLimit": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ToyCarClimb : WasmBehaviour\n{\n    public CharacterController car;\n    public float speed = 1.5f;\n\n    [ExternallyVisible]\n    public void ToggleClimbMode()\n    {\n        car.slopeLimit = car.slopeLimit > 45f ? 30f : 70f;\n        Debug.Log($\"Toy car slope limit {car.slopeLimit} degrees\");\n    }\n\n    void Update()\n    {\n        car.SimpleMove(car.transform.forward * speed);\n    }\n}\n",
+      "explanation": "slopeLimit is the steepest slope in degrees the controller can walk up. A world toy car has a climb mode button that raises the limit so it can drive up ramps.",
+      "combine": [
+        "UnityEngine.CharacterController.stepOffset",
+        "UnityEngine.CharacterController.SimpleMove"
+      ]
+    },
+    "stepOffset": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StairPatrol : WasmBehaviour\n{\n    public CharacterController npc;\n    public float stairHeight = 0.25f;\n    public Transform[] waypoints;\n\n    private int current;\n\n    void Start()\n    {\n        npc.stepOffset = Mathf.Min(stairHeight + 0.05f, npc.height * 0.5f);\n    }\n\n    void Update()\n    {\n        Vector3 to = waypoints[current].position - npc.transform.position;\n        to.y = 0f;\n        if (to.magnitude < 0.3f) current = (current + 1) % waypoints.Length;\n        npc.SimpleMove(to.normalized * 1.2f);\n    }\n}\n",
+      "explanation": "stepOffset is the tallest ledge the controller steps over without jumping, and it must stay below the height. A world NPC that patrols a staircase sets it from the stair height with a small margin.",
+      "combine": [
+        "UnityEngine.CharacterController.slopeLimit",
+        "UnityEngine.CharacterController.height"
+      ]
+    },
+    "velocity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PetWalkAnimation : WasmBehaviour\n{\n    public CharacterController controller;\n    public Animator animator;\n    public float walkSpeed = 1f;\n\n    void Update()\n    {\n        controller.SimpleMove(controller.transform.forward * walkSpeed);\n        Vector3 v = controller.velocity;\n        v.y = 0f;\n        animator.SetFloat(\"Speed\", v.magnitude);\n    }\n}\n",
+      "explanation": "velocity is the controller's actual speed after collisions, not the speed you asked for. A walking pet feeds it into its Animator so the legs stop moving when it is pushed against a wall.",
+      "combine": [
+        "UnityEngine.Animator.SetFloat",
+        "UnityEngine.CharacterController.SimpleMove"
+      ]
+    }
+  }
+}

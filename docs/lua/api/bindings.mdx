@@ -1,0 +1,114 @@
+---
+title: "Bindings Catalog"
+description: "How ChilloutVR wraps .NET types for Lua, and the types in the _CVRSpecial, System, CVR and TextMeshPro modules plus the shared component helpers."
+tags: [lua, api, bindings, reference]
+source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
+---
+
+TL;DR: Lua can only reach .NET types that have a generated wrapper and are registered by a module. `_CVRSpecial` is registered for every script; `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` and `RCC` are registered when you `require()` them. A type that is not listed in a module cannot be used from Lua.
+
+The modules are split across three pages. This page covers how wrappers work, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro`, the component helpers, and the removed `CVR.Network` module. [UnityEngine Bindings](./bindings-unityengine) covers `UnityEngine`, `UnityEngine.AI` and `UnityEngine.UI`, and [CCK and RCC Bindings](./bindings-cck) covers `CVR.CCK` and `RCC`.
+
+## How wrappers work
+
+Every module class (for example `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` in `Assembly-CSharp.dll`) has a `RegisteredTypes` set. Each registered type has up to three wrapper classes:
+
+| Wrapper | Purpose |
+| --- | --- |
+| `_LUAINSTANCE_Scripted<Name>` | The per-instance wrapper, used for values you call methods on. |
+| `_LUASTATIC_Scripted<Name>` | The static side, reached as `Module.Name.StaticMember` after `require`. |
+| `_LUASTRUCT_Scripted<Name>` | Value-type wrappers for Unity structs such as `Vector3` or `Bounds`. They are passed by value. |
+
+Every property get and set and every method call on a wrapper runs `CheckIfCanAccessProperty` or `CheckIfCanAccessMethod` first. See [Context & Permissions](./context-and-permissions) for how those checks narrow access. The wrapper class is the authoritative answer to "can Lua call X on Y?": if a member is not on the wrapper, Lua cannot reach it, even if Unity has it.
+
+The member lists on these pages are summaries. They name the members most scripts need, not every overload.
+
+## `_CVRSpecial` (always loaded)
+
+`LuaScriptFactory.ForLuaBehaviour` registers this module for every script and exposes the API objects as globals (see [Globals](./globals)), so you never `require` it.
+
+| Wrapped type | Purpose | Page |
+| --- | --- | --- |
+| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `ABI_RC.API.Player` | One player, local or remote: identity, core parameters, positions, movement, teleport, flight, IK weights, profile picture. | [PlayerAPI](./player-api#player) |
+| `ABI_RC.API.Player.CoreParameters` | Read-only core animator values (`Player.Core`). | [PlayerAPI](./player-api#core-parameters) |
+| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
+| `ABI_RC.API.Avatar` | One avatar: ID, wearer, height, bones, animator parameters, picture. | [AvatarAPI](./avatar-api#avatar) |
+| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `ABI_RC.API.Spawnable` | One prop: IDs, spawner, root object, picture. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `ABI_RC.API.World` | `WorldID`, picture. | [WorldAPI](./world-api#world) |
+| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
+| `ABI_RC.API.RuntimeGizmosAPI` | Line, arrow, shape, collider, mesh and text gizmos. | [DebugAPI](./debug-api#runtimegizmos) |
+| `ABI_RC.Scripting.Persistence.PersistenceCollection` | The `Storage` global: `Public`, `Private`, `GetPublicStorage`. | [Storage](./storage) |
+| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | Shared base of the storage bins. | [Storage](./storage#bin-members) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Public bin: clear-text JSON, readable by other content. | [Storage](./storage#public-bin) |
+| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Private bin: encrypted, owner only. | [Storage](./storage#private-bin) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Read-only view of another asset's public bin. | [Storage](./storage#read-only-public-bin) |
+
+## `System`
+
+```lua
+System = require("System")
+```
+
+| Wrapped type | Summary |
+| --- | --- |
+| `System.ValueType` | Base of .NET value types. Registered so Unity structs round-trip through Lua; it has no members of its own. |
+
+## `CVR`
+
+```lua
+CVR = require("CVR")
+```
+
+| Wrapped type | Summary |
+| --- | --- |
+| `ABI_RC.Core.InteractionSystem.ControllerRay` | A controller or desktop interaction ray: its transform, direction, the other hand's ray and the usual component members. |
+| `ABI_RC.Core.CVRLayers` | Static layer indices used by CVR, for example `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` and the `CVRContent1` to `CVRContent16` layers. Combine them with `bit32.lshift` into layer masks. |
+
+Two enums are exposed directly:
+
+| Enum | Values |
+| --- | --- |
+| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Used by `Storage.GetPublicStorage`. |
+| `CVR.CVRHand` | The hand an interaction belongs to. |
+
+## `TextMeshPro`
+
+```lua
+TMP = require("TextMeshPro")
+```
+
+| Wrapped type | Summary |
+| --- | --- |
+| `TMP_Text` | Base text class: `text`, `fontSize`, `fontStyle`, `color`, `alignment`, spacing properties, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, preferred and rendered sizes, `ForceMeshUpdate`, `SetText`. |
+| `TMPro.TextMeshPro` | World-space text component. Inherits everything above. |
+| `TextMeshProUGUI` | uGUI text component. Inherits everything above. |
+
+`SetText(string)` no longer takes the `syncTextInputBox` flag; the other overloads format up to eight numbers into the text, or take a `StringBuilder` or character array.
+
+## Component helpers
+
+Every wrapper for a `Component` or `GameObject` gets string-based component lookups from `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` in `Assembly-CSharp.dll`. Pass the full type name, for example `"UnityEngine.Transform"` or `"TMPro.TextMeshPro"`.
+
+| Method | Returns |
+| --- | --- |
+| `GetComponent(typeName)` | The first component of that type, or `nil`. |
+| `GetComponentInChildren(typeName, includeInactive)` | The first match on the object or its children. |
+| `GetComponentInParent(typeName, includeInactive)` | The first match on the object or its parents. |
+| `GetComponents(typeName)` | An array of wrapped components. |
+| `GetComponentsInChildren(typeName, includeInactive)` | An array of matches on the object and its children. |
+| `GetComponentsInParent(typeName, includeInactive)` | An array of matches on the object and its parents. |
+| `TryGetComponent(typeName)` | `true` and the component, or `false` and `nil`. |
+
+`includeInactive` is optional and defaults to `false`. If the type name does not resolve, the helper logs a warning to the script log and returns `nil` or an empty array. See [Getting Components](../recipes/getting-components) for examples.
+
+## `CVR.Network` (removed)
+
+Earlier game builds had a `CVR.Network` module with `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` and `SubscribeToScriptMessages`. In the current game build the module registers no types and `require("CVR.Network")` returns `nil`. There is no Lua networking API.
+
+## Related
+
+[Globals](./globals) lists what is available without `require`, [Context & Permissions](./context-and-permissions) explains how every member access is checked, and [Events](./events) lists the Unity and CVR events forwarded to your script.

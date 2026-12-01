@@ -1,0 +1,409 @@
+---
+title: "PositionConstraint"
+description: "UnityEngine.Animations.PositionConstraint for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Animations"]
+---
+
+TL;DR: A constraint that moves its object to the weighted position of its sources, optionally per axis and with an offset. Rotation is left alone. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.Animations.PositionConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Name tag that hovers over a moving kart** (prop script). Makes a label follow the kart's position with a vertical offset while keeping its own rotation, and can stop following the kart's height so the tag stays at a fixed level over bumpy tracks.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class HoverTag : WasmBehaviour
+{
+    public PositionConstraint tag;
+    public Transform kart;
+    public float hoverHeight = 1.5f;
+
+    void Start()
+    {
+        ConstraintSource src = new ConstraintSource();
+        src.sourceTransform = kart;
+        src.weight = 1f;
+        tag.AddSource(src);
+        tag.translationOffset = new Vector3(0f, hoverHeight, 0f);
+        tag.translationAxis = Axis.X | Axis.Y | Axis.Z;
+        tag.constraintActive = true;
+    }
+
+    [ExternallyVisible]
+    public void SetFlat(bool flat)
+    {
+        tag.translationAxis = flat ? (Axis.X | Axis.Z) : (Axis.X | Axis.Y | Axis.Z);
+        tag.translationAtRest = new Vector3(0f, hoverHeight, 0f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddSource`](#addsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`constraintActive`](#constraintactive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetSource`](#getsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`locked`](#locked) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RemoveSource`](#removesource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSource`](#setsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSources`](#setsources) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sourceCount`](#sourcecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`translationAtRest`](#translationatrest) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`translationAxis`](#translationaxis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`translationOffset`](#translationoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`weight`](#weight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddSource
+
+`AddSource` appends a source and returns its index. The ball starts following the hand transform once the constraint is active. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class LeashBall : WasmBehaviour
+{
+    public PositionConstraint follow;
+    public Transform hand;
+
+    [ExternallyVisible]
+    public void Attach()
+    {
+        ConstraintSource src = new ConstraintSource();
+        src.sourceTransform = hand;
+        src.weight = 1f;
+        int index = follow.AddSource(src);
+        follow.constraintActive = true;
+        Debug.Log("Following source " + index);
+    }
+}
+```
+
+Combine with [`PositionConstraint.RemoveSource`](/wasm/api/types/unityengine-animations/positionconstraint#removesource), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/addsource).
+
+### constraintActive
+
+`constraintActive` turns the constraint on or off. When off, the object returns to `translationAtRest`, so the script stores the current position there first. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class ToggleFollow : WasmBehaviour
+{
+    public PositionConstraint follow;
+
+    [ExternallyVisible]
+    public void SetFollowing(bool on)
+    {
+        follow.constraintActive = on;
+        if (!on) follow.translationAtRest = transform.localPosition;
+    }
+}
+```
+
+Combine with [`PositionConstraint.translationAtRest`](/wasm/api/types/unityengine-animations/positionconstraint#translationatrest), [`PositionConstraint.locked`](/wasm/api/types/unityengine-animations/positionconstraint#locked). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/constraintactive).
+
+### GetSource
+
+`GetSource` returns a copy of the source at an index. Loop to `sourceCount` to list all of them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SourceWeights : WasmBehaviour
+{
+    public PositionConstraint follow;
+
+    void Start()
+    {
+        for (int i = 0; i < follow.sourceCount; i++)
+        {
+            ConstraintSource src = follow.GetSource(i);
+            Debug.Log(src.sourceTransform.name + " weight " + src.weight);
+        }
+    }
+}
+```
+
+Combine with [`PositionConstraint.SetSource`](/wasm/api/types/unityengine-animations/positionconstraint#setsource), [`PositionConstraint.sourceCount`](/wasm/api/types/unityengine-animations/positionconstraint#sourcecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/getsource).
+
+### locked
+
+With `locked` on, the offset is not recalculated when the constraint activates. The script captures the current offset to the source first so the object does not jump. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class LockedOffset : WasmBehaviour
+{
+    public PositionConstraint follow;
+
+    [ExternallyVisible]
+    public void Lock()
+    {
+        follow.translationOffset = transform.position - follow.GetSource(0).sourceTransform.position;
+        follow.locked = true;
+        follow.constraintActive = true;
+    }
+}
+```
+
+Combine with [`PositionConstraint.translationOffset`](/wasm/api/types/unityengine-animations/positionconstraint#translationoffset), [`PositionConstraint.constraintActive`](/wasm/api/types/unityengine-animations/positionconstraint#constraintactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/locked).
+
+### RemoveSource
+
+`RemoveSource` deletes the source at an index. Removing them all and switching the constraint off lets the object stay where it is. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class DetachAll : WasmBehaviour
+{
+    public PositionConstraint follow;
+
+    [ExternallyVisible]
+    public void Detach()
+    {
+        while (follow.sourceCount > 0) follow.RemoveSource(0);
+        follow.constraintActive = false;
+    }
+}
+```
+
+Combine with [`PositionConstraint.AddSource`](/wasm/api/types/unityengine-animations/positionconstraint#addsource), [`PositionConstraint.constraintActive`](/wasm/api/types/unityengine-animations/positionconstraint#constraintactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/removesource).
+
+### SetSource
+
+`SetSource` writes back a changed source. Sources are structs, so read, change and set them. A slider moves the object between two points. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class BlendBetweenHands : WasmBehaviour
+{
+    public PositionConstraint follow;
+
+    [ExternallyVisible]
+    public void SetBlend(float t)
+    {
+        ConstraintSource a = follow.GetSource(0);
+        ConstraintSource b = follow.GetSource(1);
+        a.weight = 1f - t;
+        b.weight = t;
+        follow.SetSource(0, a);
+        follow.SetSource(1, b);
+    }
+}
+```
+
+Combine with [`PositionConstraint.GetSource`](/wasm/api/types/unityengine-animations/positionconstraint#getsource), [`PositionConstraint.weight`](/wasm/api/types/unityengine-animations/positionconstraint#weight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/setsource).
+
+### SetSources
+
+`SetSources` replaces every source at once with a list. With equal weights the object sits at the average of all seats. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SeatRow : WasmBehaviour
+{
+    public PositionConstraint follow;
+    public Transform[] seats;
+
+    void Start()
+    {
+        List<ConstraintSource> list = new List<ConstraintSource>();
+        foreach (Transform s in seats)
+        {
+            ConstraintSource src = new ConstraintSource();
+            src.sourceTransform = s;
+            src.weight = 1f;
+            list.Add(src);
+        }
+        follow.SetSources(list);
+    }
+}
+```
+
+Combine with [`PositionConstraint.AddSource`](/wasm/api/types/unityengine-animations/positionconstraint#addsource), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/setsources).
+
+### sourceCount
+
+`sourceCount` is how many sources the constraint has. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SourceCounter : WasmBehaviour
+{
+    public PositionConstraint follow;
+    public TMP_Text label;
+
+    void Update()
+    {
+        label.text = follow.sourceCount + " anchors";
+    }
+}
+```
+
+Combine with [`PositionConstraint.GetSource`](/wasm/api/types/unityengine-animations/positionconstraint#getsource), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/sourcecount).
+
+### translationAtRest
+
+`translationAtRest` is the local position used when the constraint is off or has no active sources. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class RestPosition : WasmBehaviour
+{
+    public PositionConstraint follow;
+
+    void Start()
+    {
+        follow.translationAtRest = new Vector3(0f, 1f, 0f);
+    }
+}
+```
+
+Combine with [`PositionConstraint.constraintActive`](/wasm/api/types/unityengine-animations/positionconstraint#constraintactive), [`PositionConstraint.weight`](/wasm/api/types/unityengine-animations/positionconstraint#weight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/translationatrest).
+
+### translationAxis
+
+`translationAxis` chooses which axes are constrained. A shadow blob follows its owner across the ground but keeps its own height. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class GroundFollower : WasmBehaviour
+{
+    public PositionConstraint follow;
+
+    void Start()
+    {
+        follow.translationAxis = Axis.X | Axis.Z;
+    }
+}
+```
+
+Combine with [`PositionConstraint.translationOffset`](/wasm/api/types/unityengine-animations/positionconstraint#translationoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/translationaxis).
+
+### translationOffset
+
+`translationOffset` adds an offset to the constrained position, so a pet floats beside and above its source. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class ShoulderPet : WasmBehaviour
+{
+    public PositionConstraint follow;
+
+    [ExternallyVisible]
+    public void SetHeight(float h)
+    {
+        follow.translationOffset = new Vector3(0.2f, h, 0f);
+    }
+}
+```
+
+Combine with [`PositionConstraint.locked`](/wasm/api/types/unityengine-animations/positionconstraint#locked), [`PositionConstraint.translationAxis`](/wasm/api/types/unityengine-animations/positionconstraint#translationaxis). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/translationoffset).
+
+### weight
+
+`weight` blends between the rest position (0) and the constrained position (1). Easing it makes the object glide onto and off its source. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class FadeFollow : WasmBehaviour
+{
+    public PositionConstraint follow;
+    private float target;
+
+    void Update()
+    {
+        follow.weight = Mathf.MoveTowards(follow.weight, target, Time.deltaTime);
+    }
+
+    [ExternallyVisible]
+    public void SetFollow(bool on)
+    {
+        target = on ? 1f : 0f;
+    }
+}
+```
+
+Combine with [`PositionConstraint.translationAtRest`](/wasm/api/types/unityengine-animations/positionconstraint#translationatrest), [`PositionConstraint.SetSource`](/wasm/api/types/unityengine-animations/positionconstraint#setsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/positionconstraint/weight).
+
+## Combine with
+
+These are often used together with this type: [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`RotationConstraint`](/wasm/api/types/unityengine-animations/rotationconstraint), [`ParentConstraint`](/wasm/api/types/unityengine-animations/parentconstraint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,149 @@
+{
+  "type": "UnityEngine.Cubemap",
+  "summary": "A six faced texture for skyboxes and reflections. Scripts can read and write its pixels, or create one and fill it procedurally.",
+  "example": {
+    "title": "Procedural gradient sky",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GradientSky : WasmBehaviour\n{\n    public Material skyMaterial;\n    public Color top = new Color(0.2f, 0.4f, 0.9f);\n    public Color horizon = new Color(1f, 0.7f, 0.5f);\n    public int size = 64;\n\n    void Start()\n    {\n        Cubemap sky = new Cubemap(size, TextureFormat.RGBA32, false);\n        Color[] side = new Color[size * size];\n        for (int y = 0; y < size; y++)\n            for (int x = 0; x < size; x++)\n                side[y * size + x] = Color.Lerp(top, horizon, y / (float)(size - 1));\n\n        Color[] up = new Color[size * size];\n        for (int i = 0; i < up.Length; i++) up[i] = top;\n        sky.SetPixels(side, CubemapFace.PositiveX);\n        sky.SetPixels(side, CubemapFace.NegativeX);\n        sky.SetPixels(side, CubemapFace.PositiveZ);\n        sky.SetPixels(side, CubemapFace.NegativeZ);\n        sky.SetPixels(up, CubemapFace.PositiveY);\n        sky.SetPixels(up, CubemapFace.NegativeY);\n        sky.Apply();\n        skyMaterial.SetTexture(\"_Tex\", sky);\n    }\n}\n",
+    "explanation": "Creates a small cubemap, paints a vertical gradient on the side faces and plain color on top and bottom, and plugs it into a Skybox/Cubemap material. Cubemap face rows run from the top down, so row 0 is the top color."
+  },
+  "combine": [
+    "UnityEngine.Material.SetTexture",
+    "UnityEngine.RenderSettings.skybox",
+    "UnityEngine.CubemapArray"
+  ],
+  "members": {
+    "Apply": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintCubeFace : WasmBehaviour\n{\n    public Material skybox;\n    private Cubemap sky;\n\n    void Start()\n    {\n        sky = new Cubemap(32, TextureFormat.RGBA32, false);\n        Color[] fill = new Color[32 * 32];\n        for (int i = 0; i < fill.Length; i++) fill[i] = new Color(0.1f, 0.2f, 0.5f);\n        for (int f = 0; f < 6; f++) sky.SetPixels(fill, (CubemapFace)f);\n        sky.Apply(false, false);\n        skybox.SetTexture(\"_Tex\", sky);\n    }\n}\n",
+      "explanation": "Pixel changes only reach the GPU on `Apply`. The overloads also control mip regeneration and whether the CPU copy is kept for later edits.",
+      "combine": [
+        "UnityEngine.Cubemap.SetPixels",
+        "UnityEngine.Material.SetTexture"
+      ]
+    },
+    "ClearRequestedMipmapLevel": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MipRelease : WasmBehaviour\n{\n    public Cubemap environment;\n\n    [ExternallyVisible]\n    public void PlayerLeftRoom()\n    {\n        environment.ClearRequestedMipmapLevel();\n    }\n}\n",
+      "explanation": "`ClearRequestedMipmapLevel` hands mip selection back to the texture streaming system after a forced level. It only matters when the cubemap has streaming mipmaps.",
+      "combine": [
+        "UnityEngine.Cubemap.requestedMipmapLevel",
+        "UnityEngine.Cubemap.streamingMipmaps"
+      ]
+    },
+    "GetPixel": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkyColorSampler : WasmBehaviour\n{\n    public Cubemap sky;\n    public Light ambientLamp;\n\n    void Start()\n    {\n        int mid = sky.width / 2;\n        ambientLamp.color = sky.GetPixel(CubemapFace.PositiveY, mid, mid);\n    }\n}\n",
+      "explanation": "`GetPixel` reads one texel of a face (the cubemap must be readable). Sampling the top face gives a lamp the sky's color.",
+      "combine": [
+        "UnityEngine.Cubemap.GetPixels",
+        "UnityEngine.Cubemap.isReadable"
+      ]
+    },
+    "GetPixels": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AverageHorizon : WasmBehaviour\n{\n    public Cubemap sky;\n    public Light fill;\n\n    void Start()\n    {\n        Color[] pixels = sky.GetPixels(CubemapFace.PositiveZ);\n        Color sum = Color.black;\n        foreach (Color c in pixels) sum += c;\n        fill.color = sum / pixels.Length;\n    }\n}\n",
+      "explanation": "`GetPixels` returns every texel of one face. Averaging the front face gives a fill light that matches the horizon.",
+      "combine": [
+        "UnityEngine.Cubemap.GetPixel",
+        "UnityEngine.Cubemap.SetPixels"
+      ]
+    },
+    "SetPixel": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StarField : WasmBehaviour\n{\n    public Material skybox;\n    public int stars = 200;\n\n    void Start()\n    {\n        Cubemap sky = new Cubemap(128, TextureFormat.RGBA32, false);\n        for (int i = 0; i < stars; i++)\n            sky.SetPixel((CubemapFace)UnityEngine.Random.Range(0, 6), UnityEngine.Random.Range(0, 128), UnityEngine.Random.Range(0, 128), Color.white);\n        sky.Apply();\n        skybox.SetTexture(\"_Tex\", sky);\n    }\n}\n",
+      "explanation": "`SetPixel` writes a single texel on one face. Random white dots on a fresh cubemap make a quick star sky; the new cubemap starts black.",
+      "combine": [
+        "UnityEngine.Cubemap.Apply",
+        "UnityEngine.Cubemap.SetPixels"
+      ]
+    },
+    "SetPixels": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SolidFaces : WasmBehaviour\n{\n    public Material skybox;\n    public Color[] faceColors = new Color[6];\n\n    void Start()\n    {\n        Cubemap cube = new Cubemap(16, TextureFormat.RGBA32, false);\n        for (int f = 0; f < 6; f++)\n        {\n            Color[] fill = new Color[16 * 16];\n            for (int i = 0; i < fill.Length; i++) fill[i] = faceColors[f];\n            cube.SetPixels(fill, (CubemapFace)f);\n        }\n        cube.Apply();\n        skybox.SetTexture(\"_Tex\", cube);\n    }\n}\n",
+      "explanation": "`SetPixels` replaces a whole face at once, which is much faster than many `SetPixel` calls. Each face of a debug sky gets its own color.",
+      "combine": [
+        "UnityEngine.Cubemap.Apply",
+        "UnityEngine.Cubemap.GetPixels"
+      ]
+    },
+    "SmoothEdges": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SeamlessCube : WasmBehaviour\n{\n    public Material skybox;\n\n    void Start()\n    {\n        Cubemap cube = new Cubemap(64, TextureFormat.RGBA32, false);\n        for (int f = 0; f < 6; f++)\n        {\n            Color[] fill = new Color[64 * 64];\n            for (int i = 0; i < fill.Length; i++) fill[i] = Color.HSVToRGB(f / 6f, 0.5f, 1f);\n            cube.SetPixels(fill, (CubemapFace)f);\n        }\n        cube.SmoothEdges(4);\n        cube.Apply();\n        skybox.SetTexture(\"_Tex\", cube);\n    }\n}\n",
+      "explanation": "`SmoothEdges` blends a few pixels along each face edge so seams between faces painted separately are less visible.",
+      "combine": [
+        "UnityEngine.Cubemap.SetPixels",
+        "UnityEngine.Cubemap.Apply"
+      ]
+    },
+    "desiredMipmapLevel": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MipDebug : WasmBehaviour\n{\n    public Cubemap environment;\n    public TMPro.TMP_Text info;\n\n    void Update()\n    {\n        info.text = $\"desired {environment.desiredMipmapLevel}, loaded {environment.loadedMipmapLevel}, loading {environment.loadingMipmapLevel}\";\n    }\n}\n",
+      "explanation": "`desiredMipmapLevel` is the level texture streaming wants to load; `loadedMipmapLevel` and `loadingMipmapLevel` show its progress. Without streaming mipmaps they report -1 or 0.",
+      "combine": [
+        "UnityEngine.Cubemap.loadedMipmapLevel",
+        "UnityEngine.Cubemap.streamingMipmaps"
+      ]
+    },
+    "format": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CubeFormatCheck : WasmBehaviour\n{\n    public Cubemap sky;\n\n    void Start()\n    {\n        if (sky.format != TextureFormat.RGBA32 && sky.format != TextureFormat.RGB24)\n            Debug.LogWarning($\"{sky.name} is {sky.format}; pixel edits need an uncompressed format\");\n    }\n}\n",
+      "explanation": "`format` is the cubemap's texture format. Compressed formats cannot be written with `SetPixel`, so check it before painting.",
+      "combine": [
+        "UnityEngine.Cubemap.isReadable"
+      ]
+    },
+    "isReadable": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReadableGuard : WasmBehaviour\n{\n    public Cubemap sky;\n    public Light lamp;\n\n    void Start()\n    {\n        if (!sky.isReadable) { Debug.LogWarning(\"Enable Read/Write on \" + sky.name); return; }\n        lamp.color = sky.GetPixel(CubemapFace.PositiveY, 0, 0);\n    }\n}\n",
+      "explanation": "`isReadable` is true when the asset has Read/Write enabled. `GetPixel` on an unreadable cubemap fails, so check first.",
+      "combine": [
+        "UnityEngine.Cubemap.GetPixel",
+        "UnityEngine.Cubemap.format"
+      ]
+    },
+    "loadedMipmapLevel": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MipLoadedLog : WasmBehaviour\n{\n    public Cubemap environment;\n\n    [ExternallyVisible]\n    public void Report()\n    {\n        Debug.Log($\"{environment.name} has mip {environment.loadedMipmapLevel} loaded\");\n    }\n}\n",
+      "explanation": "`loadedMipmapLevel` is the highest detail level currently in memory under texture streaming.",
+      "combine": [
+        "UnityEngine.Cubemap.desiredMipmapLevel",
+        "UnityEngine.Cubemap.requestedMipmapLevel"
+      ]
+    },
+    "loadingMipmapLevel": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MipLoadingWait : WasmBehaviour\n{\n    public Cubemap environment;\n    public GameObject loadingHint;\n\n    void Update()\n    {\n        loadingHint.SetActive(environment.loadingMipmapLevel != environment.loadedMipmapLevel);\n    }\n}\n",
+      "explanation": "`loadingMipmapLevel` is the level being streamed in. While it differs from the loaded level, a small hint shows that sharper reflections are coming.",
+      "combine": [
+        "UnityEngine.Cubemap.loadedMipmapLevel"
+      ]
+    },
+    "requestedMipmapLevel": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceSharpCube : WasmBehaviour\n{\n    public Cubemap environment;\n\n    [ExternallyVisible]\n    public void PlayerEnteredRoom()\n    {\n        environment.requestedMipmapLevel = 0;\n    }\n}\n",
+      "explanation": "Setting `requestedMipmapLevel` asks texture streaming for a specific level, 0 being full detail, until `ClearRequestedMipmapLevel` is called.",
+      "combine": [
+        "UnityEngine.Cubemap.ClearRequestedMipmapLevel",
+        "UnityEngine.Cubemap.streamingMipmaps"
+      ]
+    },
+    "streamingMipmaps": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StreamingInfo : WasmBehaviour\n{\n    public Cubemap environment;\n\n    void Start()\n    {\n        Debug.Log(environment.streamingMipmaps\n            ? $\"{environment.name} streams mips, priority {environment.streamingMipmapsPriority}\"\n            : $\"{environment.name} is fully loaded\");\n    }\n}\n",
+      "explanation": "`streamingMipmaps` is true when the asset was imported with mip streaming. The other mip members only matter then.",
+      "combine": [
+        "UnityEngine.Cubemap.streamingMipmapsPriority",
+        "UnityEngine.Cubemap.requestedMipmapLevel"
+      ]
+    },
+    "streamingMipmapsPriority": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PriorityLog : WasmBehaviour\n{\n    public Cubemap[] cubes;\n\n    void Start()\n    {\n        foreach (Cubemap c in cubes)\n            Debug.Log($\"{c.name}: streaming priority {c.streamingMipmapsPriority}\");\n    }\n}\n",
+      "explanation": "`streamingMipmapsPriority` is the import setting that decides which textures keep detail first when the streaming budget runs out.",
+      "combine": [
+        "UnityEngine.Cubemap.streamingMipmaps"
+      ]
+    }
+  }
+}

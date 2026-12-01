@@ -1,0 +1,99 @@
+{
+  "type": "UnityEngine.ParticleSystem.EmissionModule",
+  "summary": "Controls how many particles a system spawns: a rate over time, a rate over distance, and bursts. Get it from `particleSystem.emission`.",
+  "example": {
+    "title": "Fountain that follows a slider",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FountainFlow : WasmBehaviour\n{\n    public ParticleSystem water;\n    public float maxRate = 200f;\n\n    [ExternallyVisible]\n    public void SetFlow(float amount)\n    {\n        ParticleSystem.EmissionModule emission = water.emission;\n        emission.enabled = amount > 0.01f;\n        emission.rateOverTime = new ParticleSystem.MinMaxCurve(amount * maxRate);\n        emission.rateOverDistanceMultiplier = 0f;\n        Debug.Log($\"Fountain at {emission.rateOverTime.constant} particles per second\");\n    }\n}\n",
+    "explanation": "Wire a UI slider onValueChanged to `SetFlow`. The slider value scales `rateOverTime`, and emission switches off completely near zero."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.Burst",
+    "UnityEngine.ParticleSystem.MinMaxCurve",
+    "UnityEngine.UI.Slider"
+  ],
+  "members": {
+    "GetBurst": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BurstReport : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.EmissionModule emission = effect.emission;\n        for (int i = 0; i < emission.burstCount; i++)\n        {\n            ParticleSystem.Burst burst = emission.GetBurst(i);\n            Debug.Log($\"Burst {i} at {burst.time}s, {burst.minCount} to {burst.maxCount} particles\");\n        }\n    }\n}\n",
+      "explanation": "`GetBurst` returns one configured burst by index. Looping up to `burstCount` lists when each firework burst fires and how big it is.",
+      "combine": [
+        "UnityEngine.ParticleSystem.EmissionModule.burstCount",
+        "UnityEngine.ParticleSystem.EmissionModule.SetBurst",
+        "UnityEngine.ParticleSystem.Burst"
+      ]
+    },
+    "SetBurst": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BiggerFinale : WasmBehaviour\n{\n    public ParticleSystem effect;\n    public short finaleCount = 200;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.EmissionModule emission = effect.emission;\n        int last = emission.burstCount - 1;\n        if (last < 0) return;\n        ParticleSystem.Burst burst = emission.GetBurst(last);\n        burst.minCount = finaleCount;\n        burst.maxCount = finaleCount;\n        emission.SetBurst(last, burst);\n    }\n}\n",
+      "explanation": "`SetBurst` writes one burst back by index. The finale burst is read, made bigger and stored again.",
+      "combine": [
+        "UnityEngine.ParticleSystem.EmissionModule.GetBurst",
+        "UnityEngine.ParticleSystem.Burst"
+      ]
+    },
+    "SetBursts": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireworkPattern : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.EmissionModule emission = effect.emission;\n        ParticleSystem.Burst[] pattern =\n        {\n            new ParticleSystem.Burst(0f, 30),\n            new ParticleSystem.Burst(0.5f, 60),\n            new ParticleSystem.Burst(1f, 10, 20, 3, 0.2f),\n        };\n        emission.SetBursts(pattern);\n        effect.Play();\n    }\n}\n",
+      "explanation": "`SetBursts` replaces all bursts at once. The pattern fires 30, then 60, then three repeats of 10 to 20 particles.",
+      "combine": [
+        "UnityEngine.ParticleSystem.EmissionModule.SetBurst",
+        "UnityEngine.ParticleSystem.Burst"
+      ]
+    },
+    "burstCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClearBursts : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.EmissionModule emission = effect.emission;\n        Debug.Log($\"Removing {emission.burstCount} bursts\");\n        emission.burstCount = 0;\n    }\n}\n",
+      "explanation": "`burstCount` reads and sets the number of bursts. Setting it to zero removes every burst, leaving only the continuous rate.",
+      "combine": [
+        "UnityEngine.ParticleSystem.EmissionModule.GetBurst",
+        "UnityEngine.ParticleSystem.EmissionModule.rateOverTime"
+      ]
+    },
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmokeSwitch : WasmBehaviour\n{\n    public ParticleSystem effect;\n    public AudioSource hiss;\n\n    [ExternallyVisible]\n    public void SetOn(bool on)\n    {\n        ParticleSystem.EmissionModule emission = effect.emission;\n        emission.enabled = on;\n        if (on) hiss.Play(); else hiss.Stop();\n    }\n}\n",
+      "explanation": "`enabled` stops new particles without killing the ones alive, so smoke fades naturally when the machine turns off.",
+      "combine": [
+        "UnityEngine.ParticleSystem.EmissionModule.rateOverTime",
+        "UnityEngine.AudioSource"
+      ]
+    },
+    "rateOverDistance": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TireTracks : WasmBehaviour\n{\n    public ParticleSystem dust;\n    public Rigidbody car;\n\n    void Update()\n    {\n        ParticleSystem.EmissionModule emission = dust.emission;\n        bool fast = car.GetPointVelocity(car.worldCenterOfMass).magnitude > 2f;\n        emission.rateOverDistance = new ParticleSystem.MinMaxCurve(fast ? 8f : 0f);\n    }\n}\n",
+      "explanation": "`rateOverDistance` emits per metre the emitter travels, so dust only trails the car while it moves. The world space simulation keeps the trail behind.",
+      "combine": [
+        "UnityEngine.ParticleSystem.EmissionModule.rateOverDistanceMultiplier",
+        "UnityEngine.Rigidbody.GetPointVelocity"
+      ]
+    },
+    "rateOverDistanceMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailDensity : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetDensity(float density)\n    {\n        ParticleSystem.EmissionModule emission = effect.emission;\n        emission.rateOverDistanceMultiplier = Mathf.Clamp(density, 0f, 20f);\n    }\n}\n",
+      "explanation": "`rateOverDistanceMultiplier` scales the distance rate curve, so a slider can make a sparkle trail on a wand thicker or thinner.",
+      "combine": [
+        "UnityEngine.ParticleSystem.EmissionModule.rateOverDistance",
+        "UnityEngine.UI.Slider"
+      ]
+    },
+    "rateOverTime": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RainIntensity : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetHeavy(bool heavy)\n    {\n        ParticleSystem.EmissionModule emission = effect.emission;\n        emission.rateOverTime = new ParticleSystem.MinMaxCurve(heavy ? 800f : 100f);\n    }\n}\n",
+      "explanation": "`rateOverTime` is the continuous rate in particles per second. A weather button switches between drizzle and a downpour.",
+      "combine": [
+        "UnityEngine.ParticleSystem.EmissionModule.rateOverTimeMultiplier",
+        "UnityEngine.ParticleSystem.MinMaxCurve"
+      ]
+    },
+    "rateOverTimeMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThrottleFlame : WasmBehaviour\n{\n    public ParticleSystem flame;\n    public UnityEngine.UI.Slider throttle;\n\n    void Update()\n    {\n        ParticleSystem.EmissionModule emission = flame.emission;\n        emission.rateOverTimeMultiplier = throttle.value * 150f;\n    }\n}\n",
+      "explanation": "`rateOverTimeMultiplier` scales the time rate curve; driving it from a slider gives a jet engine flame that follows the throttle.",
+      "combine": [
+        "UnityEngine.ParticleSystem.EmissionModule.rateOverTime",
+        "UnityEngine.UI.Slider.value"
+      ]
+    }
+  }
+}

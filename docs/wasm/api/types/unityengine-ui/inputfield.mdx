@@ -1,0 +1,1142 @@
+---
+title: "InputField"
+description: "UnityEngine.UI.InputField for ChilloutVR WASM scripts: 37 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: The legacy UI text input field. Scripts read `text`, validate it and change it without triggering events. It has 37 bound members and works in worlds and props. In avatars, 37 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.InputField](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Name tag input with a character limit** (world script). The field accepts up to 16 alphanumeric characters. Wire its On End Edit event to `OnSubmit`, which copies the text to a name tag.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NameTagInput : WasmBehaviour
+{
+    public InputField input;
+    public Text nameTag;
+
+    void Start()
+    {
+        input.characterLimit = 16;
+        input.contentType = InputField.ContentType.Alphanumeric;
+        input.SetTextWithoutNotify("Guest");
+    }
+
+    [ExternallyVisible]
+    public void OnSubmit()
+    {
+        nameTag.text = string.IsNullOrEmpty(input.text) ? "Guest" : input.text;
+        input.DeactivateInputField();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`ActivateInputField`](#activateinputfield) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`asteriskChar`](#asteriskchar) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`caretBlinkRate`](#caretblinkrate) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`caretColor`](#caretcolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`caretPosition`](#caretposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`caretWidth`](#caretwidth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`characterLimit`](#characterlimit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`characterValidation`](#charactervalidation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`contentType`](#contenttype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`customCaretColor`](#customcaretcolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`DeactivateInputField`](#deactivateinputfield) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`flexibleHeight`](#flexibleheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`flexibleWidth`](#flexiblewidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ForceLabelUpdate`](#forcelabelupdate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`inputType`](#inputtype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`isFocused`](#isfocused) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`keyboardType`](#keyboardtype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`layoutPriority`](#layoutpriority) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`lineType`](#linetype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`minHeight`](#minheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`minWidth`](#minwidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`MoveTextEnd`](#movetextend) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`MoveTextStart`](#movetextstart) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`multiLine`](#multiline) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`placeholder`](#placeholder) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`preferredHeight`](#preferredheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`preferredWidth`](#preferredwidth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`readOnly`](#readonly) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`selectionAnchorPosition`](#selectionanchorposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`selectionColor`](#selectioncolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`selectionFocusPosition`](#selectionfocusposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetTextWithoutNotify`](#settextwithoutnotify) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`shouldActivateOnSelect`](#shouldactivateonselect) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shouldHideMobileInput`](#shouldhidemobileinput) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`text`](#text) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`textComponent`](#textcomponent) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wasCanceled`](#wascanceled) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### ActivateInputField
+
+`ActivateInputField` focuses the field so the player can type right away. Hook `OpenChat` to a button or interactable next to a chat board. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ChatBoxFocus : WasmBehaviour
+{
+    public InputField input;
+    public TMP_Text hint;
+
+    [ExternallyVisible]
+    public void OpenChat()
+    {
+        input.text = "";
+        input.ActivateInputField();
+        hint.text = "Type a message and press Enter";
+    }
+}
+```
+
+Combine with [`InputField.DeactivateInputField`](/wasm/api/types/unityengine-ui/inputfield#deactivateinputfield), [`InputField.isFocused`](/wasm/api/types/unityengine-ui/inputfield#isfocused). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### asteriskChar
+
+In password mode each typed character is shown as `asteriskChar`, here a hash sign. The real text is still in `text` for the code check. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PinPad : WasmBehaviour
+{
+    public InputField pin;
+    public TMP_Text status;
+    public string code = "1234";
+
+    void Start()
+    {
+        pin.inputType = InputField.InputType.Password;
+        pin.asteriskChar = '#';
+        pin.characterLimit = 4;
+    }
+
+    [ExternallyVisible]
+    public void Check()
+    {
+        status.text = pin.text == code ? "Door unlocked" : "Wrong code";
+    }
+}
+```
+
+Combine with [`InputField.inputType`](/wasm/api/types/unityengine-ui/inputfield#inputtype), [`InputField.characterLimit`](/wasm/api/types/unityengine-ui/inputfield#characterlimit). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### caretBlinkRate
+
+`caretBlinkRate` is how many times per second the caret blinks; zero keeps it solid. Slower blinking is easier on the eyes in VR. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CalmCaret : WasmBehaviour
+{
+    public InputField input;
+    public float blinksPerSecond = 0.85f;
+
+    void Start()
+    {
+        input.caretBlinkRate = blinksPerSecond;
+        input.caretWidth = 2;
+    }
+}
+```
+
+Combine with [`InputField.caretWidth`](/wasm/api/types/unityengine-ui/inputfield#caretwidth), [`InputField.caretColor`](/wasm/api/types/unityengine-ui/inputfield#caretcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### caretColor
+
+`caretColor` only applies when `customCaretColor` is on; otherwise the caret uses the text color. The selection is tinted with the same accent at lower alpha. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ThemedCaret : WasmBehaviour
+{
+    public InputField input;
+    public Color accent = new Color(0.3f, 0.9f, 1f);
+
+    void Start()
+    {
+        input.customCaretColor = true;
+        input.caretColor = accent;
+        input.selectionColor = new Color(accent.r, accent.g, accent.b, 0.35f);
+    }
+}
+```
+
+Combine with [`InputField.customCaretColor`](/wasm/api/types/unityengine-ui/inputfield#customcaretcolor), [`InputField.selectionColor`](/wasm/api/types/unityengine-ui/inputfield#selectioncolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### caretPosition
+
+`caretPosition` is the character index of the caret. While the field is focused the label shows where the player is typing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CaretReadout : WasmBehaviour
+{
+    public InputField input;
+    public TMP_Text info;
+
+    void Update()
+    {
+        if (!input.isFocused) return;
+        info.text = $"Column {input.caretPosition} of {input.text.Length}";
+    }
+}
+```
+
+Combine with [`InputField.isFocused`](/wasm/api/types/unityengine-ui/inputfield#isfocused), [`InputField.MoveTextEnd`](/wasm/api/types/unityengine-ui/inputfield#movetextend). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### caretWidth
+
+A wider caret is easier to spot on a world space keyboard screen seen from a distance. The width is in pixels and is clamped between 1 and 5. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class WideCaret : WasmBehaviour
+{
+    public InputField input;
+    public TMP_Text label;
+
+    void Start()
+    {
+        input.caretWidth = 4;
+        label.text = $"Caret width {input.caretWidth}px";
+    }
+}
+```
+
+Combine with [`InputField.caretColor`](/wasm/api/types/unityengine-ui/inputfield#caretcolor), [`InputField.caretBlinkRate`](/wasm/api/types/unityengine-ui/inputfield#caretblinkrate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### characterLimit
+
+`characterLimit` stops input after 80 characters (zero means no limit). The counter updates from the field's On Value Changed event. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LimitedBio : WasmBehaviour
+{
+    public InputField bio;
+    public TMP_Text counter;
+
+    void Start()
+    {
+        bio.characterLimit = 80;
+    }
+
+    [ExternallyVisible]
+    public void OnValueChanged()
+    {
+        counter.text = $"{bio.text.Length}/{bio.characterLimit}";
+    }
+}
+```
+
+Combine with [`InputField.text`](/wasm/api/types/unityengine-ui/inputfield#text), [`InputField.contentType`](/wasm/api/types/unityengine-ui/inputfield#contenttype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### characterValidation
+
+Integer validation only lets digits and a leading minus through, so `int.TryParse` almost always succeeds. Use it for score boards and counters. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ScoreEntry : WasmBehaviour
+{
+    public InputField scoreInput;
+    public TMP_Text total;
+    private int sum;
+
+    void Start()
+    {
+        scoreInput.characterValidation = InputField.CharacterValidation.Integer;
+    }
+
+    [ExternallyVisible]
+    public void AddScore()
+    {
+        if (int.TryParse(scoreInput.text, out int value)) sum += value;
+        total.text = $"Total {sum}";
+        scoreInput.SetTextWithoutNotify("");
+    }
+}
+```
+
+Combine with [`InputField.contentType`](/wasm/api/types/unityengine-ui/inputfield#contenttype), [`InputField.SetTextWithoutNotify`](/wasm/api/types/unityengine-ui/inputfield#settextwithoutnotify). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### contentType
+
+`contentType` is a preset that sets validation, keyboard and line type together. EmailAddress switches validation to email characters, which the label shows. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class EmailField : WasmBehaviour
+{
+    public InputField field;
+    public TMP_Text label;
+
+    void Start()
+    {
+        field.contentType = InputField.ContentType.EmailAddress;
+        label.text = $"Mode {field.contentType}, validation {field.characterValidation}";
+    }
+}
+```
+
+Combine with [`InputField.characterValidation`](/wasm/api/types/unityengine-ui/inputfield#charactervalidation), [`InputField.keyboardType`](/wasm/api/types/unityengine-ui/inputfield#keyboardtype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### customCaretColor
+
+With `customCaretColor` off the caret follows the text color; turning it on makes the yellow `caretColor` take effect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CaretToggle : WasmBehaviour
+{
+    public InputField input;
+
+    [ExternallyVisible]
+    public void ToggleHighlight()
+    {
+        input.customCaretColor = !input.customCaretColor;
+        input.caretColor = Color.yellow;
+    }
+}
+```
+
+Combine with [`InputField.caretColor`](/wasm/api/types/unityengine-ui/inputfield#caretcolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### DeactivateInputField
+
+Wire the field's On End Edit event to `Submit`. After the text is copied to the board, `DeactivateInputField` drops focus so the player's keyboard stops typing into it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SubmitAndClose : WasmBehaviour
+{
+    public InputField input;
+    public TMP_Text board;
+
+    [ExternallyVisible]
+    public void Submit()
+    {
+        if (input.text.Length == 0) return;
+        board.text = input.text;
+        input.SetTextWithoutNotify("");
+        input.DeactivateInputField();
+    }
+}
+```
+
+Combine with [`InputField.ActivateInputField`](/wasm/api/types/unityengine-ui/inputfield#activateinputfield), [`InputField.SetTextWithoutNotify`](/wasm/api/types/unityengine-ui/inputfield#settextwithoutnotify). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### flexibleHeight
+
+InputField reports layout values to layout groups. `flexibleHeight` and `flexibleWidth` are always -1, meaning the field does not ask for spare space; add a LayoutElement to change that. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LayoutHints : WasmBehaviour
+{
+    public InputField input;
+    public TMP_Text debug;
+
+    void Start()
+    {
+        debug.text = $"flexible {input.flexibleWidth} x {input.flexibleHeight}";
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`InputField.preferredHeight`](/wasm/api/types/unityengine-ui/inputfield#preferredheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### flexibleWidth
+
+A negative `flexibleWidth` means the field does not stretch inside a layout group. Read it before deciding whether to add a LayoutElement. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FlexibleCheck : WasmBehaviour
+{
+    public InputField input;
+    public RectTransform row;
+
+    void Start()
+    {
+        if (input.flexibleWidth < 0f)
+            Debug.Log("Field keeps its own width inside " + row.name);
+    }
+}
+```
+
+Combine with [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup), [`InputField.preferredWidth`](/wasm/api/types/unityengine-ui/inputfield#preferredwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### ForceLabelUpdate
+
+Text changed from code is only redrawn on the next layout pass. `ForceLabelUpdate` refreshes the visible label immediately, before the caret is moved to the end. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ResetNoteField : WasmBehaviour
+{
+    public InputField input;
+    public string template = "Write your note here";
+
+    [ExternallyVisible]
+    public void ResetNote()
+    {
+        input.SetTextWithoutNotify(template);
+        input.ForceLabelUpdate();
+        input.MoveTextEnd(false);
+    }
+}
+```
+
+Combine with [`InputField.SetTextWithoutNotify`](/wasm/api/types/unityengine-ui/inputfield#settextwithoutnotify), [`InputField.MoveTextEnd`](/wasm/api/types/unityengine-ui/inputfield#movetextend). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### inputType
+
+Switching `inputType` between Password and Standard hides or shows the typed code. `ForceLabelUpdate` redraws the label right away. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PasswordReveal : WasmBehaviour
+{
+    public InputField password;
+
+    [ExternallyVisible]
+    public void ToggleReveal()
+    {
+        password.inputType = password.inputType == InputField.InputType.Password
+            ? InputField.InputType.Standard
+            : InputField.InputType.Password;
+        password.ForceLabelUpdate();
+    }
+}
+```
+
+Combine with [`InputField.asteriskChar`](/wasm/api/types/unityengine-ui/inputfield#asteriskchar), [`InputField.ForceLabelUpdate`](/wasm/api/types/unityengine-ui/inputfield#forcelabelupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### isFocused
+
+`isFocused` is true while the field has keyboard focus. The icon above a guestbook shows only while someone is typing in it locally. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TypingIndicator : WasmBehaviour
+{
+    public InputField input;
+    public GameObject typingIcon;
+
+    void Update()
+    {
+        typingIcon.SetActive(input.isFocused);
+    }
+}
+```
+
+Combine with [`InputField.ActivateInputField`](/wasm/api/types/unityengine-ui/inputfield#activateinputfield), [`InputField.DeactivateInputField`](/wasm/api/types/unityengine-ui/inputfield#deactivateinputfield). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### keyboardType
+
+`keyboardType` picks the on screen keyboard layout on touch devices. On desktop and VR it has no visible effect, so pair it with validation. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NumberPad : WasmBehaviour
+{
+    public InputField amount;
+
+    void Start()
+    {
+        amount.keyboardType = TouchScreenKeyboardType.NumberPad;
+        amount.characterValidation = InputField.CharacterValidation.Integer;
+    }
+}
+```
+
+Combine with [`InputField.characterValidation`](/wasm/api/types/unityengine-ui/inputfield#charactervalidation), [`InputField.shouldHideMobileInput`](/wasm/api/types/unityengine-ui/inputfield#shouldhidemobileinput). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### layoutPriority
+
+`layoutPriority` decides which layout source wins when several components on one object report sizes. InputField reports 1, so a LayoutElement with a higher priority overrides it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PriorityCheck : WasmBehaviour
+{
+    public InputField input;
+    public LayoutElement element;
+
+    void Start()
+    {
+        Debug.Log($"Field priority {input.layoutPriority}, element priority {element.layoutPriority}");
+    }
+}
+```
+
+Combine with [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`InputField.preferredWidth`](/wasm/api/types/unityengine-ui/inputfield#preferredwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### lineType
+
+MultiLineNewline makes Enter insert a line break instead of ending the edit. Use it for a notes board where players write several lines. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MultiLineNotes : WasmBehaviour
+{
+    public InputField notes;
+    public TMP_Text info;
+
+    void Start()
+    {
+        notes.lineType = InputField.LineType.MultiLineNewline;
+        info.text = notes.multiLine ? "Enter adds a new line" : "Enter submits";
+    }
+}
+```
+
+Combine with [`InputField.multiLine`](/wasm/api/types/unityengine-ui/inputfield#multiline), [`InputField.characterLimit`](/wasm/api/types/unityengine-ui/inputfield#characterlimit). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### minHeight
+
+`minHeight` and `minWidth` are the minimum size the field reports to a layout group, which is zero for InputField. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MinSizeLog : WasmBehaviour
+{
+    public InputField input;
+    public TMP_Text debug;
+
+    void Start()
+    {
+        debug.text = $"min {input.minWidth} x {input.minHeight}";
+    }
+}
+```
+
+Combine with [`InputField.preferredHeight`](/wasm/api/types/unityengine-ui/inputfield#preferredheight), [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### minWidth
+
+The field's reported `minWidth` is zero, so the script enforces its own 120 unit minimum when sizing the box. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MinWidthGuard : WasmBehaviour
+{
+    public InputField input;
+    public RectTransform box;
+
+    void Start()
+    {
+        float width = Mathf.Max(input.minWidth, 120f);
+        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+    }
+}
+```
+
+Combine with [`InputField.preferredWidth`](/wasm/api/types/unityengine-ui/inputfield#preferredwidth), [`RectTransform.SetSizeWithCurrentAnchors`](/wasm/api/types/unityengine/recttransform#setsizewithcurrentanchors). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### MoveTextEnd
+
+A quick insert button appends text and puts the caret after it. Passing `true` would select from the old caret position to the end instead of just moving. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AppendTag : WasmBehaviour
+{
+    public InputField input;
+
+    [ExternallyVisible]
+    public void AddHeart()
+    {
+        input.text += " <3";
+        input.ActivateInputField();
+        input.MoveTextEnd(false);
+    }
+}
+```
+
+Combine with [`InputField.MoveTextStart`](/wasm/api/types/unityengine-ui/inputfield#movetextstart), [`InputField.caretPosition`](/wasm/api/types/unityengine-ui/inputfield#caretposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### MoveTextStart
+
+`MoveTextStart(true)` moves the caret to the start while extending the selection, so after jumping to the end first the whole text is selected and the next key press replaces it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SelectAllName : WasmBehaviour
+{
+    public InputField input;
+
+    [ExternallyVisible]
+    public void SelectAll()
+    {
+        input.ActivateInputField();
+        input.MoveTextEnd(false);
+        input.MoveTextStart(true);
+    }
+}
+```
+
+Combine with [`InputField.MoveTextEnd`](/wasm/api/types/unityengine-ui/inputfield#movetextend), [`InputField.selectionAnchorPosition`](/wasm/api/types/unityengine-ui/inputfield#selectionanchorposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### multiLine
+
+`multiLine` is read only and is true for any line type other than SingleLine. Use it to show the right hint under the field. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class EnterHint : WasmBehaviour
+{
+    public InputField input;
+    public TMP_Text hint;
+
+    void Start()
+    {
+        hint.text = input.multiLine ? "Shift and Enter is a new line" : "Enter to send";
+    }
+}
+```
+
+Combine with [`InputField.lineType`](/wasm/api/types/unityengine-ui/inputfield#linetype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### placeholder
+
+`placeholder` is the Graphic shown while the field is empty. Fading it keeps the hint visible without looking like real text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PlaceholderColor : WasmBehaviour
+{
+    public InputField input;
+    public Color hintColor = new Color(1f, 1f, 1f, 0.4f);
+
+    void Start()
+    {
+        input.placeholder.color = hintColor;
+    }
+}
+```
+
+Combine with [`Graphic`](/wasm/api/types/unityengine-ui/graphic), [`InputField.textComponent`](/wasm/api/types/unityengine-ui/inputfield#textcomponent). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### preferredHeight
+
+`preferredHeight` is the height the current text needs. The notes box grows with each new line, clamped between 40 and 300 units. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AutoGrowField : WasmBehaviour
+{
+    public InputField notes;
+    public RectTransform box;
+
+    [ExternallyVisible]
+    public void OnValueChanged()
+    {
+        float height = Mathf.Clamp(notes.preferredHeight + 10f, 40f, 300f);
+        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+    }
+}
+```
+
+Combine with [`InputField.lineType`](/wasm/api/types/unityengine-ui/inputfield#linetype), [`RectTransform.SetSizeWithCurrentAnchors`](/wasm/api/types/unityengine/recttransform#setsizewithcurrentanchors). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### preferredWidth
+
+`preferredWidth` is the width the text wants. The tag box widens as the player types, with a 20 unit margin. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AutoWidthTag : WasmBehaviour
+{
+    public InputField tag;
+    public RectTransform box;
+
+    [ExternallyVisible]
+    public void OnValueChanged()
+    {
+        float width = Mathf.Max(80f, tag.preferredWidth + 20f);
+        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+    }
+}
+```
+
+Combine with [`InputField.preferredHeight`](/wasm/api/types/unityengine-ui/inputfield#preferredheight), [`RectTransform`](/wasm/api/types/unityengine/recttransform). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### readOnly
+
+A read only field can still be selected and its text copied, but not edited. A lock button freezes a finished note. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LockableNote : WasmBehaviour
+{
+    public InputField note;
+    public TMP_Text state;
+
+    [ExternallyVisible]
+    public void ToggleLock()
+    {
+        note.readOnly = !note.readOnly;
+        state.text = note.readOnly ? "Locked" : "Editable";
+    }
+}
+```
+
+Combine with [`Selectable.interactable`](/wasm/api/types/unityengine-ui/selectable#interactable), [`InputField.text`](/wasm/api/types/unityengine-ui/inputfield#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### selectionAnchorPosition
+
+The selection runs from `selectionAnchorPosition` to `selectionFocusPosition`. Setting both highlights a range, ready to be typed over. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SelectWord : WasmBehaviour
+{
+    public InputField input;
+    public int start = 0;
+    public int length = 5;
+
+    [ExternallyVisible]
+    public void SelectFirstWord()
+    {
+        input.ActivateInputField();
+        input.selectionAnchorPosition = start;
+        input.selectionFocusPosition = Mathf.Min(start + length, input.text.Length);
+    }
+}
+```
+
+Combine with [`InputField.selectionFocusPosition`](/wasm/api/types/unityengine-ui/inputfield#selectionfocusposition), [`InputField.selectionColor`](/wasm/api/types/unityengine-ui/inputfield#selectioncolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### selectionColor
+
+`selectionColor` tints highlighted text. Keep the alpha below one so the characters stay readable. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SelectionTint : WasmBehaviour
+{
+    public InputField input;
+
+    void Start()
+    {
+        input.selectionColor = new Color(1f, 0.5f, 0.1f, 0.45f);
+    }
+}
+```
+
+Combine with [`InputField.caretColor`](/wasm/api/types/unityengine-ui/inputfield#caretcolor), [`InputField.selectionAnchorPosition`](/wasm/api/types/unityengine-ui/inputfield#selectionanchorposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### selectionFocusPosition
+
+`selectionFocusPosition` is the moving end of the selection. Comparing it with the anchor gives the number of selected characters. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SelectionLength : WasmBehaviour
+{
+    public InputField input;
+    public TMP_Text info;
+
+    void Update()
+    {
+        if (!input.isFocused) return;
+        int length = Mathf.Abs(input.selectionFocusPosition - input.selectionAnchorPosition);
+        info.text = length > 0 ? $"{length} selected" : "";
+    }
+}
+```
+
+Combine with [`InputField.selectionAnchorPosition`](/wasm/api/types/unityengine-ui/inputfield#selectionanchorposition), [`InputField.isFocused`](/wasm/api/types/unityengine-ui/inputfield#isfocused). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### SetTextWithoutNotify
+
+The field is filled with the sign's current text without firing On Value Changed, so loading the value does not run `OnValueChanged` and overwrite anything. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SyncedSign : WasmBehaviour
+{
+    public InputField input;
+    public TMP_Text sign;
+
+    void Start()
+    {
+        input.SetTextWithoutNotify(sign.text);
+    }
+
+    [ExternallyVisible]
+    public void OnValueChanged()
+    {
+        sign.text = input.text;
+    }
+}
+```
+
+Combine with [`InputField.text`](/wasm/api/types/unityengine-ui/inputfield#text), [`Networking`](/wasm/api/types/cvr/networking). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### shouldActivateOnSelect
+
+With `shouldActivateOnSelect` off, selecting the field does not start editing, so laser pointing at it does not grab the keyboard. A separate Edit button activates it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NoAutoFocus : WasmBehaviour
+{
+    public InputField input;
+
+    void Start()
+    {
+        input.shouldActivateOnSelect = false;
+    }
+
+    [ExternallyVisible]
+    public void EditPressed()
+    {
+        input.ActivateInputField();
+    }
+}
+```
+
+Combine with [`InputField.ActivateInputField`](/wasm/api/types/unityengine-ui/inputfield#activateinputfield). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### shouldHideMobileInput
+
+On touch devices this hides the extra text box shown above the on screen keyboard. It has no effect on desktop or VR. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class HideMobileBar : WasmBehaviour
+{
+    public InputField input;
+
+    void Start()
+    {
+        input.shouldHideMobileInput = true;
+        input.keyboardType = TouchScreenKeyboardType.Default;
+    }
+}
+```
+
+Combine with [`InputField.keyboardType`](/wasm/api/types/unityengine-ui/inputfield#keyboardtype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### text
+
+Reading `text` gets what the player typed; setting it clears the field and fires On Value Changed. Use `SetTextWithoutNotify` when that event should not run. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class GuestbookEntry : WasmBehaviour
+{
+    public InputField nameInput;
+    public TMP_Text log;
+
+    [ExternallyVisible]
+    public void Sign()
+    {
+        string name = nameInput.text.Trim();
+        if (name.Length == 0) return;
+        log.text += name + "\n";
+        nameInput.text = "";
+    }
+}
+```
+
+Combine with [`InputField.SetTextWithoutNotify`](/wasm/api/types/unityengine-ui/inputfield#settextwithoutnotify), [`Networking`](/wasm/api/types/cvr/networking). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### textComponent
+
+`textComponent` is the Text that draws the typed characters. Changing its size and color restyles the field without touching the prefab. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BigFieldText : WasmBehaviour
+{
+    public InputField input;
+    public int size = 32;
+
+    void Start()
+    {
+        Text label = input.textComponent;
+        label.fontSize = size;
+        label.color = Color.white;
+    }
+}
+```
+
+Combine with [`Text`](/wasm/api/types/unityengine-ui/text), [`InputField.placeholder`](/wasm/api/types/unityengine-ui/inputfield#placeholder). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+### wasCanceled
+
+`wasCanceled` is true when editing ended with Escape. The sign then keeps its old text and the field is reset to it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CancelRestore : WasmBehaviour
+{
+    public InputField input;
+    public TMP_Text sign;
+
+    [ExternallyVisible]
+    public void OnEndEdit()
+    {
+        if (input.wasCanceled)
+            input.SetTextWithoutNotify(sign.text);
+        else
+            sign.text = input.text;
+    }
+}
+```
+
+Combine with [`InputField.SetTextWithoutNotify`](/wasm/api/types/unityengine-ui/inputfield#settextwithoutnotify), [`InputField.DeactivateInputField`](/wasm/api/types/unityengine-ui/inputfield#deactivateinputfield). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.InputField.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_InputField`](/wasm/api/types/tmpro/tmp-inputfield), [`Text`](/wasm/api/types/unityengine-ui/text).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,6 @@
+---
+description: Always follow AGENTS.md
+alwaysApply: true
+---
+
+Read and follow AGENTS.md at the root of this repository before doing anything else. It is the only source of rules for AI tools here.

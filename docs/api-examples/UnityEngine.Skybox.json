@@ -1,0 +1,25 @@
+{
+  "type": "UnityEngine.Skybox",
+  "summary": "A per camera skybox override. Put it on a camera to give that camera its own sky material, for example a portal or mirror camera.",
+  "example": {
+    "title": "A camera that shows another sky",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalSky : WasmBehaviour\n{\n    public Skybox portalCameraSky;\n    public Material[] destinations;\n    private int index;\n\n    [ExternallyVisible]\n    public void NextDestination()\n    {\n        index = (index + 1) % destinations.Length;\n        portalCameraSky.material = destinations[index];\n        Debug.Log($\"Portal now shows {portalCameraSky.material.name}\");\n    }\n}\n",
+    "explanation": "A portal camera with a Skybox component renders a different sky than the main scene, and the button cycles which sky material it uses. To change the sky for everyone use `RenderSettings.skybox` instead."
+  },
+  "combine": [
+    "UnityEngine.RenderSettings.skybox",
+    "UnityEngine.Camera"
+  ],
+  "members": {
+    "material": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CameraSky : WasmBehaviour\n{\n    public Skybox sky;\n    public Material day;\n    public Material night;\n\n\n    [ExternallyVisible]\n    public void SetNight(bool isNight)\n    {\n        sky.material = isNight ? night : day;\n    }\n}\n",
+      "explanation": "material is the skybox a camera with this component draws instead of the scene skybox. A security monitor camera can show its own sky.",
+      "combine": [
+        "UnityEngine.Camera",
+        "UnityEngine.RenderSettings.skybox"
+      ]
+    }
+  }
+}

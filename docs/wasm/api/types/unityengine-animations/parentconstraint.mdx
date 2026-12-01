@@ -1,0 +1,612 @@
+---
+title: "ParentConstraint"
+description: "UnityEngine.Animations.ParentConstraint for ChilloutVR WASM scripts: 19 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Animations"]
+---
+
+TL;DR: A constraint that moves and rotates its object as if it were parented to one or more sources, with per source offsets. Use it to attach things to other objects without changing the hierarchy. It has 19 bound members and works in worlds and props. In avatars, 19 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.Animations.ParentConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Snap a cup into a holder** (prop script). When the cup is dropped close to the holder it gets the slot as its parent source with zero offsets, so it sits exactly in the slot and follows the holder around. Grabbing it turns the constraint off again; wire both events from the pickup.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class CupHolder : WasmBehaviour
+{
+    public ParentConstraint cup;
+    public Transform holderSlot;
+    public float snapDistance = 0.1f;
+
+    [ExternallyVisible]
+    public void OnCupDropped()
+    {
+        if (Vector3.Distance(cup.transform.position, holderSlot.position) > snapDistance) return;
+
+        if (cup.sourceCount == 0)
+        {
+            ConstraintSource slot = new ConstraintSource();
+            slot.sourceTransform = holderSlot;
+            slot.weight = 1f;
+            cup.AddSource(slot);
+        }
+        cup.SetTranslationOffset(0, Vector3.zero);
+        cup.SetRotationOffset(0, Vector3.zero);
+        cup.constraintActive = true;
+    }
+
+    [ExternallyVisible]
+    public void OnCupGrabbed() { cup.constraintActive = false; }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddSource`](#addsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`constraintActive`](#constraintactive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetRotationOffset`](#getrotationoffset) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetSource`](#getsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTranslationOffset`](#gettranslationoffset) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`locked`](#locked) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RemoveSource`](#removesource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`rotationAtRest`](#rotationatrest) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationAxis`](#rotationaxis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationOffsets`](#rotationoffsets) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetRotationOffset`](#setrotationoffset) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSource`](#setsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSources`](#setsources) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTranslationOffset`](#settranslationoffset) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sourceCount`](#sourcecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`translationAtRest`](#translationatrest) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`translationAxis`](#translationaxis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`translationOffsets`](#translationoffsets) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`weight`](#weight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddSource
+
+AddSource adds a transform the object follows and returns its index. A holster prop snaps a tool to the hip slot when holstered. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class HolsterSlot : WasmBehaviour
+{
+    public ParentConstraint holder;
+    public Transform hip;
+
+    [ExternallyVisible]
+    public void Holster()
+    {
+        ConstraintSource src = new ConstraintSource();
+        src.sourceTransform = hip;
+        src.weight = 1f;
+        int index = holder.AddSource(src);
+        holder.SetTranslationOffset(index, Vector3.zero);
+        holder.constraintActive = true;
+    }
+}
+```
+
+Combine with [`ParentConstraint.SetTranslationOffset`](/wasm/api/types/unityengine-animations/parentconstraint#settranslationoffset), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/addsource).
+
+### constraintActive
+
+constraintActive turns the constraint on or off without losing its sources. A pickup disables it while a player holds the item and re enables it when dropped. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class GrabRelease : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    [ExternallyVisible]
+    public void SetHeld(bool held)
+    {
+        holder.constraintActive = !held;
+    }
+}
+```
+
+Combine with [`ParentConstraint.locked`](/wasm/api/types/unityengine-animations/parentconstraint#locked). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/constraintactive).
+
+### GetRotationOffset
+
+GetRotationOffset returns the rotation offset in degrees for one source. Logging them helps when an attached object sits at an odd angle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class OffsetReport : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    void Start()
+    {
+        for (int i = 0; i < holder.sourceCount; i++)
+            Debug.Log("Source " + i + " rotation offset " + holder.GetRotationOffset(i));
+    }
+}
+```
+
+Combine with [`ParentConstraint.SetRotationOffset`](/wasm/api/types/unityengine-animations/parentconstraint#setrotationoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/getrotationoffset).
+
+### GetSource
+
+GetSource returns one source with its transform and weight. A display shows which slot currently holds the item. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class ActiveSlot : WasmBehaviour
+{
+    public ParentConstraint holder;
+    public TMPro.TMP_Text readout;
+
+    void Update()
+    {
+        for (int i = 0; i < holder.sourceCount; i++)
+        {
+            ConstraintSource s = holder.GetSource(i);
+            if (s.weight > 0.5f) readout.text = "Held by " + s.sourceTransform.name;
+        }
+    }
+}
+```
+
+Combine with [`ParentConstraint.SetSource`](/wasm/api/types/unityengine-animations/parentconstraint#setsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/getsource).
+
+### GetTranslationOffset
+
+GetTranslationOffset reads the position offset of a source. The script resets the offset when it has drifted too far from the slot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SlotDrift : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        Vector3 offset = holder.GetTranslationOffset(0);
+        if (offset.magnitude > 0.2f) holder.SetTranslationOffset(0, Vector3.zero);
+    }
+}
+```
+
+Combine with [`ParentConstraint.SetTranslationOffset`](/wasm/api/types/unityengine-animations/parentconstraint#settranslationoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/gettranslationoffset).
+
+### locked
+
+locked freezes the current offsets. Unlocking, activating and locking again captures the object's current offset from its source, like the Activate button in the inspector. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class LockOffsets : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    [ExternallyVisible]
+    public void AttachHere()
+    {
+        holder.locked = false;
+        holder.constraintActive = true;
+        holder.locked = true;
+    }
+}
+```
+
+Combine with [`ParentConstraint.constraintActive`](/wasm/api/types/unityengine-animations/parentconstraint#constraintactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/locked).
+
+### RemoveSource
+
+RemoveSource deletes a source by index. Detaching removes all of them so the object stays where it was dropped. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class DetachAll : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    [ExternallyVisible]
+    public void Detach()
+    {
+        holder.constraintActive = false;
+        while (holder.sourceCount > 0) holder.RemoveSource(0);
+    }
+}
+```
+
+Combine with [`ParentConstraint.sourceCount`](/wasm/api/types/unityengine-animations/parentconstraint#sourcecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/removesource).
+
+### rotationAtRest
+
+rotationAtRest is the local rotation used when the weight is zero or no source is active. Setting it keeps the object upright while unattached. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class RestPose : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    void Start()
+    {
+        holder.rotationAtRest = Vector3.zero;
+        holder.translationAtRest = holder.transform.localPosition;
+    }
+}
+```
+
+Combine with [`ParentConstraint.translationAtRest`](/wasm/api/types/unityengine-animations/parentconstraint#translationatrest). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/rotationatrest).
+
+### rotationAxis
+
+rotationAxis picks which rotation axes are constrained. A lantern on a pole follows its source's yaw but keeps hanging straight. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class YawOnly : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    void Start()
+    {
+        holder.rotationAxis = Axis.Y;
+    }
+}
+```
+
+Combine with [`ParentConstraint.translationAxis`](/wasm/api/types/unityengine-animations/parentconstraint#translationaxis). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/rotationaxis).
+
+### rotationOffsets
+
+rotationOffsets is the array of rotation offsets for all sources. Zeroing them makes the item match each slot's rotation exactly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class ResetOffsets : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    [ExternallyVisible]
+    public void Align()
+    {
+        Vector3[] offsets = holder.rotationOffsets;
+        for (int i = 0; i < offsets.Length; i++) offsets[i] = Vector3.zero;
+        holder.rotationOffsets = offsets;
+    }
+}
+```
+
+Combine with [`ParentConstraint.translationOffsets`](/wasm/api/types/unityengine-animations/parentconstraint#translationoffsets). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/rotationoffsets).
+
+### SetRotationOffset
+
+SetRotationOffset changes the rotation offset of one source in degrees. A button flips a held sign around to face the other way. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class FlipInHand : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    [ExternallyVisible]
+    public void Flip()
+    {
+        Vector3 r = holder.GetRotationOffset(0);
+        holder.SetRotationOffset(0, r + new Vector3(0f, 180f, 0f));
+    }
+}
+```
+
+Combine with [`ParentConstraint.GetRotationOffset`](/wasm/api/types/unityengine-animations/parentconstraint#getrotationoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/setrotationoffset).
+
+### SetSource
+
+SetSource replaces a source, here only to change its weight. With two slots on a seat or table, the item moves to whichever slot has full weight. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SwitchHands : WasmBehaviour
+{
+    public ParentConstraint holder;
+    public Transform leftSlot;
+    public Transform rightSlot;
+
+    [ExternallyVisible]
+    public void Move(bool toRight)
+    {
+        ConstraintSource left = holder.GetSource(0);
+        ConstraintSource right = holder.GetSource(1);
+        left.weight = toRight ? 0f : 1f;
+        right.weight = toRight ? 1f : 0f;
+        holder.SetSource(0, left);
+        holder.SetSource(1, right);
+    }
+}
+```
+
+Combine with [`ParentConstraint.GetSource`](/wasm/api/types/unityengine-animations/parentconstraint#getsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/setsource).
+
+### SetSources
+
+SetSources replaces the whole source list at once. A shelf registers all its slots and starts with the item on the first one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class ShelfSlots : WasmBehaviour
+{
+    public ParentConstraint holder;
+    public Transform[] slots;
+
+    void Start()
+    {
+        List<ConstraintSource> list = new List<ConstraintSource>();
+        foreach (Transform t in slots)
+        {
+            ConstraintSource s = new ConstraintSource();
+            s.sourceTransform = t;
+            s.weight = t == slots[0] ? 1f : 0f;
+            list.Add(s);
+        }
+        holder.SetSources(list);
+    }
+}
+```
+
+Combine with [`ParentConstraint.SetSource`](/wasm/api/types/unityengine-animations/parentconstraint#setsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/setsources).
+
+### SetTranslationOffset
+
+SetTranslationOffset moves an attached object relative to one source. A seat cushion slider raises the item resting on a shelf slot by a few centimetres. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SeatHeight : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    [ExternallyVisible]
+    public void SetHeight(float height)
+    {
+        holder.SetTranslationOffset(0, new Vector3(0f, height, 0f));
+    }
+}
+```
+
+Combine with [`ParentConstraint.GetTranslationOffset`](/wasm/api/types/unityengine-animations/parentconstraint#gettranslationoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/settranslationoffset).
+
+### sourceCount
+
+sourceCount is the number of sources on the constraint, which you need before looping with GetSource. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SlotCount : WasmBehaviour
+{
+    public ParentConstraint holder;
+    public TMPro.TMP_Text readout;
+
+    void Start()
+    {
+        readout.text = holder.sourceCount + " attachment slots";
+    }
+}
+```
+
+Combine with [`ParentConstraint.GetSource`](/wasm/api/types/unityengine-animations/parentconstraint#getsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/sourcecount).
+
+### translationAtRest
+
+translationAtRest is the local position the object returns to when the weight is zero. Setting it to the current spot lets the object stay put when detached. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class DropSpot : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    [ExternallyVisible]
+    public void Drop()
+    {
+        holder.translationAtRest = holder.transform.localPosition;
+        holder.weight = 0f;
+    }
+}
+```
+
+Combine with [`ParentConstraint.weight`](/wasm/api/types/unityengine-animations/parentconstraint#weight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/translationatrest).
+
+### translationAxis
+
+translationAxis picks which position axes follow the source. A pet follows the player on the ground plane but keeps its own height. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class FlatFollow : WasmBehaviour
+{
+    public ParentConstraint holder;
+
+
+    void Start()
+    {
+        holder.translationAxis = Axis.X | Axis.Z;
+    }
+}
+```
+
+Combine with [`ParentConstraint.rotationAxis`](/wasm/api/types/unityengine-animations/parentconstraint#rotationaxis). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/translationaxis).
+
+### translationOffsets
+
+translationOffsets is the array of position offsets per source. The button lifts the item slightly above every slot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class LiftAll : WasmBehaviour
+{
+    public ParentConstraint holder;
+    public float lift = 0.05f;
+
+    [ExternallyVisible]
+    public void Lift()
+    {
+        Vector3[] offsets = holder.translationOffsets;
+        for (int i = 0; i < offsets.Length; i++) offsets[i] += Vector3.up * lift;
+        holder.translationOffsets = offsets;
+    }
+}
+```
+
+Combine with [`ParentConstraint.rotationOffsets`](/wasm/api/types/unityengine-animations/parentconstraint#rotationoffsets). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/translationoffsets).
+
+### weight
+
+weight blends between the rest pose and the constrained pose. Easing it gives a smooth snap instead of an instant jump. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SmoothAttach : WasmBehaviour
+{
+    public ParentConstraint holder;
+    public float speed = 3f;
+    private float target;
+
+    void Update()
+    {
+        holder.weight = Mathf.MoveTowards(holder.weight, target, speed * Time.deltaTime);
+    }
+
+    [ExternallyVisible]
+    public void Attach(bool on) { target = on ? 1f : 0f; }
+}
+```
+
+Combine with [`ParentConstraint.translationAtRest`](/wasm/api/types/unityengine-animations/parentconstraint#translationatrest). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/parentconstraint/weight).
+
+## Combine with
+
+These are often used together with this type: [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource), [`PositionConstraint`](/wasm/api/types/unityengine-animations/positionconstraint), [`ParentConstraint.SetTranslationOffset`](/wasm/api/types/unityengine-animations/parentconstraint#settranslationoffset).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

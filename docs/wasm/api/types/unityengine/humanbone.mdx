@@ -1,0 +1,144 @@
+---
+title: "HumanBone"
+description: "UnityEngine.HumanBone for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Maps one bone of a model's hierarchy to a Unity humanoid bone name, with its muscle limits. Read the array from `Avatar.humanDescription.human`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.HumanBone](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humanbone) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**List the humanoid mapping of a rig** (prop script). Shows the first dozen humanoid bone mappings of a puppet's rig on a board, which helps when a model's bones were named unusually.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RigMappingBoard : WasmBehaviour
+{
+    public Animator puppet;
+    public TextMeshPro board;
+
+    void Start()
+    {
+        Avatar rig = puppet.avatar;
+        if (rig == null || !rig.isHuman) return;
+
+        HumanBone[] bones = rig.humanDescription.human;
+        string text = bones.Length + " mapped bones\n";
+        for (int i = 0; i < Mathf.Min(bones.Length, 12); i++)
+            text += bones[i].humanName + " -> " + bones[i].boneName + "\n";
+        board.text = text;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`boneName`](#bonename) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`humanName`](#humanname) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`limit`](#limit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### boneName
+
+`boneName` is the model's transform name mapped to a humanoid bone. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FindMappedBone : WasmBehaviour
+{
+    public Animator puppet;
+    public TMP_Text label;
+
+    void Start()
+    {
+        UnityEngine.Avatar rig = puppet.avatar;
+        if (rig == null || !rig.isHuman) return;
+        foreach (HumanBone b in rig.humanDescription.human)
+            if (b.humanName == "Head") label.text = "Head is " + b.boneName;
+    }
+}
+```
+
+Combine with [`HumanBone.humanName`](/wasm/api/types/unityengine/humanbone#humanname), [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humanbone/bonename).
+
+### humanName
+
+`humanName` is the Unity humanoid bone name, such as Head or Left Index Proximal. Searching it tells whether fingers are mapped. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MappedCount : WasmBehaviour
+{
+    public Animator puppet;
+
+    void Start()
+    {
+        UnityEngine.Avatar rig = puppet.avatar;
+        if (rig == null || !rig.isHuman) return;
+        int fingers = 0;
+        foreach (HumanBone b in rig.humanDescription.human)
+            if (b.humanName.Contains("Proximal") || b.humanName.Contains("Distal")) fingers++;
+        Debug.Log(fingers > 0 ? "Rig has finger bones" : "No fingers mapped");
+    }
+}
+```
+
+Combine with [`HumanBone.boneName`](/wasm/api/types/unityengine/humanbone#bonename). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humanbone/humanname).
+
+### limit
+
+`limit` holds the bone's muscle range. When `useDefaultValues` is false, the rig has custom limits. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MuscleLimits : WasmBehaviour
+{
+    public Animator puppet;
+
+    void Start()
+    {
+        UnityEngine.Avatar rig = puppet.avatar;
+        if (rig == null || !rig.isHuman) return;
+        foreach (HumanBone b in rig.humanDescription.human)
+        {
+            HumanLimit l = b.limit;
+            if (!l.useDefaultValues) Debug.Log(b.humanName + " custom range " + l.min + " to " + l.max);
+        }
+    }
+}
+```
+
+Combine with [`HumanLimit`](/wasm/api/types/unityengine/humanlimit), [`HumanBone.humanName`](/wasm/api/types/unityengine/humanbone#humanname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humanbone/limit).
+
+## Combine with
+
+These are often used together with this type: [`HumanDescription`](/wasm/api/types/unityengine/humandescription), [`HumanLimit`](/wasm/api/types/unityengine/humanlimit), [`Avatar`](/wasm/api/types/unityengine/avatar).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

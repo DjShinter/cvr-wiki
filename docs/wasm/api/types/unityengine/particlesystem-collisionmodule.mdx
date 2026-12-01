@@ -1,0 +1,792 @@
+---
+title: "ParticleSystem.CollisionModule"
+description: "UnityEngine.ParticleSystem.CollisionModule for ChilloutVR WASM scripts: 27 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Makes particles collide with the world or with planes. Get it from `particleSystem.collision` and set its fields; the module writes straight to the system. It has 27 bound members and works in worlds and props. In avatars, 27 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.CollisionModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Make sparks bounce off the floor** (prop script). Plane collision is cheap and fits props: the sparks bounce off one transform used as a plane, keep 60 percent of their speed and lose a fifth of their life on each hit.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BouncySparks : WasmBehaviour
+{
+    public ParticleSystem sparks;
+    public Transform floorPlane;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule collision = sparks.collision;
+        collision.enabled = true;
+        collision.type = ParticleSystemCollisionType.Planes;
+        collision.AddPlane(floorPlane);
+        collision.bounce = new ParticleSystem.MinMaxCurve(0.6f);
+        collision.lifetimeLoss = new ParticleSystem.MinMaxCurve(0.2f);
+        Debug.Log($"Colliding with {collision.planeCount} plane(s)");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddPlane`](#addplane) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`bounce`](#bounce) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`bounceMultiplier`](#bouncemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colliderForce`](#colliderforce) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`collidesWith`](#collideswith) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`dampen`](#dampen) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`dampenMultiplier`](#dampenmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enableDynamicColliders`](#enabledynamiccolliders) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetPlane`](#getplane) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`lifetimeLoss`](#lifetimeloss) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`lifetimeLossMultiplier`](#lifetimelossmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`maxCollisionShapes`](#maxcollisionshapes) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`maxKillSpeed`](#maxkillspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`minKillSpeed`](#minkillspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`mode`](#mode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`multiplyColliderForceByCollisionAngle`](#multiplycolliderforcebycollisionangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`multiplyColliderForceByParticleSize`](#multiplycolliderforcebyparticlesize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`multiplyColliderForceByParticleSpeed`](#multiplycolliderforcebyparticlespeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`planeCount`](#planecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`quality`](#quality) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`radiusScale`](#radiusscale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`RemovePlane`](#removeplane) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own content only |
+| [`sendCollisionMessages`](#sendcollisionmessages) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetPlane`](#setplane) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`type`](#type) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`voxelSize`](#voxelsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### AddPlane
+
+Adds a transform as an infinite collision plane (its up axis is the normal). Plane collision is far cheaper than world collision for a flat floor under a fountain. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FloorBounce : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Transform floor;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.type = ParticleSystemCollisionType.Planes;
+        m.AddPlane(floor);
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.type`](/wasm/api/types/unityengine/particlesystem-collisionmodule#type), [`ParticleSystem.CollisionModule.planeCount`](/wasm/api/types/unityengine/particlesystem-collisionmodule#planecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### bounce
+
+Sets how much velocity a particle keeps along the normal after hitting something. A random range between two constants makes bouncing balls look less uniform. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RubberBalls : WasmBehaviour
+{
+    public ParticleSystem ps;
+    [Range(0f, 1f)] public float minBounce = 0.4f;
+    [Range(0f, 1f)] public float maxBounce = 0.9f;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.bounce = new ParticleSystem.MinMaxCurve(minBounce, maxBounce);
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.bounceMultiplier`](/wasm/api/types/unityengine/particlesystem-collisionmodule#bouncemultiplier), [`ParticleSystem.CollisionModule.dampen`](/wasm/api/types/unityengine/particlesystem-collisionmodule#dampen). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### bounceMultiplier
+
+Scales the bounce curve without rebuilding it, which suits a UI slider that makes a ball pit more or less bouncy. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BounceSlider : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Slider slider;
+
+    void Update()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.bounceMultiplier = slider.value;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.bounce`](/wasm/api/types/unityengine/particlesystem-collisionmodule#bounce), [`Slider.value`](/wasm/api/types/unityengine-ui/slider#value). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### colliderForce
+
+Applies a force to Rigidbodies the particles hit, so a stream of particles can push balls around. It only affects world collision with dynamic bodies. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LeafBlower : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float push = 5f;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.type = ParticleSystemCollisionType.World;
+        m.colliderForce = push;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.multiplyColliderForceByParticleSpeed`](/wasm/api/types/unityengine/particlesystem-collisionmodule#multiplycolliderforcebyparticlespeed), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### collidesWith
+
+Limits world collision to the layers in a mask, for example only the environment layers so particles pass through players and pickups. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class IgnorePlayers : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public LayerMask hitLayers;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.type = ParticleSystemCollisionType.World;
+        m.collidesWith = hitLayers;
+        Debug.Log($"Colliding with mask {m.collidesWith.value}");
+    }
+}
+```
+
+Combine with [`LayerMask`](/wasm/api/types/unityengine/layermask), [`ParticleSystem.CollisionModule.type`](/wasm/api/types/unityengine/particlesystem-collisionmodule#type). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### dampen
+
+Sets how much speed a particle loses on impact. A high dampen with low bounce makes droplets stick to the ground like mud. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MudSplash : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.dampen = new ParticleSystem.MinMaxCurve(0.8f);
+        m.bounce = new ParticleSystem.MinMaxCurve(0.1f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.bounce`](/wasm/api/types/unityengine/particlesystem-collisionmodule#bounce), [`ParticleSystem.CollisionModule.dampenMultiplier`](/wasm/api/types/unityengine/particlesystem-collisionmodule#dampenmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### dampenMultiplier
+
+Scales the dampen curve, so one script can switch between dry and wet ground without touching the curve itself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WetGround : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public bool wet;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.dampenMultiplier = wet ? 1f : 0.2f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.dampen`](/wasm/api/types/unityengine/particlesystem-collisionmodule#dampen). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+Switches the whole collision module on or off. This button lets players toggle whether confetti piles up on surfaces. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ToggleCollision : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = !m.enabled;
+        Debug.Log($"Particle collision {(m.enabled ? "on" : "off")}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.type`](/wasm/api/types/unityengine/particlesystem-collisionmodule#type), [`ParticleSystem.CollisionModule.mode`](/wasm/api/types/unityengine/particlesystem-collisionmodule#mode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enableDynamicColliders
+
+When off, world collision only considers static colliders, which is cheaper and stops snow from piling on moving props. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StaticOnly : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.type = ParticleSystemCollisionType.World;
+        m.enableDynamicColliders = false;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.type`](/wasm/api/types/unityengine/particlesystem-collisionmodule#type), [`ParticleSystem.CollisionModule.quality`](/wasm/api/types/unityengine/particlesystem-collisionmodule#quality). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetPlane
+
+Returns the transform used for the plane at an index, here logging every plane the system collides with. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlaneReport : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        for (int i = 0; i < m.planeCount; i++)
+        {
+            Transform plane = m.GetPlane(i);
+            Debug.Log($"Plane {i}: {plane.name} at height {plane.position.y}");
+        }
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.planeCount`](/wasm/api/types/unityengine/particlesystem-collisionmodule#planecount), [`ParticleSystem.CollisionModule.SetPlane`](/wasm/api/types/unityengine/particlesystem-collisionmodule#setplane). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### lifetimeLoss
+
+Removes a fraction of the particle's start lifetime on every collision. At 0.34 a spark dies after its third bounce. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FadingSparks : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.lifetimeLoss = new ParticleSystem.MinMaxCurve(0.34f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.lifetimeLossMultiplier`](/wasm/api/types/unityengine/particlesystem-collisionmodule#lifetimelossmultiplier), [`ParticleSystem.CollisionModule.bounce`](/wasm/api/types/unityengine/particlesystem-collisionmodule#bounce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### lifetimeLossMultiplier
+
+Scales the lifetime loss curve. Setting it to 1 with a lifetime loss of 1 kills particles on their first hit, which works for rain splashing on a roof. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HardSurface : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float loss = 1f;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.lifetimeLossMultiplier = loss;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.lifetimeLoss`](/wasm/api/types/unityengine/particlesystem-collisionmodule#lifetimeloss). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### maxCollisionShapes
+
+Caps how many colliders the system checks against per frame. Lowering it keeps a big rain system cheap in a detailed world, at the cost of missing some surfaces. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CheapCollision : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.type = ParticleSystemCollisionType.World;
+        m.maxCollisionShapes = 64;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.quality`](/wasm/api/types/unityengine/particlesystem-collisionmodule#quality), [`ParticleSystem.CollisionModule.voxelSize`](/wasm/api/types/unityengine/particlesystem-collisionmodule#voxelsize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### maxKillSpeed
+
+Kills particles that are still faster than this speed after a collision, which removes sparks that would otherwise ricochet away. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoFastSparks : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.maxKillSpeed = 20f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.minKillSpeed`](/wasm/api/types/unityengine/particlesystem-collisionmodule#minkillspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### minKillSpeed
+
+Kills particles that are slower than this speed after a collision, so dust that has come to rest disappears instead of sliding forever. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SettleDust : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.minKillSpeed = 0.2f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.maxKillSpeed`](/wasm/api/types/unityengine/particlesystem-collisionmodule#maxkillspeed), [`ParticleSystem.CollisionModule.dampen`](/wasm/api/types/unityengine/particlesystem-collisionmodule#dampen). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### mode
+
+Chooses 3D or 2D collision for world mode. 2D mode collides with 2D colliders, which only matters for worlds built with 2D physics. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlatDecals : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.mode = ParticleSystemCollisionMode.Collision2D;
+        Debug.Log($"Collision mode is {m.mode}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.type`](/wasm/api/types/unityengine/particlesystem-collisionmodule#type). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### multiplyColliderForceByCollisionAngle
+
+When on, glancing hits push Rigidbodies less than head on hits, which makes a particle hose feel more physical. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GlancingHits : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.colliderForce = 4f;
+        m.multiplyColliderForceByCollisionAngle = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.colliderForce`](/wasm/api/types/unityengine/particlesystem-collisionmodule#colliderforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### multiplyColliderForceByParticleSize
+
+Scales the force applied to Rigidbodies by particle size, so large droplets push harder than mist. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BigDropsPush : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.colliderForce = 4f;
+        m.multiplyColliderForceByParticleSize = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.colliderForce`](/wasm/api/types/unityengine/particlesystem-collisionmodule#colliderforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### multiplyColliderForceByParticleSpeed
+
+Scales the applied force by the particle's speed, so turning up the emitter speed also turns up the push. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FastPush : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.colliderForce = 2f;
+        m.multiplyColliderForceByParticleSpeed = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.colliderForce`](/wasm/api/types/unityengine/particlesystem-collisionmodule#colliderforce), [`ParticleSystem.MainModule.startSpeed`](/wasm/api/types/unityengine/particlesystem-mainmodule#startspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### planeCount
+
+Reports how many planes are assigned. Use it to loop with `GetPlane` or to check before adding one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using TMPro;
+using WasmScripting;
+
+public partial class PlaneCount : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public TMP_Text label;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        label.text = $"{m.planeCount} collision planes";
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.GetPlane`](/wasm/api/types/unityengine/particlesystem-collisionmodule#getplane), [`ParticleSystem.CollisionModule.AddPlane`](/wasm/api/types/unityengine/particlesystem-collisionmodule#addplane). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### quality
+
+Picks the world collision quality. Low and Medium use a voxel cache that is cheaper but less accurate, a good trade for dense effects. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class QualityByCount : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Update()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.type = ParticleSystemCollisionType.World;
+        m.quality = ps.particleCount > 500 ? ParticleSystemCollisionQuality.Low : ParticleSystemCollisionQuality.High;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.voxelSize`](/wasm/api/types/unityengine/particlesystem-collisionmodule#voxelsize), [`ParticleSystem.CollisionModule.maxCollisionShapes`](/wasm/api/types/unityengine/particlesystem-collisionmodule#maxcollisionshapes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### radiusScale
+
+Scales the collision radius relative to the particle's visual size, so large soft looking particles can sink a little into surfaces. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TightContacts : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.radiusScale = 0.5f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.bounce`](/wasm/api/types/unityengine/particlesystem-collisionmodule#bounce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### RemovePlane
+
+Removes a plane by index or by transform. This button lets the sparks fall through the floor plane and adds it back on the next press. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target and own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ToggleFloor : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Transform floor;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        if (m.planeCount > 0) m.RemovePlane(floor);
+        else m.AddPlane(floor);
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.AddPlane`](/wasm/api/types/unityengine/particlesystem-collisionmodule#addplane), [`ParticleSystem.CollisionModule.planeCount`](/wasm/api/types/unityengine/particlesystem-collisionmodule#planecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### sendCollisionMessages
+
+Makes the system call `OnParticleCollision` on scripts attached to it and to the colliders it hits, here playing a splash sound. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SplashSound : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public AudioSource splash;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.type = ParticleSystemCollisionType.World;
+        m.sendCollisionMessages = true;
+    }
+
+    void OnParticleCollision(GameObject other)
+    {
+        if (!splash.isPlaying) splash.Play();
+    }
+}
+```
+
+Combine with [`ParticlePhysicsExtensions`](/wasm/api/types/unityengine/particlephysicsextensions), [`AudioSource.PlayOneShot`](/wasm/api/types/unityengine/audiosource#playoneshot). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetPlane
+
+Replaces the plane at an index with another transform, useful when a platform the particles land on moves between two heights. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwapPlane : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Transform lowFloor;
+    public Transform highFloor;
+    public bool raised;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.type = ParticleSystemCollisionType.Planes;
+        if (m.planeCount == 0) m.AddPlane(lowFloor);
+        m.SetPlane(0, raised ? highFloor : lowFloor);
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.AddPlane`](/wasm/api/types/unityengine/particlesystem-collisionmodule#addplane), [`ParticleSystem.CollisionModule.GetPlane`](/wasm/api/types/unityengine/particlesystem-collisionmodule#getplane). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### type
+
+Chooses between plane collision and world collision. Planes cost almost nothing, while world collision tests real colliders. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlanesOrWorld : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Transform floor;
+    public bool cheap = true;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.enabled = true;
+        m.type = cheap ? ParticleSystemCollisionType.Planes : ParticleSystemCollisionType.World;
+        if (cheap) m.AddPlane(floor);
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.AddPlane`](/wasm/api/types/unityengine/particlesystem-collisionmodule#addplane), [`ParticleSystem.CollisionModule.quality`](/wasm/api/types/unityengine/particlesystem-collisionmodule#quality). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### voxelSize
+
+Sets the size of the voxel cache used by Low and Medium quality. Larger voxels are cheaper but surfaces become blocky. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CoarseVoxels : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.CollisionModule m = ps.collision;
+        m.type = ParticleSystemCollisionType.World;
+        m.quality = ParticleSystemCollisionQuality.Medium;
+        m.voxelSize = 1f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.CollisionModule.quality`](/wasm/api/types/unityengine/particlesystem-collisionmodule#quality). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`ParticleSystem.TriggerModule`](/wasm/api/types/unityengine/particlesystem-triggermodule), [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

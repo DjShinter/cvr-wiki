@@ -1,0 +1,92 @@
+{
+  "type": "UnityEngine.HingeJoint2D",
+  "summary": "A 2D joint that lets a body rotate around a point, with optional angle limits and motor. Only kept on world content.",
+  "example": {
+    "title": "Pinball flipper",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Flipper : WasmBehaviour\n{\n    public HingeJoint2D hinge;\n    public float speed = 1500f;\n    public float torque = 10000f;\n\n    void Start()\n    {\n        JointAngleLimits2D limits = new JointAngleLimits2D();\n        limits.min = -30f;\n        limits.max = 30f;\n        hinge.limits = limits;\n        hinge.useLimits = true;\n        hinge.useMotor = true;\n        SetPressed(false);\n    }\n\n    [ExternallyVisible]\n    public void SetPressed(bool pressed)\n    {\n        JointMotor2D motor = hinge.motor;\n        motor.motorSpeed = pressed ? -speed : speed;\n        motor.maxMotorTorque = torque;\n        hinge.motor = motor;\n    }\n}\n",
+    "explanation": "Limits the flipper to sixty degrees of swing and drives it with a strong motor up while the button is held and back down when released."
+  },
+  "combine": [
+    "UnityEngine.JointMotor2D",
+    "UnityEngine.JointAngleLimits2D",
+    "UnityEngine.AnchoredJoint2D"
+  ],
+  "members": {
+    "GetMotorTorque": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindmillLoad : WasmBehaviour\n{\n    public HingeJoint2D hinge;\n    public TMPro.TMP_Text label;\n\n    void FixedUpdate()\n    {\n        label.text = $\"Torque {hinge.GetMotorTorque(Time.fixedDeltaTime):F0}\";\n    }\n}\n",
+      "explanation": "GetMotorTorque returns the torque the motor applied over a time step. It shows how hard the windmill motor works against whatever blocks it.",
+      "combine": [
+        "UnityEngine.HingeJoint2D.motor"
+      ]
+    },
+    "jointAngle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DialReadout : WasmBehaviour\n{\n    public HingeJoint2D hinge;\n    public TMPro.TMP_Text label;\n\n    void Update()\n    {\n        label.text = $\"{hinge.jointAngle:F0} degrees\";\n    }\n}\n",
+      "explanation": "jointAngle is the current hinge angle relative to the reference angle. A dial in a 2D puzzle shows its angle.",
+      "combine": [
+        "UnityEngine.HingeJoint2D.limits",
+        "UnityEngine.HingeJoint2D.jointSpeed"
+      ]
+    },
+    "jointSpeed": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinnerSound : WasmBehaviour\n{\n    public HingeJoint2D hinge;\n    public AudioSource whirr;\n\n    void Update()\n    {\n        whirr.pitch = 0.5f + Mathf.Abs(hinge.jointSpeed) / 720f;\n    }\n}\n",
+      "explanation": "jointSpeed is the hinge's angular speed in degrees per second. The whirr pitch rises as the spinner turns faster.",
+      "combine": [
+        "UnityEngine.HingeJoint2D.jointAngle"
+      ]
+    },
+    "limits": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwingGate2D : WasmBehaviour\n{\n    public HingeJoint2D hinge;\n\n    void Start()\n    {\n        JointAngleLimits2D l = hinge.limits;\n        l.min = 0f;\n        l.max = 100f;\n        hinge.limits = l;\n        hinge.useLimits = true;\n    }\n}\n",
+      "explanation": "limits sets the minimum and maximum angle. Copy the struct, change it and assign it back.",
+      "combine": [
+        "UnityEngine.HingeJoint2D.useLimits",
+        "UnityEngine.JointAngleLimits2D"
+      ]
+    },
+    "limitState": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LeverSwitch : WasmBehaviour\n{\n    public HingeJoint2D hinge;\n    public GameObject door;\n\n    void Update()\n    {\n        door.SetActive(hinge.limitState != JointLimitState2D.UpperLimit);\n    }\n}\n",
+      "explanation": "limitState tells whether the hinge sits at a limit. Pulling the lever all the way to its upper limit opens the door.",
+      "combine": [
+        "UnityEngine.HingeJoint2D.limits"
+      ]
+    },
+    "motor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Waterwheel : WasmBehaviour\n{\n    public HingeJoint2D hinge;\n    public float speed = 90f;\n\n    void Start()\n    {\n        JointMotor2D m = hinge.motor;\n        m.motorSpeed = speed;\n        m.maxMotorTorque = 1000f;\n        hinge.motor = m;\n        hinge.useMotor = true;\n    }\n}\n",
+      "explanation": "motor holds the target speed in degrees per second and the maximum torque. The waterwheel turns steadily until something heavy blocks it.",
+      "combine": [
+        "UnityEngine.HingeJoint2D.useMotor",
+        "UnityEngine.JointMotor2D"
+      ]
+    },
+    "referenceAngle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HingeRestAngle : WasmBehaviour\n{\n    public HingeJoint2D hinge;\n\n    void Start()\n    {\n        Debug.Log($\"Hinge rest angle {hinge.referenceAngle}, now {hinge.jointAngle}\");\n    }\n}\n",
+      "explanation": "referenceAngle is the angle between the bodies when the joint was created, read only. jointAngle is measured from it.",
+      "combine": [
+        "UnityEngine.HingeJoint2D.jointAngle"
+      ]
+    },
+    "useLimits": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UnlockDoor2D : WasmBehaviour\n{\n    public HingeJoint2D hinge;\n\n    [ExternallyVisible]\n    public void Unlock()\n    {\n        hinge.useLimits = false;\n    }\n}\n",
+      "explanation": "useLimits turns the angle limits on or off. Unlocking removes the limits so the trapdoor swings all the way.",
+      "combine": [
+        "UnityEngine.HingeJoint2D.limits"
+      ]
+    },
+    "useMotor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlipperPower : WasmBehaviour\n{\n    public HingeJoint2D hinge;\n\n    [ExternallyVisible]\n    public void SetPowered(bool on)\n    {\n        hinge.useMotor = on;\n    }\n}\n",
+      "explanation": "useMotor engages the motor. With it off, the flipper hangs loose.",
+      "combine": [
+        "UnityEngine.HingeJoint2D.motor"
+      ]
+    }
+  }
+}

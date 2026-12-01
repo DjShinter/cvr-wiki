@@ -1,0 +1,581 @@
+---
+title: "AudioClip"
+description: "UnityEngine.AudioClip for ChilloutVR WASM scripts: 14 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A sound asset that an AudioSource plays. Scripts read its length and format, control when its data is loaded, and in DecompressOnLoad clips read or write raw samples; world scripts can also create clips in code. It has 14 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 13 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.AudioClip](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Show clip details on a prop** (prop script). An info board on a prop that shows a clip's length, channel count and sample rate, and plays it on a button press. Wire the Button's On Click or a CVR Interactable to `PlayClip`, which must be public and carry `[ExternallyVisible]`. Assign clips from your own content in the inspector.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ClipInfoBoard : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = clip.name + "\n" + clip.length.ToString("0.0") + " s, "
+            + clip.channels + " ch, " + clip.frequency + " Hz";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void PlayClip()
+    {
+        speaker.clip = clip;
+        speaker.Play();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`ambisonic`](#ambisonic) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`channels`](#channels) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Create`](#create) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`frequency`](#frequency) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetData`](#getdata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`length`](#length) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`LoadAudioData`](#loadaudiodata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`loadInBackground`](#loadinbackground) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`loadState`](#loadstate) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`loadType`](#loadtype) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`preloadAudioData`](#preloadaudiodata) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`samples`](#samples) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetData`](#setdata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`UnloadAudioData`](#unloadaudiodata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### ambisonic
+
+`ambisonic` is true for clips imported as ambisonic, which need an ambisonic decoder plugin to sound right. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class AmbisonicCheck : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = clip.ambisonic ? "Ambisonic clip" : "Regular clip";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.clip = clip;
+        speaker.Play();
+    }
+}
+```
+
+Combine with [`AudioSource.SetAmbisonicDecoderFloat`](/wasm/api/types/unityengine/audiosource#setambisonicdecoderfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/ambisonic).
+
+### channels
+
+`channels` is 1 for mono and 2 for stereo. Mono suits positioned 3D sound, so the script makes stereo clips play in 2D instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MonoWarning : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = clip.channels == 1 ? "Mono, fine for 3D" : clip.channels + " channels";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.spatialBlend = clip.channels == 1 ? 1f : 0f;
+        speaker.PlayOneShot(clip);
+    }
+}
+```
+
+Combine with [`AudioSource.spatialBlend`](/wasm/api/types/unityengine/audiosource#spatialblend), [`AudioClip.frequency`](/wasm/api/types/unityengine/audioclip#frequency). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/channels).
+
+### Create
+
+`AudioClip.Create` makes an empty clip in code, here half a second of a 440 Hz sine wave filled with `SetData`. It is world only; in props it does nothing. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ToneGenerator : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        int rate = 44100;
+        var tone = AudioClip.Create("Beep", rate / 2, 1, rate, false);
+        float[] data = new float[rate / 2];
+        for (int i = 0; i < data.Length; i++)
+            data[i] = Mathf.Sin(2f * Mathf.PI * 440f * i / rate) * 0.3f;
+        tone.SetData(data, 0);
+        clip = tone;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void Beep()
+    {
+        speaker.PlayOneShot(clip);
+        label.text = "Beep";
+    }
+}
+```
+
+Combine with [`AudioClip.SetData`](/wasm/api/types/unityengine/audioclip#setdata), [`AudioSource.PlayOneShot`](/wasm/api/types/unityengine/audiosource#playoneshot). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/create).
+
+### frequency
+
+`frequency` is the clip's sample rate in Hz. Compare it with `AudioSettings.outputSampleRate` when converting sample counts to output time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SampleRate : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = clip.frequency + " Hz";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        // Play at the output rate's ratio to show a pitch artifact
+        speaker.pitch = (float)clip.frequency / AudioSettings.outputSampleRate;
+        speaker.PlayOneShot(clip);
+    }
+}
+```
+
+Combine with [`AudioSettings.outputSampleRate`](/wasm/api/types/unityengine/audiosettings#outputsamplerate), [`AudioClip.samples`](/wasm/api/types/unityengine/audioclip#samples). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/frequency).
+
+### GetData
+
+`GetData` copies sample data into an array, interleaved by channel. Finding the peak lets the script normalize volume. The clip must be DecompressOnLoad, not Streaming. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PeakMeter : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    private float peak = 1f;
+
+    void Start()
+    {
+        float[] data = new float[clip.samples * clip.channels];
+        clip.GetData(data, 0);
+        peak = 0f;
+        foreach (float s in data) peak = Mathf.Max(peak, Mathf.Abs(s));
+        label.text = "Peak " + peak.ToString("0.00");
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.volume = 0.9f / Mathf.Max(0.01f, peak);
+        speaker.PlayOneShot(clip);
+    }
+}
+```
+
+Combine with [`AudioClip.SetData`](/wasm/api/types/unityengine/audioclip#setdata), [`AudioClip.loadType`](/wasm/api/types/unityengine/audioclip#loadtype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/getdata).
+
+### length
+
+`length` is the clip duration in seconds. Subtracting the source's `time` gives a remaining time readout for a jukebox. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SongTimer : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = clip;
+    }
+
+    void Update()
+    {
+        if (speaker.isPlaying)
+            label.text = (clip.length - speaker.time).ToString("0") + " s left";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.Play();
+    }
+}
+```
+
+Combine with [`AudioSource.time`](/wasm/api/types/unityengine/audiosource#time), [`AudioClip.samples`](/wasm/api/types/unityengine/audioclip#samples). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/length).
+
+### LoadAudioData
+
+`LoadAudioData` loads a clip whose Preload Audio Data option is off. Call it a bit before you need the sound, then check `loadState`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PreloadOnStart : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        bool ok = clip.LoadAudioData();
+        label.text = ok ? "Loading clip" : "Load failed";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.clip = clip;
+        speaker.Play();
+    }
+}
+```
+
+Combine with [`AudioClip.loadState`](/wasm/api/types/unityengine/audioclip#loadstate), [`AudioClip.UnloadAudioData`](/wasm/api/types/unityengine/audioclip#unloadaudiodata). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/loadaudiodata).
+
+### loadInBackground
+
+`loadInBackground` is the import option that loads data on a background thread. Such clips may not be ready right away, so check `loadState` first. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class BackgroundInfo : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = clip.loadInBackground ? "Loads in background" : "Loads immediately";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        if (clip.loadState == AudioDataLoadState.Loaded) speaker.PlayOneShot(clip);
+    }
+}
+```
+
+Combine with [`AudioClip.loadState`](/wasm/api/types/unityengine/audioclip#loadstate), [`AudioClip.preloadAudioData`](/wasm/api/types/unityengine/audioclip#preloadaudiodata). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/loadinbackground).
+
+### loadState
+
+`loadState` tells you whether the clip's data is `Unloaded`, `Loading`, `Loaded` or `Failed`. Wait for Loaded before playing to avoid a silent first press. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class WaitForLoad : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        clip.LoadAudioData();
+        label.text = "Loading...";
+    }
+
+    void Update()
+    {
+        if (clip.loadState == AudioDataLoadState.Loaded) label.text = "Ready";
+        else if (clip.loadState == AudioDataLoadState.Failed) label.text = "Could not load";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.PlayOneShot(clip);
+    }
+}
+```
+
+Combine with [`AudioClip.LoadAudioData`](/wasm/api/types/unityengine/audioclip#loadaudiodata). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/loadstate).
+
+### loadType
+
+`loadType` reports the import setting: `DecompressOnLoad`, `CompressedInMemory` or `Streaming`. Streaming clips cannot be read with `GetData`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LoadTypeInfo : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = clip.loadType.ToString();
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.PlayOneShot(clip);
+    }
+}
+```
+
+Combine with [`AudioClip.GetData`](/wasm/api/types/unityengine/audioclip#getdata), [`AudioClip.preloadAudioData`](/wasm/api/types/unityengine/audioclip#preloadaudiodata). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/loadtype).
+
+### preloadAudioData
+
+`preloadAudioData` is the import option that loads sample data with the scene. When it is off, call `LoadAudioData` yourself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PreloadInfo : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        if (!clip.preloadAudioData) clip.LoadAudioData();
+        label.text = clip.preloadAudioData ? "Preloaded" : "Loaded on demand";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.PlayOneShot(clip);
+    }
+}
+```
+
+Combine with [`AudioClip.LoadAudioData`](/wasm/api/types/unityengine/audioclip#loadaudiodata), [`AudioClip.loadInBackground`](/wasm/api/types/unityengine/audioclip#loadinbackground). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/preloadaudiodata).
+
+### samples
+
+`samples` is the clip length in samples per channel. Dividing the source's `timeSamples` by it gives an exact progress value. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SampleProgress : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = clip;
+    }
+
+    void Update()
+    {
+        if (speaker.isPlaying)
+            label.text = Mathf.RoundToInt(100f * speaker.timeSamples / clip.samples) + "%";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.Play();
+    }
+}
+```
+
+Combine with [`AudioSource.timeSamples`](/wasm/api/types/unityengine/audiosource#timesamples), [`AudioClip.length`](/wasm/api/types/unityengine/audioclip#length). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/samples).
+
+### SetData
+
+`SetData` writes sample data back into a clip from your content. Reversing the samples plays the sound backwards. Like `GetData`, it needs a DecompressOnLoad clip. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ReverseClip : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = "Press to reverse";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        float[] data = new float[clip.samples * clip.channels];
+        clip.GetData(data, 0);
+        System.Array.Reverse(data);
+        clip.SetData(data, 0);
+        speaker.PlayOneShot(clip);
+    }
+}
+```
+
+Combine with [`AudioClip.GetData`](/wasm/api/types/unityengine/audioclip#getdata), [`AudioClip.Create`](/wasm/api/types/unityengine/audioclip#create). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/setdata).
+
+### UnloadAudioData
+
+`UnloadAudioData` frees the clip's sample data; the clip object stays and can be loaded again. Useful for long music tracks you no longer need. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FreeMemory : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip clip;
+    public TMP_Text label;
+
+    void Start()
+    {
+        clip.LoadAudioData();
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.Stop();
+        clip.UnloadAudioData();
+        label.text = "Music unloaded";
+    }
+}
+```
+
+Combine with [`AudioClip.LoadAudioData`](/wasm/api/types/unityengine/audioclip#loadaudiodata), [`AudioSource.Stop`](/wasm/api/types/unityengine/audiosource#stop). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audioclip/unloadaudiodata).
+
+## Combine with
+
+These are often used together with this type: [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`AudioSettings`](/wasm/api/types/unityengine/audiosettings), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

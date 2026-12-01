@@ -1,0 +1,400 @@
+---
+title: "HingeJoint"
+description: "UnityEngine.HingeJoint for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A joint that lets a Rigidbody swing around one axis, used for doors, levers, wheels and flaps. Scripts read the current angle and speed and drive it with a motor, a spring or limits. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.HingeJoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Lever that reports when it is pulled down** (prop script). The lever swings on a HingeJoint with limits, and the script fires its action once when the angle passes the threshold and rearms when the lever comes back. Assign the hinge and a GameObject to toggle.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PullLever : WasmBehaviour
+{
+    public HingeJoint hinge;
+    public GameObject lamp;
+    public float triggerAngle = 40f;
+
+    private bool pulled;
+
+    void FixedUpdate()
+    {
+        float a = hinge.angle;
+        if (!pulled && a > triggerAngle)
+        {
+            pulled = true;
+            lamp.SetActive(!lamp.activeSelf);
+        }
+        else if (pulled && a < triggerAngle * 0.5f)
+        {
+            pulled = false;
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`angle`](#angle) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`extendedLimits`](#extendedlimits) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`limits`](#limits) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`motor`](#motor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`spring`](#spring) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useAcceleration`](#useacceleration) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useLimits`](#uselimits) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useMotor`](#usemotor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useSpring`](#usespring) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`velocity`](#velocity) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### angle
+
+angle is the current hinge angle in degrees relative to the rest pose. A world vault door opens a light and sends a reliable message when the instance owner sees it swing past ninety degrees. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class VaultDoorOpened : WasmBehaviour
+{
+    public HingeJoint door;
+    public Animator alarm;
+
+    [WasmSerialized] private bool reported;
+
+    void FixedUpdate()
+    {
+        if (reported || Mathf.Abs(door.angle) < 90f) return;
+        reported = true;
+        alarm.SetBool("Open", true);
+        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject) return;
+        using var w = new BufferWriter(1);
+        w.Write((byte)1);
+        Networking.SendMessage(w, null, SendType.Reliable);
+    }
+}
+```
+
+Combine with [`HingeJoint.limits`](/wasm/api/types/unityengine/hingejoint#limits), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint/angle).
+
+### extendedLimits
+
+extendedLimits allows limits beyond plus or minus 180 degrees so a knob can turn more than half a revolution. A safe dial prop turns it on and limits the dial to just under two full turns. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeDial : WasmBehaviour
+{
+    public HingeJoint dial;
+
+    void Start()
+    {
+        dial.extendedLimits = true;
+        JointLimits l = dial.limits;
+        l.min = -350f;
+        l.max = 350f;
+        dial.limits = l;
+        dial.useLimits = true;
+    }
+
+    void Update()
+    {
+        int number = Mathf.RoundToInt(Mathf.Repeat(dial.angle, 360f) / 9f) % 40;
+        Debug.Log($"Dial at {number}");
+    }
+}
+```
+
+Combine with [`HingeJoint.limits`](/wasm/api/types/unityengine/hingejoint#limits), [`HingeJoint.useLimits`](/wasm/api/types/unityengine/hingejoint#uselimits). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint/extendedlimits).
+
+### limits
+
+limits holds the min and max angle and the bounce at the stops. A lid prop can be locked by narrowing the limits to zero and unlocked by opening them back up. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LockableLid : WasmBehaviour
+{
+    public HingeJoint lid;
+    public float openAngle = 110f;
+
+    [ExternallyVisible]
+    public void SetLocked(bool locked)
+    {
+        JointLimits l = lid.limits;
+        l.min = 0f;
+        l.max = locked ? 0f : openAngle;
+        l.bounciness = 0.2f;
+        lid.limits = l;
+        lid.useLimits = true;
+        Debug.Log(locked ? "Lid locked" : "Lid unlocked");
+    }
+}
+```
+
+Combine with [`JointLimits`](/wasm/api/types/unityengine/jointlimits), [`HingeJoint.useLimits`](/wasm/api/types/unityengine/hingejoint#uselimits), [`HingeJoint.extendedLimits`](/wasm/api/types/unityengine/hingejoint#extendedlimits). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint/limits).
+
+### motor
+
+motor is a JointMotor struct, so read it, change targetVelocity and force, and assign it back. A carousel prop has buttons that speed it up and stop it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Carousel : WasmBehaviour
+{
+    public HingeJoint spinner;
+    public float step = 30f;
+    public float maxSpeed = 180f;
+
+    [ExternallyVisible]
+    public void SpeedUp() { SetSpeed(spinner.motor.targetVelocity + step); }
+
+    [ExternallyVisible]
+    public void Stop() { SetSpeed(0f); }
+
+    private void SetSpeed(float degreesPerSecond)
+    {
+        JointMotor m = spinner.motor;
+        m.targetVelocity = Mathf.Clamp(degreesPerSecond, 0f, maxSpeed);
+        m.force = 500f;
+        m.freeSpin = false;
+        spinner.motor = m;
+        spinner.useMotor = true;
+    }
+}
+```
+
+Combine with [`JointMotor`](/wasm/api/types/unityengine/jointmotor), [`HingeJoint.useMotor`](/wasm/api/types/unityengine/hingejoint#usemotor), [`HingeJoint.velocity`](/wasm/api/types/unityengine/hingejoint#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint/motor).
+
+### spring
+
+spring pulls the hinge toward targetPosition with a strength and damper. A world saloon door swings freely and springs back to closed, and a button can prop it open by moving the target angle. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SaloonDoor : WasmBehaviour
+{
+    public HingeJoint door;
+
+    void Start() { SetTarget(0f); }
+
+    [ExternallyVisible]
+    public void PropOpen() { SetTarget(80f); }
+
+    [ExternallyVisible]
+    public void Release() { SetTarget(0f); }
+
+    private void SetTarget(float angle)
+    {
+        JointSpring s = door.spring;
+        s.spring = 40f;
+        s.damper = 4f;
+        s.targetPosition = angle;
+        door.spring = s;
+        door.useSpring = true;
+    }
+}
+```
+
+Combine with [`HingeJoint.useSpring`](/wasm/api/types/unityengine/hingejoint#usespring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint/spring).
+
+### useAcceleration
+
+With useAcceleration on, the motor and spring ignore the body's mass, so a heavy and a light wheel spin up the same way. A fidget spinner prop turns it on so its feel does not change when the mass is tuned. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FidgetSpinner : WasmBehaviour
+{
+    public HingeJoint axle;
+
+    void Start()
+    {
+        axle.useAcceleration = true;
+    }
+
+    [ExternallyVisible]
+    public void Flick()
+    {
+        JointMotor m = axle.motor;
+        m.targetVelocity = 900f;
+        m.force = 50f;
+        axle.motor = m;
+        axle.useMotor = true;
+        Debug.Log($"Spinner flicked, acceleration mode {axle.useAcceleration}");
+    }
+}
+```
+
+Combine with [`HingeJoint.motor`](/wasm/api/types/unityengine/hingejoint#motor), [`HingeJoint.useMotor`](/wasm/api/types/unityengine/hingejoint#usemotor), [`Rigidbody.mass`](/wasm/api/types/unityengine/rigidbody#mass). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint/useacceleration).
+
+### useLimits
+
+useLimits turns the stored limits on or off without editing them. A drawbridge prop uses limits only while raised, and the operator can release them to let the bridge fall flat. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Drawbridge : WasmBehaviour
+{
+    public HingeJoint bridge;
+    public Rigidbody bridgeBody;
+
+    [ExternallyVisible]
+    public void ToggleBrake()
+    {
+        bridge.useLimits = !bridge.useLimits;
+        bridgeBody.WakeUp();
+        Debug.Log($"Brake {(bridge.useLimits ? "on" : "off")} at {bridge.angle:F0} degrees");
+    }
+}
+```
+
+Combine with [`HingeJoint.limits`](/wasm/api/types/unityengine/hingejoint#limits), [`HingeJoint.angle`](/wasm/api/types/unityengine/hingejoint#angle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint/uselimits).
+
+### useMotor
+
+useMotor switches the motor on and off while keeping its settings. A world windmill only turns while a player stands on the pressure plate below it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class WindmillPlate : WasmBehaviour
+{
+    public HingeJoint blades;
+    private int playersOnPlate;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        playersOnPlate++;
+        blades.useMotor = true;
+        Debug.Log($"{player.GetUsername()} started the windmill");
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        playersOnPlate = Mathf.Max(0, playersOnPlate - 1);
+        if (playersOnPlate == 0) blades.useMotor = false;
+    }
+}
+```
+
+Combine with [`HingeJoint.motor`](/wasm/api/types/unityengine/hingejoint#motor), [`HingeJoint.velocity`](/wasm/api/types/unityengine/hingejoint#velocity), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint/usemotor).
+
+### useSpring
+
+useSpring enables the hinge spring. A punching bag prop springs back upright normally, and a button turns the spring off so it swings loosely. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PunchingBag : WasmBehaviour
+{
+    public HingeJoint mount;
+
+    void Start()
+    {
+        JointSpring s = mount.spring;
+        s.spring = 25f;
+        s.damper = 2f;
+        s.targetPosition = 0f;
+        mount.spring = s;
+        mount.useSpring = true;
+    }
+
+    [ExternallyVisible]
+    public void ToggleLoose()
+    {
+        mount.useSpring = !mount.useSpring;
+    }
+}
+```
+
+Combine with [`HingeJoint.spring`](/wasm/api/types/unityengine/hingejoint#spring), [`HingeJoint.angle`](/wasm/api/types/unityengine/hingejoint#angle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint/usespring).
+
+### velocity
+
+velocity is the hinge's angular speed in degrees per second. A wheel prop drives its rattle sound pitch and volume from how fast it spins. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinningWheelSound : WasmBehaviour
+{
+    public HingeJoint wheel;
+    public AudioSource rattle;
+    public float maxSpeed = 720f;
+
+    void Update()
+    {
+        float speed = Mathf.Abs(wheel.velocity);
+        float t = Mathf.Clamp01(speed / maxSpeed);
+        rattle.volume = t;
+        rattle.pitch = Mathf.Lerp(0.6f, 1.8f, t);
+        if (t > 0.01f && !rattle.isPlaying) rattle.Play();
+        else if (t <= 0.01f && rattle.isPlaying) rattle.Stop();
+    }
+}
+```
+
+Combine with [`HingeJoint.motor`](/wasm/api/types/unityengine/hingejoint#motor), [`AudioSource.pitch`](/wasm/api/types/unityengine/audiosource#pitch). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hingejoint/velocity).
+
+## Combine with
+
+These are often used together with this type: [`Joint`](/wasm/api/types/unityengine/joint), [`JointMotor`](/wasm/api/types/unityengine/jointmotor), [`JointLimits`](/wasm/api/types/unityengine/jointlimits), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

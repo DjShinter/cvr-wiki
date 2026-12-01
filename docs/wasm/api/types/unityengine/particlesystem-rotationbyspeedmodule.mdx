@@ -1,0 +1,290 @@
+---
+title: "ParticleSystem.RotationBySpeedModule"
+description: "UnityEngine.ParticleSystem.RotationBySpeedModule for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Spins particles faster the quicker they move. Get it from `particleSystem.rotationBySpeed`; values are in radians per second. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.RotationBySpeedModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Debris that tumbles when fast** (prop script). Debris at rest does not spin and debris at 6 m/s turns two full rotations per second. The curve maps the speed range onto the rotation multiplier.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TumbleDebris : WasmBehaviour
+{
+    public ParticleSystem debris;
+
+    void Start()
+    {
+        ParticleSystem.RotationBySpeedModule spin = debris.rotationBySpeed;
+        spin.enabled = true;
+        spin.range = new Vector2(0f, 6f);
+        spin.z = new ParticleSystem.MinMaxCurve(Mathf.PI * 4f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`range`](#range) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`separateAxes`](#separateaxes) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`x`](#x) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`xMultiplier`](#xmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`y`](#y) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`yMultiplier`](#ymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`z`](#z) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`zMultiplier`](#zmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### enabled
+
+`enabled` turns rotation by speed on, so leaves spin faster the faster the wind blows them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindSpin : WasmBehaviour
+{
+    public ParticleSystem leaves;
+
+    [ExternallyVisible]
+    public void SetWindy(bool windy)
+    {
+        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;
+        spin.enabled = windy;
+    }
+}
+```
+
+Combine with [`ParticleSystem.RotationBySpeedModule.z`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#z), [`ParticleSystem.rotationBySpeed`](/wasm/api/types/unityengine/particlesystem#rotationbyspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### range
+
+`range` maps particle speed onto the curve. Still leaves do not spin, leaves moving at 6 m/s turn once a second (rates are radians per second). (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinRange : WasmBehaviour
+{
+    public ParticleSystem leaves;
+
+    void Start()
+    {
+        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;
+        spin.enabled = true;
+        spin.range = new Vector2(0f, 6f);
+        spin.z = new ParticleSystem.MinMaxCurve(Mathf.PI * 2f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.RotationBySpeedModule.z`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#z). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### separateAxes
+
+With `separateAxes` mesh particles can tumble around x and y too, not only around z. It needs 3D start rotation or mesh particles to show. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TumbleLeaves : WasmBehaviour
+{
+    public ParticleSystem leaves;
+
+    void Start()
+    {
+        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;
+        spin.enabled = true;
+        spin.separateAxes = true;
+        spin.x = new ParticleSystem.MinMaxCurve(-2f, 2f);
+        spin.y = new ParticleSystem.MinMaxCurve(-2f, 2f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.RotationBySpeedModule.x`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#x), [`ParticleSystem.RotationBySpeedModule.y`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#y). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### x
+
+`x` is the rotation rate around the x axis in radians per second over the speed range. It is only used when `separateAxes` is on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinX : WasmBehaviour
+{
+    public ParticleSystem leaves;
+
+    void Start()
+    {
+        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;
+        spin.enabled = true;
+        spin.separateAxes = true;
+        spin.x = new ParticleSystem.MinMaxCurve(3f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.RotationBySpeedModule.xMultiplier`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#xmultiplier), [`ParticleSystem.RotationBySpeedModule.range`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### xMultiplier
+
+`xMultiplier` scales the x rotation curve, so a gust button can make leaves spin harder without rebuilding the curve. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinXBoost : WasmBehaviour
+{
+    public ParticleSystem leaves;
+    public float gust = 2f;
+    [ExternallyVisible]
+    public void Gust()
+    {
+        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;
+        spin.xMultiplier = gust;
+    }
+}
+```
+
+Combine with [`ParticleSystem.RotationBySpeedModule.x`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#x). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### y
+
+`y` is the rotation rate around the y axis in radians per second over the speed range. It is only used when `separateAxes` is on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinY : WasmBehaviour
+{
+    public ParticleSystem leaves;
+
+    void Start()
+    {
+        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;
+        spin.enabled = true;
+        spin.separateAxes = true;
+        spin.y = new ParticleSystem.MinMaxCurve(3f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.RotationBySpeedModule.yMultiplier`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#ymultiplier), [`ParticleSystem.RotationBySpeedModule.range`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### yMultiplier
+
+`yMultiplier` scales the y rotation curve, so a gust button can make leaves spin harder without rebuilding the curve. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinYBoost : WasmBehaviour
+{
+    public ParticleSystem leaves;
+    public float gust = 2f;
+    [ExternallyVisible]
+    public void Gust()
+    {
+        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;
+        spin.yMultiplier = gust;
+    }
+}
+```
+
+Combine with [`ParticleSystem.RotationBySpeedModule.y`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#y). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### z
+
+`z` is the rotation rate around the z axis in radians per second over the speed range. Without separate axes it is the only curve used, which suits billboard particles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinZ : WasmBehaviour
+{
+    public ParticleSystem leaves;
+
+    void Start()
+    {
+        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;
+        spin.enabled = true;
+        spin.separateAxes = false;
+        spin.z = new ParticleSystem.MinMaxCurve(3f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.RotationBySpeedModule.zMultiplier`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#zmultiplier), [`ParticleSystem.RotationBySpeedModule.range`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### zMultiplier
+
+`zMultiplier` scales the z rotation curve, so a gust button can make leaves spin harder without rebuilding the curve. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinZBoost : WasmBehaviour
+{
+    public ParticleSystem leaves;
+    public float gust = 2f;
+    [ExternallyVisible]
+    public void Gust()
+    {
+        ParticleSystem.RotationBySpeedModule spin = leaves.rotationBySpeed;
+        spin.zMultiplier = gust;
+    }
+}
+```
+
+Combine with [`ParticleSystem.RotationBySpeedModule.z`](/wasm/api/types/unityengine/particlesystem-rotationbyspeedmodule#z). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.RotationOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-rotationoverlifetimemodule), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

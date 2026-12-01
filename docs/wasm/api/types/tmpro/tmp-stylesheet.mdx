@@ -1,0 +1,85 @@
+---
+title: "TMP_StyleSheet"
+description: "TMPro.TMP_StyleSheet for ChilloutVR WASM scripts: 1 bound member, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: A TextMeshPro style sheet asset, a set of named rich text styles. Read it from a text's `styleSheet` and fetch styles from it by name or hash code. It has 1 bound member and works in worlds and props. In avatars, 1 member throws in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_StyleSheet](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_StyleSheet.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Toggle a label between title and normal style** (prop script). Reads the text's style sheet, fetches the `Title` style with `GetStyle` and switches the whole label between it and the normal style. Wire a button to `Toggle`.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TitleToggle : WasmBehaviour
+{
+    public TextMeshPro label;
+    private bool isTitle;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        TMP_StyleSheet sheet = label.styleSheet;
+        TMP_Style title = sheet != null ? sheet.GetStyle("Title") : null;
+        if (title == null) return;
+
+        isTitle = !isTitle;
+        label.textStyle = isTitle ? title : TMP_Style.NormalStyle;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetStyle`](#getstyle) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### GetStyle
+
+`GetStyle` looks up a style by name or by hash and returns null when it does not exist. The button cycles the label through several styles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StyleCycler : WasmBehaviour
+{
+    public TextMeshPro label;
+    public string[] styleNames = { "Title", "Quote", "Warning" };
+    private int index;
+
+    [ExternallyVisible]
+    public void Next()
+    {
+        index = (index + 1) % styleNames.Length;
+        TMP_Style style = label.styleSheet.GetStyle(styleNames[index]);
+        label.textStyle = style ?? TMP_Style.NormalStyle;
+    }
+}
+```
+
+Combine with [`TMP_Style`](/wasm/api/types/tmpro/tmp-style), [`TMP_Text.textStyle`](/wasm/api/types/tmpro/tmp-text#textstyle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_StyleSheet.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Style`](/wasm/api/types/tmpro/tmp-style), [`TMP_Text.textStyle`](/wasm/api/types/tmpro/tmp-text#textstyle), [`TMP_Text.styleSheet`](/wasm/api/types/tmpro/tmp-text#stylesheet).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,140 @@
+---
+title: "FixedJoint2D"
+description: "UnityEngine.FixedJoint2D for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A 2D joint that holds two bodies at a fixed offset and angle, springy when `frequency` is above zero. Only kept on world content. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.FixedJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/fixedjoint2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Sticky block that welds on contact** (world script). Welds the block to the first moving body it touches with a slightly springy fixed joint, and lets go when `Release` is called.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StickyBlock : WasmBehaviour
+{
+    public FixedJoint2D weld;
+    public float wobble = 6f;
+
+    void Start()
+    {
+        weld.enabled = false;
+    }
+
+    void OnCollisionEnter2D(Collision2D hit)
+    {
+        if (weld.enabled || hit.rigidbody == null) return;
+        weld.connectedBody = hit.rigidbody;
+        weld.frequency = wobble;
+        weld.dampingRatio = 0.5f;
+        weld.enabled = true;
+    }
+
+    [ExternallyVisible]
+    public void Release()
+    {
+        weld.enabled = false;
+        weld.connectedBody = null;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`dampingRatio`](#dampingratio) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`frequency`](#frequency) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`referenceAngle`](#referenceangle) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### dampingRatio
+
+How quickly the springy weld settles, from 0 (no damping) to 1 (critical). It only matters when `frequency` is above zero. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftWeld : WasmBehaviour
+{
+    public FixedJoint2D weld;
+
+    void Start()
+    {
+        weld.frequency = 4f;
+        weld.dampingRatio = 0.8f;
+    }
+}
+```
+
+Combine with [`FixedJoint2D.frequency`](/wasm/api/types/unityengine/fixedjoint2d#frequency). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/fixedjoint2d/dampingratio).
+
+### frequency
+
+The stiffness of the weld as an oscillation frequency. Zero makes it fully rigid, low values make stacked crates wobble. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WobblyStack : WasmBehaviour
+{
+    public FixedJoint2D weld;
+    public float wobble = 3f;
+
+    void Start()
+    {
+        weld.frequency = wobble;
+    }
+}
+```
+
+Combine with [`FixedJoint2D.dampingRatio`](/wasm/api/types/unityengine/fixedjoint2d#dampingratio). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/fixedjoint2d/frequency).
+
+### referenceAngle
+
+The relative angle the joint keeps between the two bodies, captured when the joint was created. It is read only. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeldAngle : WasmBehaviour
+{
+    public FixedJoint2D weld;
+
+    void Start()
+    {
+        Debug.Log($"Weld holds a relative angle of {weld.referenceAngle:F0} degrees");
+    }
+}
+```
+
+Combine with [`FixedJoint2D.frequency`](/wasm/api/types/unityengine/fixedjoint2d#frequency), [`Joint2D.connectedBody`](/wasm/api/types/unityengine/joint2d#connectedbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/fixedjoint2d/referenceangle).
+
+## Combine with
+
+These are often used together with this type: [`Joint2D`](/wasm/api/types/unityengine/joint2d), [`Collision2D`](/wasm/api/types/unityengine/collision2d), [`AnchoredJoint2D`](/wasm/api/types/unityengine/anchoredjoint2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,527 @@
+---
+title: "Player"
+description: "CVR.Player for ChilloutVR WASM scripts: 15 bound members, usable in worlds and props."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: A handle to one player in the instance, local or remote. Use it to read names, IDs, heights and avatar points, and to address network messages. It has 15 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and 11 members run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+## Example
+
+**Show who is in the instance** (prop script). A prop board that lists every player with their current avatar height and marks the local player. Assign a TextMeshPro text in the inspector; the list refreshes when someone joins or leaves.
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlayerBoard : WasmBehaviour
+{
+    public TMP_Text board;
+
+    void OnPlayerJoined(Player player) => Refresh();
+    void OnPlayerLeft(Player player) => Refresh();
+    void Start() => Refresh();
+
+    void Refresh()
+    {
+        string text = "";
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            string tag = p == LocalPlayer.PlayerObject ? " (you)" : "";
+            text += p.GetUsername() + tag + "  " + p.GetCurrentHeight().ToString("0.00") + " m\n";
+        }
+        board.text = text;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetAllPlayers`](#getallplayers) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetCurrentHeight`](#getcurrentheight) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetGameObject`](#getgameobject) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetGravity`](#getgravity) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetInitialHeight`](#getinitialheight) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetNetworkId`](#getnetworkid) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetRemotePlayers`](#getremoteplayers) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetSpawnedProps`](#getspawnedprops) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetUserId`](#getuserid) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetUsername`](#getusername) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetViewPoint`](#getviewpoint) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetVoicePoint`](#getvoicepoint) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetWornAvatar`](#getwornavatar) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`SetOriginPosition`](#setoriginposition) | method | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Bound, but the current game build throws NotImplementedException on every call." compact /> | any target |
+| [`SetOriginRotation`](#setoriginrotation) | method | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Bound, but the current game build throws NotImplementedException on every call." compact /> | any target |
+
+## Member examples
+
+### GetAllPlayers
+
+`Player.GetAllPlayers()` returns every player in the instance, the local player included. This counter shows how full a game table is and refreshes on join and leave. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeadCounter : WasmBehaviour
+{
+    public TMP_Text label;
+    public int capacity = 8;
+
+    void OnPlayerJoined(Player player) => UpdateLabel();
+    void OnPlayerLeft(Player player) => UpdateLabel();
+    void Start() => UpdateLabel();
+
+    void UpdateLabel()
+    {
+        int count = Player.GetAllPlayers().Length;
+        label.text = count + " / " + capacity + (count >= capacity ? "  FULL" : "");
+    }
+}
+```
+
+Combine with [`Player.GetRemotePlayers`](/wasm/api/types/cvr/player#getremoteplayers), [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#playerobject).
+
+### GetCurrentHeight
+
+`GetCurrentHeight()` includes avatar scaling, so it changes when the player resizes. The prop scales itself to stay proportional to its spawner. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScaleToPlayer : WasmBehaviour
+{
+    public float baseHeight = 1.7f;
+
+    void Update()
+    {
+        Player owner = Prop.GetCurrentProp().GetSpawner();
+        float ratio = owner.GetCurrentHeight() / Mathf.Max(0.01f, owner.GetInitialHeight());
+        float scale = owner.GetCurrentHeight() / baseHeight;
+        transform.localScale = Vector3.one * scale;
+        if (ratio > 1.5f) Debug.Log("Owner is scaled up " + ratio.ToString("0.0") + "x");
+    }
+}
+```
+
+Combine with [`Player.GetInitialHeight`](/wasm/api/types/cvr/player#getinitialheight), [`LocalPlayer.GetPlaySpaceScale`](/wasm/api/types/cvr/localplayer#getplayspacescale).
+
+### GetGameObject
+
+`GetGameObject()` returns the player's root object, whose transform sits at the player's feet. The prop walks after its spawner and stops a meter away. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Follower : WasmBehaviour
+{
+    public float speed = 1.5f;
+    public float keepDistance = 1f;
+
+    void Update()
+    {
+        Player owner = Prop.GetCurrentProp().GetSpawner();
+        Transform target = owner.GetGameObject().transform;
+        Vector3 toTarget = target.position - transform.position;
+        toTarget.y = 0f;
+        if (toTarget.magnitude > keepDistance)
+            transform.position += toTarget.normalized * speed * Time.deltaTime;
+        if (toTarget.sqrMagnitude > 0.001f)
+            transform.rotation = Quaternion.LookRotation(toTarget);
+    }
+}
+```
+
+Combine with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`Transform.position`](/wasm/api/types/unityengine/transform#position).
+
+### GetGravity
+
+`GetGravity()` returns the gravity vector acting on the player, which differs from `Physics.gravity` inside gravity zones. A plumb bob prop swings to point along it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlumbBob : WasmBehaviour
+{
+    public Transform bob;
+
+    void Update()
+    {
+        Vector3 gravity = LocalPlayer.PlayerObject.GetGravity();
+        if (gravity.sqrMagnitude < 0.0001f) return;
+        Quaternion target = Quaternion.FromToRotation(-bob.up, gravity.normalized) * bob.rotation;
+        bob.rotation = Quaternion.Slerp(bob.rotation, target, 4f * Time.deltaTime);
+    }
+}
+```
+
+Combine with [`CharacterController.GetOverrideGravity`](/wasm/api/types/cvr/charactercontroller#getoverridegravity), [`CharacterController.HasOverrideGravity`](/wasm/api/types/cvr/charactercontroller#hasoverridegravity).
+
+### GetInitialHeight
+
+`GetInitialHeight()` is the avatar's base height before any scaling. A ride entrance sends small avatars back to the gate. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeightCheck : WasmBehaviour
+{
+    public float minHeight = 1.2f;
+    public Transform gateSpawn;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        if (player.GetInitialHeight() >= minHeight) return;
+        LocalPlayer.CharacterController.TeleportTo(gateSpawn.position, gateSpawn.rotation, false, true, false);
+        Debug.Log("This ride needs an avatar of at least " + minHeight + " m");
+    }
+}
+```
+
+Combine with [`Player.GetCurrentHeight`](/wasm/api/types/cvr/player#getcurrentheight), [`CharacterController.TeleportTo`](/wasm/api/types/cvr/charactercontroller#teleportto).
+
+### GetNetworkId
+
+`GetNetworkId()` returns the short ID that `Networking.SendMessage` uses to address players. The button sends a message only to one random remote player. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Poke : WasmBehaviour
+{
+    void Start()
+    {
+        Networking.OnReceiveMessage += (sender, message) =>
+            Debug.Log(sender.GetUsername() + " poked you");
+    }
+
+    [ExternallyVisible]
+    public void PokeNearest()
+    {
+        Player[] others = Player.GetRemotePlayers();
+        if (others.Length == 0) return;
+        short id = others[UnityEngine.Random.Range(0, others.Length)].GetNetworkId();
+        Networking.SendMessage(new byte[] { 1 }, new short[] { id }, SendType.Reliable);
+    }
+}
+```
+
+Combine with [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage), [`Player.GetRemotePlayers`](/wasm/api/types/cvr/player#getremoteplayers).
+
+### GetRemotePlayers
+
+`Player.GetRemotePlayers()` returns everyone except you, which is what you want for targeting or addressing others. The prop points an arrow at the closest remote player's head. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NearestPlayerPointer : WasmBehaviour
+{
+    public Transform arrow;
+
+    void Update()
+    {
+        Player nearest = null;
+        float best = float.MaxValue;
+        foreach (Player p in Player.GetRemotePlayers())
+        {
+            float d = (p.GetGameObject().transform.position - transform.position).sqrMagnitude;
+            if (d < best) { best = d; nearest = p; }
+        }
+        if (nearest == null) return;
+        Vector3 target = nearest.GetViewPoint().GetPointPosition();
+        arrow.rotation = Quaternion.LookRotation(target - arrow.position);
+    }
+}
+```
+
+Combine with [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint), [`Player.GetGameObject`](/wasm/api/types/cvr/player#getgameobject).
+
+### GetSpawnedProps
+
+`GetSpawnedProps()` returns the `CVR.Prop` handles a player has out. The world removes the newest prop once someone goes over the limit; only the spawner's client deletes it so the call happens once. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropLimit : WasmBehaviour
+{
+    public int maxPerPlayer = 3;
+
+    void OnPropSpawned(Prop prop)
+    {
+        Player spawner = prop.GetSpawner();
+        Prop[] owned = spawner.GetSpawnedProps();
+        if (owned.Length <= maxPerPlayer) return;
+        if (spawner != LocalPlayer.PlayerObject) return;
+        Debug.Log("Prop limit reached, removing " + prop.GetName());
+        prop.Destroy();
+    }
+}
+```
+
+Combine with [`Prop.Destroy`](/wasm/api/types/cvr/prop#destroy), [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner).
+
+### GetUserId
+
+`GetUserId()` returns the player's user ID string, but only after the world was granted `AccessUserIdentity`; before that it returns an empty GUID. The world asks for the permission and opens a door for listed users once the answer arrives. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class VipDoor : WasmBehaviour
+{
+    public string[] vipUserIds;
+    public GameObject door;
+
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true });
+    }
+
+    void OnWorldPermissionsChanged()
+    {
+        string me = LocalPlayer.PlayerObject.GetUserId();
+        bool vip = System.Array.IndexOf(vipUserIds, me) >= 0;
+        door.SetActive(!vip);
+    }
+}
+```
+
+Combine with [`WorldPermissions.Request`](/wasm/api/types/cvr/worldpermissions#request), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername).
+
+### GetUsername
+
+`GetUsername()` returns the display name and is not gated by world permissions. The prop labels itself with its spawner's name and keeps the label facing the camera. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Nametag : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start()
+    {
+        Player spawner = Prop.GetCurrentProp().GetSpawner();
+        label.text = spawner.GetUsername() + "'s pet";
+    }
+
+    void Update()
+    {
+        Camera cam = Camera.main;
+        if (cam != null) label.transform.rotation = Quaternion.LookRotation(label.transform.position - cam.transform.position);
+    }
+}
+```
+
+Combine with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text).
+
+### GetViewPoint
+
+`GetViewPoint()` returns an `AvatarPoint` at the player's eyes. A statue head turns toward the local player's view when they come close. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LookAtMe : WasmBehaviour
+{
+    public Transform head;
+    public float range = 4f;
+
+    void Update()
+    {
+        AvatarPoint eyes = LocalPlayer.PlayerObject.GetViewPoint();
+        Vector3 target = eyes.GetPointPosition();
+        if (Vector3.Distance(target, head.position) > range) return;
+        Quaternion look = Quaternion.LookRotation(target - head.position);
+        head.rotation = Quaternion.Slerp(head.rotation, look, 5f * Time.deltaTime);
+    }
+}
+```
+
+Combine with [`AvatarPoint.GetPointPosition`](/wasm/api/types/cvr/avatarpoint#getpointposition), [`Player.GetVoicePoint`](/wasm/api/types/cvr/player#getvoicepoint).
+
+### GetVoicePoint
+
+`GetVoicePoint()` returns an `AvatarPoint` at the avatar's mouth. A stage microphone lights up red while anyone's mouth is close to it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Microphone : WasmBehaviour
+{
+    public Renderer glow;
+    public float range = 0.4f;
+
+    void Update()
+    {
+        bool near = false;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            Vector3 mouth = p.GetVoicePoint().GetPointPosition();
+            if (Vector3.Distance(mouth, transform.position) < range) near = true;
+        }
+        glow.material.color = near ? Color.red : Color.gray;
+    }
+}
+```
+
+Combine with [`AvatarPoint.GetPointPosition`](/wasm/api/types/cvr/avatarpoint#getpointposition), [`Player.GetAllPlayers`](/wasm/api/types/cvr/player#getallplayers).
+
+### GetWornAvatar
+
+`GetWornAvatar()` returns the `CVR.Avatar` the player currently wears. Write `CVR.Avatar` in full, because `UnityEngine.Avatar` has the same short name. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AvatarInspector : WasmBehaviour
+{
+    public TMP_Text label;
+
+    [ExternallyVisible]
+    public void Inspect()
+    {
+        Player owner = Prop.GetCurrentProp().GetSpawner();
+        CVR.Avatar avatar = owner.GetWornAvatar();
+        if (avatar == null) { label.text = "No avatar loaded"; return; }
+        label.text = owner.GetUsername() + " wears " + avatar.GetName() + "\n" + avatar.GetContentId();
+    }
+}
+```
+
+Combine with [`Avatar.GetName`](/wasm/api/types/cvr/avatar#getname), [`Avatar.GetContentId`](/wasm/api/types/cvr/avatar#getcontentid).
+
+### SetOriginPosition
+
+`SetOriginPosition(Vector3)` is bound but throws `NotImplementedException` in the current game build. Wrap it and fall back to `LocalPlayer.CharacterController.SetPosition`, which does move the player. (world script)
+
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="any target" note="Bound, but the current game build throws NotImplementedException on every call." />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OriginReset : WasmBehaviour
+{
+    public Transform origin;
+
+    [ExternallyVisible]
+    public void ResetOrigin()
+    {
+        try
+        {
+            LocalPlayer.PlayerObject.SetOriginPosition(origin.position);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("SetOriginPosition failed: " + e.Message);
+            LocalPlayer.CharacterController.SetPosition(origin.position, true);
+        }
+    }
+}
+```
+
+Combine with [`CharacterController.SetPosition`](/wasm/api/types/cvr/charactercontroller#setposition), [`CharacterController.TeleportTo`](/wasm/api/types/cvr/charactercontroller#teleportto).
+
+### SetOriginRotation
+
+`SetOriginRotation(Quaternion)` throws `NotImplementedException` in the current game build. The button turns the player toward the stage and falls back to `CharacterController.SetRotation` when the call fails. (world script)
+
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="any target" note="Bound, but the current game build throws NotImplementedException on every call." />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FaceStage : WasmBehaviour
+{
+    public Transform stage;
+
+    [ExternallyVisible]
+    public void Face()
+    {
+        Vector3 dir = stage.position - LocalPlayer.CharacterController.GetPosition();
+        dir.y = 0f;
+        Quaternion rot = Quaternion.LookRotation(dir);
+        try { LocalPlayer.PlayerObject.SetOriginRotation(rot); }
+        catch (System.Exception) { LocalPlayer.CharacterController.SetRotation(rot); }
+    }
+}
+```
+
+Combine with [`CharacterController.SetRotation`](/wasm/api/types/cvr/charactercontroller#setrotation), [`CharacterController.GetPosition`](/wasm/api/types/cvr/charactercontroller#getposition).
+
+## Combine with
+
+These are often used together with this type: [`LocalPlayer`](/wasm/api/types/cvr/localplayer), [`AvatarPoint`](/wasm/api/types/cvr/avatarpoint), [`Networking`](/wasm/api/types/cvr/networking), [`Avatar`](/wasm/api/types/cvr/avatar).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

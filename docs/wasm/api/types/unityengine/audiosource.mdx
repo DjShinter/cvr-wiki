@@ -1,0 +1,1738 @@
+---
+title: "AudioSource"
+description: "UnityEngine.AudioSource for ChilloutVR WASM scripts: 46 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff; it works the same in world and prop scripts as long as the source belongs to your own content. It has 46 bound members and works in worlds and props. In avatars, 46 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.AudioSource](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Prop jukebox with a song list** (prop script). A prop jukebox that plays a list of songs in order and moves on when one ends. Wire a Button's On Click or a CVR Interactable to `NextSong`, which must be public and carry `[ExternallyVisible]`. The label can be a TextMeshProUGUI on a canvas or a 3D TextMeshPro.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class Jukebox : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    private int track = -1;
+
+    void Start()
+    {
+        speaker.loop = false;
+        label.text = "Press play";
+    }
+
+    void Update()
+    {
+        if (track >= 0 && !speaker.isPlaying) NextSong();
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void NextSong()
+    {
+        track = (track + 1) % songs.Length;
+        speaker.clip = songs[track];
+        speaker.Play();
+        label.text = "Now playing: " + speaker.clip.name;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`bypassEffects`](#bypasseffects) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bypassListenerEffects`](#bypasslistenereffects) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bypassReverbZones`](#bypassreverbzones) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`clip`](#clip) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`dopplerLevel`](#dopplerlevel) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetAmbisonicDecoderFloat`](#getambisonicdecoderfloat) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetCustomCurve`](#getcustomcurve) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetOutputData`](#getoutputdata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetSpatializerFloat`](#getspatializerfloat) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetSpectrumData`](#getspectrumdata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ignoreListenerPause`](#ignorelistenerpause) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ignoreListenerVolume`](#ignorelistenervolume) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`isPlaying`](#isplaying) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isVirtual`](#isvirtual) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`loop`](#loop) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`maxDistance`](#maxdistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`minDistance`](#mindistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`mute`](#mute) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`outputAudioMixerGroup`](#outputaudiomixergroup) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`panStereo`](#panstereo) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Pause`](#pause) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`pitch`](#pitch) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Play`](#play) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`PlayClipAtPoint`](#playclipatpoint) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`PlayDelayed`](#playdelayed) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`playOnAwake`](#playonawake) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`PlayOneShot`](#playoneshot) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`PlayScheduled`](#playscheduled) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`priority`](#priority) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`reverbZoneMix`](#reverbzonemix) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rolloffMode`](#rolloffmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetAmbisonicDecoderFloat`](#setambisonicdecoderfloat) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetCustomCurve`](#setcustomcurve) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetScheduledEndTime`](#setscheduledendtime) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetScheduledStartTime`](#setscheduledstarttime) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSpatializerFloat`](#setspatializerfloat) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`spatialBlend`](#spatialblend) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`spatialize`](#spatialize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`spatializePostEffects`](#spatializeposteffects) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`spread`](#spread) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Stop`](#stop) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`time`](#time) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`timeSamples`](#timesamples) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`UnPause`](#unpause) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`velocityUpdateMode`](#velocityupdatemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`volume`](#volume) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### bypassEffects
+
+`bypassEffects` skips audio filter components on the same GameObject, such as a low pass filter used for a muffled radio sound. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CleanSignal : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.bypassEffects = false;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.bypassEffects = !speaker.bypassEffects;
+        label.text = speaker.bypassEffects ? "Effects off" : "Effects on";
+    }
+}
+```
+
+Combine with [`AudioSource.bypassListenerEffects`](/wasm/api/types/unityengine/audiosource#bypasslistenereffects). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/bypasseffects).
+
+### bypassListenerEffects
+
+`bypassListenerEffects` keeps this source out of filters on the AudioListener, for example so UI sounds stay clean while the world is muffled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SkipListenerFx : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.bypassListenerEffects = true;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.bypassListenerEffects = !speaker.bypassListenerEffects;
+        label.text = speaker.bypassListenerEffects ? "Listener effects off" : "Listener effects on";
+    }
+}
+```
+
+Combine with [`AudioSource.bypassEffects`](/wasm/api/types/unityengine/audiosource#bypasseffects). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/bypasslistenereffects).
+
+### bypassReverbZones
+
+`bypassReverbZones` ignores every reverb zone for this source, a simple switch where `reverbZoneMix` gives a gradual one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SkipReverb : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.bypassReverbZones = true;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.bypassReverbZones = !speaker.bypassReverbZones;
+        label.text = speaker.bypassReverbZones ? "Reverb off" : "Reverb on";
+    }
+}
+```
+
+Combine with [`AudioSource.reverbZoneMix`](/wasm/api/types/unityengine/audiosource#reverbzonemix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/bypassreverbzones).
+
+### clip
+
+Assigning `clip` picks what `Play` will play. The int argument comes from the UnityEvent, so one method serves a row of song buttons that each pass their own index. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PickSong : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+    }
+
+    // Wire each song button's onClick here with its index as a static int.
+    [ExternallyVisible]
+    public void PlaySong(int index)
+    {
+        speaker.clip = songs[index];
+        speaker.Play();
+        label.text = speaker.clip.name + " (" + speaker.clip.length.ToString("0") + "s)";
+    }
+}
+```
+
+Combine with [`AudioClip.length`](/wasm/api/types/unityengine/audioclip#length), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/clip).
+
+### dopplerLevel
+
+`dopplerLevel` scales the pitch shift on moving sources. Set it to 0 on music props that players carry around, or the song wobbles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class NoDoppler : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.dopplerLevel = 0f;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.dopplerLevel = speaker.dopplerLevel > 0f ? 0f : 1f;
+        label.text = "Doppler " + speaker.dopplerLevel;
+    }
+}
+```
+
+Combine with [`AudioSource.velocityUpdateMode`](/wasm/api/types/unityengine/audiosource#velocityupdatemode), [`AudioSource.pitch`](/wasm/api/types/unityengine/audiosource#pitch). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/dopplerlevel).
+
+### GetAmbisonicDecoderFloat
+
+`GetAmbisonicDecoderFloat` reads a parameter of the ambisonic decoder plugin used for ambisonic clips. Without such a plugin it returns false. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class AmbisonicRead : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.text = speaker.GetAmbisonicDecoderFloat(0, out float value) ? "Decoder 0 = " + value : "No ambisonic decoder";
+    }
+}
+```
+
+Combine with [`AudioSource.SetAmbisonicDecoderFloat`](/wasm/api/types/unityengine/audiosource#setambisonicdecoderfloat), [`AudioClip.ambisonic`](/wasm/api/types/unityengine/audioclip#ambisonic). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/getambisonicdecoderfloat).
+
+### GetCustomCurve
+
+`GetCustomCurve` returns a copy of a distance curve so you can evaluate or edit it, then write it back with `SetCustomCurve`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CurveReadout : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialBlend = 1f;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void Report()
+    {
+        AnimationCurve curve = speaker.GetCustomCurve(AudioSourceCurveType.SpatialBlend);
+        label.text = "Spatial blend at mid range: " + curve.Evaluate(0.5f).ToString("0.00");
+    }
+}
+```
+
+Combine with [`AudioSource.SetCustomCurve`](/wasm/api/types/unityengine/audiosource#setcustomcurve), [`AnimationCurve.Evaluate`](/wasm/api/types/unityengine/animationcurve#evaluate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/getcustomcurve).
+
+### GetOutputData
+
+`GetOutputData` copies the current waveform samples. Their average absolute value gives a loudness level that pulses a light with the music. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LoudnessLight : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    public Light discoLight;
+    private float[] samples = new float[256];
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+        speaker.Play();
+    }
+
+    void Update()
+    {
+        speaker.GetOutputData(samples, 0);
+        float sum = 0f;
+        foreach (float s in samples) sum += Mathf.Abs(s);
+        discoLight.intensity = sum / samples.Length * 20f;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.Play();
+    }
+}
+```
+
+Combine with [`AudioSource.GetSpectrumData`](/wasm/api/types/unityengine/audiosource#getspectrumdata), [`Light.intensity`](/wasm/api/types/unityengine/light#intensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/getoutputdata).
+
+### GetSpatializerFloat
+
+`GetSpatializerFloat` reads a numbered parameter of the active spatializer plugin and returns false when there is none. Which index means what depends on the plugin. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SpatializerParam : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialize = true;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void Report()
+    {
+        if (speaker.GetSpatializerFloat(0, out float value))
+            label.text = "Parameter 0 = " + value;
+        else
+            label.text = "No spatializer parameter";
+    }
+}
+```
+
+Combine with [`AudioSource.SetSpatializerFloat`](/wasm/api/types/unityengine/audiosource#setspatializerfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/getspatializerfloat).
+
+### GetSpectrumData
+
+`GetSpectrumData` fills an array (length a power of two) with frequency band levels. Scaling a row of bars from it each frame makes a speaker visualizer. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class Visualizer : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    public Transform[] bars;
+    private float[] spectrum = new float[64];
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+        speaker.Play();
+    }
+
+    void Update()
+    {
+        speaker.GetSpectrumData(spectrum, 0, FFTWindow.BlackmanHarris);
+        for (int i = 0; i < bars.Length; i++)
+            bars[i].localScale = new Vector3(1f, 0.1f + spectrum[i] * 40f, 1f);
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.Play();
+    }
+}
+```
+
+Combine with [`AudioSource.GetOutputData`](/wasm/api/types/unityengine/audiosource#getoutputdata), [`Transform.localScale`](/wasm/api/types/unityengine/transform#localscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/getspectrumdata).
+
+### ignoreListenerPause
+
+`ignoreListenerPause` keeps the source playing even when the AudioListener is paused. You rarely need it in ChilloutVR, since the game does not pause the listener for content. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PauseMenuMusic : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.ignoreListenerPause = true;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.text = speaker.ignoreListenerPause ? "Keeps playing when paused" : "Pauses with the listener";
+    }
+}
+```
+
+Combine with [`AudioSource.ignoreListenerVolume`](/wasm/api/types/unityengine/audiosource#ignorelistenervolume). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/ignorelistenerpause).
+
+### ignoreListenerVolume
+
+`ignoreListenerVolume` makes the source ignore the AudioListener's global volume. Leave it off so players' volume settings still apply. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FixedLevel : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.ignoreListenerVolume = false;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.ignoreListenerVolume = !speaker.ignoreListenerVolume;
+        label.text = speaker.ignoreListenerVolume ? "Ignores listener volume" : "Follows listener volume";
+    }
+}
+```
+
+Combine with [`AudioSource.ignoreListenerPause`](/wasm/api/types/unityengine/audiosource#ignorelistenerpause), [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volume). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/ignorelistenervolume).
+
+### isPlaying
+
+`isPlaying` is true while the source is playing and not paused. One button reads it to toggle and updates its own caption. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PlayStopToggle : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        if (speaker.isPlaying) speaker.Stop(); else speaker.Play();
+        label.text = speaker.isPlaying ? "Stop" : "Play";
+    }
+}
+```
+
+Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play), [`AudioSource.Stop`](/wasm/api/types/unityengine/audiosource#stop). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/isplaying).
+
+### isVirtual
+
+`isVirtual` is true when Unity has culled the playing source because too many voices are active or it is too quiet. Read it when a sound seems to vanish in a busy instance. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class VirtualCheck : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+        speaker.Play();
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.text = speaker.isVirtual ? "Muted by voice limit" : "Audible";
+    }
+}
+```
+
+Combine with [`AudioSource.priority`](/wasm/api/types/unityengine/audiosource#priority), [`AudioSource.isPlaying`](/wasm/api/types/unityengine/audiosource#isplaying). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/isvirtual).
+
+### loop
+
+`loop` makes the clip repeat endlessly. Wire a Toggle's On Value Changed with the dynamic bool option for a repeat switch. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LoopToggle : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+        speaker.loop = true;
+    }
+
+    // Wire a Toggle's onValueChanged (dynamic bool) to this method.
+    [ExternallyVisible]
+    public void SetRepeat(bool on)
+    {
+        speaker.loop = on;
+        label.text = on ? "Repeat on" : "Repeat off";
+    }
+}
+```
+
+Combine with [`Toggle`](/wasm/api/types/unityengine-ui/toggle), [`AudioSource.clip`](/wasm/api/types/unityengine/audiosource#clip). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/loop).
+
+### maxDistance
+
+`maxDistance` is where attenuation stops; with Linear rolloff the sound reaches silence there. A button switches between a small and a large range so the prop does not annoy the whole instance. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class QuietZone : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialBlend = 1f;
+        speaker.rolloffMode = AudioRolloffMode.Linear;
+        speaker.maxDistance = 20f;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.maxDistance = speaker.maxDistance > 10f ? 6f : 20f;
+        label.text = "Heard up to " + speaker.maxDistance + " m";
+    }
+}
+```
+
+Combine with [`AudioSource.rolloffMode`](/wasm/api/types/unityengine/audiosource#rolloffmode), [`AudioSource.minDistance`](/wasm/api/types/unityengine/audiosource#mindistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/maxdistance).
+
+### minDistance
+
+`minDistance` is the radius inside which a 3D source plays at full volume. A Slider makes it adjustable for party props. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SpeakerRange : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialBlend = 1f;
+        speaker.minDistance = 2f;
+        speaker.maxDistance = 15f;
+    }
+
+    // Wire a Slider's onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void SetRange(float v)
+    {
+        speaker.minDistance = Mathf.Lerp(1f, 10f, v);
+        label.text = "Full volume within " + speaker.minDistance.ToString("0") + " m";
+    }
+}
+```
+
+Combine with [`AudioSource.maxDistance`](/wasm/api/types/unityengine/audiosource#maxdistance), [`AudioSource.rolloffMode`](/wasm/api/types/unityengine/audiosource#rolloffmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/mindistance).
+
+### mute
+
+`mute` silences the source but keeps it playing in the background, so unmuting continues in sync instead of restarting. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MuteButton : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.mute = false;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.mute = !speaker.mute;
+        label.text = speaker.mute ? "Muted" : "Sound on";
+    }
+}
+```
+
+Combine with [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volume), [`AudioSource.Pause`](/wasm/api/types/unityengine/audiosource#pause). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/mute).
+
+### outputAudioMixerGroup
+
+`outputAudioMixerGroup` routes the source to a group of an AudioMixer asset in your content, so mixer effects and snapshots apply to it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MixerRouting : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    public UnityEngine.Audio.AudioMixerGroup musicGroup;
+    public UnityEngine.Audio.AudioMixerGroup sfxGroup;
+
+    void Start()
+    {
+        speaker.outputAudioMixerGroup = musicGroup;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.outputAudioMixerGroup = speaker.outputAudioMixerGroup == musicGroup ? sfxGroup : musicGroup;
+        label.text = speaker.outputAudioMixerGroup.name;
+    }
+}
+```
+
+Combine with [`AudioSource.bypassEffects`](/wasm/api/types/unityengine/audiosource#bypasseffects). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/outputaudiomixergroup).
+
+### panStereo
+
+`panStereo` pans a 2D sound from -1 (left) to 1 (right). It has no effect on fully 3D sources. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class BalanceKnob : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialBlend = 0f;
+    }
+
+    // Wire a Slider's onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void SetBalance(float v)
+    {
+        speaker.panStereo = v * 2f - 1f;
+        label.text = "Balance " + speaker.panStereo.ToString("0.0");
+    }
+}
+```
+
+Combine with [`AudioSource.spatialBlend`](/wasm/api/types/unityengine/audiosource#spatialblend), [`Slider`](/wasm/api/types/unityengine-ui/slider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/panstereo).
+
+### Pause
+
+`Pause` holds the playback position so `UnPause` continues from the same spot. One button toggles between the two. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PauseSong : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+        speaker.Play();
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        if (speaker.isPlaying) { speaker.Pause(); label.text = "Paused"; }
+        else { speaker.UnPause(); label.text = "Playing"; }
+    }
+}
+```
+
+Combine with [`AudioSource.UnPause`](/wasm/api/types/unityengine/audiosource#unpause), [`AudioSource.isPlaying`](/wasm/api/types/unityengine/audiosource#isplaying). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/pause).
+
+### pitch
+
+`pitch` changes speed and pitch together; 1 is normal, 2 is double. A Slider from 0 to 1 is mapped onto a half to double range. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PitchShift : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+        speaker.Play();
+    }
+
+    // Wire a Slider's onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void SetSpeed(float v)
+    {
+        speaker.pitch = Mathf.Lerp(0.5f, 2f, v);
+        label.text = "Speed x" + speaker.pitch.ToString("0.00");
+    }
+}
+```
+
+Combine with [`Slider`](/wasm/api/types/unityengine-ui/slider), [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volume). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/pitch).
+
+### Play
+
+`Play` starts the assigned clip from the beginning, restarting it if it is already playing, so this handler checks `isPlaying` first. The `Play(ulong delay)` overload takes a delay in samples; prefer `PlayDelayed` for seconds. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PlaySong : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        if (speaker.isPlaying) return;
+        speaker.Play();
+        label.text = "Playing " + speaker.clip.name;
+    }
+}
+```
+
+Combine with [`AudioSource.clip`](/wasm/api/types/unityengine/audiosource#clip), [`AudioSource.isPlaying`](/wasm/api/types/unityengine/audiosource#isplaying). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/play).
+
+### PlayClipAtPoint
+
+The static `PlayClipAtPoint` spawns a temporary source at a position and removes it when the clip ends. It is handy for one off sounds where you have no AudioSource; the `speaker` field is unused here. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class WorldChime : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = "Ring the bell";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        AudioSource.PlayClipAtPoint(songs[0], transform.position + Vector3.up, 1f);
+    }
+}
+```
+
+Combine with [`AudioSource.PlayOneShot`](/wasm/api/types/unityengine/audiosource#playoneshot), [`Transform.position`](/wasm/api/types/unityengine/transform#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/playclipatpoint).
+
+### PlayDelayed
+
+`PlayDelayed` starts the clip after a delay in seconds, here leaving time for a countdown before the dance track begins. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CountdownStart : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.PlayDelayed(3f);
+        label.text = "Starting in 3...";
+    }
+}
+```
+
+Combine with [`AudioSource.PlayScheduled`](/wasm/api/types/unityengine/audiosource#playscheduled), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/playdelayed).
+
+### playOnAwake
+
+`playOnAwake` only matters when the source is enabled, so set it in the inspector for the first load. Setting it from code affects later enables, for example when the prop's speaker object is toggled on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class NoAutoPlay : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.playOnAwake = false;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.clip = songs[0];
+        speaker.Play();
+    }
+}
+```
+
+Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/playonawake).
+
+### PlayOneShot
+
+`PlayOneShot` plays a clip on top of whatever the source is already playing, without changing `clip`. Picking a random clip with a volume scale makes button clicks or footsteps sound less repetitive. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ButtonClicks : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = "Ready";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.PlayOneShot(songs[UnityEngine.Random.Range(0, songs.Length)], 0.8f);
+    }
+}
+```
+
+Combine with [`AudioSource.PlayClipAtPoint`](/wasm/api/types/unityengine/audiosource#playclipatpoint), [`Random.Range`](/wasm/api/types/unityengine/random#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/playoneshot).
+
+### PlayScheduled
+
+`PlayScheduled` starts the clip at an exact time on the audio DSP clock. Use `AudioSettings.dspTime` plus a short lead time for sample accurate starts, for example lining up loops. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class BeatSync : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        double start = AudioSettings.dspTime + 0.5;
+        speaker.PlayScheduled(start);
+        label.text = "Starts on the beat";
+    }
+}
+```
+
+Combine with [`AudioSettings.dspTime`](/wasm/api/types/unityengine/audiosettings#dsptime), [`AudioSource.SetScheduledEndTime`](/wasm/api/types/unityengine/audiosource#setscheduledendtime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/playscheduled).
+
+### priority
+
+`priority` goes from 0 (most important) to 256. When too many sources play, low priority ones are culled first, so give alarms a low number. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ImportantSound : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.priority = 32;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.priority = speaker.priority == 32 ? 200 : 32;
+        label.text = "Priority " + speaker.priority;
+    }
+}
+```
+
+Combine with [`AudioSource.isVirtual`](/wasm/api/types/unityengine/audiosource#isvirtual). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/priority).
+
+### reverbZoneMix
+
+`reverbZoneMix` sets how much of the signal goes into reverb zones. Set it to 0 so a radio stays clear inside a world cave with heavy reverb. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class DryInReverb : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.reverbZoneMix = 1f;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.reverbZoneMix = speaker.reverbZoneMix > 0f ? 0f : 1f;
+        label.text = speaker.reverbZoneMix > 0f ? "Room echo on" : "Dry";
+    }
+}
+```
+
+Combine with [`AudioSource.bypassReverbZones`](/wasm/api/types/unityengine/audiosource#bypassreverbzones). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/reverbzonemix).
+
+### rolloffMode
+
+`rolloffMode` sets how volume falls with distance: `Logarithmic` (realistic, long tail), `Linear` (silent at max distance) or `Custom` (your own curve). (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LinearFalloff : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialBlend = 1f;
+        speaker.rolloffMode = AudioRolloffMode.Linear;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.rolloffMode = speaker.rolloffMode == AudioRolloffMode.Linear ? AudioRolloffMode.Logarithmic : AudioRolloffMode.Linear;
+        label.text = speaker.rolloffMode.ToString();
+    }
+}
+```
+
+Combine with [`AudioSource.maxDistance`](/wasm/api/types/unityengine/audiosource#maxdistance), [`AudioSource.SetCustomCurve`](/wasm/api/types/unityengine/audiosource#setcustomcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/rolloffmode).
+
+### SetAmbisonicDecoderFloat
+
+`SetAmbisonicDecoderFloat` sets an ambisonic decoder parameter for ambisonic clips. It returns false when no decoder plugin is loaded. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class AmbisonicSet : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+    }
+
+    // Wire a Slider's onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void SetParam(float v)
+    {
+        if (!speaker.clip.ambisonic) return;
+        label.text = speaker.SetAmbisonicDecoderFloat(0, v) ? "Decoder updated" : "Not supported";
+    }
+}
+```
+
+Combine with [`AudioSource.GetAmbisonicDecoderFloat`](/wasm/api/types/unityengine/audiosource#getambisonicdecoderfloat), [`AudioClip.ambisonic`](/wasm/api/types/unityengine/audioclip#ambisonic). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/setambisonicdecoderfloat).
+
+### SetCustomCurve
+
+`SetCustomCurve` replaces one of the distance curves; time 0 to 1 maps to 0 to `maxDistance`. This rolloff keeps the music loud near the prop and fades it out at the edge. Rolloff mode must be Custom. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CustomFalloff : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialBlend = 1f;
+        speaker.rolloffMode = AudioRolloffMode.Custom;
+        speaker.maxDistance = 12f;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        // Full volume up to half the range, then fade out.
+        var curve = new AnimationCurve();
+        curve.AddKey(0f, 1f);
+        curve.AddKey(0.5f, 1f);
+        curve.AddKey(1f, 0f);
+        speaker.SetCustomCurve(AudioSourceCurveType.CustomRolloff, curve);
+    }
+}
+```
+
+Combine with [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve), [`AudioSource.GetCustomCurve`](/wasm/api/types/unityengine/audiosource#getcustomcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/setcustomcurve).
+
+### SetScheduledEndTime
+
+`SetScheduledEndTime` stops a scheduled clip at an exact DSP time. Together with `PlayScheduled` it plays a ten second song preview. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class TimedPreview : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        double now = AudioSettings.dspTime;
+        speaker.PlayScheduled(now + 0.1);
+        speaker.SetScheduledEndTime(now + 10.1);
+        label.text = "10 second preview";
+    }
+}
+```
+
+Combine with [`AudioSource.PlayScheduled`](/wasm/api/types/unityengine/audiosource#playscheduled), [`AudioSource.SetScheduledStartTime`](/wasm/api/types/unityengine/audiosource#setscheduledstarttime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/setscheduledendtime).
+
+### SetScheduledStartTime
+
+`SetScheduledStartTime` moves the start of a clip already queued with `PlayScheduled`. A skip button here pulls a five second wait forward to almost now. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MoveStart : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+        speaker.PlayScheduled(AudioSettings.dspTime + 5.0);
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.SetScheduledStartTime(AudioSettings.dspTime + 0.1);
+        label.text = "Starting now";
+    }
+}
+```
+
+Combine with [`AudioSource.PlayScheduled`](/wasm/api/types/unityengine/audiosource#playscheduled), [`AudioSettings.dspTime`](/wasm/api/types/unityengine/audiosettings#dsptime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/setscheduledstarttime).
+
+### SetSpatializerFloat
+
+`SetSpatializerFloat` writes a numbered spatializer plugin parameter and returns whether it worked, so check the result before relying on it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SpatializerSet : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialize = true;
+    }
+
+    // Wire a Slider's onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void SetParam(float v)
+    {
+        bool ok = speaker.SetSpatializerFloat(0, v);
+        label.text = ok ? "Set to " + v.ToString("0.00") : "Not supported";
+    }
+}
+```
+
+Combine with [`AudioSource.GetSpatializerFloat`](/wasm/api/types/unityengine/audiosource#getspatializerfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/setspatializerfloat).
+
+### spatialBlend
+
+`spatialBlend` goes from 0 (2D, same everywhere) to 1 (fully 3D, positioned in the world). The button switches the radio between room speaker and headphone mode. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RadioMode : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialBlend = 1f;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.spatialBlend = speaker.spatialBlend > 0.5f ? 0f : 1f;
+        label.text = speaker.spatialBlend > 0.5f ? "3D speaker" : "Headphones";
+    }
+}
+```
+
+Combine with [`AudioSource.minDistance`](/wasm/api/types/unityengine/audiosource#mindistance), [`AudioSource.maxDistance`](/wasm/api/types/unityengine/audiosource#maxdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/spatialblend).
+
+### spatialize
+
+`spatialize` routes the source through the spatializer plugin, which gives head related 3D audio when one is active. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SpatializerOn : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialBlend = 1f;
+        speaker.spatialize = true;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.text = speaker.spatialize ? "Spatializer on" : "Spatializer off";
+    }
+}
+```
+
+Combine with [`AudioSource.spatializePostEffects`](/wasm/api/types/unityengine/audiosource#spatializeposteffects), [`AudioSource.spatialBlend`](/wasm/api/types/unityengine/audiosource#spatialblend). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/spatialize).
+
+### spatializePostEffects
+
+`spatializePostEffects` applies the spatializer after the filter components instead of before. Only useful together with `spatialize`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PostFxSpatial : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialize = true;
+        speaker.spatializePostEffects = true;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.text = "Post effects: " + speaker.spatializePostEffects;
+    }
+}
+```
+
+Combine with [`AudioSource.spatialize`](/wasm/api/types/unityengine/audiosource#spatialize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/spatializeposteffects).
+
+### spread
+
+`spread` is the stereo spread angle of a 3D source in degrees. Wider values make a big speaker stack sound less like a point. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class WideSpeaker : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.spatialBlend = 1f;
+    }
+
+    // Wire a Slider's onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void SetSpread(float v)
+    {
+        speaker.spread = Mathf.Lerp(0f, 180f, v);
+        label.text = "Spread " + speaker.spread.ToString("0");
+    }
+}
+```
+
+Combine with [`AudioSource.spatialBlend`](/wasm/api/types/unityengine/audiosource#spatialblend), [`AudioSource.panStereo`](/wasm/api/types/unityengine/audiosource#panstereo). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/spread).
+
+### Stop
+
+`Stop` ends playback; the next `Play` starts from the beginning. Pair a Stop button with a Play button on the jukebox. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class StopSong : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.Stop();
+        speaker.time = 0f;
+        label.text = "Stopped";
+    }
+}
+```
+
+Combine with [`AudioSource.Pause`](/wasm/api/types/unityengine/audiosource#pause), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/stop).
+
+### time
+
+`time` is the playback position in seconds and can be set to seek. A skip button jumps ten seconds ahead without passing the end. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SkipForward : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+        speaker.Play();
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.time = Mathf.Min(speaker.time + 10f, speaker.clip.length - 0.1f);
+        label.text = speaker.time.ToString("0") + " / " + speaker.clip.length.ToString("0") + "s";
+    }
+}
+```
+
+Combine with [`AudioSource.timeSamples`](/wasm/api/types/unityengine/audiosource#timesamples), [`AudioClip.length`](/wasm/api/types/unityengine/audioclip#length). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/time).
+
+### timeSamples
+
+`timeSamples` is the playback position in samples, exact where `time` is rounded. The owner sends it so late joiners can line up the music; receivers set it the same way. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class SampleSync : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void OnEnable()
+    {
+        Networking.OnReceiveMessage += (sender, msg) =>
+        {
+            new BufferReader(msg).Read(out int samples);
+            speaker.timeSamples = samples;
+        };
+    }
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+        speaker.Play();
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void BroadcastPosition()
+    {
+        var w = new BufferWriter();
+        w.Write(speaker.timeSamples);
+        Networking.SendMessage(w, null, SendType.Reliable);
+    }
+}
+```
+
+Combine with [`AudioSource.time`](/wasm/api/types/unityengine/audiosource#time), [`Networking`](/wasm/api/types/cvr/networking). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/timesamples).
+
+### UnPause
+
+`UnPause` continues a paused source from where it stopped, unlike `Play` which restarts the clip. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ResumeSong : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.clip = songs[0];
+        speaker.Play();
+        speaker.Pause();
+        label.text = "Paused at start";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void OnPressed()
+    {
+        speaker.UnPause();
+        label.text = "Resumed at " + speaker.time.ToString("0.0") + "s";
+    }
+}
+```
+
+Combine with [`AudioSource.Pause`](/wasm/api/types/unityengine/audiosource#pause), [`AudioSource.time`](/wasm/api/types/unityengine/audiosource#time). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/unpause).
+
+### velocityUpdateMode
+
+`velocityUpdateMode` chooses whether the doppler velocity is updated in the physics step (`Fixed`) or every frame (`Dynamic`). Use Fixed on sources attached to Rigidbodies. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FixedVelocity : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.velocityUpdateMode = AudioVelocityUpdateMode.Fixed;
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void Report()
+    {
+        label.text = speaker.velocityUpdateMode.ToString();
+    }
+}
+```
+
+Combine with [`AudioSource.dopplerLevel`](/wasm/api/types/unityengine/audiosource#dopplerlevel), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/velocityupdatemode).
+
+### volume
+
+`volume` goes from 0 to 1. A Slider set to that range drives it directly through its float event. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class VolumeKnob : WasmBehaviour
+{
+    public AudioSource speaker;
+    public AudioClip[] songs;
+    public TMP_Text label;
+
+    void Start()
+    {
+        speaker.volume = 0.5f;
+    }
+
+    // Wire a Slider's onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void SetVolume(float v)
+    {
+        speaker.volume = v;
+        label.text = "Volume " + Mathf.RoundToInt(v * 100f) + "%";
+    }
+}
+```
+
+Combine with [`Slider.value`](/wasm/api/types/unityengine-ui/slider#value), [`AudioSource.mute`](/wasm/api/types/unityengine/audiosource#mute). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/volume).
+
+## Combine with
+
+These are often used together with this type: [`AudioClip`](/wasm/api/types/unityengine/audioclip), [`Slider`](/wasm/api/types/unityengine-ui/slider), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`Networking`](/wasm/api/types/cvr/networking).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

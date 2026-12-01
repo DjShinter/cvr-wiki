@@ -1,0 +1,43 @@
+---
+title: "CVR Distance LOD"
+description: "Toggles GameObjects on or off based on their distance from the local player."
+tags: [cck, components, rendering, optimization]
+source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
+---
+
+TL;DR: Turns GameObjects on when the local player is within a distance band and off otherwise. Each group has its own GameObject and min/max distance.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fields
+
+| Name         | Type                        | Default | Description |
+|--------------|-----------------------------|---------|-------------|
+| `distance3D` | `bool`                      | `false` | When on, the full 3D distance is used. When off, both positions are projected onto the plane perpendicular to the local player's up vector and a flat 2D distance is used, so height differences are ignored. |
+| `Groups`     | `List<CVRDistanceLodGroup>` | empty   | Distance bands. |
+
+### CVRDistanceLodGroup
+
+| Name          | Type         | Description |
+|---------------|--------------|-------------|
+| `GameObject`  | `GameObject` | Object to toggle. Empty entries are skipped. |
+| `MinDistance` | `float`      | Lower edge of the band. |
+| `MaxDistance` | `float`      | Upper edge of the band. |
+
+A group's GameObject is active when the measured distance is `>= MinDistance` and `<= MaxDistance`, and inactive otherwise. Groups are independent, so bands can overlap or leave gaps.
+
+## Update cadence
+
+The distance is checked once on `Start`, then once per second through the game's scheduler while the component is enabled, and again whenever the local player teleports. Expect up to a second of delay when walking across a band edge.
+
+## Gizmos
+
+When selected, the component draws one wire sphere per group at `MaxDistance`, coloured green, yellow, red, then white for the fourth group onward. With `distance3D` off the spheres are flattened to circles.
+
+## Related
+
+See [CVR Distance Constrain](cvr-distance-constrain) and [CVR Movement Parent](cvr-movement-parent).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRDistanceLod` in `Assembly-CSharp.dll`, and its group type is `ABI.CCK.Components.CVRDistanceLodGroup` in `Assembly-CSharp.dll`.

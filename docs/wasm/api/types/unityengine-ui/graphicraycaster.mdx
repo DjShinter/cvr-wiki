@@ -1,0 +1,137 @@
+---
+title: "GraphicRaycaster"
+description: "UnityEngine.UI.GraphicRaycaster for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Finds which UI elements of a canvas a pointer hits. Scripts can make it ignore reversed graphics or block on 3D objects. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.GraphicRaycaster](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GraphicRaycaster.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Let 3D objects block a world canvas** (world script). With 3D blocking, a wall in front of the world canvas stops the laser from clicking through it. Disabling the raycaster makes the whole canvas non interactive.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BlockingCanvas : WasmBehaviour
+{
+    public GraphicRaycaster raycaster;
+    public LayerMask blockers;
+
+    void Start()
+    {
+        raycaster.blockingObjects = GraphicRaycaster.BlockingObjects.ThreeD;
+        raycaster.blockingMask = blockers;
+        raycaster.ignoreReversedGraphics = true;
+    }
+
+    [ExternallyVisible]
+    public void SetInteractive(bool on)
+    {
+        raycaster.enabled = on;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`blockingMask`](#blockingmask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`blockingObjects`](#blockingobjects) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ignoreReversedGraphics`](#ignorereversedgraphics) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### blockingMask
+
+The layers whose objects block UI raycasts, used together with `blockingObjects`. Players then can't click a menu through a wall. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class WallBlocksClicks : WasmBehaviour
+{
+    public GraphicRaycaster raycaster;
+    public LayerMask walls;
+
+    void Start()
+    {
+        raycaster.blockingObjects = GraphicRaycaster.BlockingObjects.ThreeD;
+        raycaster.blockingMask = walls;
+    }
+}
+```
+
+Combine with [`GraphicRaycaster.blockingObjects`](/wasm/api/types/unityengine-ui/graphicraycaster#blockingobjects), [`LayerMask`](/wasm/api/types/unityengine/layermask). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GraphicRaycaster.html).
+
+### blockingObjects
+
+Which kinds of objects (none, 2D, 3D or all) in front of the canvas block clicks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BlockBy3D : WasmBehaviour
+{
+    public GraphicRaycaster raycaster;
+
+    void Start()
+    {
+        raycaster.blockingObjects = GraphicRaycaster.BlockingObjects.All;
+        Debug.Log($"Blocking with {raycaster.blockingObjects}");
+    }
+}
+```
+
+Combine with [`GraphicRaycaster.blockingMask`](/wasm/api/types/unityengine-ui/graphicraycaster#blockingmask). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GraphicRaycaster.html).
+
+### ignoreReversedGraphics
+
+Ignores UI elements seen from behind, so players behind a world space panel can't press its buttons through the back. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BackfaceClicks : WasmBehaviour
+{
+    public GraphicRaycaster raycaster;
+
+    void Start()
+    {
+        raycaster.ignoreReversedGraphics = true;
+    }
+}
+```
+
+Combine with [`GraphicRaycaster.blockingObjects`](/wasm/api/types/unityengine-ui/graphicraycaster#blockingobjects). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GraphicRaycaster.html).
+
+## Combine with
+
+These are often used together with this type: [`Canvas`](/wasm/api/types/unityengine/canvas), [`Graphic.raycastTarget`](/wasm/api/types/unityengine-ui/graphic#raycasttarget).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

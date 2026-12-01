@@ -1,0 +1,228 @@
+{
+  "type": "UnityEngine.RenderSettings",
+  "summary": "Scene wide lighting and fog: ambient light, skybox, fog and reflections. Any script can read them, and world scripts can change them.",
+  "example": {
+    "title": "Day and night fog",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DayNightFog : WasmBehaviour\n{\n    public Material daySky;\n    public Material nightSky;\n    public Color dayFog = new Color(0.7f, 0.8f, 0.9f);\n    public Color nightFog = new Color(0.05f, 0.05f, 0.1f);\n\n    [ExternallyVisible]\n    public void SetNight(bool night)\n    {\n        RenderSettings.skybox = night ? nightSky : daySky;\n        RenderSettings.fog = true;\n        RenderSettings.fogMode = FogMode.ExponentialSquared;\n        RenderSettings.fogColor = night ? nightFog : dayFog;\n        RenderSettings.fogDensity = night ? 0.03f : 0.005f;\n        RenderSettings.ambientIntensity = night ? 0.3f : 1f;\n    }\n}\n",
+    "explanation": "A world toggle swaps the skybox and moves fog and ambient light to night values. The setters work only in world scripts; props can read the values."
+  },
+  "combine": [
+    "UnityEngine.Material",
+    "UnityEngine.Light",
+    "UnityEngine.DynamicGI"
+  ],
+  "members": {
+    "ambientEquatorColor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class TrilightCave : WasmBehaviour\n{\n    public Color sky = new Color(0.1f, 0.1f, 0.2f);\n    public Color horizon = new Color(0.3f, 0.2f, 0.1f);\n    public Color ground = new Color(0.05f, 0.03f, 0.02f);\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        RenderSettings.ambientMode = AmbientMode.Trilight;\n        RenderSettings.ambientSkyColor = sky;\n        RenderSettings.ambientEquatorColor = horizon;\n        RenderSettings.ambientGroundColor = ground;\n    }\n}\n",
+      "explanation": "The horizon color of trilight ambient lighting. It only has an effect when `ambientMode` is Trilight, so the script sets the mode and all three colors together, for example when the player enters a cave.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientMode",
+        "UnityEngine.RenderSettings.ambientSkyColor"
+      ]
+    },
+    "ambientGroundColor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LavaGlow : WasmBehaviour\n{\n    public Color lavaGlow = new Color(0.6f, 0.15f, 0.02f);\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        RenderSettings.ambientMode = AmbientMode.Trilight;\n        RenderSettings.ambientGroundColor = lavaGlow;\n    }\n}\n",
+      "explanation": "The color that lights surfaces facing down in trilight mode. A warm ground color fakes bounce light from a lava floor.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientEquatorColor",
+        "UnityEngine.RenderSettings.ambientMode"
+      ]
+    },
+    "ambientIntensity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class DimmerSwitch : WasmBehaviour\n{\n    public Slider dimmer;\n\n    void Update()\n    {\n        RenderSettings.ambientIntensity = dimmer.value;\n    }\n}\n",
+      "explanation": "Scales skybox ambient lighting. Driving it from a slider gives a world a global brightness control; it has no effect in Flat or Trilight mode.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientMode",
+        "UnityEngine.RenderSettings.reflectionIntensity"
+      ]
+    },
+    "ambientLight": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class EmergencyRed : WasmBehaviour\n{\n    public Color alarm = new Color(0.4f, 0f, 0f);\n    private Color normal;\n\n    [ExternallyVisible]\n    public void SetAlarm(bool on)\n    {\n        if (normal == Color.clear) normal = RenderSettings.ambientLight;\n        RenderSettings.ambientMode = AmbientMode.Flat;\n        RenderSettings.ambientLight = on ? alarm : normal;\n    }\n}\n",
+      "explanation": "The flat ambient color. Saving the original before changing it lets an alarm button tint the whole world red and restore it later.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientMode",
+        "UnityEngine.RenderSettings.fogColor"
+      ]
+    },
+    "ambientMode": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class AmbientModeLog : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = $\"Ambient mode: {RenderSettings.ambientMode}\";\n        if (RenderSettings.ambientMode == AmbientMode.Skybox) RenderSettings.ambientIntensity = 1f;\n    }\n}\n",
+      "explanation": "Chooses between skybox, trilight, flat and custom ambient lighting. Which other ambient fields matter depends on this mode.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientLight",
+        "UnityEngine.RenderSettings.ambientIntensity"
+      ]
+    },
+    "ambientProbe": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SunsetProbe : WasmBehaviour\n{\n    public Light sun;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        SphericalHarmonicsL2 sh = new SphericalHarmonicsL2();\n        sh.AddAmbientLight(new Color(0.15f, 0.1f, 0.2f));\n        sh.AddDirectionalLight(-sun.transform.forward, sun.color, sun.intensity * 0.3f);\n        RenderSettings.ambientMode = AmbientMode.Custom;\n        RenderSettings.ambientProbe = sh;\n    }\n}\n",
+      "explanation": "The spherical harmonics probe used for ambient light. Building one from a base color plus the sun's direction gives directional ambient that follows a day night cycle.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientMode",
+        "UnityEngine.Rendering.SphericalHarmonicsL2.AddDirectionalLight"
+      ]
+    },
+    "ambientSkyColor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SkyTint : WasmBehaviour\n{\n    public Color dawn = new Color(0.9f, 0.5f, 0.4f);\n    public Color noon = new Color(0.5f, 0.7f, 1f);\n    [Range(0f, 1f)] public float timeOfDay;\n\n    void Update()\n    {\n        RenderSettings.ambientMode = AmbientMode.Trilight;\n        RenderSettings.ambientSkyColor = Color.Lerp(dawn, noon, timeOfDay);\n    }\n}\n",
+      "explanation": "The color from above in trilight mode. Lerping it by a time of day value is a cheap way to shift the mood of a world.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientEquatorColor",
+        "UnityEngine.RenderSettings.ambientGroundColor"
+      ]
+    },
+    "customReflectionTexture": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class IndoorReflections : WasmBehaviour\n{\n    public Cubemap indoorCube;\n    public Cubemap outdoorCube;\n\n    [ExternallyVisible]\n    public void SetInside(bool inside)\n    {\n        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;\n        RenderSettings.customReflectionTexture = inside ? indoorCube : outdoorCube;\n    }\n}\n",
+      "explanation": "The cubemap used for default reflections when the reflection mode is Custom. Swapping it when players walk indoors keeps metal surfaces from reflecting the sky.",
+      "combine": [
+        "UnityEngine.RenderSettings.defaultReflectionMode",
+        "UnityEngine.ReflectionProbe"
+      ]
+    },
+    "defaultReflectionMode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SkyReflections : WasmBehaviour\n{\n    void Start()\n    {\n        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;\n        Debug.Log($\"Reflections from {RenderSettings.defaultReflectionMode}\");\n    }\n}\n",
+      "explanation": "Chooses whether default reflections come from the skybox or from `customReflectionTexture`.",
+      "combine": [
+        "UnityEngine.RenderSettings.customReflectionTexture",
+        "UnityEngine.RenderSettings.defaultReflectionResolution"
+      ]
+    },
+    "defaultReflectionResolution": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReflectionQuality : WasmBehaviour\n{\n    void Start()\n    {\n        Debug.Log($\"Skybox reflection cubemap is {RenderSettings.defaultReflectionResolution}px\");\n        RenderSettings.defaultReflectionResolution = 128;\n    }\n}\n",
+      "explanation": "The resolution of the cubemap generated from the skybox for reflections. It is baked with the lighting, so changing it at runtime only changes what the setting reports until reflections are regenerated.",
+      "combine": [
+        "UnityEngine.RenderSettings.defaultReflectionMode"
+      ]
+    },
+    "flareFadeSpeed": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlowFlares : WasmBehaviour\n{\n    void Start()\n    {\n        RenderSettings.flareFadeSpeed = 0.5f;\n        RenderSettings.flareStrength = 1f;\n    }\n}\n",
+      "explanation": "How fast lens flares fade in and out in seconds when their source is hidden. A slower fade looks smoother when players walk past pillars.",
+      "combine": [
+        "UnityEngine.RenderSettings.flareStrength",
+        "UnityEngine.LensFlare"
+      ]
+    },
+    "flareStrength": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlareToggle : WasmBehaviour\n{\n    [ExternallyVisible]\n    public void SetFlares(bool on)\n    {\n        RenderSettings.flareStrength = on ? 1f : 0f;\n    }\n}\n",
+      "explanation": "Scales the intensity of every lens flare, so a settings toggle can turn flares off for players who find them distracting.",
+      "combine": [
+        "UnityEngine.RenderSettings.flareFadeSpeed"
+      ]
+    },
+    "fog": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FogToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        RenderSettings.fog = !RenderSettings.fog;\n        label.text = RenderSettings.fog ? \"Fog on\" : \"Fog off\";\n    }\n}\n",
+      "explanation": "Turns scene fog on or off. A world settings panel can expose this for players who prefer clear views.",
+      "combine": [
+        "UnityEngine.RenderSettings.fogMode",
+        "UnityEngine.RenderSettings.fogDensity"
+      ]
+    },
+    "fogColor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FogMatchesSky : WasmBehaviour\n{\n    public Camera skyCam;\n\n    void Update()\n    {\n        RenderSettings.fogColor = skyCam.backgroundColor;\n    }\n}\n",
+      "explanation": "The color of the fog. Matching it to the sky or camera background hides the far clip plane.",
+      "combine": [
+        "UnityEngine.RenderSettings.fog",
+        "UnityEngine.Camera.backgroundColor"
+      ]
+    },
+    "fogDensity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FogBank : WasmBehaviour\n{\n    public Transform player;\n    public Transform swamp;\n\n    void Update()\n    {\n        float d = Vector3.Distance(player.position, swamp.position);\n        RenderSettings.fogDensity = Mathf.Lerp(0.08f, 0.005f, d / 50f);\n    }\n}\n",
+      "explanation": "The density for exponential fog modes. Raising it as the referenced transform nears a swamp makes the fog thicken naturally.",
+      "combine": [
+        "UnityEngine.RenderSettings.fogMode",
+        "UnityEngine.RenderSettings.fogColor"
+      ]
+    },
+    "fogEndDistance": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LinearFogEnd : WasmBehaviour\n{\n    public float visibility = 80f;\n\n    void Start()\n    {\n        RenderSettings.fogMode = FogMode.Linear;\n        RenderSettings.fogStartDistance = visibility * 0.25f;\n        RenderSettings.fogEndDistance = visibility;\n    }\n}\n",
+      "explanation": "The distance where linear fog becomes fully opaque. Only used in Linear mode.",
+      "combine": [
+        "UnityEngine.RenderSettings.fogStartDistance",
+        "UnityEngine.RenderSettings.fogMode"
+      ]
+    },
+    "fogMode": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FogModePicker : WasmBehaviour\n{\n    public TMP_Dropdown modes;\n\n    [ExternallyVisible]\n    public void OnModeChanged()\n    {\n        RenderSettings.fog = true;\n        RenderSettings.fogMode = (FogMode)(modes.value + 1);\n    }\n}\n",
+      "explanation": "Chooses Linear, Exponential or ExponentialSquared fog. Linear uses the start and end distances, the exponential modes use density.",
+      "combine": [
+        "UnityEngine.RenderSettings.fogDensity",
+        "UnityEngine.RenderSettings.fogEndDistance"
+      ]
+    },
+    "fogStartDistance": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClearNearby : WasmBehaviour\n{\n    void Start()\n    {\n        RenderSettings.fogMode = FogMode.Linear;\n        RenderSettings.fogStartDistance = 10f;\n        RenderSettings.fogEndDistance = 120f;\n    }\n}\n",
+      "explanation": "Where linear fog starts. Keeping the first 10 meters clear means nearby players are never fogged out.",
+      "combine": [
+        "UnityEngine.RenderSettings.fogEndDistance"
+      ]
+    },
+    "haloStrength": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HaloLamps : WasmBehaviour\n{\n    void Start()\n    {\n        RenderSettings.haloStrength = 0.5f;\n    }\n}\n",
+      "explanation": "Scales the size of light halos from the Halo component and light Draw Halo. It only matters for lights that have a halo.",
+      "combine": [
+        "UnityEngine.Light"
+      ]
+    },
+    "reflectionBounces": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReflectionBounces : WasmBehaviour\n{\n    void Start()\n    {\n        Debug.Log($\"Reflection bounces: {RenderSettings.reflectionBounces}\");\n        RenderSettings.reflectionBounces = 2;\n    }\n}\n",
+      "explanation": "How many times reflection probes see each other when baked. It is a bake setting, so at runtime it only affects probes that render again, such as realtime probes.",
+      "combine": [
+        "UnityEngine.ReflectionProbe",
+        "UnityEngine.RenderSettings.reflectionIntensity"
+      ]
+    },
+    "reflectionIntensity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DarkRoomReflections : WasmBehaviour\n{\n    public Light roomLight;\n\n    void Update()\n    {\n        RenderSettings.reflectionIntensity = roomLight.enabled ? 1f : 0.1f;\n    }\n}\n",
+      "explanation": "Scales skybox reflections, so shiny surfaces stop reflecting a bright sky when the room light is switched off.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientIntensity",
+        "UnityEngine.RenderSettings.defaultReflectionMode"
+      ]
+    },
+    "skybox": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkyboxCycler : WasmBehaviour\n{\n    public Material[] skies;\n    private int index;\n\n    [ExternallyVisible]\n    public void Next()\n    {\n        index = (index + 1) % skies.Length;\n        RenderSettings.skybox = skies[index];\n    }\n}\n",
+      "explanation": "The skybox material. Changing it does not update ambient lighting, so pair it with ambient settings if the lighting should follow.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientMode",
+        "UnityEngine.RenderSettings.sun"
+      ]
+    },
+    "subtractiveShadowColor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MixedShadows : WasmBehaviour\n{\n    public Color shadow = new Color(0.2f, 0.2f, 0.3f);\n\n    void Start()\n    {\n        RenderSettings.subtractiveShadowColor = shadow;\n    }\n}\n",
+      "explanation": "The color of realtime shadows on lightmapped surfaces when the world uses Subtractive mixed lighting. In other lighting modes it does nothing.",
+      "combine": [
+        "UnityEngine.RenderSettings.sun"
+      ]
+    },
+    "sun": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SunFromScene : WasmBehaviour\n{\n    public Light fallbackSun;\n    public Transform dial;\n\n    void Update()\n    {\n        if (RenderSettings.sun == null) RenderSettings.sun = fallbackSun;\n        RenderSettings.sun.transform.rotation = dial.rotation;\n    }\n}\n",
+      "explanation": "The directional light that procedural skyboxes treat as the sun. Rotating it moves the sun disc in the sky, here following a dial.",
+      "combine": [
+        "UnityEngine.RenderSettings.skybox",
+        "UnityEngine.Light"
+      ]
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "type": "UnityEngine.Graphics",
+  "summary": "Low level drawing calls. `DrawMeshInstanced` draws many copies of a mesh in one call. World scripts can use every overload, but props and avatars only get the full twelve argument overload that ends with `Camera`, `LightProbeUsage` and `LightProbeProxyVolume`; the shorter overloads are stubbed there and draw nothing. `Blit` copies textures through a material and is world only.",
+  "example": {
+    "title": "School of fish drawn with instancing",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FishSchool : WasmBehaviour\n{\n    public Mesh fishMesh;\n    public Material fishMaterial;\n    public int count = 200;\n    public float radius = 3f;\n    private Matrix4x4[] matrices;\n\n    void Start()\n    {\n        matrices = new Matrix4x4[count];\n    }\n\n    void Update()\n    {\n        Vector3 center = transform.position;\n        for (int i = 0; i < count; i++)\n        {\n            float a = Time.time * 0.3f + i * 0.17f;\n            Vector3 pos = center + new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(i * 1.3f) * 0.5f, Mathf.Sin(a) * radius);\n            Quaternion rot = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)));\n            matrices[i] = Matrix4x4.TRS(pos, rot, Vector3.one * 0.2f);\n        }\n        Graphics.DrawMeshInstanced(fishMesh, 0, fishMaterial, matrices, count);\n    }\n}\n",
+    "explanation": "Moves 200 fish in a ring around the object and draws them all with a single `DrawMeshInstanced` call each frame. Enable GPU Instancing on the fish material; one call draws at most 1023 instances. To do the same in a prop, call the twelve argument overload, because the five argument one used here is stubbed there."
+  },
+  "combine": [
+    "UnityEngine.Mesh",
+    "UnityEngine.Material",
+    "UnityEngine.MaterialPropertyBlock"
+  ],
+  "members": {
+    "DrawMeshInstanced": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrassPatch : WasmBehaviour\n{\n    public Mesh blade;\n    public Material grass;\n    private Matrix4x4[] m = new Matrix4x4[256];\n    private MaterialPropertyBlock block;\n\n    void Start()\n    {\n        block = new MaterialPropertyBlock();\n        for (int i = 0; i < m.Length; i++)\n        {\n            Vector3 p = transform.position + new Vector3(i % 16, 0f, i / 16) * 0.1f;\n            m[i] = Matrix4x4.TRS(p, Quaternion.Euler(0f, i * 37f, 0f), Vector3.one);\n        }\n    }\n\n    void Update()\n    {\n        block.SetFloat(\"_Wind\", Mathf.Sin(Time.time));\n        Graphics.DrawMeshInstanced(blade, 0, grass, m, m.Length, block, UnityEngine.Rendering.ShadowCastingMode.Off, true);\n    }\n}\n",
+      "explanation": "`DrawMeshInstanced` draws up to 1023 copies of a mesh in one call. A patch of grass blades sways through a property block and skips shadow casting to stay cheap. Enable GPU Instancing on the material. In a prop this short overload is stubbed and draws nothing; only the twelve argument overload is bound for props.",
+      "combine": [
+        "UnityEngine.MaterialPropertyBlock",
+        "UnityEngine.Matrix4x4.TRS"
+      ]
+    },
+    "Blit": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PosterizeScreen : WasmBehaviour\n{\n    public Texture source;\n    public Material posterize;\n    public RenderTexture output;\n\n    void Update()\n    {\n        Graphics.Blit(source, output, posterize);\n    }\n}\n",
+      "explanation": "`Blit` copies a texture into a render texture through a material's shader. A world screen shows a posterized copy of a security camera feed. It only works in worlds.",
+      "combine": [
+        "UnityEngine.RenderTexture",
+        "UnityEngine.Material"
+      ]
+    }
+  }
+}

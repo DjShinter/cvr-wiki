@@ -1,0 +1,619 @@
+---
+title: "AnimationCurve"
+description: "UnityEngine.AnimationCurve for ChilloutVR WASM scripts: 18 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A curve of keyframes you evaluate by time. Build one in code (inspector curves on a `WasmBehaviour` are not serialized) for easing, falloff and timing. It has 18 bound members and works in worlds and props. In avatars, 18 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AnimationCurve](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Eased elevator** (prop script). Creates an ease in and out curve at start, adds a middle key for a slight overshoot and evaluates it each frame to move the platform. Wire the call buttons to `Call`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EasedElevator : WasmBehaviour
+{
+    public Transform platform;
+    public float height = 4f;
+    public float duration = 3f;
+    private AnimationCurve ease;
+    private float t = 1f;
+    private bool goingUp;
+
+    void Start()
+    {
+        ease = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+        ease.AddKey(0.5f, 0.55f);
+    }
+
+    [ExternallyVisible]
+    public void Call()
+    {
+        goingUp = !goingUp;
+        t = 0f;
+    }
+
+    void Update()
+    {
+        if (t >= 1f) return;
+        t = Mathf.Min(1f, t + Time.deltaTime / duration);
+        float k = ease.Evaluate(goingUp ? t : 1f - t);
+        platform.localPosition = new Vector3(0f, k * height, 0f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`AddKey`](#addkey) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ClearKeys`](#clearkeys) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`Constant`](#constant) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CopyFrom`](#copyfrom) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`EaseInOut`](#easeinout) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Evaluate`](#evaluate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetHashCode`](#gethashcode) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Item`](#item) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`keys`](#keys) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`length`](#length) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Linear`](#linear) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`MoveKey`](#movekey) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`postWrapMode`](#postwrapmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`preWrapMode`](#prewrapmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RemoveKey`](#removekey) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SmoothTangents`](#smoothtangents) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### AddKey
+
+AddKey inserts a key by time and value or as a full Keyframe with tangents, and returns its index. The curve drives a looping bounce. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BounceCurve : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = new AnimationCurve();
+        curve.AddKey(0f, 0f);
+        curve.AddKey(0.3f, 1f);
+        curve.AddKey(new Keyframe(1f, 0f, -2f, 0f));
+        curve.postWrapMode = WrapMode.Loop;
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Time.time), 0f);
+    }
+}
+```
+
+Combine with [`Keyframe`](/wasm/api/types/unityengine/keyframe), [`AnimationCurve.postWrapMode`](/wasm/api/types/unityengine/animationcurve#postwrapmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/addkey).
+
+### ClearKeys
+
+ClearKeys removes every key so you can rebuild the curve. The button flattens a motion curve so the platform stops moving. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetCurve : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+    }
+
+    [ExternallyVisible]
+    public void Flatten()
+    {
+        curve.ClearKeys();
+        curve.AddKey(0f, 0f);
+        curve.AddKey(1f, 0f);
+    }
+
+    void Update() { target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f); }
+}
+```
+
+Combine with [`AnimationCurve.AddKey`](/wasm/api/types/unityengine/animationcurve#addkey). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/clearkeys).
+
+### Constant
+
+Constant makes a flat curve with one value between two times. It is a safe default before you add keys. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoldCurve : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = AnimationCurve.Constant(0f, 1f, 0.5f);
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Time.time), 0f);
+    }
+}
+```
+
+Combine with [`AnimationCurve.Linear`](/wasm/api/types/unityengine/animationcurve#linear). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/constant).
+
+### CopyFrom
+
+CopyFrom overwrites this curve's keys and wrap modes with another curve's, so code that holds the curve sees the new shape without swapping references. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CurvePresets : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+    private AnimationCurve smooth;
+    private AnimationCurve snappy;
+
+    void Start()
+    {
+        smooth = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+        snappy = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+        curve = new AnimationCurve();
+        curve.CopyFrom(smooth);
+    }
+
+    [ExternallyVisible]
+    public void SetStyle(bool useSnappy)
+    {
+        curve.CopyFrom(useSnappy ? snappy : smooth);
+    }
+}
+```
+
+Combine with [`AnimationCurve.EaseInOut`](/wasm/api/types/unityengine/animationcurve#easeinout). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/copyfrom).
+
+### EaseInOut
+
+EaseInOut builds a curve that starts and ends with zero slope. A door swings 90 degrees over two seconds with a soft start and stop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmoothDoor : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = AnimationCurve.EaseInOut(0f, 0f, 2f, 90f);
+    }
+
+    void Update()
+    {
+        target.localRotation = Quaternion.Euler(0f, curve.Evaluate(Mathf.PingPong(Time.time, 2f)), 0f);
+    }
+}
+```
+
+Combine with [`AnimationCurve.Linear`](/wasm/api/types/unityengine/animationcurve#linear). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/easeinout).
+
+### Equals
+
+Equals compares two curves by their keys and wrap modes. It tells you whether a rebuilt curve actually changed before you resend it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CurveCompare : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+    private AnimationCurve last;
+
+    void Start()
+    {
+        curve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+        last = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+        Debug.Log("Same shape: " + curve.Equals(last));
+    }
+}
+```
+
+Combine with [`AnimationCurve.GetHashCode`](/wasm/api/types/unityengine/animationcurve#gethashcode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/equals).
+
+### Evaluate
+
+Evaluate samples the curve at a time. A heart prop pulses its scale on each beat. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Heartbeat : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+    public float bpm = 70f;
+
+    void Start()
+    {
+        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 1f), new Keyframe(0.1f, 1.25f), new Keyframe(0.3f, 1f), new Keyframe(1f, 1f) });
+    }
+
+    void Update()
+    {
+        target.localScale = Vector3.one * curve.Evaluate(Mathf.Repeat(Time.time * bpm / 60f, 1f));
+    }
+}
+```
+
+Combine with [`AnimationCurve.AddKey`](/wasm/api/types/unityengine/animationcurve#addkey). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/evaluate).
+
+### GetHashCode
+
+GetHashCode gives a hash of the curve's keys. Comparing it each frame is a cheap way to notice that a curve was edited. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CurveCache : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+    private int lastHash;
+
+    void Start()
+    {
+        curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+    }
+
+    void Update()
+    {
+        int hash = curve.GetHashCode();
+        if (hash == lastHash) return;
+        lastHash = hash;
+        Debug.Log("Curve changed, rebaking lookup");
+    }
+}
+```
+
+Combine with [`AnimationCurve.Equals`](/wasm/api/types/unityengine/animationcurve#equals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/gethashcode).
+
+### Item
+
+The Item indexer (curve[i]) returns a copy of one key. Read the first and last keys to get a curve's range and duration. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FirstAndLast : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = AnimationCurve.EaseInOut(0f, 2f, 3f, 5f);
+        // The Item indexer reads one key: curve[i]
+        Keyframe first = curve[0];
+        Keyframe last = curve[curve.length - 1];
+        Debug.Log("Runs from " + first.value + " to " + last.value + " over " + (last.time - first.time) + " s");
+    }
+}
+```
+
+Combine with [`AnimationCurve.length`](/wasm/api/types/unityengine/animationcurve#length), [`AnimationCurve.keys`](/wasm/api/types/unityengine/animationcurve#keys). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/item).
+
+### keys
+
+keys returns a copy of all keyframes. Edit the array and assign it back to change the curve, here doubling every value. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CurveDump : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+        Keyframe[] ks = curve.keys;
+        for (int i = 0; i < ks.Length; i++) ks[i].value *= 2f;
+        curve.keys = ks;
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Time.time), 0f);
+    }
+}
+```
+
+Combine with [`Keyframe.value`](/wasm/api/types/unityengine/keyframe#value). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/keys).
+
+### length
+
+length is the number of keys. Use it with the indexer to read the last key's time, which is the curve's duration. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeyCount : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+        curve.AddKey(0.5f, 0.8f);
+        Debug.Log("Curve has " + curve.length + " keys, last at " + curve[curve.length - 1].time);
+    }
+}
+```
+
+Combine with [`AnimationCurve.Item`](/wasm/api/types/unityengine/animationcurve#item). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/length).
+
+### Linear
+
+Linear builds a straight line between two points. A slider knob moves back and forth at constant speed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinearSlide : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = AnimationCurve.Linear(0f, -1f, 1f, 1f);
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(curve.Evaluate(Mathf.PingPong(Time.time * 0.5f, 1f)), 0f, 0f);
+    }
+}
+```
+
+Combine with [`AnimationCurve.EaseInOut`](/wasm/api/types/unityengine/animationcurve#easeinout). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/linear).
+
+### MoveKey
+
+MoveKey replaces a key with a new one and returns its new index. A slider raises or lowers the peak of a jump curve. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PeakAdjust : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f) });
+    }
+
+    [ExternallyVisible]
+    public void SetPeak(float height)
+    {
+        curve.MoveKey(1, new Keyframe(0.5f, height));
+    }
+
+    void Update() { target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f); }
+}
+```
+
+Combine with [`AnimationCurve.keys`](/wasm/api/types/unityengine/animationcurve#keys). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/movekey).
+
+### postWrapMode
+
+postWrapMode sets what Evaluate returns after the last key: clamp, loop or ping pong. With PingPong the object bobs forever from plain Time.time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PingPongCurve : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+        curve.postWrapMode = WrapMode.PingPong;
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Time.time), 0f);
+    }
+}
+```
+
+Combine with [`AnimationCurve.preWrapMode`](/wasm/api/types/unityengine/animationcurve#prewrapmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/postwrapmode).
+
+### preWrapMode
+
+preWrapMode sets what Evaluate returns before the first key. Looping it lets negative times repeat the curve, here running it backwards. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LoopBefore : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+        curve.preWrapMode = WrapMode.Loop;
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(-Time.time), 0f);
+    }
+}
+```
+
+Combine with [`AnimationCurve.postWrapMode`](/wasm/api/types/unityengine/animationcurve#postwrapmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/prewrapmode).
+
+### RemoveKey
+
+RemoveKey deletes the key at an index. The button removes the bump from a path so the object moves straight. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrimCurve : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), new Keyframe(0.5f, 2f), new Keyframe(1f, 0f) });
+    }
+
+    [ExternallyVisible]
+    public void RemoveBump()
+    {
+        if (curve.length > 2) curve.RemoveKey(1);
+    }
+
+    void Update() { target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f); }
+}
+```
+
+Combine with [`AnimationCurve.length`](/wasm/api/types/unityengine/animationcurve#length). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/removekey).
+
+### SmoothTangents
+
+SmoothTangents makes the in and out tangents of a key match, removing corners. Keys built in code start with flat tangents otherwise. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftWave : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f) });
+        for (int i = 0; i < curve.length; i++) curve.SmoothTangents(i, 0f);
+        curve.postWrapMode = WrapMode.Loop;
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Time.time), 0f);
+    }
+}
+```
+
+Combine with [`Keyframe.inTangent`](/wasm/api/types/unityengine/keyframe#intangent). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/smoothtangents).
+
+## Combine with
+
+These are often used together with this type: [`Keyframe`](/wasm/api/types/unityengine/keyframe), [`AnimationClip`](/wasm/api/types/unityengine/animationclip), [`Transform.localPosition`](/wasm/api/types/unityengine/transform#localposition).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,336 @@
+---
+title: "NavMeshObstacle"
+description: "UnityEngine.AI.NavMeshObstacle for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.AI"]
+---
+
+TL;DR: A component that makes agents avoid an object, and with `carving` on, cuts a hole in the NavMesh around it so paths go around it. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.AI.NavMeshObstacle](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Barrier that blocks paths only while set up** (prop script). When the barrier prop is unfolded it carves a box out of the world's NavMesh once it has stood still for half a second, so NPCs plan around it; folding it removes the hole.
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class FoldingBarrier : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+    public GameObject barrierModel;
+
+    [ExternallyVisible]
+    public void Deploy()
+    {
+        barrierModel.SetActive(true);
+        obstacle.shape = NavMeshObstacleShape.Box;
+        obstacle.size = new Vector3(3f, 1.2f, 0.3f);
+        obstacle.center = new Vector3(0f, 0.6f, 0f);
+        obstacle.carving = true;
+        obstacle.carveOnlyStationary = true;
+        obstacle.carvingTimeToStationary = 0.5f;
+        obstacle.enabled = true;
+    }
+
+    [ExternallyVisible]
+    public void Fold()
+    {
+        barrierModel.SetActive(false);
+        obstacle.enabled = false;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`carveOnlyStationary`](#carveonlystationary) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`carving`](#carving) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`carvingMoveThreshold`](#carvingmovethreshold) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`carvingTimeToStationary`](#carvingtimetostationary) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`center`](#center) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`height`](#height) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`radius`](#radius) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shape`](#shape) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`size`](#size) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`velocity`](#velocity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### carveOnlyStationary
+
+With `carveOnlyStationary` on, the obstacle only carves once it has stopped moving, which avoids rebuilding the NavMesh every frame while a cart is pushed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class PushCart : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+
+    void Start()
+    {
+        obstacle.carving = true;
+        obstacle.carveOnlyStationary = true;
+        obstacle.carvingTimeToStationary = 0.3f;
+    }
+}
+```
+
+Combine with [`NavMeshObstacle.carvingTimeToStationary`](/wasm/api/types/unityengine-ai/navmeshobstacle#carvingtimetostationary), [`NavMeshObstacle.carving`](/wasm/api/types/unityengine-ai/navmeshobstacle#carving). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/carveonlystationary).
+
+### carving
+
+`carving` cuts a hole in the NavMesh so agents path around the obstacle instead of only steering away from it. A closed door blocks the route entirely. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class DoorBlocker : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+    public GameObject door;
+
+    [ExternallyVisible]
+    public void SetClosed(bool closed)
+    {
+        obstacle.carving = closed;
+        door.SetActive(closed);
+    }
+}
+```
+
+Combine with [`NavMeshObstacle.carveOnlyStationary`](/wasm/api/types/unityengine-ai/navmeshobstacle#carveonlystationary), [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/carving).
+
+### carvingMoveThreshold
+
+`carvingMoveThreshold` is how far the obstacle must move before the carved hole updates. A physics crate that wobbles a little does not keep re-carving. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class JitteryCrate : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+
+    void Start()
+    {
+        obstacle.carving = true;
+        obstacle.carvingMoveThreshold = 0.2f;
+    }
+}
+```
+
+Combine with [`NavMeshObstacle.carving`](/wasm/api/types/unityengine-ai/navmeshobstacle#carving), [`NavMeshObstacle.carveOnlyStationary`](/wasm/api/types/unityengine-ai/navmeshobstacle#carveonlystationary). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/carvingmovethreshold).
+
+### carvingTimeToStationary
+
+`carvingTimeToStationary` is how long the obstacle must stay still before it counts as stationary and carves. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class SettleTime : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+
+    void Start()
+    {
+        obstacle.carveOnlyStationary = true;
+        obstacle.carvingTimeToStationary = 1f;
+    }
+}
+```
+
+Combine with [`NavMeshObstacle.carveOnlyStationary`](/wasm/api/types/unityengine-ai/navmeshobstacle#carveonlystationary), [`NavMeshObstacle.carvingMoveThreshold`](/wasm/api/types/unityengine-ai/navmeshobstacle#carvingmovethreshold). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/carvingtimetostationary).
+
+### center
+
+`center` is the obstacle shape's local center. Lifting it by half the height keeps a capsule standing on the floor. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class RaisedObstacle : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+
+    void Start()
+    {
+        obstacle.center = new Vector3(0f, obstacle.height * 0.5f, 0f);
+    }
+}
+```
+
+Combine with [`NavMeshObstacle.height`](/wasm/api/types/unityengine-ai/navmeshobstacle#height), [`NavMeshObstacle.size`](/wasm/api/types/unityengine-ai/navmeshobstacle#size). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/center).
+
+### height
+
+`height` is the height of a capsule obstacle. A growing bush prop scales its model and obstacle together. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class GrowingBush : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+    public Transform bush;
+
+    [ExternallyVisible]
+    public void Grow(float amount)
+    {
+        float h = Mathf.Lerp(0.3f, 2f, amount);
+        obstacle.height = h;
+        obstacle.center = new Vector3(0f, h * 0.5f, 0f);
+        bush.localScale = Vector3.one * h;
+    }
+}
+```
+
+Combine with [`NavMeshObstacle.radius`](/wasm/api/types/unityengine-ai/navmeshobstacle#radius), [`NavMeshObstacle.center`](/wasm/api/types/unityengine-ai/navmeshobstacle#center). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/height).
+
+### radius
+
+`radius` is the radius of a capsule obstacle. Agents keep a wider berth as the campfire gets bigger. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class CampfireRing : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+
+    [ExternallyVisible]
+    public void SetFireSize(float size)
+    {
+        obstacle.shape = NavMeshObstacleShape.Capsule;
+        obstacle.radius = Mathf.Lerp(0.3f, 1.2f, size);
+    }
+}
+```
+
+Combine with [`NavMeshObstacle.height`](/wasm/api/types/unityengine-ai/navmeshobstacle#height), [`NavMeshObstacle.shape`](/wasm/api/types/unityengine-ai/navmeshobstacle#shape). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/radius).
+
+### shape
+
+`shape` is either Capsule or Box. Round props such as barrels use capsules, crates use boxes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class ShapeByModel : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+    public bool isRound;
+
+    void Start()
+    {
+        obstacle.shape = isRound ? NavMeshObstacleShape.Capsule : NavMeshObstacleShape.Box;
+    }
+}
+```
+
+Combine with [`NavMeshObstacle.size`](/wasm/api/types/unityengine-ai/navmeshobstacle#size), [`NavMeshObstacle.radius`](/wasm/api/types/unityengine-ai/navmeshobstacle#radius). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/shape).
+
+### size
+
+`size` is the box obstacle's size in local units. It is copied from the model's scale so the obstacle matches the visible crate. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class FitToRenderer : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+    public Transform model;
+
+    void Start()
+    {
+        Vector3 s = model.localScale;
+        obstacle.shape = NavMeshObstacleShape.Box;
+        obstacle.size = s;
+        obstacle.center = new Vector3(0f, s.y * 0.5f, 0f);
+    }
+}
+```
+
+Combine with [`NavMeshObstacle.center`](/wasm/api/types/unityengine-ai/navmeshobstacle#center), [`NavMeshObstacle.shape`](/wasm/api/types/unityengine-ai/navmeshobstacle#shape). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/size).
+
+### velocity
+
+`velocity` tells agents how fast a non carving obstacle moves, so they can avoid it ahead of time. It is copied from the boulder's rigidbody with `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class RollingBoulder : WasmBehaviour
+{
+    public NavMeshObstacle obstacle;
+    public Rigidbody body;
+
+    void FixedUpdate()
+    {
+        obstacle.velocity = body.GetPointVelocity(body.worldCenterOfMass);
+    }
+}
+```
+
+Combine with [`NavMeshObstacle.carving`](/wasm/api/types/unityengine-ai/navmeshobstacle#carving), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/velocity).
+
+## Combine with
+
+These are often used together with this type: [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent), [`NavMeshObstacle.carving`](/wasm/api/types/unityengine-ai/navmeshobstacle#carving), [`NavMeshModifier`](/wasm/api/types/unity-ai-navigation/navmeshmodifier).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

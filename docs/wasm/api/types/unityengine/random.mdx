@@ -1,0 +1,350 @@
+---
+title: "Random"
+description: "UnityEngine.Random for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Unity's random number generator for scripts: numbers in a range, random points, directions, rotations and colors. Each player's copy of a script rolls its own values, so share results over the network when everyone must see the same outcome. It has 9 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.Random](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Roll a die prop** (prop script). Random.Range with ints excludes the upper bound, so 1 to 7 gives one to six. The die gets a random orientation and a slightly random toss. The alias line avoids a clash with System.Random, which is also in scope in scripts.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+using Random = UnityEngine.Random;
+
+public partial class DieRoller : WasmBehaviour
+{
+    public Rigidbody die;
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Roll()
+    {
+        int result = Random.Range(1, 7);
+        die.transform.rotation = Random.rotation;
+        die.AddForce(Vector3.up * 3f + Random.insideUnitSphere, ForceMode.Impulse);
+        label.text = $"Rolled {result}";
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`ColorHSV`](#colorhsv) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`InitState`](#initstate) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`insideUnitCircle`](#insideunitcircle) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`insideUnitSphere`](#insideunitsphere) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`onUnitSphere`](#onunitsphere) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Range`](#range) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rotation`](#rotation) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rotationUniform`](#rotationuniform) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`value`](#value) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### ColorHSV
+
+ColorHSV picks a random hue, saturation and value inside the ranges you give, which avoids the muddy colors that random RGB values produce. These party lights stay bright and saturated while the hue changes every half second. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using Random = UnityEngine.Random;
+
+public partial class PartyLights : WasmBehaviour
+{
+    public Light[] lights;
+    public Renderer[] bulbs;
+    public float interval = 0.5f;
+    private float timer;
+
+    void Update()
+    {
+        timer += Time.deltaTime;
+        if (timer < interval) return;
+        timer = 0f;
+        for (int i = 0; i < lights.Length; i++)
+        {
+            Color c = Random.ColorHSV(0f, 1f, 0.7f, 1f, 0.9f, 1f);
+            lights[i].color = c;
+            if (i < bulbs.Length) bulbs[i].material.color = c;
+        }
+    }
+}
+```
+
+Combine with [`Light.color`](/wasm/api/types/unityengine/light#color), [`Material.color`](/wasm/api/types/unityengine/material#color). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random/colorhsv).
+
+### InitState
+
+InitState seeds the generator so the same sequence of numbers follows. With a fixed seed every player gets the same crate layout without any networking. It is world only; a different seed per round can be sent by the instance owner. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using Random = UnityEngine.Random;
+
+public partial class SeededCrates : WasmBehaviour
+{
+    public GameObject[] crates;
+    public int seed = 1234;
+    public float areaSize = 10f;
+
+    void Start()
+    {
+        Random.InitState(seed);
+        foreach (GameObject crate in crates)
+        {
+            Vector2 p = Random.insideUnitCircle * areaSize;
+            crate.transform.position = transform.position + new Vector3(p.x, 0f, p.y);
+            crate.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+        }
+    }
+}
+```
+
+Combine with [`Random.Range`](/wasm/api/types/unityengine/random#range), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random/initstate).
+
+### insideUnitCircle
+
+insideUnitCircle returns a random point inside a circle of radius one, so scaling it gives an even spread on a flat area. The flowers of this planter prop are rearranged around its center each time Scatter is called. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using Random = UnityEngine.Random;
+
+public partial class SeedScatter : WasmBehaviour
+{
+    public Transform[] flowers;
+    public float radius = 1.5f;
+
+    [ExternallyVisible]
+    public void Scatter()
+    {
+        foreach (Transform flower in flowers)
+        {
+            Vector2 offset = Random.insideUnitCircle * radius;
+            flower.localPosition = new Vector3(offset.x, 0f, offset.y);
+            flower.localScale = Vector3.one * Random.Range(0.8f, 1.2f);
+        }
+    }
+}
+```
+
+Combine with [`Transform.localPosition`](/wasm/api/types/unityengine/transform#localposition), [`Random.insideUnitSphere`](/wasm/api/types/unityengine/random#insideunitsphere). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random/insideunitcircle).
+
+### insideUnitSphere
+
+insideUnitSphere is a random point inside a sphere of radius one. The drone prop keeps drifting toward new random points close to its rest position, which gives a small hovering wobble. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using Random = UnityEngine.Random;
+
+public partial class JitterHover : WasmBehaviour
+{
+    public Transform drone;
+    public float amount = 0.05f;
+    private Vector3 home;
+    private Vector3 target;
+
+    void Start()
+    {
+        home = drone.localPosition;
+        target = home;
+    }
+
+    void Update()
+    {
+        if ((drone.localPosition - target).sqrMagnitude < 0.0001f)
+            target = home + Random.insideUnitSphere * amount;
+        drone.localPosition = Vector3.MoveTowards(drone.localPosition, target, Time.deltaTime * 0.2f);
+    }
+}
+```
+
+Combine with [`Random.onUnitSphere`](/wasm/api/types/unityengine/random#onunitsphere). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random/insideunitsphere).
+
+### onUnitSphere
+
+onUnitSphere returns a random direction of length one. Flipping the downward ones up makes the confetti pieces of this prop fly out in a dome when Burst is called. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using Random = UnityEngine.Random;
+
+public partial class Confetti : WasmBehaviour
+{
+    public Rigidbody[] pieces;
+    public float force = 2f;
+
+    [ExternallyVisible]
+    public void Burst()
+    {
+        foreach (Rigidbody piece in pieces)
+        {
+            Vector3 dir = Random.onUnitSphere;
+            if (dir.y < 0f) dir.y = -dir.y;
+            piece.AddForce(dir * force, ForceMode.Impulse);
+        }
+    }
+}
+```
+
+Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce), [`Random.insideUnitSphere`](/wasm/api/types/unityengine/random#insideunitsphere). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random/onunitsphere).
+
+### Range
+
+Range has two overloads: with ints the maximum is excluded, which suits array indexes, and with floats both ends are included. The fortune ball prop picks an answer and wobbles by a random angle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+using Random = UnityEngine.Random;
+
+public partial class FortuneBall : WasmBehaviour
+{
+    public string[] answers = { "Yes", "No", "Ask again", "Definitely", "Doubtful" };
+    public TextMeshPro label;
+    public Transform ball;
+
+    [ExternallyVisible]
+    public void Shake()
+    {
+        int pick = Random.Range(0, answers.Length);
+        label.text = answers[pick];
+        float tilt = Random.Range(-15f, 15f);
+        ball.localRotation = Quaternion.Euler(tilt, 0f, -tilt);
+    }
+}
+```
+
+Combine with [`Random.value`](/wasm/api/types/unityengine/random#value), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random/range).
+
+### rotation
+
+Random.rotation gives a random orientation, which makes copies of one rock mesh look different from each other. The pile is randomized again every time the prop spawns. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using Random = UnityEngine.Random;
+
+public partial class RockPile : WasmBehaviour
+{
+    public Transform[] rocks;
+
+    void Start()
+    {
+        foreach (Transform rock in rocks)
+        {
+            rock.localRotation = Random.rotation;
+            float s = Random.Range(0.7f, 1.3f);
+            rock.localScale = new Vector3(s, s * Random.Range(0.8f, 1f), s);
+        }
+    }
+}
+```
+
+Combine with [`Random.rotationUniform`](/wasm/api/types/unityengine/random#rotationuniform), [`Transform.localRotation`](/wasm/api/types/unityengine/transform#localrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random/rotation).
+
+### rotationUniform
+
+rotationUniform is like rotation but evenly distributed over all orientations, which matters when you sample many rotations and do not want a bias. The asteroid keeps turning toward a new uniformly picked orientation. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using Random = UnityEngine.Random;
+
+public partial class TumblingAsteroid : WasmBehaviour
+{
+    public Transform asteroid;
+    public float turnSpeed = 10f;
+    private Quaternion goal;
+
+    void Start()
+    {
+        goal = Random.rotationUniform;
+    }
+
+    void Update()
+    {
+        asteroid.rotation = Quaternion.RotateTowards(asteroid.rotation, goal, turnSpeed * Time.deltaTime);
+        if (Quaternion.Angle(asteroid.rotation, goal) < 1f)
+            goal = Random.rotationUniform;
+    }
+}
+```
+
+Combine with [`Random.rotation`](/wasm/api/types/unityengine/random#rotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random/rotationuniform).
+
+### value
+
+Random.value is a float from zero to one, so comparing it with a probability is the simplest chance roll. One in ten openings of this chest shows the rare item. Each player rolls separately unless you send the result. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using Random = UnityEngine.Random;
+
+public partial class LootChest : WasmBehaviour
+{
+    public GameObject commonLoot;
+    public GameObject rareLoot;
+    [Range(0f, 1f)] public float rareChance = 0.1f;
+
+    [ExternallyVisible]
+    public void Open()
+    {
+        bool rare = Random.value < rareChance;
+        rareLoot.SetActive(rare);
+        commonLoot.SetActive(!rare);
+        Debug.Log(rare ? "Rare drop" : "Common drop");
+    }
+}
+```
+
+Combine with [`Random.Range`](/wasm/api/types/unityengine/random#range), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random/value).
+
+## Combine with
+
+These are often used together with this type: [`Networking`](/wasm/api/types/cvr/networking).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

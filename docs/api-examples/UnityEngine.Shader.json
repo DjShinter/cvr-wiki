@@ -1,0 +1,314 @@
+{
+  "type": "UnityEngine.Shader",
+  "summary": "A compiled shader. Scripts read shader metadata such as property names, types, ranges and passes, cache property ids with `PropertyToID`, and in worlds set shader globals with names that start with `_CCK`, `_AudioTexture` or `_Udon`.",
+  "example": {
+    "title": "Drive a world wide shader tint",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WorldTint : WasmBehaviour\n{\n    public Color dayTint = Color.white;\n    public Color nightTint = new Color(0.4f, 0.45f, 0.7f);\n    public float cycleSeconds = 120f;\n\n    // Only names starting with _CCK, _AudioTexture or _Udon may be set globally.\n    private static readonly int TintId = Shader.PropertyToID(\"_CCKWorldTint\");\n    private static readonly int TimeId = Shader.PropertyToID(\"_CCKDayTime\");\n\n    void Update()\n    {\n        float t = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2f / cycleSeconds);\n        Shader.SetGlobalColor(TintId, Color.Lerp(dayTint, nightTint, t));\n        Shader.SetGlobalFloat(TimeId, t);\n    }\n}\n",
+    "explanation": "A world script drives a day and night tint that every shader in the world can read as `_CCKWorldTint` and `_CCKDayTime`. Shader globals are world only, and the game only accepts ids for names starting with `_CCK`, `_AudioTexture` or `_Udon`."
+  },
+  "combine": [
+    "UnityEngine.Material",
+    "UnityEngine.MaterialPropertyBlock",
+    "UnityEngine.Rendering.ShaderTagId"
+  ],
+  "members": {
+    "FindPassTagValue": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LightModeLister : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        var lightMode = new ShaderTagId(\"LightMode\");\n        for (int p = 0; p < shader.passCount; p++)\n        {\n            ShaderTagId value = shader.FindPassTagValue(p, lightMode);\n            Debug.Log($\"Pass {p}: LightMode={value.name}\");\n        }\n        // Overload with an explicit SubShader index.\n        Debug.Log(shader.FindPassTagValue(0, 0, lightMode).name);\n    }\n}\n",
+      "explanation": "`FindPassTagValue` reads a tag such as `LightMode` from a pass, optionally in a specific SubShader. An empty name means the tag is not set.",
+      "combine": [
+        "UnityEngine.Rendering.ShaderTagId",
+        "UnityEngine.Material.SetShaderPassEnabled"
+      ]
+    },
+    "FindPropertyIndex": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class RangeSlider : WasmBehaviour\n{\n    public Renderer target;\n    public string property = \"_Glossiness\";\n\n    private Material mat;\n    private Vector2 limits = new Vector2(0f, 1f);\n\n    void Start()\n    {\n        mat = target.material;\n        int index = mat.shader.FindPropertyIndex(property);\n        if (index >= 0 && mat.shader.GetPropertyType(index) == ShaderPropertyType.Range)\n            limits = mat.shader.GetPropertyRangeLimits(index);\n    }\n\n    [ExternallyVisible]\n    public void SetNormalized(float t)\n    {\n        mat.SetFloat(property, Mathf.Lerp(limits.x, limits.y, Mathf.Clamp01(t)));\n    }\n}\n",
+      "explanation": "`FindPropertyIndex` turns a property name into its index for the `GetProperty*` queries, or -1 when the shader does not have it. Here it lets a 0 to 1 slider map onto whatever range the shader declares.",
+      "combine": [
+        "UnityEngine.Shader.GetPropertyRangeLimits",
+        "UnityEngine.Shader.GetPropertyType"
+      ]
+    },
+    "FindSubshaderTagValue": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class RenderPipelineCheck : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        var queueTag = new ShaderTagId(\"Queue\");\n        for (int s = 0; s < shader.subshaderCount; s++)\n        {\n            ShaderTagId q = shader.FindSubshaderTagValue(s, queueTag);\n            Debug.Log($\"SubShader {s}: Queue={q.name}\");\n        }\n    }\n}\n",
+      "explanation": "`FindSubshaderTagValue` reads a SubShader tag such as `Queue` or `RenderType` by SubShader index. Loop up to `subshaderCount` to inspect each one.",
+      "combine": [
+        "UnityEngine.Shader.subshaderCount",
+        "UnityEngine.Rendering.ShaderTagId"
+      ]
+    },
+    "FindTextureStack": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class TextureStackCheck : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            if (shader.GetPropertyType(i) != ShaderPropertyType.Texture) continue;\n            if (shader.FindTextureStack(i, out string stack, out int layer))\n                Debug.Log($\"{shader.GetPropertyName(i)} is layer {layer} of stack {stack}\");\n        }\n    }\n}\n",
+      "explanation": "`FindTextureStack` reports whether a texture property belongs to a streaming virtual texturing stack. ChilloutVR content rarely uses virtual texturing, so this normally finds nothing.",
+      "combine": [
+        "UnityEngine.Shader.GetPropertyType",
+        "UnityEngine.Texture2D.vtOnly"
+      ]
+    },
+    "GetPassCountInSubshader": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SubshaderPassCounts : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        for (int s = 0; s < shader.subshaderCount; s++)\n            Debug.Log($\"SubShader {s} has {shader.GetPassCountInSubshader(s)} passes\");\n    }\n}\n",
+      "explanation": "`GetPassCountInSubshader` returns how many passes a given SubShader has, unlike `passCount` which only covers the active one.",
+      "combine": [
+        "UnityEngine.Shader.subshaderCount",
+        "UnityEngine.Shader.passCount"
+      ]
+    },
+    "GetPropertyCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PropertyDump : WasmBehaviour\n{\n    public Renderer target;\n\n    [ExternallyVisible]\n    public void Dump()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        int count = shader.GetPropertyCount();\n        Debug.Log($\"{shader.name} has {count} properties\");\n        for (int i = 0; i < count; i++)\n            Debug.Log($\"{shader.GetPropertyName(i)} ({shader.GetPropertyType(i)}): {shader.GetPropertyDescription(i)}\");\n    }\n}\n",
+      "explanation": "`GetPropertyCount` is the number of properties in the shader's Properties block. Iterating from 0 to the count with the other `GetProperty*` methods lists every property.",
+      "combine": [
+        "UnityEngine.Shader.GetPropertyName",
+        "UnityEngine.Shader.GetPropertyType"
+      ]
+    },
+    "GetPropertyDefaultFloatValue": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ResetToDefaults : WasmBehaviour\n{\n    public Renderer target;\n\n    [ExternallyVisible]\n    public void ResetFloats()\n    {\n        Material mat = target.material;\n        Shader shader = mat.shader;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            ShaderPropertyType type = shader.GetPropertyType(i);\n            if (type == ShaderPropertyType.Float || type == ShaderPropertyType.Range)\n                mat.SetFloat(shader.GetPropertyNameId(i), shader.GetPropertyDefaultFloatValue(i));\n        }\n    }\n}\n",
+      "explanation": "`GetPropertyDefaultFloatValue` returns the default written in the shader for a float or range property. A reset button puts every float back to the shader's defaults.",
+      "combine": [
+        "UnityEngine.Shader.GetPropertyNameId",
+        "UnityEngine.Material.SetFloat"
+      ]
+    },
+    "GetPropertyDefaultIntValue": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class IntDefaults : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Material mat = target.sharedMaterial;\n        Shader shader = mat.shader;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            if (shader.GetPropertyType(i) != ShaderPropertyType.Int) continue;\n            int def = shader.GetPropertyDefaultIntValue(i);\n            int now = mat.GetInteger(shader.GetPropertyNameId(i));\n            if (now != def) Debug.Log($\"{shader.GetPropertyName(i)} changed from {def} to {now}\");\n        }\n    }\n}\n",
+      "explanation": "`GetPropertyDefaultIntValue` returns the default of a property declared as `Integer`. Comparing it with the material shows which integer settings were changed.",
+      "combine": [
+        "UnityEngine.Material.GetInteger",
+        "UnityEngine.Shader.GetPropertyType"
+      ]
+    },
+    "GetPropertyDefaultVectorValue": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ColorDefaults : WasmBehaviour\n{\n    public Renderer target;\n\n    [ExternallyVisible]\n    public void ResetColors()\n    {\n        Material mat = target.material;\n        Shader shader = mat.shader;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            if (shader.GetPropertyType(i) != ShaderPropertyType.Color) continue;\n            Vector4 v = shader.GetPropertyDefaultVectorValue(i);\n            mat.SetColor(shader.GetPropertyNameId(i), new Color(v.x, v.y, v.z, v.w));\n        }\n    }\n}\n",
+      "explanation": "`GetPropertyDefaultVectorValue` returns the default of a color or vector property as a `Vector4`. The button restores every color to the shader's own default.",
+      "combine": [
+        "UnityEngine.Material.SetColor",
+        "UnityEngine.Shader.GetPropertyNameId"
+      ]
+    },
+    "GetPropertyDescription": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FriendlyNames : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            // The description is the display name shown in the material inspector.\n            Debug.Log($\"{shader.GetPropertyName(i)} = \\\"{shader.GetPropertyDescription(i)}\\\"\");\n        }\n    }\n}\n",
+      "explanation": "`GetPropertyDescription` returns the display name of a property, the label you see in the material inspector, which is handy for building an in world settings panel.",
+      "combine": [
+        "UnityEngine.Shader.GetPropertyName",
+        "UnityEngine.Shader.GetPropertyCount"
+      ]
+    },
+    "GetPropertyFlags": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class HiddenPropertyFilter : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            ShaderPropertyFlags flags = shader.GetPropertyFlags(i);\n            if ((flags & ShaderPropertyFlags.HideInInspector) != 0) continue;\n            bool isMain = (flags & ShaderPropertyFlags.MainColor) != 0;\n            Debug.Log($\"{shader.GetPropertyName(i)}{(isMain ? \" (main color)\" : \"\")}\");\n        }\n    }\n}\n",
+      "explanation": "`GetPropertyFlags` returns attributes such as `HideInInspector`, `MainColor` or `HDR`. The script lists only properties a user should see and marks the main color.",
+      "combine": [
+        "UnityEngine.Shader.GetPropertyDescription",
+        "UnityEngine.Material.color"
+      ]
+    },
+    "GetPropertyName": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class FindEmissionProperty : WasmBehaviour\n{\n    public Renderer target;\n\n    private string emissionName;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            string name = shader.GetPropertyName(i);\n            if (shader.GetPropertyType(i) == ShaderPropertyType.Color && name.Contains(\"Emission\"))\n                emissionName = name;\n        }\n        Debug.Log(emissionName ?? \"No emission color found\");\n    }\n}\n",
+      "explanation": "`GetPropertyName` returns the property name used in code, such as `_EmissionColor`. Searching by name lets one script work with several shaders that name their emission differently.",
+      "combine": [
+        "UnityEngine.Shader.GetPropertyNameId",
+        "UnityEngine.Material.SetColor"
+      ]
+    },
+    "GetPropertyNameId": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class TextureSlotClear : WasmBehaviour\n{\n    public Renderer target;\n\n    [ExternallyVisible]\n    public void ClearDetailTextures()\n    {\n        Material mat = target.material;\n        Shader shader = mat.shader;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            if (shader.GetPropertyType(i) != ShaderPropertyType.Texture) continue;\n            if (!shader.GetPropertyName(i).StartsWith(\"_Detail\")) continue;\n            mat.SetTexture(shader.GetPropertyNameId(i), null);\n        }\n    }\n}\n",
+      "explanation": "`GetPropertyNameId` returns the same id `Shader.PropertyToID` would give for that property's name, ready for the fast id overloads of `Material`.",
+      "combine": [
+        "UnityEngine.Shader.PropertyToID",
+        "UnityEngine.Material.SetTexture"
+      ]
+    },
+    "GetPropertyRangeLimits": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ClampedSetter : WasmBehaviour\n{\n    public Renderer target;\n    public string property = \"_Metallic\";\n\n    private Material mat;\n    private Vector2 range;\n\n    void Start()\n    {\n        mat = target.material;\n        int i = mat.shader.FindPropertyIndex(property);\n        range = i >= 0 && mat.shader.GetPropertyType(i) == ShaderPropertyType.Range\n            ? mat.shader.GetPropertyRangeLimits(i)\n            : new Vector2(0f, 1f);\n    }\n\n    [ExternallyVisible]\n    public void Set(float value) => mat.SetFloat(property, Mathf.Clamp(value, range.x, range.y));\n}\n",
+      "explanation": "`GetPropertyRangeLimits` returns the min and max of a `Range` property as a `Vector2`. Clamping to it keeps values sent from a UI slider inside what the shader expects.",
+      "combine": [
+        "UnityEngine.Shader.FindPropertyIndex",
+        "UnityEngine.Material.SetFloat"
+      ]
+    },
+    "GetPropertyTextureDefaultName": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class DefaultTextureReport : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            if (shader.GetPropertyType(i) != ShaderPropertyType.Texture) continue;\n            // \"white\", \"black\", \"gray\", \"bump\" or \"red\".\n            Debug.Log($\"{shader.GetPropertyName(i)} defaults to {shader.GetPropertyTextureDefaultName(i)}\");\n        }\n    }\n}\n",
+      "explanation": "`GetPropertyTextureDefaultName` returns the built in default of a texture property, such as `white` or `bump`. It tells you what the shader samples when the slot is empty.",
+      "combine": [
+        "UnityEngine.Texture2D.whiteTexture",
+        "UnityEngine.Texture2D.normalTexture"
+      ]
+    },
+    "GetPropertyTextureDimension": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CubemapSlotFinder : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            if (shader.GetPropertyType(i) != ShaderPropertyType.Texture) continue;\n            TextureDimension dim = shader.GetPropertyTextureDimension(i);\n            if (dim == TextureDimension.Cube)\n                Debug.Log($\"{shader.GetPropertyName(i)} expects a cubemap\");\n        }\n    }\n}\n",
+      "explanation": "`GetPropertyTextureDimension` tells you whether a texture property expects a 2D texture, a cubemap, a 3D texture or an array. Assigning the wrong kind leaves the slot empty.",
+      "combine": [
+        "UnityEngine.Shader.GetPropertyType",
+        "UnityEngine.RenderTexture.dimension"
+      ]
+    },
+    "GetPropertyType": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class PropertyTypeCounts : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        int colors = 0, textures = 0, numbers = 0;\n        for (int i = 0; i < shader.GetPropertyCount(); i++)\n        {\n            switch (shader.GetPropertyType(i))\n            {\n                case ShaderPropertyType.Color: colors++; break;\n                case ShaderPropertyType.Texture: textures++; break;\n                default: numbers++; break;\n            }\n        }\n        Debug.Log($\"{colors} colors, {textures} textures, {numbers} other\");\n    }\n}\n",
+      "explanation": "`GetPropertyType` returns the declared type of a property: color, vector, float, range, texture or integer. It decides which `Material` setter you should call.",
+      "combine": [
+        "UnityEngine.Shader.GetPropertyName",
+        "UnityEngine.Rendering.ShaderPropertyType"
+      ]
+    },
+    "PropertyToID": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CachedIds : WasmBehaviour\n{\n    public Renderer target;\n\n    // Look ids up once; string lookups every frame are slower.\n    private static readonly int ColorId = Shader.PropertyToID(\"_Color\");\n    private static readonly int GlowId = Shader.PropertyToID(\"_Glow\");\n\n    private MaterialPropertyBlock block;\n\n    void Start() => block = new MaterialPropertyBlock();\n\n    void Update()\n    {\n        float pulse = Mathf.PingPong(Time.time, 1f);\n        block.SetColor(ColorId, Color.Lerp(Color.blue, Color.cyan, pulse));\n        block.SetFloat(GlowId, pulse);\n        target.SetPropertyBlock(block);\n    }\n}\n",
+      "explanation": "`PropertyToID` converts a property name into an int id that stays the same for the session. Cache ids in static fields and use the id overloads. In world scripts it is also the only way to get an id that `SetGlobal*` accepts.",
+      "combine": [
+        "UnityEngine.MaterialPropertyBlock.SetColor",
+        "UnityEngine.Shader.SetGlobalFloat"
+      ]
+    },
+    "SetGlobalColor": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ZoneFogColor : WasmBehaviour\n{\n    public Color outsideColor = new Color(0.6f, 0.7f, 0.8f);\n    public Color caveColor = new Color(0.1f, 0.08f, 0.05f);\n\n    private static readonly int FogColorId = Shader.PropertyToID(\"_CCKFogColor\");\n\n    void Start() => Shader.SetGlobalColor(FogColorId, outsideColor);\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player == LocalPlayer.PlayerObject) Shader.SetGlobalColor(FogColorId, caveColor);\n    }\n\n    void OnPlayerTriggerExit(Player player)\n    {\n        if (player == LocalPlayer.PlayerObject) Shader.SetGlobalColor(FogColorId, outsideColor);\n    }\n}\n",
+      "explanation": "`SetGlobalColor` sets a color every shader can read. A cave trigger changes the fog color for the local player only, since globals are per client. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads.",
+      "combine": [
+        "UnityEngine.Shader.PropertyToID",
+        "CVR.LocalPlayer.PlayerObject"
+      ]
+    },
+    "SetGlobalFloat": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlobalRainAmount : WasmBehaviour\n{\n    public float fadeSeconds = 5f;\n\n    [WasmSerialized] private bool raining;\n\n    private float amount;\n    private static readonly int RainId = Shader.PropertyToID(\"_CCKRain\");\n\n    [ExternallyVisible]\n    public void ToggleRain() => raining = !raining;\n\n    void Update()\n    {\n        float target = raining ? 1f : 0f;\n        amount = Mathf.MoveTowards(amount, target, Time.deltaTime / fadeSeconds);\n        Shader.SetGlobalFloat(RainId, amount);\n    }\n}\n",
+      "explanation": "`SetGlobalFloat` sets one float for every shader. World materials read `_CCKRain` to fade in wet surfaces as the rain starts. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads.",
+      "combine": [
+        "UnityEngine.Shader.SetGlobalColor",
+        "UnityEngine.Shader.PropertyToID"
+      ]
+    },
+    "SetGlobalFloatArray": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlobalBeatBands : WasmBehaviour\n{\n    public float bpm = 120f;\n\n    private readonly float[] bands = new float[8];\n    private static readonly int BandsId = Shader.PropertyToID(\"_CCKBands\");\n\n    void Update()\n    {\n        float beat = Time.time * bpm / 60f;\n        for (int i = 0; i < bands.Length; i++)\n            bands[i] = Mathf.Pow(1f - Mathf.Repeat(beat + i * 0.125f, 1f), 3f);\n        // The first call fixes the array size for the session.\n        Shader.SetGlobalFloatArray(BandsId, bands);\n    }\n}\n",
+      "explanation": "`SetGlobalFloatArray` publishes a float array to every shader, here eight fake beat bands for dance floor effects. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads.",
+      "combine": [
+        "UnityEngine.Shader.SetGlobalVectorArray",
+        "UnityEngine.Material.SetFloatArray"
+      ]
+    },
+    "SetGlobalInteger": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlobalQualityLevel : WasmBehaviour\n{\n    private static readonly int QualityId = Shader.PropertyToID(\"_CCKEffectQuality\");\n\n    [WasmSerialized] private int level = 2;\n\n    void Start() => Shader.SetGlobalInteger(QualityId, level);\n\n    [ExternallyVisible]\n    public void SetQuality(int newLevel)\n    {\n        level = Mathf.Clamp(newLevel, 0, 2);\n        // Shaders branch on this to skip expensive effects.\n        Shader.SetGlobalInteger(QualityId, level);\n    }\n}\n",
+      "explanation": "`SetGlobalInteger` sets one integer for every shader. A world settings menu lets each player lower the effect quality on their own client. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads.",
+      "combine": [
+        "UnityEngine.Shader.SetGlobalFloat",
+        "UnityEngine.Material.SetInteger"
+      ]
+    },
+    "SetGlobalMatrix": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlobalSunMatrix : WasmBehaviour\n{\n    public Transform sun;\n\n    private static readonly int SunMatrixId = Shader.PropertyToID(\"_CCKSunMatrix\");\n\n    void LateUpdate()\n    {\n        // Shaders use this to project cloud shadows from the sun's direction.\n        Shader.SetGlobalMatrix(SunMatrixId, sun.worldToLocalMatrix);\n    }\n}\n",
+      "explanation": "`SetGlobalMatrix` publishes one matrix to every shader. Sending the sun's `worldToLocalMatrix` lets terrain shaders project moving cloud shadows. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads.",
+      "combine": [
+        "UnityEngine.Transform.worldToLocalMatrix",
+        "UnityEngine.Shader.SetGlobalVector"
+      ]
+    },
+    "SetGlobalMatrixArray": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlobalPortalMatrices : WasmBehaviour\n{\n    public Transform[] portals;\n\n    private Matrix4x4[] matrices;\n    private static readonly int PortalsId = Shader.PropertyToID(\"_CCKPortals\");\n\n    void Start() => matrices = new Matrix4x4[portals.Length];\n\n    void LateUpdate()\n    {\n        for (int i = 0; i < portals.Length; i++)\n            matrices[i] = portals[i].worldToLocalMatrix;\n        Shader.SetGlobalMatrixArray(PortalsId, matrices);\n    }\n}\n",
+      "explanation": "`SetGlobalMatrixArray` publishes an array of matrices, here one per portal frame so world shaders can draw a glow around each. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads.",
+      "combine": [
+        "UnityEngine.Shader.SetGlobalMatrix",
+        "UnityEngine.Material.SetMatrixArray"
+      ]
+    },
+    "SetGlobalTexture": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlobalMinimap : WasmBehaviour\n{\n    public Camera mapCamera;\n\n    private RenderTexture map;\n    private static readonly int MapId = Shader.PropertyToID(\"_CCKMinimap\");\n\n    void Start()\n    {\n        map = new RenderTexture(512, 512, 16);\n        mapCamera.targetTexture = map;\n        // Every map screen in the world reads the same global texture.\n        Shader.SetGlobalTexture(MapId, map);\n    }\n\n    void OnDestroy()\n    {\n        mapCamera.targetTexture = null;\n        map.Release();\n    }\n}\n",
+      "explanation": "`SetGlobalTexture` makes one texture available to all shaders under a name, so every minimap screen samples `_CCKMinimap` without its own material reference. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads.",
+      "combine": [
+        "UnityEngine.RenderTexture",
+        "UnityEngine.Camera.targetTexture"
+      ]
+    },
+    "SetGlobalVector": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GlobalPlayerPosition : WasmBehaviour\n{\n    private static readonly int PlayerPosId = Shader.PropertyToID(\"_CCKLocalPlayerPos\");\n\n    void LateUpdate()\n    {\n        Player local = LocalPlayer.PlayerObject;\n        if (local == null) return;\n        Vector3 p = local.GetGameObject().transform.position;\n        // Grass and water shaders bend or ripple around this point.\n        Shader.SetGlobalVector(PlayerPosId, new Vector4(p.x, p.y, p.z, Time.time));\n    }\n}\n",
+      "explanation": "`SetGlobalVector` publishes four floats to every shader. Sending the local player's position lets grass bend away from them on their own screen. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads.",
+      "combine": [
+        "CVR.LocalPlayer.PlayerObject",
+        "CVR.Player.GetGameObject",
+        "UnityEngine.Shader.SetGlobalVectorArray"
+      ]
+    },
+    "SetGlobalVectorArray": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class GlobalPlayerPositions : WasmBehaviour\n{\n    private readonly Vector4[] positions = new Vector4[32];\n    private static readonly int PositionsId = Shader.PropertyToID(\"_CCKPlayerPositions\");\n    private static readonly int CountId = Shader.PropertyToID(\"_CCKPlayerCount\");\n\n    void LateUpdate()\n    {\n        Player[] players = Player.GetAllPlayers();\n        int count = Mathf.Min(players.Length, positions.Length);\n        for (int i = 0; i < count; i++)\n        {\n            Vector3 p = players[i].GetGameObject().transform.position;\n            positions[i] = new Vector4(p.x, p.y, p.z, 1f);\n        }\n        Shader.SetGlobalVectorArray(PositionsId, positions);\n        Shader.SetGlobalInteger(CountId, count);\n    }\n}\n",
+      "explanation": "`SetGlobalVectorArray` publishes an array of vectors. The array is sized for 32 players up front, because the first call fixes its length. Global names must start with `_CCK`, `_AudioTexture` or `_Udon`; any other id throws, and written globals are reset when the world unloads.",
+      "combine": [
+        "CVR.Player.GetAllPlayers",
+        "UnityEngine.Shader.SetGlobalInteger"
+      ]
+    },
+    "isSupported": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShaderFallback : WasmBehaviour\n{\n    public Renderer target;\n    public Material fancy;\n    public Material simple;\n\n    void Start()\n    {\n        // Pick the simple material when the fancy shader cannot run on this GPU.\n        target.sharedMaterial = fancy.shader.isSupported ? fancy : simple;\n    }\n}\n",
+      "explanation": "`isSupported` is false when no SubShader of the shader can run on the current hardware. Choosing a fallback material avoids pink or invisible objects.",
+      "combine": [
+        "UnityEngine.Material.shader",
+        "UnityEngine.Renderer.sharedMaterial"
+      ]
+    },
+    "keywordSpace": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordSpaceList : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Material mat = target.sharedMaterial;\n        LocalKeywordSpace space = mat.shader.keywordSpace;\n        Debug.Log($\"{mat.shader.name} declares {space.keywordCount} local keywords\");\n        foreach (LocalKeyword k in space.keywords)\n            Debug.Log($\"{k.name}: {(mat.IsKeywordEnabled(k) ? \"on\" : \"off\")}\");\n    }\n}\n",
+      "explanation": "`keywordSpace` holds every local keyword the shader declares, so you can list them or find one with `FindKeyword` before toggling it on a material.",
+      "combine": [
+        "UnityEngine.Rendering.LocalKeyword",
+        "UnityEngine.Material.IsKeywordEnabled"
+      ]
+    },
+    "maximumLOD": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShaderLodToggle : WasmBehaviour\n{\n    public Renderer target;\n\n    [ExternallyVisible]\n    public void SetLowDetail(bool low)\n    {\n        Shader shader = target.sharedMaterial.shader;\n        // SubShaders with a LOD above this value are skipped.\n        shader.maximumLOD = low ? 200 : -1;\n        Debug.Log($\"{shader.name} max LOD {shader.maximumLOD}\");\n    }\n}\n",
+      "explanation": "`maximumLOD` limits which SubShaders of this shader are used, based on their `LOD` value; -1 removes the limit. It only helps with shaders that ship several SubShaders.",
+      "combine": [
+        "UnityEngine.Shader.subshaderCount"
+      ]
+    },
+    "passCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShaderPassCount : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        Debug.Log($\"{shader.name}: {shader.passCount} passes in the active SubShader\");\n    }\n}\n",
+      "explanation": "`passCount` is the number of passes in the shader's active SubShader, which is a rough measure of how expensive it is to draw.",
+      "combine": [
+        "UnityEngine.Material.passCount",
+        "UnityEngine.Shader.GetPassCountInSubshader"
+      ]
+    },
+    "renderQueue": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class QueueOverrideCheck : WasmBehaviour\n{\n    public Renderer[] parts;\n\n    void Start()\n    {\n        foreach (Renderer r in parts)\n        {\n            Material mat = r.sharedMaterial;\n            if (mat.renderQueue != mat.shader.renderQueue)\n                Debug.Log($\"{mat.name} overrides queue {mat.shader.renderQueue} with {mat.renderQueue}\");\n        }\n    }\n}\n",
+      "explanation": "`renderQueue` on a shader is the queue its `Queue` tag declares. Comparing it with the material's queue shows which materials override the draw order.",
+      "combine": [
+        "UnityEngine.Material.renderQueue",
+        "UnityEngine.Renderer.rendererPriority"
+      ]
+    },
+    "subshaderCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SubshaderCount : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        if (shader.subshaderCount > 1)\n            Debug.Log($\"{shader.name} has {shader.subshaderCount} SubShaders; maximumLOD can pick a cheaper one\");\n    }\n}\n",
+      "explanation": "`subshaderCount` is how many SubShaders the shader has. Only shaders with more than one can switch to a cheaper version through `maximumLOD`.",
+      "combine": [
+        "UnityEngine.Shader.maximumLOD",
+        "UnityEngine.Shader.GetPassCountInSubshader"
+      ]
+    }
+  }
+}

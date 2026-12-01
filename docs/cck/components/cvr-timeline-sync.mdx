@@ -1,0 +1,27 @@
+---
+title: "CVR Timeline Sync"
+description: "Empty legacy timeline sync component; hidden in the CCK and stripped by the game."
+source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
+---
+
+TL;DR: An empty legacy component kept so old scenes still load. It does nothing, and the game removes it from loaded content.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Status
+
+The CCK class has no fields and is registered with `[AddComponentMenu("")]`, so you can't add it from the Add Component menu. It isn't flagged `Deprecated` in the CCK.
+
+The game-side class only has an empty `Start` method.
+
+It has no rule in the game's content filter, so it's destroyed when content loads.
+
+Use [CVR Object Sync](cvr-object-sync) or scripting to sync state instead.
+
+## Related
+
+See [CVR Object Sync](cvr-object-sync).
+
+## Source
+
+`ABI.CCK.Components.CVRTimelineSync` in `Assembly-CSharp.dll`.

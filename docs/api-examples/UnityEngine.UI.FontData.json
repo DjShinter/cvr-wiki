@@ -1,0 +1,125 @@
+{
+  "type": "UnityEngine.UI.FontData",
+  "summary": "A bundle of legacy text settings (font, size, style, alignment, wrapping). Scripts can read `FontData.defaultFontData` or build one, then copy its values onto a Text.",
+  "example": {
+    "title": "Apply default font settings to a label",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class DefaultLabelStyle : WasmBehaviour\n{\n    public Text label;\n\n    void Start()\n    {\n        FontData defaults = FontData.defaultFontData;\n        label.fontSize = defaults.fontSize;\n        label.alignment = defaults.alignment;\n        label.lineSpacing = defaults.lineSpacing;\n        label.supportRichText = defaults.richText;\n        Debug.Log($\"Default size {defaults.fontSize}, best fit {defaults.bestFit} ({defaults.minSize} to {defaults.maxSize})\");\n    }\n}\n",
+    "explanation": "Text components do not expose their FontData directly, so the script copies the default values field by field to reset a label to the stock look."
+  },
+  "combine": [
+    "UnityEngine.UI.Text",
+    "UnityEngine.Font"
+  ],
+  "members": {
+    "alignByGeometry": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TightAlign : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.alignByGeometry = true;\n        foreach (Text label in labels)\n        {\n            label.alignByGeometry = style.alignByGeometry;\n        }\n    }\n}\n",
+      "explanation": "alignByGeometry aligns text by the glyphs' actual extents instead of the font's metrics. FontData is a plain style record here: the script fills one and copies its values onto Text labels, since Text does not expose its FontData to scripts.",
+      "combine": [
+        "UnityEngine.UI.FontData.alignment",
+        "UnityEngine.UI.Text"
+      ]
+    },
+    "alignment": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CenteredLabels : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.alignment = TextAnchor.MiddleCenter;\n        foreach (Text label in labels)\n        {\n            label.alignment = style.alignment;\n        }\n    }\n}\n",
+      "explanation": "alignment is the TextAnchor that positions text inside its rect. Every label of the sign is centered from one shared style.",
+      "combine": [
+        "UnityEngine.UI.FontData.alignByGeometry"
+      ]
+    },
+    "bestFit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AutoSizeLabels : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.bestFit = true;\n        style.minSize = 10;\n        style.maxSize = 40;\n        foreach (Text label in labels)\n        {\n            label.resizeTextForBestFit = style.bestFit;\n            label.resizeTextMinSize = style.minSize;\n            label.resizeTextMaxSize = style.maxSize;\n        }\n    }\n}\n",
+      "explanation": "bestFit, together with minSize and maxSize, describes automatic font sizing. On a Text it maps to resizeTextForBestFit and the resize limits.",
+      "combine": [
+        "UnityEngine.UI.FontData.minSize",
+        "UnityEngine.UI.FontData.maxSize"
+      ]
+    },
+    "defaultFontData": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ResetToDefaults : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        Debug.Log($\"Default font size {style.fontSize}, line spacing {style.lineSpacing}\");\n        foreach (Text label in labels)\n        {\n            label.fontSize = style.fontSize;\n            label.lineSpacing = style.lineSpacing;\n        }\n    }\n}\n",
+      "explanation": "defaultFontData returns a new FontData with Unity's default text settings. Resetting labels to it undoes style changes made at runtime.",
+      "combine": [
+        "UnityEngine.UI.FontData.fontSize",
+        "UnityEngine.UI.FontData.lineSpacing"
+      ]
+    },
+    "font": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ThemeFont : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        if (labels.Length > 0) style.font = labels[0].font;\n        foreach (Text label in labels)\n        {\n            label.font = style.font;\n        }\n    }\n}\n",
+      "explanation": "font is the Font asset of the style. The first label's font becomes the font of every label on the board.",
+      "combine": [
+        "UnityEngine.UI.Text.font"
+      ]
+    },
+    "fontSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BigPrintMode : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.fontSize = 32;\n        foreach (Text label in labels)\n        {\n            label.fontSize = style.fontSize;\n        }\n    }\n}\n",
+      "explanation": "fontSize is the size in points. A large print preset makes every label on a world info board easier to read.",
+      "combine": [
+        "UnityEngine.UI.FontData.bestFit"
+      ]
+    },
+    "fontStyle": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BoldHeadings : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.fontStyle = FontStyle.Bold;\n        foreach (Text label in labels)\n        {\n            label.fontStyle = style.fontStyle;\n        }\n    }\n}\n",
+      "explanation": "fontStyle is normal, bold, italic or bold and italic.",
+      "combine": [
+        "UnityEngine.UI.FontData.richText"
+      ]
+    },
+    "horizontalOverflow": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class WrapLabels : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.horizontalOverflow = HorizontalWrapMode.Wrap;\n        foreach (Text label in labels)\n        {\n            label.horizontalOverflow = style.horizontalOverflow;\n        }\n    }\n}\n",
+      "explanation": "horizontalOverflow decides whether long lines wrap or run past the rect.",
+      "combine": [
+        "UnityEngine.UI.FontData.verticalOverflow"
+      ]
+    },
+    "lineSpacing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class AiryParagraphs : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.lineSpacing = 1.3f;\n        foreach (Text label in labels)\n        {\n            label.lineSpacing = style.lineSpacing;\n        }\n    }\n}\n",
+      "explanation": "lineSpacing multiplies the distance between lines; 1 is the font's normal spacing.",
+      "combine": [
+        "UnityEngine.UI.FontData.fontSize"
+      ]
+    },
+    "maxSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CapAutoSize : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.bestFit = true;\n        style.maxSize = 24;\n        foreach (Text label in labels)\n        {\n            label.resizeTextForBestFit = style.bestFit;\n            label.resizeTextMaxSize = style.maxSize;\n        }\n    }\n}\n",
+      "explanation": "maxSize is the largest size best fit may use, which keeps short words from becoming huge.",
+      "combine": [
+        "UnityEngine.UI.FontData.bestFit",
+        "UnityEngine.UI.FontData.minSize"
+      ]
+    },
+    "minSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FloorAutoSize : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.bestFit = true;\n        style.minSize = 12;\n        foreach (Text label in labels)\n        {\n            label.resizeTextForBestFit = style.bestFit;\n            label.resizeTextMinSize = style.minSize;\n        }\n    }\n}\n",
+      "explanation": "minSize is the smallest size best fit may shrink to, so long text stays readable.",
+      "combine": [
+        "UnityEngine.UI.FontData.bestFit",
+        "UnityEngine.UI.FontData.maxSize"
+      ]
+    },
+    "richText": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PlainTextLabels : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.richText = false;\n        foreach (Text label in labels)\n        {\n            label.supportRichText = style.richText;\n        }\n    }\n}\n",
+      "explanation": "richText says whether tags like <b> are interpreted. Turning it off for labels that show player typed text keeps tags visible as typed.",
+      "combine": [
+        "UnityEngine.UI.Text.supportRichText"
+      ]
+    },
+    "verticalOverflow": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class OverflowLabels : WasmBehaviour\n{\n    public Text[] labels;\n\n    void Start()\n    {\n        FontData style = FontData.defaultFontData;\n        style.verticalOverflow = VerticalWrapMode.Truncate;\n        foreach (Text label in labels)\n        {\n            label.verticalOverflow = style.verticalOverflow;\n        }\n    }\n}\n",
+      "explanation": "verticalOverflow decides whether extra lines are cut off or drawn past the bottom of the rect.",
+      "combine": [
+        "UnityEngine.UI.FontData.horizontalOverflow"
+      ]
+    }
+  }
+}

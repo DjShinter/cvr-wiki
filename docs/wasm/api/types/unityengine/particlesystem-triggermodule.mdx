@@ -1,0 +1,394 @@
+---
+title: "ParticleSystem.TriggerModule"
+description: "UnityEngine.ParticleSystem.TriggerModule for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Reacts when particles enter, exit or stay inside a list of colliders, and can kill them there. Get it from `particleSystem.trigger` and handle `OnParticleTrigger`. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.TriggerModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Rain that stops under a roof** (world script). Raindrops that enter the roof volume fire `OnParticleTrigger` and particles inside it are killed, so nobody gets wet under the shelter.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RoofShelter : WasmBehaviour
+{
+    public ParticleSystem rain;
+    public Collider roofVolume;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule trigger = rain.trigger;
+        trigger.enabled = true;
+        if (trigger.colliderCount == 0) trigger.AddCollider(roofVolume);
+        trigger.inside = ParticleSystemOverlapAction.Kill;
+        trigger.enter = ParticleSystemOverlapAction.Callback;
+        trigger.radiusScale = 1f;
+    }
+
+    void OnParticleTrigger()
+    {
+        Debug.Log("Rain reached the roof");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddCollider`](#addcollider) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`colliderCount`](#collidercount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colliderQueryMode`](#colliderquerymode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enter`](#enter) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`exit`](#exit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetCollider`](#getcollider) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`inside`](#inside) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`outside`](#outside) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`radiusScale`](#radiusscale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`RemoveCollider`](#removecollider) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own content only |
+| [`SetCollider`](#setcollider) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### AddCollider
+
+Adds a collider the particles are tested against. Here snow that drifts into a campfire volume melts away. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CampfireZone : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Collider fireZone;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        m.enabled = true;
+        m.AddCollider(fireZone);
+        m.inside = ParticleSystemOverlapAction.Kill;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.inside`](/wasm/api/types/unityengine/particlesystem-triggermodule#inside), [`ParticleSystem.TriggerModule.colliderCount`](/wasm/api/types/unityengine/particlesystem-triggermodule#collidercount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### colliderCount
+
+How many collider slots the module has. Loop up to it with `GetCollider`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using TMPro;
+using WasmScripting;
+
+public partial class TriggerCount : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public TMP_Text label;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        label.text = $"{m.colliderCount} trigger zones";
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.GetCollider`](/wasm/api/types/unityengine/particlesystem-triggermodule#getcollider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### colliderQueryMode
+
+Controls whether trigger callbacks record which collider a particle touched. `One` or `All` costs a little more but tells you the zone, `Disabled` is cheapest. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WhichZone : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Collider zone;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        m.AddCollider(zone);
+        m.enter = ParticleSystemOverlapAction.Callback;
+        m.colliderQueryMode = ParticleSystemColliderQueryMode.One;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.enter`](/wasm/api/types/unityengine/particlesystem-triggermodule#enter). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+Turns the trigger module on or off. Here rain is only blocked by the roof while a cover is deployed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RainSwitch : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Collider roof;
+    public bool covered;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        m.enabled = covered;
+        if (covered && m.colliderCount == 0) m.AddCollider(roof);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.AddCollider`](/wasm/api/types/unityengine/particlesystem-triggermodule#addcollider), [`ParticleSystem.TriggerModule.inside`](/wasm/api/types/unityengine/particlesystem-triggermodule#inside). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enter
+
+Chooses what happens the frame a particle enters a collider. With `Callback` the system calls `OnParticleTrigger` on scripts on the same object. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SparkCounter : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Collider bucket;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        m.enabled = true;
+        m.AddCollider(bucket);
+        m.enter = ParticleSystemOverlapAction.Callback;
+    }
+
+    void OnParticleTrigger()
+    {
+        Debug.Log("A spark landed in the bucket");
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.exit`](/wasm/api/types/unityengine/particlesystem-triggermodule#exit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### exit
+
+Chooses what happens when a particle leaves a collider. Killing on exit keeps fog particles inside their volume. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LeaveTheFog : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Collider fogBank;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        m.AddCollider(fogBank);
+        m.exit = ParticleSystemOverlapAction.Kill;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.enter`](/wasm/api/types/unityengine/particlesystem-triggermodule#enter), [`ParticleSystem.TriggerModule.outside`](/wasm/api/types/unityengine/particlesystem-triggermodule#outside). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetCollider
+
+Returns the collider in a slot, which may be empty. The result is a Component because both Collider and Collider2D are accepted. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ListTriggers : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        for (int i = 0; i < m.colliderCount; i++)
+        {
+            Component c = m.GetCollider(i);
+            Debug.Log($"Trigger {i}: {(c != null ? c.name : "empty")}");
+        }
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.colliderCount`](/wasm/api/types/unityengine/particlesystem-triggermodule#collidercount), [`ParticleSystem.TriggerModule.SetCollider`](/wasm/api/types/unityengine/particlesystem-triggermodule#setcollider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### inside
+
+Chooses what happens every frame a particle is inside a collider. Killing inside a water volume stops bubbles or rain from going below the surface. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WaterSurface : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Collider waterVolume;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        m.AddCollider(waterVolume);
+        m.inside = ParticleSystemOverlapAction.Kill;
+        m.outside = ParticleSystemOverlapAction.Ignore;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.outside`](/wasm/api/types/unityengine/particlesystem-triggermodule#outside), [`ParticleSystem.TriggerModule.radiusScale`](/wasm/api/types/unityengine/particlesystem-triggermodule#radiusscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### outside
+
+Chooses what happens to particles outside every collider, here killing dust that drifts out of the room volume. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeepInRoom : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Collider room;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        m.AddCollider(room);
+        m.outside = ParticleSystemOverlapAction.Kill;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.inside`](/wasm/api/types/unityengine/particlesystem-triggermodule#inside). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### radiusScale
+
+Scales the particle radius used for trigger tests. A larger value makes particles register a little before they visibly touch the zone. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LooseTrigger : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        m.radiusScale = 2f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.inside`](/wasm/api/types/unityengine/particlesystem-triggermodule#inside). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### RemoveCollider
+
+Removes a collider by reference or index, here letting fog flow through a doorway once it opens. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target and own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorOpen : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Collider doorway;
+
+    [ExternallyVisible]
+    public void Open()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        m.RemoveCollider(doorway);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.AddCollider`](/wasm/api/types/unityengine/particlesystem-triggermodule#addcollider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetCollider
+
+Replaces the collider in a slot, so one trigger slot can be pointed at whichever zone is active. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MoveZone : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Collider[] zones;
+    public int active;
+
+    void Start()
+    {
+        ParticleSystem.TriggerModule m = ps.trigger;
+        m.enabled = true;
+        if (m.colliderCount == 0) m.AddCollider(zones[active]);
+        else m.SetCollider(0, zones[active]);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TriggerModule.AddCollider`](/wasm/api/types/unityengine/particlesystem-triggermodule#addcollider), [`ParticleSystem.TriggerModule.GetCollider`](/wasm/api/types/unityengine/particlesystem-triggermodule#getcollider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticlePhysicsExtensions`](/wasm/api/types/unityengine/particlephysicsextensions), [`ParticleSystem.CollisionModule`](/wasm/api/types/unityengine/particlesystem-collisionmodule).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

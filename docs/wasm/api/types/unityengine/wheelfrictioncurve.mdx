@@ -1,0 +1,209 @@
+---
+title: "WheelFrictionCurve"
+description: "UnityEngine.WheelFrictionCurve for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The tire friction curve of a WheelCollider, for forward and sideways grip. Copy it, change it and assign it back. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.WheelFrictionCurve](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelfrictioncurve) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Drift mode with less sideways grip** (world script). Drift mode halves the sideways grip of the rear wheels so the kart slides through corners. The curve is a struct, so it is assigned back to each wheel.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DriftMode : WasmBehaviour
+{
+    public WheelCollider[] rearWheels;
+
+    [ExternallyVisible]
+    public void SetDrift(bool drift)
+    {
+        foreach (WheelCollider wheel in rearWheels)
+        {
+            WheelFrictionCurve side = wheel.sidewaysFriction;
+            side.stiffness = drift ? 0.5f : 1f;
+            side.extremumSlip = drift ? 0.4f : 0.2f;
+            wheel.sidewaysFriction = side;
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`asymptoteSlip`](#asymptoteslip) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`asymptoteValue`](#asymptotevalue) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`extremumSlip`](#extremumslip) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`extremumValue`](#extremumvalue) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`stiffness`](#stiffness) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### asymptoteSlip
+
+`asymptoteSlip` is where the curve flattens out after the peak. A larger value makes the tyre lose grip more gradually in a slide. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LongSlide : WasmBehaviour
+{
+    public WheelCollider[] wheels;
+    public float value = 1f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        foreach (WheelCollider w in wheels)
+        {
+            WheelFrictionCurve c = w.sidewaysFriction;
+            c.asymptoteSlip = 0.5f + value;
+            w.sidewaysFriction = c;
+        }
+    }
+}
+```
+
+Combine with [`WheelFrictionCurve.asymptoteValue`](/wasm/api/types/unityengine/wheelfrictioncurve#asymptotevalue), [`WheelCollider.sidewaysFriction`](/wasm/api/types/unityengine/wheelcollider#sidewaysfriction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelfrictioncurve/asymptoteslip).
+
+### asymptoteValue
+
+`asymptoteValue` is the grip left once the tyre is fully sliding. Lowering it makes a drift harder to catch. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlidingGrip : WasmBehaviour
+{
+    public WheelCollider[] wheels;
+    public float value = 1f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        foreach (WheelCollider w in wheels)
+        {
+            WheelFrictionCurve c = w.sidewaysFriction;
+            c.asymptoteValue = 0.75f * value;
+            w.sidewaysFriction = c;
+        }
+    }
+}
+```
+
+Combine with [`WheelFrictionCurve.asymptoteSlip`](/wasm/api/types/unityengine/wheelfrictioncurve#asymptoteslip), [`WheelFrictionCurve.extremumValue`](/wasm/api/types/unityengine/wheelfrictioncurve#extremumvalue). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelfrictioncurve/asymptotevalue).
+
+### extremumSlip
+
+`extremumSlip` is the slip at which the tyre has its peak grip. A higher value lets wheels spin more before they bite on launch. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LateGrip : WasmBehaviour
+{
+    public WheelCollider[] wheels;
+    public float value = 1f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        foreach (WheelCollider w in wheels)
+        {
+            WheelFrictionCurve c = w.forwardFriction;
+            c.extremumSlip = 0.4f * value;
+            w.forwardFriction = c;
+        }
+    }
+}
+```
+
+Combine with [`WheelFrictionCurve.extremumValue`](/wasm/api/types/unityengine/wheelfrictioncurve#extremumvalue), [`WheelCollider.forwardFriction`](/wasm/api/types/unityengine/wheelcollider#forwardfriction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelfrictioncurve/extremumslip).
+
+### extremumValue
+
+`extremumValue` is the peak grip. Raising it gives more acceleration and braking before wheel spin. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PeakGrip : WasmBehaviour
+{
+    public WheelCollider[] wheels;
+    public float value = 1f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        foreach (WheelCollider w in wheels)
+        {
+            WheelFrictionCurve c = w.forwardFriction;
+            c.extremumValue = value;
+            w.forwardFriction = c;
+        }
+    }
+}
+```
+
+Combine with [`WheelFrictionCurve.extremumSlip`](/wasm/api/types/unityengine/wheelfrictioncurve#extremumslip), [`WheelFrictionCurve.stiffness`](/wasm/api/types/unityengine/wheelfrictioncurve#stiffness). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelfrictioncurve/extremumvalue).
+
+### stiffness
+
+`stiffness` multiplies the whole curve, the easy way to model wet or icy roads. Set `value` below 1 in the inspector for rain. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RainMode : WasmBehaviour
+{
+    public WheelCollider[] wheels;
+    public float value = 1f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        foreach (WheelCollider w in wheels)
+        {
+            WheelFrictionCurve c = w.sidewaysFriction;
+            c.stiffness = value;
+            w.sidewaysFriction = c;
+        }
+    }
+}
+```
+
+Combine with [`WheelFrictionCurve.extremumValue`](/wasm/api/types/unityengine/wheelfrictioncurve#extremumvalue), [`WheelCollider`](/wasm/api/types/unityengine/wheelcollider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelfrictioncurve/stiffness).
+
+## Combine with
+
+These are often used together with this type: [`WheelCollider`](/wasm/api/types/unityengine/wheelcollider), [`WheelHit`](/wasm/api/types/unityengine/wheelhit).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

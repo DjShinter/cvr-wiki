@@ -1,0 +1,237 @@
+---
+title: "NavMeshModifier"
+description: "Unity.AI.Navigation.NavMeshModifier for ChilloutVR WASM scripts: 6 bound members, usable in worlds and props."
+tags: [wasm, api, "Unity.AI.Navigation"]
+---
+
+TL;DR: A component that changes how its object (and optionally its children) is treated when a `NavMeshSurface` is baked: ignore it, or give it a different area type. Changes take effect on the next bake. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [Unity.AI.Navigation.NavMeshModifier](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifier.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Garden bed that becomes walkable when covered** (world script). Switches the bed's area override between Walkable (area 0) and Not Walkable, then rebakes the surface so NPCs path over it only while the cover is on. `BuildNavMesh` only runs in worlds and a bake is expensive, so trigger it from rare events.
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class CoverableGardenBed : WasmBehaviour
+{
+    public NavMeshModifier bed;
+    public NavMeshSurface surface;
+    public GameObject cover;
+
+    [ExternallyVisible]
+    public void ToggleCover()
+    {
+        bool covered = !cover.activeSelf;
+        cover.SetActive(covered);
+
+        bed.applyToChildren = true;
+        bed.overrideArea = true;
+        bed.area = covered ? 0 : NavMesh.GetAreaFromName("Not Walkable");
+        surface.BuildNavMesh();
+        Debug.Log("Garden bed area is now " + bed.area);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`applyToChildren`](#applytochildren) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`area`](#area) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`generateLinks`](#generatelinks) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ignoreFromBuild`](#ignorefrombuild) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`overrideArea`](#overridearea) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`overrideGenerateLinks`](#overridegeneratelinks) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### applyToChildren
+
+`applyToChildren` spreads the modifier's settings to every child object, so one modifier on a house root marks all its floors as Indoor. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class WholeHouseArea : WasmBehaviour
+{
+    public NavMeshModifier modifier;
+    public NavMeshSurface surface;
+
+    void Start()
+    {
+        modifier.applyToChildren = true;
+        modifier.overrideArea = true;
+        modifier.area = NavMesh.GetAreaFromName("Indoor");
+        surface.BuildNavMesh();
+    }
+}
+```
+
+Combine with [`NavMeshModifier.overrideArea`](/wasm/api/types/unity-ai-navigation/navmeshmodifier#overridearea), [`NavMeshSurface.BuildNavMesh`](/wasm/api/types/unity-ai-navigation/navmeshsurface#buildnavmesh). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifier.html).
+
+### area
+
+`area` is the NavMesh area index applied when `overrideArea` is on. A rain event turns a field into a costly Mud area so NPCs prefer the path. Add the Mud area in the Navigation settings. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class MudPatch : WasmBehaviour
+{
+    public NavMeshModifier modifier;
+    public NavMeshSurface surface;
+
+    [ExternallyVisible]
+    public void SetMuddy(bool muddy)
+    {
+        modifier.overrideArea = true;
+        modifier.area = muddy ? NavMesh.GetAreaFromName("Mud") : 0;
+        surface.BuildNavMesh();
+    }
+}
+```
+
+Combine with [`NavMeshModifier.overrideArea`](/wasm/api/types/unity-ai-navigation/navmeshmodifier#overridearea), [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifier.html).
+
+### generateLinks
+
+`generateLinks` lets the bake create off mesh links from this object when `overrideGenerateLinks` is on, so agents can drop off a ledge. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class JumpableLedge : WasmBehaviour
+{
+    public NavMeshModifier modifier;
+    public NavMeshSurface surface;
+
+    void Start()
+    {
+        modifier.overrideGenerateLinks = true;
+        modifier.generateLinks = true;
+        surface.BuildNavMesh();
+    }
+}
+```
+
+Combine with [`NavMeshModifier.overrideGenerateLinks`](/wasm/api/types/unity-ai-navigation/navmeshmodifier#overridegeneratelinks), [`NavMeshLink`](/wasm/api/types/unity-ai-navigation/navmeshlink). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifier.html).
+
+### ignoreFromBuild
+
+`ignoreFromBuild` leaves the object out of the bake entirely, as if it was not there. A removable bridge stops being walkable once ignored and rebaked. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class HideFromBake : WasmBehaviour
+{
+    public NavMeshModifier modifier;
+    public NavMeshSurface surface;
+
+    [ExternallyVisible]
+    public void SetIgnored(bool ignore)
+    {
+        modifier.ignoreFromBuild = ignore;
+        surface.BuildNavMesh();
+    }
+}
+```
+
+Combine with [`NavMeshModifier.overrideArea`](/wasm/api/types/unity-ai-navigation/navmeshmodifier#overridearea), [`NavMeshSurface.BuildNavMesh`](/wasm/api/types/unity-ai-navigation/navmeshsurface#buildnavmesh). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifier.html).
+
+### overrideArea
+
+`overrideArea` decides whether `area` replaces the area the surface would assign by default. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class AreaOverrideToggle : WasmBehaviour
+{
+    public NavMeshModifier modifier;
+    public NavMeshSurface surface;
+
+    [ExternallyVisible]
+    public void ToggleOverride()
+    {
+        modifier.overrideArea = !modifier.overrideArea;
+        surface.BuildNavMesh();
+    }
+}
+```
+
+Combine with [`NavMeshModifier.area`](/wasm/api/types/unity-ai-navigation/navmeshmodifier#area), [`NavMeshModifier.applyToChildren`](/wasm/api/types/unity-ai-navigation/navmeshmodifier#applytochildren). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifier.html).
+
+### overrideGenerateLinks
+
+`overrideGenerateLinks` makes `generateLinks` take effect for this object. Here it prevents link generation from a dangerous cliff edge. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class NoLinksHere : WasmBehaviour
+{
+    public NavMeshModifier modifier;
+    public NavMeshSurface surface;
+
+    void Start()
+    {
+        modifier.overrideGenerateLinks = true;
+        modifier.generateLinks = false;
+        surface.BuildNavMesh();
+    }
+}
+```
+
+Combine with [`NavMeshModifier.generateLinks`](/wasm/api/types/unity-ai-navigation/navmeshmodifier#generatelinks), [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifier.html).
+
+## Combine with
+
+These are often used together with this type: [`NavMeshSurface.BuildNavMesh`](/wasm/api/types/unity-ai-navigation/navmeshsurface#buildnavmesh), [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname), [`NavMeshModifierVolume`](/wasm/api/types/unity-ai-navigation/navmeshmodifiervolume).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,179 @@
+---
+title: "Component"
+description: "UnityEngine.Component for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The base class of everything attached to a GameObject, from Transform and Collider to your own WasmBehaviour. It gives every component quick access to its GameObject, Transform and tag. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Component](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Snap touching items to a shelf slot** (prop script). Any component, here the colliders or renderers of the prop's own items listed in the inspector, leads to its GameObject and Transform. When an allowed item enters the slot trigger it is moved onto the slot.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShelfSlot : WasmBehaviour
+{
+    public Transform slot;
+    public Component[] allowedItems;
+
+    void OnTriggerEnter(Collider other)
+    {
+        foreach (Component item in allowedItems)
+        {
+            if (item.gameObject != other.gameObject) continue;
+            item.transform.SetPositionAndRotation(slot.position, slot.rotation);
+            Debug.Log($"{item.gameObject.name} placed on {gameObject.name}");
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`CompareTag`](#comparetag) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`gameObject`](#gameobject) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`tag`](#tag) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`transform`](#transform) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### CompareTag
+
+Component.CompareTag tests the tag of the component's GameObject directly from the collider passed to a trigger event, without first going through gameObject. The fire burns while at least one tagged log is inside. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FireplaceLog : WasmBehaviour
+{
+    public ParticleSystem flames;
+    private int logs;
+
+    void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Firewood")) return;
+        logs++;
+        if (!flames.isPlaying) flames.Play();
+    }
+
+    void OnTriggerExit(Collider other)
+    {
+        if (!other.CompareTag("Firewood")) return;
+        logs = Mathf.Max(0, logs - 1);
+        if (logs == 0) flames.Stop();
+    }
+}
+```
+
+Combine with [`GameObject.CompareTag`](/wasm/api/types/unityengine/gameobject#comparetag), [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/comparetag).
+
+### gameObject
+
+gameObject returns the GameObject a component is attached to. Inside your own script it is the object the script sits on, so the target can switch itself off after enough hits. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SelfCleaningTarget : WasmBehaviour
+{
+    public GameObject hitMarker;
+    public int hitsToBreak = 3;
+    private int hits;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        hits++;
+        hitMarker.SetActive(true);
+        if (hits >= hitsToBreak)
+            gameObject.SetActive(false);
+    }
+}
+```
+
+Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive), [`Component.transform`](/wasm/api/types/unityengine/component#transform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/gameobject).
+
+### tag
+
+Component.tag is the tag of the component's GameObject. Reading it works on any collider entering your trigger, and writing it only on your own content, like the marker collider here. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ZoneSorter : WasmBehaviour
+{
+    public Collider sortedMarker;
+    private int sorted;
+
+    void OnTriggerEnter(Collider other)
+    {
+        Debug.Log($"{other.name} has tag {other.tag}");
+        if (other.tag != "Untagged") return;
+        sorted++;
+        sortedMarker.tag = sorted > 5 ? "Finish" : "Untagged";
+    }
+}
+```
+
+Combine with [`Component.CompareTag`](/wasm/api/types/unityengine/component#comparetag), [`GameObject.tag`](/wasm/api/types/unityengine/gameobject#tag). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/tag).
+
+### transform
+
+transform gives the Transform of the component's GameObject, here the position of whatever collider stepped into the trigger. Reading another object's position is allowed; the head that turns toward it belongs to the prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LookAtVisitor : WasmBehaviour
+{
+    public Transform head;
+    private Collider visitor;
+
+    void OnTriggerEnter(Collider other) { visitor = other; }
+
+    void OnTriggerExit(Collider other)
+    {
+        if (other == visitor) visitor = null;
+    }
+
+    void Update()
+    {
+        if (visitor == null) return;
+        Vector3 target = visitor.transform.position;
+        target.y = head.position.y;
+        head.rotation = Quaternion.Slerp(head.rotation, Quaternion.LookRotation(target - head.position), Time.deltaTime * 4f);
+    }
+}
+```
+
+Combine with [`Transform.position`](/wasm/api/types/unityengine/transform#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/component/transform).
+
+## Combine with
+
+These are often used together with this type: [`GameObject`](/wasm/api/types/unityengine/gameobject), [`Transform`](/wasm/api/types/unityengine/transform), [`Behaviour`](/wasm/api/types/unityengine/behaviour).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

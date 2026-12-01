@@ -1,0 +1,98 @@
+{
+  "type": "UnityEngine.AnimatorTransitionInfo",
+  "summary": "Information about the transition an Animator layer is in: its duration, progress and names. Get it from `Animator.GetAnimatorTransitionInfo` while `IsInTransition` is true.",
+  "example": {
+    "title": "Fade a light with the open transition",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TransitionLight : WasmBehaviour\n{\n    public Animator chest;\n    public Light glow;\n    public float maxIntensity = 2f;\n\n    void Update()\n    {\n        if (!chest.IsInTransition(0)) return;\n\n        AnimatorTransitionInfo t = chest.GetAnimatorTransitionInfo(0);\n        if (t.IsUserName(\"OpenLid\"))\n            glow.intensity = t.normalizedTime * maxIntensity;\n        else if (t.IsUserName(\"CloseLid\"))\n            glow.intensity = (1f - t.normalizedTime) * maxIntensity;\n    }\n}\n",
+    "explanation": "While the chest is blending between states, the script reads the transition's progress and fades a light in for the transition named OpenLid and out for CloseLid. Give the transitions those names in the Animator."
+  },
+  "combine": [
+    "UnityEngine.Animator.GetAnimatorTransitionInfo",
+    "UnityEngine.AnimatorStateInfo",
+    "UnityEngine.Light.intensity"
+  ],
+  "members": {
+    "IsName": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LeaveIdleSound : WasmBehaviour\n{\n    public Animator animator;\n    public AudioSource step;\n\n    void Update()\n    {\n        if (!animator.IsInTransition(0)) return;\n        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);\n\n        if (info.IsName(\"Idle -> Walk\") && !step.isPlaying) step.Play();\n    }\n}\n",
+      "explanation": "`IsName` compares the transition with a name written as \"Source -> Destination\". A footstep plays when the character starts walking from idle.",
+      "combine": [
+        "UnityEngine.AnimatorTransitionInfo.IsUserName",
+        "UnityEngine.AudioSource.Play"
+      ]
+    },
+    "IsUserName": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NamedTransitionFlash : WasmBehaviour\n{\n    public Animator animator;\n    public Light flash;\n\n    void Update()\n    {\n        if (!animator.IsInTransition(0)) return;\n        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);\n\n        flash.enabled = info.IsUserName(\"Teleport\");\n    }\n}\n",
+      "explanation": "`IsUserName` checks the custom name you gave a transition in the Animator, which is easier than full state names. A light flashes during the Teleport transition.",
+      "combine": [
+        "UnityEngine.AnimatorTransitionInfo.IsName",
+        "UnityEngine.AnimatorTransitionInfo.userNameHash"
+      ]
+    },
+    "anyState": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AnyStateInterrupt : WasmBehaviour\n{\n    public Animator animator;\n\n    void Update()\n    {\n        if (!animator.IsInTransition(0)) return;\n        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);\n\n        if (info.anyState) Debug.Log(\"Interrupted from Any State\");\n    }\n}\n",
+      "explanation": "`anyState` is true when the transition started from the Any State node, such as a hit reaction that can interrupt anything.",
+      "combine": [
+        "UnityEngine.AnimatorTransitionInfo.IsName",
+        "UnityEngine.Animator.IsInTransition"
+      ]
+    },
+    "duration": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TransitionTimer : WasmBehaviour\n{\n    public Animator animator;\n    public TMPro.TMP_Text label;\n\n    void Update()\n    {\n        if (!animator.IsInTransition(0)) return;\n        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);\n\n        float secondsLeft = (1f - info.normalizedTime) * info.duration;\n        label.text = \"Blend ends in \" + secondsLeft.ToString(\"F2\");\n    }\n}\n",
+      "explanation": "`duration` is the transition length. With `durationUnit` Fixed it is seconds; otherwise it is a fraction of the source state.",
+      "combine": [
+        "UnityEngine.AnimatorTransitionInfo.durationUnit",
+        "UnityEngine.AnimatorTransitionInfo.normalizedTime"
+      ]
+    },
+    "durationUnit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DurationUnitLog : WasmBehaviour\n{\n    public Animator animator;\n\n    void Update()\n    {\n        if (!animator.IsInTransition(0)) return;\n        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);\n\n        string unit = info.durationUnit == DurationUnit.Fixed ? \"seconds\" : \"of the state\";\n        Debug.Log(\"Transition takes \" + info.duration + \" \" + unit);\n    }\n}\n",
+      "explanation": "`durationUnit` says whether `duration` is in seconds (Fixed) or normalized to the source state length.",
+      "combine": [
+        "UnityEngine.AnimatorTransitionInfo.duration",
+        "UnityEngine.DurationUnit"
+      ]
+    },
+    "fullPathHash": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PathHashMatch : WasmBehaviour\n{\n    public Animator animator;\n\n    void Update()\n    {\n        if (!animator.IsInTransition(0)) return;\n        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);\n\n        if (info.fullPathHash == Animator.StringToHash(\"Base Layer.Idle -> Base Layer.Run\")) Debug.Log(\"Starting to run\");\n    }\n}\n",
+      "explanation": "`fullPathHash` is the hash of the transition's full path including layer names. Compare it with `Animator.StringToHash` of the same string.",
+      "combine": [
+        "UnityEngine.AnimatorTransitionInfo.nameHash",
+        "UnityEngine.Animator.StringToHash"
+      ]
+    },
+    "nameHash": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NameHashCache : WasmBehaviour\n{\n    public Animator animator;\n    private int lastHash;\n\n    void Update()\n    {\n        if (!animator.IsInTransition(0)) return;\n        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);\n\n        if (info.nameHash == lastHash) return;\n        lastHash = info.nameHash;\n        Debug.Log(\"New transition \" + lastHash);\n    }\n}\n",
+      "explanation": "`nameHash` is the hash of the transition's \"Source -> Destination\" name. Caching it reacts once per new transition.",
+      "combine": [
+        "UnityEngine.AnimatorTransitionInfo.fullPathHash",
+        "UnityEngine.AnimatorTransitionInfo.IsName"
+      ]
+    },
+    "normalizedTime": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CrossfadeAudio : WasmBehaviour\n{\n    public Animator animator;\n    public AudioSource musicA;\n    public AudioSource musicB;\n\n    void Update()\n    {\n        if (!animator.IsInTransition(0)) return;\n        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);\n\n        musicA.volume = 1f - info.normalizedTime;\n        musicB.volume = info.normalizedTime;\n    }\n}\n",
+      "explanation": "`normalizedTime` runs from 0 to 1 across the transition. Two music tracks cross fade in step with an animated stage change.",
+      "combine": [
+        "UnityEngine.AnimatorTransitionInfo.duration",
+        "UnityEngine.AudioSource.volume"
+      ]
+    },
+    "userNameHash": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class UserHashCheck : WasmBehaviour\n{\n    public Animator animator;\n    public Light lid;\n    private static readonly int OpenHash = Animator.StringToHash(\"OpenLid\");\n\n    void Update()\n    {\n        if (!animator.IsInTransition(0)) return;\n        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);\n\n        if (info.userNameHash == OpenHash) lid.intensity = info.normalizedTime * 2f;\n    }\n}\n",
+      "explanation": "`userNameHash` is the hash of the transition's custom name. Hashing once in a static field avoids string compares every frame.",
+      "combine": [
+        "UnityEngine.AnimatorTransitionInfo.IsUserName",
+        "UnityEngine.Animator.StringToHash"
+      ]
+    }
+  }
+}

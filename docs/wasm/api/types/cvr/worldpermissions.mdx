@@ -1,0 +1,91 @@
+---
+title: "WorldPermissions"
+description: "CVR.WorldPermissions for ChilloutVR WASM scripts: 1 bound member, usable in worlds only."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: The capabilities a world asks the user for: real user IDs, file storage and its quota, raw file reads and HTTPS domains. World scripts only; the granted set is in `WorldPermissions.CurrentPermissions`. It has 1 bound member and works in worlds only.
+
+<ApiAvailability world="works" prop="noop" avatar="noop" />
+
+## Example
+
+**Ask for storage and wait for the answer** (world script). Hides the save button until the user grants file storage, requesting it once on start.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SaveGate : WasmBehaviour
+{
+    public GameObject saveButton;
+
+    void Start()
+    {
+        saveButton.SetActive(false);
+        if (!WorldPermissions.CurrentPermissions.FileStorageApiAllowed)
+            WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+    }
+
+    void OnWorldPermissionsChanged()
+    {
+        saveButton.SetActive(WorldPermissions.CurrentPermissions.FileStorageApiAllowed);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`Request`](#request) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+
+## Member examples
+
+### Request
+
+`WorldPermissions.Request` asks the user for extra capabilities; the prompt opens at most once per world load. Read the result in `OnWorldPermissionsChanged`, which also fires at load with the saved decision. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Leaderboard : WasmBehaviour
+{
+    public TMP_Text status;
+
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions
+        {
+            AccessUserIdentity = true,
+            FileStorageApiAllowed = true,
+            FileStorageStorageLimit = 256 * 1024,
+        });
+    }
+
+    void OnWorldPermissionsChanged()
+    {
+        var p = WorldPermissions.CurrentPermissions;
+        status.text = "Identity " + (p.AccessUserIdentity ? "on" : "off")
+            + ", storage " + (p.FileStorageApiAllowed ? (p.FileStorageStorageLimit / 1024) + " KB" : "off");
+    }
+}
+```
+
+Combine with [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile), [`Player.GetUserId`](/wasm/api/types/cvr/player#getuserid).
+
+## Combine with
+
+These are often used together with this type: [`FileStorage`](/wasm/api/types/cvr/filestorage), [`Player.GetUserId`](/wasm/api/types/cvr/player#getuserid).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

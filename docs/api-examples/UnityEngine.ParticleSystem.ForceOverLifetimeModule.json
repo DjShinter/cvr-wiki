@@ -1,0 +1,97 @@
+{
+  "type": "UnityEngine.ParticleSystem.ForceOverLifetimeModule",
+  "summary": "Applies a constant or curved force to particles over their lifetime, such as wind or buoyancy. Get it from `particleSystem.forceOverLifetime`.",
+  "example": {
+    "title": "Wind that changes direction",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindyFlame : WasmBehaviour\n{\n    public ParticleSystem flame;\n    public float windStrength = 1.2f;\n\n    void Update()\n    {\n        ParticleSystem.ForceOverLifetimeModule force = flame.forceOverLifetime;\n        force.enabled = true;\n        force.space = ParticleSystemSimulationSpace.World;\n        float angle = Time.time * 0.3f;\n        force.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(angle) * windStrength);\n        force.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(angle) * windStrength);\n        force.y = new ParticleSystem.MinMaxCurve(0.5f);\n    }\n}\n",
+    "explanation": "A torch flame leans with a slowly rotating world space wind. `x`, `y` and `z` must all use the same curve mode, which constant curves do."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.MinMaxCurve",
+    "UnityEngine.ParticleSystem.ExternalForcesModule"
+  ],
+  "members": {
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ExhaustFan : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public AudioSource fanHum;\n\n    [ExternallyVisible]\n    public void SetFan(bool on)\n    {\n        ParticleSystem.ForceOverLifetimeModule force = ps.forceOverLifetime;\n\n        force.enabled = on;\n        force.y = new ParticleSystem.MinMaxCurve(on ? 3f : 0f);\n        fanHum.enabled = on;\n    }\n}\n",
+      "explanation": "`enabled` turns the force over lifetime module on or off. An exhaust fan above a stove pulls the smoke up while it hums.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.y",
+        "UnityEngine.AudioSource"
+      ]
+    },
+    "randomized": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class JitterForce : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.ForceOverLifetimeModule force = ps.forceOverLifetime;\n\n        force.enabled = true;\n        force.x = new ParticleSystem.MinMaxCurve(-1f, 1f);\n        force.y = new ParticleSystem.MinMaxCurve(-1f, 1f);\n        force.z = new ParticleSystem.MinMaxCurve(-1f, 1f);\n        force.randomized = true;\n    }\n}\n",
+      "explanation": "With `randomized` on and random between two constants, a new force is picked every frame instead of once per particle, so fireflies jitter around rather than drifting steadily.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.x",
+        "UnityEngine.ParticleSystem.MinMaxCurve"
+      ]
+    },
+    "space": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WorldGravityForce : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.ForceOverLifetimeModule force = ps.forceOverLifetime;\n\n        force.enabled = true;\n        force.space = ParticleSystemSimulationSpace.World;\n        force.y = new ParticleSystem.MinMaxCurve(-4f);\n    }\n}\n",
+      "explanation": "`space` sets whether the force axes follow the system (Local) or the world (World). World keeps the downward pull downward when a prop holding the emitter is turned over.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.y",
+        "UnityEngine.ParticleSystemSimulationSpace"
+      ]
+    },
+    "x": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceXWind : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float strength = 1f;\n\n    [ExternallyVisible]\n    public void SetWind(float amount)\n    {\n        ParticleSystem.ForceOverLifetimeModule force = ps.forceOverLifetime;\n\n        force.enabled = true;\n        force.x = new ParticleSystem.MinMaxCurve(amount * strength);\n        force.y = new ParticleSystem.MinMaxCurve(0f);\n        force.z = new ParticleSystem.MinMaxCurve(0f);\n    }\n}\n",
+      "explanation": "`x` is the force along X applied over each particle's life, here pushing it sideways. All three axes are set to constants because they must share one curve mode.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.xMultiplier",
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.space"
+      ]
+    },
+    "xMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceXGust : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private float gust;\n\n    [ExternallyVisible]\n    public void Gust()\n    {\n        gust = 4f;\n    }\n\n    void Update()\n    {\n        ParticleSystem.ForceOverLifetimeModule force = ps.forceOverLifetime;\n\n        gust = Mathf.MoveTowards(gust, 0f, Time.deltaTime * 2f);\n        force.xMultiplier = gust;\n    }\n}\n",
+      "explanation": "`xMultiplier` scales the x force curve, which is cheap to change every frame. A gust kicks particles along X and fades over two seconds.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.x",
+        "UnityEngine.Time.deltaTime"
+      ]
+    },
+    "y": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceYWind : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float strength = 1f;\n\n    [ExternallyVisible]\n    public void SetWind(float amount)\n    {\n        ParticleSystem.ForceOverLifetimeModule force = ps.forceOverLifetime;\n\n        force.enabled = true;\n        force.x = new ParticleSystem.MinMaxCurve(0f);\n        force.y = new ParticleSystem.MinMaxCurve(amount * strength);\n        force.z = new ParticleSystem.MinMaxCurve(0f);\n    }\n}\n",
+      "explanation": "`y` is the force along Y applied over each particle's life, here pushing it up. All three axes are set to constants because they must share one curve mode.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.yMultiplier",
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.space"
+      ]
+    },
+    "yMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceYGust : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private float gust;\n\n    [ExternallyVisible]\n    public void Gust()\n    {\n        gust = 4f;\n    }\n\n    void Update()\n    {\n        ParticleSystem.ForceOverLifetimeModule force = ps.forceOverLifetime;\n\n        gust = Mathf.MoveTowards(gust, 0f, Time.deltaTime * 2f);\n        force.yMultiplier = gust;\n    }\n}\n",
+      "explanation": "`yMultiplier` scales the y force curve, which is cheap to change every frame. A gust kicks particles along Y and fades over two seconds.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.y",
+        "UnityEngine.Time.deltaTime"
+      ]
+    },
+    "z": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceZWind : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float strength = 1f;\n\n    [ExternallyVisible]\n    public void SetWind(float amount)\n    {\n        ParticleSystem.ForceOverLifetimeModule force = ps.forceOverLifetime;\n\n        force.enabled = true;\n        force.x = new ParticleSystem.MinMaxCurve(0f);\n        force.y = new ParticleSystem.MinMaxCurve(0f);\n        force.z = new ParticleSystem.MinMaxCurve(amount * strength);\n    }\n}\n",
+      "explanation": "`z` is the force along Z applied over each particle's life, here pushing it forward. All three axes are set to constants because they must share one curve mode.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.zMultiplier",
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.space"
+      ]
+    },
+    "zMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForceZGust : WasmBehaviour\n{\n    public ParticleSystem ps;\n    private float gust;\n\n    [ExternallyVisible]\n    public void Gust()\n    {\n        gust = 4f;\n    }\n\n    void Update()\n    {\n        ParticleSystem.ForceOverLifetimeModule force = ps.forceOverLifetime;\n\n        gust = Mathf.MoveTowards(gust, 0f, Time.deltaTime * 2f);\n        force.zMultiplier = gust;\n    }\n}\n",
+      "explanation": "`zMultiplier` scales the z force curve, which is cheap to change every frame. A gust kicks particles along Z and fades over two seconds.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ForceOverLifetimeModule.z",
+        "UnityEngine.Time.deltaTime"
+      ]
+    }
+  }
+}

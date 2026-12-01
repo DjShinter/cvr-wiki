@@ -1,0 +1,411 @@
+---
+title: "RotationConstraint"
+description: "UnityEngine.Animations.RotationConstraint for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Animations"]
+---
+
+TL;DR: A constraint that copies the weighted rotation of its sources onto its object, optionally only on some axes. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.Animations.RotationConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Compass needle that copies only yaw** (prop script). Copies only the Y rotation of the vehicle onto a dashboard needle, flipped by 180 degrees, so tilting the vehicle never tips the needle. Lower `followStrength` to let the needle lag behind.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class YawFollower : WasmBehaviour
+{
+    public RotationConstraint needle;
+    public Transform vehicle;
+    [Range(0f, 1f)] public float followStrength = 1f;
+
+    void Start()
+    {
+        ConstraintSource src = new ConstraintSource();
+        src.sourceTransform = vehicle;
+        src.weight = 1f;
+        needle.AddSource(src);
+        needle.rotationAxis = Axis.Y;
+        needle.rotationOffset = new Vector3(0f, 180f, 0f);
+        needle.constraintActive = true;
+    }
+
+    void Update()
+    {
+        needle.weight = followStrength;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddSource`](#addsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`constraintActive`](#constraintactive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetSource`](#getsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`locked`](#locked) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RemoveSource`](#removesource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`rotationAtRest`](#rotationatrest) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationAxis`](#rotationaxis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationOffset`](#rotationoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetSource`](#setsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSources`](#setsources) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sourceCount`](#sourcecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`weight`](#weight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddSource
+
+AddSource adds a transform whose rotation is copied and returns its index. A security camera prop copies the rotation of a target head transform. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class LookWithPlayer : WasmBehaviour
+{
+    public RotationConstraint aim;
+    public Transform head;
+
+    void Start()
+    {
+        ConstraintSource src = new ConstraintSource();
+        src.sourceTransform = head;
+        src.weight = 1f;
+        aim.AddSource(src);
+        aim.constraintActive = true;
+    }
+}
+```
+
+Combine with [`RotationConstraint.weight`](/wasm/api/types/unityengine-animations/rotationconstraint#weight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/addsource).
+
+### constraintActive
+
+constraintActive switches the constraint on or off. A spotlight follows the performer only while tracking is enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class TrackingToggle : WasmBehaviour
+{
+    public RotationConstraint aim;
+
+
+    [ExternallyVisible]
+    public void SetTracking(bool on)
+    {
+        aim.constraintActive = on;
+    }
+}
+```
+
+Combine with [`RotationConstraint.locked`](/wasm/api/types/unityengine-animations/rotationconstraint#locked). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/constraintactive).
+
+### GetSource
+
+GetSource returns a source's transform and weight by index. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SourceNames : WasmBehaviour
+{
+    public RotationConstraint aim;
+
+
+    void Start()
+    {
+        for (int i = 0; i < aim.sourceCount; i++)
+        {
+            ConstraintSource s = aim.GetSource(i);
+            Debug.Log(s.sourceTransform.name + " weight " + s.weight);
+        }
+    }
+}
+```
+
+Combine with [`RotationConstraint.sourceCount`](/wasm/api/types/unityengine-animations/rotationconstraint#sourcecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/getsource).
+
+### locked
+
+locked freezes the rotation offset. Unlocking then locking after activation keeps the object's current angle relative to the source. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class CaptureOffset : WasmBehaviour
+{
+    public RotationConstraint aim;
+
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        aim.locked = false;
+        aim.constraintActive = true;
+        aim.locked = true;
+    }
+}
+```
+
+Combine with [`RotationConstraint.rotationOffset`](/wasm/api/types/unityengine-animations/rotationconstraint#rotationoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/locked).
+
+### RemoveSource
+
+RemoveSource deletes a source by index. The button stops a turret from tracking its last target. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class StopCopying : WasmBehaviour
+{
+    public RotationConstraint aim;
+
+
+    [ExternallyVisible]
+    public void Release()
+    {
+        aim.constraintActive = false;
+        if (aim.sourceCount > 0) aim.RemoveSource(aim.sourceCount - 1);
+    }
+}
+```
+
+Combine with [`RotationConstraint.AddSource`](/wasm/api/types/unityengine-animations/rotationconstraint#addsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/removesource).
+
+### rotationAtRest
+
+rotationAtRest is the local rotation used when weight is zero. Parking the camera turns it sideways to its rest angle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class RestAngle : WasmBehaviour
+{
+    public RotationConstraint aim;
+
+
+    [ExternallyVisible]
+    public void Park()
+    {
+        aim.rotationAtRest = new Vector3(0f, 90f, 0f);
+        aim.weight = 0f;
+    }
+}
+```
+
+Combine with [`RotationConstraint.weight`](/wasm/api/types/unityengine-animations/rotationconstraint#weight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/rotationatrest).
+
+### rotationAxis
+
+rotationAxis picks which axes are copied. A compass needle copies only yaw so it stays flat. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class CompassNeedle : WasmBehaviour
+{
+    public RotationConstraint aim;
+
+
+    void Start()
+    {
+        aim.rotationAxis = Axis.Y;
+    }
+}
+```
+
+[Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/rotationaxis).
+
+### rotationOffset
+
+rotationOffset is added on top of the source rotation, in degrees. The button turns a mirrored statue around. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class FlipAim : WasmBehaviour
+{
+    public RotationConstraint aim;
+
+
+    [ExternallyVisible]
+    public void Flip()
+    {
+        aim.rotationOffset += new Vector3(0f, 180f, 0f);
+    }
+}
+```
+
+Combine with [`RotationConstraint.locked`](/wasm/api/types/unityengine-animations/rotationconstraint#locked). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/rotationoffset).
+
+### SetSource
+
+SetSource replaces one source, here to change weights so only the selected target drives the rotation. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class BlendTargets : WasmBehaviour
+{
+    public RotationConstraint aim;
+
+
+    [ExternallyVisible]
+    public void Select(int index)
+    {
+        for (int i = 0; i < aim.sourceCount; i++)
+        {
+            ConstraintSource s = aim.GetSource(i);
+            s.weight = i == index ? 1f : 0f;
+            aim.SetSource(i, s);
+        }
+    }
+}
+```
+
+Combine with [`RotationConstraint.GetSource`](/wasm/api/types/unityengine-animations/rotationconstraint#getsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/setsource).
+
+### SetSources
+
+SetSources sets the whole source list. With equal weights the object faces the average rotation of all dancers. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class AverageFacing : WasmBehaviour
+{
+    public RotationConstraint aim;
+    public Transform[] dancers;
+
+    void Start()
+    {
+        List<ConstraintSource> list = new List<ConstraintSource>();
+        foreach (Transform d in dancers)
+        {
+            ConstraintSource s = new ConstraintSource();
+            s.sourceTransform = d;
+            s.weight = 1f;
+            list.Add(s);
+        }
+        aim.SetSources(list);
+        aim.constraintActive = true;
+    }
+}
+```
+
+Combine with [`RotationConstraint.SetSource`](/wasm/api/types/unityengine-animations/rotationconstraint#setsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/setsources).
+
+### sourceCount
+
+sourceCount is the number of sources. Checking it catches a constraint left without targets. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SourceCheck : WasmBehaviour
+{
+    public RotationConstraint aim;
+
+
+    void Start()
+    {
+        if (aim.sourceCount == 0) Debug.LogWarning(aim.name + " has nothing to follow");
+    }
+}
+```
+
+Combine with [`RotationConstraint.AddSource`](/wasm/api/types/unityengine-animations/rotationconstraint#addsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/sourcecount).
+
+### weight
+
+weight blends from the rest rotation to the constrained rotation. Easing it lets a head turn toward a player smoothly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class EaseTracking : WasmBehaviour
+{
+    public RotationConstraint aim;
+    private float target = 1f;
+
+    void Update()
+    {
+        aim.weight = Mathf.MoveTowards(aim.weight, target, Time.deltaTime);
+    }
+
+    [ExternallyVisible]
+    public void SetFollow(bool follow) { target = follow ? 1f : 0f; }
+}
+```
+
+Combine with [`RotationConstraint.rotationAtRest`](/wasm/api/types/unityengine-animations/rotationconstraint#rotationatrest). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/rotationconstraint/weight).
+
+## Combine with
+
+These are often used together with this type: [`PositionConstraint`](/wasm/api/types/unityengine-animations/positionconstraint), [`ParentConstraint`](/wasm/api/types/unityengine-animations/parentconstraint), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

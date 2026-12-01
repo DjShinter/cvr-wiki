@@ -1,0 +1,268 @@
+---
+title: "MaskableGraphic"
+description: "UnityEngine.UI.MaskableGraphic for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: A Graphic that masks can clip, the base of Image, RawImage and Text. Scripts turn masking off for elements that must stay visible. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.MaskableGraphic](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Keep a badge visible outside a scroll view** (prop script). Setting `maskable` to false lets a notification badge draw outside the scroll view that contains it. The recalculate calls make the change apply right away.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class UnmaskedBadge : WasmBehaviour
+{
+    public MaskableGraphic badge;
+
+    [ExternallyVisible]
+    public void PopOut(bool outside)
+    {
+        badge.maskable = !outside;
+        badge.RecalculateMasking();
+        badge.RecalculateClipping();
+        Debug.Log($"Badge maskable {badge.maskable}, is mask graphic {badge.isMaskingGraphic}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`Cull`](#cull) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetModifiedMaterial`](#getmodifiedmaterial) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`isMaskingGraphic`](#ismaskinggraphic) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`maskable`](#maskable) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RecalculateClipping`](#recalculateclipping) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`RecalculateMasking`](#recalculatemasking) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetClipRect`](#setcliprect) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetClipSoftness`](#setclipsoftness) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### Cull
+
+`Cull` hides the graphic when it lies completely outside a clip rect in canvas space, which RectMask2D normally does for you. Here it is called by hand with a viewport rect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ManualCull : WasmBehaviour
+{
+    public MaskableGraphic item;
+    public RectTransform viewport;
+
+    [ExternallyVisible]
+    public void CullToViewport()
+    {
+        Rect r = viewport.rect;
+        item.Cull(r, true);
+    }
+}
+```
+
+Combine with [`MaskableGraphic.SetClipRect`](/wasm/api/types/unityengine-ui/maskablegraphic#setcliprect), [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html).
+
+### GetModifiedMaterial
+
+`GetModifiedMaterial` returns the material after stencil masking was applied to a base material, which helps when a custom shader breaks inside a Mask. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ModifiedMaterialInfo : WasmBehaviour
+{
+    public MaskableGraphic icon;
+
+    void Start()
+    {
+        Material mod = icon.GetModifiedMaterial(icon.material);
+        Debug.Log($"Material after masking: {mod.name}");
+    }
+}
+```
+
+Combine with [`MaskableGraphic.maskable`](/wasm/api/types/unityengine-ui/maskablegraphic#maskable), [`Graphic.materialForRendering`](/wasm/api/types/unityengine-ui/graphic#materialforrendering). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html).
+
+### isMaskingGraphic
+
+`isMaskingGraphic` is true when the graphic is the shape of a Mask component, so you know not to fade or hide it like a normal image. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskDetector : WasmBehaviour
+{
+    public MaskableGraphic[] graphics;
+
+    void Start()
+    {
+        foreach (MaskableGraphic g in graphics)
+            if (g.isMaskingGraphic) Debug.Log(g.name + " is used as a mask shape");
+    }
+}
+```
+
+Combine with [`Mask`](/wasm/api/types/unityengine-ui/mask), [`MaskableGraphic.maskable`](/wasm/api/types/unityengine-ui/maskablegraphic#maskable). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html).
+
+### maskable
+
+`maskable` decides whether masks and RectMask2D affect this graphic. Turning it off lets a tooltip draw outside the scroll view that contains it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PopOutTooltip : WasmBehaviour
+{
+    public MaskableGraphic tooltip;
+
+    [ExternallyVisible]
+    public void SetPopOut(bool outside)
+    {
+        tooltip.maskable = !outside;
+    }
+}
+```
+
+Combine with [`MaskableGraphic.RecalculateMasking`](/wasm/api/types/unityengine-ui/maskablegraphic#recalculatemasking), [`MaskableGraphic.isMaskingGraphic`](/wasm/api/types/unityengine-ui/maskablegraphic#ismaskinggraphic). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html).
+
+### RecalculateClipping
+
+`RecalculateClipping` makes the graphic look for its RectMask2D again, which is needed after moving it under a different scroll view. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class Reparent : WasmBehaviour
+{
+    public MaskableGraphic badge;
+    public Transform scrollContent;
+
+    [ExternallyVisible]
+    public void MoveIntoList()
+    {
+        badge.transform.SetParent(scrollContent, false);
+        badge.RecalculateClipping();
+    }
+}
+```
+
+Combine with [`MaskableGraphic.RecalculateMasking`](/wasm/api/types/unityengine-ui/maskablegraphic#recalculatemasking), [`Transform.SetParent`](/wasm/api/types/unityengine/transform#setparent). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html).
+
+### RecalculateMasking
+
+`RecalculateMasking` rebuilds the stencil material of a graphic after its Mask changed, so children update straight after the mask is toggled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaskToggle : WasmBehaviour
+{
+    public Mask mask;
+    public MaskableGraphic[] children;
+
+    [ExternallyVisible]
+    public void SetMasked(bool on)
+    {
+        mask.enabled = on;
+        foreach (MaskableGraphic g in children) g.RecalculateMasking();
+    }
+}
+```
+
+Combine with [`Mask`](/wasm/api/types/unityengine-ui/mask), [`MaskableGraphic.maskable`](/wasm/api/types/unityengine-ui/maskablegraphic#maskable). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html).
+
+### SetClipRect
+
+`SetClipRect` clips the graphic to a canvas space rect (pass false to disable clipping). It gives a soft scroller window without a RectMask2D. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CustomClip : WasmBehaviour
+{
+    public MaskableGraphic text;
+    public RectTransform window;
+
+    void Update()
+    {
+        text.SetClipRect(window.rect, true);
+    }
+}
+```
+
+Combine with [`MaskableGraphic.SetClipSoftness`](/wasm/api/types/unityengine-ui/maskablegraphic#setclipsoftness), [`MaskableGraphic.Cull`](/wasm/api/types/unityengine-ui/maskablegraphic#cull). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html).
+
+### SetClipSoftness
+
+`SetClipSoftness` fades the edges of the clip rect over the given number of pixels, so a news ticker fades in and out at the window edges. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SoftEdges : WasmBehaviour
+{
+    public MaskableGraphic ticker;
+    public RectTransform window;
+    public Vector2 softness = new Vector2(20f, 0f);
+
+    void Start()
+    {
+        ticker.SetClipRect(window.rect, true);
+        ticker.SetClipSoftness(softness);
+    }
+}
+```
+
+Combine with [`MaskableGraphic.SetClipRect`](/wasm/api/types/unityengine-ui/maskablegraphic#setcliprect), [`RectMask2D.softness`](/wasm/api/types/unityengine-ui/rectmask2d#softness). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.MaskableGraphic.html).
+
+## Combine with
+
+These are often used together with this type: [`Mask`](/wasm/api/types/unityengine-ui/mask), [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d), [`Graphic`](/wasm/api/types/unityengine-ui/graphic).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

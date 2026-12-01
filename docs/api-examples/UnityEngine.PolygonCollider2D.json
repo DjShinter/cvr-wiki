@@ -1,0 +1,79 @@
+{
+  "type": "UnityEngine.PolygonCollider2D",
+  "summary": "A 2D collider shaped by one or more point paths. Scripts can read and replace the paths at runtime.",
+  "example": {
+    "title": "Shrink a 2D collider path",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShrinkingIsland : WasmBehaviour\n{\n    public PolygonCollider2D island;\n    public float shrink = 0.9f;\n\n    [ExternallyVisible]\n    public void Shrink()\n    {\n        for (int p = 0; p < island.pathCount; p++)\n        {\n            Vector2[] points = island.GetPath(p);\n            for (int i = 0; i < points.Length; i++) points[i] *= shrink;\n            island.SetPath(p, points);\n        }\n        Debug.Log($\"Island now has {island.GetTotalPointCount()} points\");\n    }\n}\n",
+    "explanation": "Every path is scaled toward the local origin by ten percent and written back with `SetPath`, so a 2D island minigame gets smaller each round."
+  },
+  "combine": [
+    "UnityEngine.Collider2D",
+    "UnityEngine.Vector2"
+  ],
+  "members": {
+    "GetPath": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PathOutline : WasmBehaviour\n{\n    public PolygonCollider2D shape;\n    public LineRenderer outline;\n\n    void Start()\n    {\n        Vector2[] path = shape.GetPath(0);\n        outline.positionCount = path.Length;\n        for (int i = 0; i < path.Length; i++)\n            outline.SetPosition(i, shape.transform.TransformPoint(path[i]));\n    }\n}\n",
+      "explanation": "`GetPath` returns one outline of the polygon in local space. Drawing it with a LineRenderer shows the hitbox in the world.",
+      "combine": [
+        "UnityEngine.PolygonCollider2D.SetPath",
+        "UnityEngine.LineRenderer"
+      ]
+    },
+    "GetTotalPointCount": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ComplexityCheck : WasmBehaviour\n{\n    public PolygonCollider2D[] shapes;\n\n    void Start()\n    {\n        foreach (PolygonCollider2D s in shapes)\n            if (s.GetTotalPointCount() > 200) Debug.Log(s.name + \" has a very detailed collider\");\n    }\n}\n",
+      "explanation": "`GetTotalPointCount` counts the points across every path, a quick way to flag overly detailed colliders.",
+      "combine": [
+        "UnityEngine.PolygonCollider2D.pathCount",
+        "UnityEngine.PolygonCollider2D.points"
+      ]
+    },
+    "SetPath": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TriangleMaker : WasmBehaviour\n{\n    public PolygonCollider2D shape;\n\n    [ExternallyVisible]\n    public void MakeTriangle()\n    {\n        shape.pathCount = 1;\n        shape.SetPath(0, new Vector2[] { new Vector2(-1f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1.5f) });\n    }\n}\n",
+      "explanation": "`SetPath` replaces one outline with new local space points. The button turns the collider into a triangle.",
+      "combine": [
+        "UnityEngine.PolygonCollider2D.GetPath",
+        "UnityEngine.PolygonCollider2D.pathCount"
+      ]
+    },
+    "autoTiling": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TiledShape : WasmBehaviour\n{\n    public PolygonCollider2D shape;\n    public SpriteRenderer sprite;\n\n    void Start()\n    {\n        shape.autoTiling = sprite.drawMode == SpriteDrawMode.Tiled;\n    }\n}\n",
+      "explanation": "`autoTiling` makes the collider follow the size of a tiled SpriteRenderer automatically when its draw mode is Tiled.",
+      "combine": [
+        "UnityEngine.SpriteRenderer.drawMode",
+        "UnityEngine.BoxCollider2D.autoTiling"
+      ]
+    },
+    "pathCount": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoleCounter : WasmBehaviour\n{\n    public PolygonCollider2D shape;\n\n    void Start()\n    {\n        Debug.Log($\"{shape.name} has {shape.pathCount} paths, {shape.pathCount - 1} of them holes or islands\");\n    }\n}\n",
+      "explanation": "`pathCount` is the number of separate outlines. Extra paths make holes or separate islands in one collider.",
+      "combine": [
+        "UnityEngine.PolygonCollider2D.GetPath",
+        "UnityEngine.PolygonCollider2D.SetPath"
+      ]
+    },
+    "points": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WobblyBlob : WasmBehaviour\n{\n    public PolygonCollider2D blob;\n    private Vector2[] basePoints;\n\n    void Start() { basePoints = blob.points; }\n\n    void FixedUpdate()\n    {\n        Vector2[] p = new Vector2[basePoints.Length];\n        for (int i = 0; i < p.Length; i++)\n            p[i] = basePoints[i] * (1f + Mathf.Sin(Time.time * 3f + i) * 0.05f);\n        blob.points = p;\n    }\n}\n",
+      "explanation": "`points` reads and writes the first path directly. Scaling each point by a sine wave makes a wobbly slime collider.",
+      "combine": [
+        "UnityEngine.PolygonCollider2D.SetPath",
+        "UnityEngine.PolygonCollider2D.GetPath"
+      ]
+    },
+    "useDelaunayMesh": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DelaunayToggle : WasmBehaviour\n{\n    public PolygonCollider2D shape;\n\n    void Start()\n    {\n        shape.useDelaunayMesh = true;\n        Debug.Log($\"{shape.name} now uses {shape.shapeCount} shapes\");\n    }\n}\n",
+      "explanation": "`useDelaunayMesh` triangulates the polygon with Delaunay triangulation, which often produces fewer thin triangles for complex outlines.",
+      "combine": [
+        "UnityEngine.Collider2D.shapeCount",
+        "UnityEngine.PolygonCollider2D.points"
+      ]
+    }
+  }
+}

@@ -1,0 +1,160 @@
+---
+title: "ParticleSystem.LifetimeByEmitterSpeedModule"
+description: "UnityEngine.ParticleSystem.LifetimeByEmitterSpeedModule for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Scales the starting lifetime of particles by how fast the emitter moves. Get it from `particleSystem.lifetimeByEmitterSpeed`. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.LifetimeByEmitterSpeedModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Shorter dust trails at high speed** (prop script). When the prop moves at 8 m/s the dust lives only 30 percent of its normal lifetime, so the trail stays short. The emitter velocity comes from the transform because the prop has no rigidbody driving the system.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DustBySpeed : WasmBehaviour
+{
+    public ParticleSystem dust;
+
+    void Start()
+    {
+        ParticleSystem.MainModule main = dust.main;
+        main.emitterVelocityMode = ParticleSystemEmitterVelocityMode.Transform;
+
+        ParticleSystem.LifetimeByEmitterSpeedModule bySpeed = dust.lifetimeByEmitterSpeed;
+        bySpeed.enabled = true;
+        bySpeed.range = new Vector2(0f, 8f);
+        bySpeed.curve = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.3f));
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`curve`](#curve) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`curveMultiplier`](#curvemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`range`](#range) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### curve
+
+`curve` scales each particle's start lifetime by the emitter's speed. A racing prop leaves short puffs at speed and long lazy smoke when idle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShortTrailWhenFast : WasmBehaviour
+{
+    public ParticleSystem exhaust;
+
+    void Start()
+    {
+        ParticleSystem.LifetimeByEmitterSpeedModule bySpeed = exhaust.lifetimeByEmitterSpeed;
+        bySpeed.enabled = true;
+        bySpeed.range = new Vector2(0f, 20f);
+        bySpeed.curve = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.3f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.LifetimeByEmitterSpeedModule.range`](/wasm/api/types/unityengine/particlesystem-lifetimebyemitterspeedmodule#range), [`ParticleSystem.MainModule.startLifetime`](/wasm/api/types/unityengine/particlesystem-mainmodule#startlifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### curveMultiplier
+
+`curveMultiplier` scales the lifetime curve without rebuilding it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LifetimeScale : WasmBehaviour
+{
+    public ParticleSystem exhaust;
+    public float scale = 0.5f;
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.LifetimeByEmitterSpeedModule bySpeed = exhaust.lifetimeByEmitterSpeed;
+        bySpeed.curveMultiplier = scale;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LifetimeByEmitterSpeedModule.curve`](/wasm/api/types/unityengine/particlesystem-lifetimebyemitterspeedmodule#curve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+`enabled` switches the module on or off; with it off, particles always use their normal start lifetime. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LifetimeToggle : WasmBehaviour
+{
+    public ParticleSystem exhaust;
+
+    [ExternallyVisible]
+    public void SetSpeedAware(bool on)
+    {
+        ParticleSystem.LifetimeByEmitterSpeedModule bySpeed = exhaust.lifetimeByEmitterSpeed;
+        bySpeed.enabled = on;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LifetimeByEmitterSpeedModule.curve`](/wasm/api/types/unityengine/particlesystem-lifetimebyemitterspeedmodule#curve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### range
+
+`range` sets which emitter speeds map to the start and end of the curve, in metres per second. Matching it to the vehicle's top speed uses the whole curve. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedRange : WasmBehaviour
+{
+    public ParticleSystem exhaust;
+    public float topSpeed = 15f;
+
+    void Start()
+    {
+        ParticleSystem.LifetimeByEmitterSpeedModule bySpeed = exhaust.lifetimeByEmitterSpeed;
+        bySpeed.enabled = true;
+        bySpeed.range = new Vector2(0f, topSpeed);
+        bySpeed.curve = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.4f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.LifetimeByEmitterSpeedModule.curve`](/wasm/api/types/unityengine/particlesystem-lifetimebyemitterspeedmodule#curve), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule), [`AnimationCurve.Linear`](/wasm/api/types/unityengine/animationcurve#linear).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

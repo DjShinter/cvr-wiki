@@ -1,0 +1,132 @@
+---
+title: "AsyncOperation"
+description: "UnityEngine.AsyncOperation for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A handle for work Unity finishes over several frames. In the WASM surface you get one from `NavMeshSurface.UpdateNavMesh`; poll `isDone` and `progress` from `Update`. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AsyncOperation](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/asyncoperation) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Rebake the NavMesh in the background** (world script). Starts an incremental NavMesh update without freezing the world and shows its progress until `isDone`. Use it after moving large pieces of geometry under the surface.
+
+```csharp
+using TMPro;
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BackgroundRebake : WasmBehaviour
+{
+    public NavMeshSurface surface;
+    public TextMeshPro status;
+    private AsyncOperation rebake;
+
+    [ExternallyVisible]
+    public void Rebake()
+    {
+        if (rebake != null && !rebake.isDone) return;
+        rebake = surface.UpdateNavMesh(surface.navMeshData);
+    }
+
+    void Update()
+    {
+        if (rebake == null) return;
+        status.text = rebake.isDone ? "NavMesh ready" : "Baking " + (rebake.progress * 100f).ToString("F0") + "%";
+        if (rebake.isDone) rebake = null;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`isDone`](#isdone) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`progress`](#progress) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### isDone
+
+`isDone` turns true once the operation has finished. NPCs wait in place during the rebake and walk on once the new NavMesh is ready. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class BakeThenRelease : WasmBehaviour
+{
+    public NavMeshSurface surface;
+    public NavMeshAgent[] npcs;
+    private AsyncOperation job;
+
+    [ExternallyVisible]
+    public void Rebake()
+    {
+        foreach (NavMeshAgent a in npcs) a.isStopped = true;
+        job = surface.UpdateNavMesh(surface.navMeshData);
+    }
+
+    void Update()
+    {
+        if (job == null || !job.isDone) return;
+        foreach (NavMeshAgent a in npcs) a.isStopped = false;
+        job = null;
+    }
+}
+```
+
+Combine with [`NavMeshSurface.UpdateNavMesh`](/wasm/api/types/unity-ai-navigation/navmeshsurface#updatenavmesh), [`AsyncOperation.progress`](/wasm/api/types/unityengine/asyncoperation#progress). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/asyncoperation/isdone).
+
+### progress
+
+`progress` runs from 0 to 1. Scaling a bar with it shows how far the background rebake has got. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class BakeProgressBar : WasmBehaviour
+{
+    public NavMeshSurface surface;
+    public Transform bar;
+    private AsyncOperation job;
+
+    [ExternallyVisible]
+    public void Rebake()
+    {
+        job = surface.UpdateNavMesh(surface.navMeshData);
+    }
+
+    void Update()
+    {
+        if (job == null) return;
+        bar.localScale = new Vector3(job.progress, 1f, 1f);
+    }
+}
+```
+
+Combine with [`AsyncOperation.isDone`](/wasm/api/types/unityengine/asyncoperation#isdone), [`NavMeshSurface.UpdateNavMesh`](/wasm/api/types/unity-ai-navigation/navmeshsurface#updatenavmesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/asyncoperation/progress).
+
+## Combine with
+
+These are often used together with this type: [`NavMeshSurface.UpdateNavMesh`](/wasm/api/types/unity-ai-navigation/navmeshsurface#updatenavmesh), [`NavMeshData`](/wasm/api/types/unityengine-ai/navmeshdata), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,43 @@
+{
+  "type": "UnityEngine.Rendering.ShaderTagId",
+  "summary": "A shader tag name such as `RenderType` or `LightMode`, used to look up tag values on a shader pass or subshader.",
+  "example": {
+    "title": "Read the RenderType of a shader",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class RenderTypeCheck : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        ShaderTagId renderType = new ShaderTagId(\"RenderType\");\n        ShaderTagId value = shader.FindSubshaderTagValue(0, renderType);\n        Debug.Log($\"{shader.name} RenderType = {value.name}\");\n\n        ShaderTagId lightMode = shader.FindPassTagValue(0, new ShaderTagId(\"LightMode\"));\n        Debug.Log($\"First pass LightMode = {lightMode.name}\");\n    }\n}\n",
+    "explanation": "The script reads the `RenderType` tag of the first subshader and the `LightMode` of the first pass, for example to tell whether a material is opaque or transparent."
+  },
+  "combine": [
+    "UnityEngine.Shader.FindSubshaderTagValue",
+    "UnityEngine.Shader.FindPassTagValue"
+  ],
+  "members": {
+    "Equals": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class TransparentCheck : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        ShaderTagId queue = target.sharedMaterial.shader.FindSubshaderTagValue(0, new ShaderTagId(\"RenderType\"));\n        if (queue.Equals(new ShaderTagId(\"Transparent\")))\n            Debug.Log(target.name + \" uses a transparent shader\");\n    }\n}\n",
+      "explanation": "`Equals` compares two tag ids by name. The renderer's RenderType tag is checked against Transparent.",
+      "combine": [
+        "UnityEngine.Shader.FindSubshaderTagValue",
+        "UnityEngine.Rendering.ShaderTagId.name"
+      ]
+    },
+    "GetHashCode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class TagCounter : WasmBehaviour\n{\n    public Renderer[] renderers;\n\n    void Start()\n    {\n        var counts = new System.Collections.Generic.Dictionary<ShaderTagId, int>();\n        ShaderTagId renderType = new ShaderTagId(\"RenderType\");\n        foreach (Renderer r in renderers)\n        {\n            ShaderTagId v = r.sharedMaterial.shader.FindSubshaderTagValue(0, renderType);\n            counts[v] = counts.TryGetValue(v, out int n) ? n + 1 : 1;\n        }\n        foreach (var pair in counts) Debug.Log($\"{pair.Key.name} (hash {pair.Key.GetHashCode()}): {pair.Value}\");\n    }\n}\n",
+      "explanation": "`GetHashCode` and `Equals` let ShaderTagId be a dictionary key, here counting how many renderers use each RenderType.",
+      "combine": [
+        "UnityEngine.Rendering.ShaderTagId.Equals",
+        "UnityEngine.Shader.FindSubshaderTagValue"
+      ]
+    },
+    "name": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LightModeLog : WasmBehaviour\n{\n    public Renderer target;\n\n    void Start()\n    {\n        Shader shader = target.sharedMaterial.shader;\n        for (int pass = 0; pass < shader.passCount; pass++)\n        {\n            ShaderTagId mode = shader.FindPassTagValue(pass, new ShaderTagId(\"LightMode\"));\n            Debug.Log($\"Pass {pass}: {mode.name}\");\n        }\n    }\n}\n",
+      "explanation": "`name` is the tag string. Each pass's LightMode value is printed, an empty name meaning the pass has no such tag.",
+      "combine": [
+        "UnityEngine.Shader.FindPassTagValue",
+        "UnityEngine.Shader.passCount"
+      ]
+    }
+  }
+}

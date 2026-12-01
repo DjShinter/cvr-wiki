@@ -1,0 +1,68 @@
+---
+title: "CVR Texture Property Parser"
+description: "Reads a pixel color channel from a render texture and writes the remapped value to a target component property."
+source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
+---
+
+TL;DR: Reads one color channel of a pixel from a render texture, maps it from `0`-`1` to a min-max range, and writes the result into a public field or property of any component. Each task handles one pixel and one target.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+In the Add Component menu it's listed as **ChilloutVR/Texture Property Parser**. On avatars and props, a viewer's content filter can remove it together with cameras (it's tagged with the `Cameras` removable category).
+
+## Fields
+
+| Name                | Type                                 | Default        | Description |
+|---------------------|--------------------------------------|----------------|-------------|
+| `textureType`       | `TextureType`                        | `LocalTexture` | `LocalTexture` (`0`) reads `texture`; `GlobalTexture` (`1`) reads the global texture named `globalTextureName`. |
+| `texture`           | `RenderTexture`                      |                | Texture to read with `LocalTexture`. |
+| `globalTextureName` | `string`                             | empty          | Name of a global texture, for example one set by a [CVR Global Shader Updater](cvr-global-shader-updater). Must resolve to a render texture. |
+| `tasks`             | `List<CVRTexturePropertyParserTask>` | empty          | The reads and writes to perform. |
+
+### Task fields
+
+| Name           | Type         | Default | Description |
+|----------------|--------------|---------|-------------|
+| `x`, `y`       | `int`        | `0`     | Pixel coordinates. `(0, 0)` is the bottom-left pixel. |
+| `channel`      | `Channel`    | `r`     | `r`, `g`, `b` or `a`. |
+| `minValue`     | `float`      | `0`     | Value written when the channel is `0`. |
+| `maxValue`     | `float`      | `1`     | Value written when the channel is `1`. |
+| `target`       | `GameObject` |         | GameObject that holds the component. |
+| `component`    | `Component`  |         | Component to write to. The inspector lists every component on `target`. |
+| `propertyName` | `string`     | empty   | Public field or writable public property to set. |
+| `typeIndex`    | `int`        | `0`     | Type of the property, detected by the game at `Start`. |
+| `targetIndex`  | `int`        | `0`     | Which component of a vector or color to write. |
+
+## Supported property types
+
+The channel value is clamped to `0` to `1` and mapped between `minValue` and `maxValue` (unclamped, so `minValue` can be larger than `maxValue`).
+
+| Type      | `targetIndex` | Write behaviour |
+|-----------|---------------|-----------------|
+| `float`   |               | Writes the value. |
+| `int`     |               | Writes the value cast to `int`. |
+| `bool`    |               | `true` when the value is at least `0.5`. |
+| `Vector2` | `0` to `1`    | Writes X or Y; the other components keep their value. |
+| `Vector3` | `0` to `2`    | Writes X, Y or Z. |
+| `Vector4` | `0` to `3`    | Writes X, Y, Z or W. |
+| `Color`   | `0` to `3`    | Writes R, G, B or A. |
+
+:::tip[Animator parameters]
+To drive animator parameters, write into a [CVR Animator Driver](cvr-animator-driver) parameter.
+:::
+
+## Behaviour
+
+On `Start` each task looks up `propertyName` on its component, public instance fields first, then writable public properties. Tasks whose target or component belongs to an uninstantiated prefab, or whose component is missing, do nothing.
+
+The parser registers with the game's texture parser manager, which reads textures back from the GPU asynchronously (`AsyncGPUReadback`) and shares one readback per texture between parsers. Values therefore arrive a frame or more after the texture changes. On systems without async readback support, the manager falls back to a synchronous `ReadPixels` copy.
+
+With `GlobalTexture`, the manager looks the global texture up again when it changes. `SwapTexture(RenderTexture)` switches the texture at runtime.
+
+## Related
+
+See [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Animator Driver](cvr-animator-driver) and [CVR Global Material Property Updater](cvr-global-material-property-updater).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` and `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` in `Assembly-CSharp.dll`.

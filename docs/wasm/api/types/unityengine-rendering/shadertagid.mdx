@@ -1,0 +1,144 @@
+---
+title: "ShaderTagId"
+description: "UnityEngine.Rendering.ShaderTagId for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Rendering"]
+---
+
+TL;DR: A shader tag name such as `RenderType` or `LightMode`, used to look up tag values on a shader pass or subshader. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Rendering.ShaderTagId](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/shadertagid) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Read the RenderType of a shader** (prop script). The script reads the `RenderType` tag of the first subshader and the `LightMode` of the first pass, for example to tell whether a material is opaque or transparent.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class RenderTypeCheck : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Shader shader = target.sharedMaterial.shader;
+        ShaderTagId renderType = new ShaderTagId("RenderType");
+        ShaderTagId value = shader.FindSubshaderTagValue(0, renderType);
+        Debug.Log($"{shader.name} RenderType = {value.name}");
+
+        ShaderTagId lightMode = shader.FindPassTagValue(0, new ShaderTagId("LightMode"));
+        Debug.Log($"First pass LightMode = {lightMode.name}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/shadertagid) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`name`](#name) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### Equals
+
+`Equals` compares two tag ids by name. The renderer's RenderType tag is checked against Transparent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class TransparentCheck : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        ShaderTagId queue = target.sharedMaterial.shader.FindSubshaderTagValue(0, new ShaderTagId("RenderType"));
+        if (queue.Equals(new ShaderTagId("Transparent")))
+            Debug.Log(target.name + " uses a transparent shader");
+    }
+}
+```
+
+Combine with [`Shader.FindSubshaderTagValue`](/wasm/api/types/unityengine/shader#findsubshadertagvalue), [`ShaderTagId.name`](/wasm/api/types/unityengine-rendering/shadertagid#name). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/shadertagid/equals).
+
+### GetHashCode
+
+`GetHashCode` and `Equals` let ShaderTagId be a dictionary key, here counting how many renderers use each RenderType. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class TagCounter : WasmBehaviour
+{
+    public Renderer[] renderers;
+
+    void Start()
+    {
+        var counts = new System.Collections.Generic.Dictionary<ShaderTagId, int>();
+        ShaderTagId renderType = new ShaderTagId("RenderType");
+        foreach (Renderer r in renderers)
+        {
+            ShaderTagId v = r.sharedMaterial.shader.FindSubshaderTagValue(0, renderType);
+            counts[v] = counts.TryGetValue(v, out int n) ? n + 1 : 1;
+        }
+        foreach (var pair in counts) Debug.Log($"{pair.Key.name} (hash {pair.Key.GetHashCode()}): {pair.Value}");
+    }
+}
+```
+
+Combine with [`ShaderTagId.Equals`](/wasm/api/types/unityengine-rendering/shadertagid#equals), [`Shader.FindSubshaderTagValue`](/wasm/api/types/unityengine/shader#findsubshadertagvalue). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/shadertagid/gethashcode).
+
+### name
+
+`name` is the tag string. Each pass's LightMode value is printed, an empty name meaning the pass has no such tag. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class LightModeLog : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Shader shader = target.sharedMaterial.shader;
+        for (int pass = 0; pass < shader.passCount; pass++)
+        {
+            ShaderTagId mode = shader.FindPassTagValue(pass, new ShaderTagId("LightMode"));
+            Debug.Log($"Pass {pass}: {mode.name}");
+        }
+    }
+}
+```
+
+Combine with [`Shader.FindPassTagValue`](/wasm/api/types/unityengine/shader#findpasstagvalue), [`Shader.passCount`](/wasm/api/types/unityengine/shader#passcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/shadertagid/name).
+
+## Combine with
+
+These are often used together with this type: [`Shader.FindSubshaderTagValue`](/wasm/api/types/unityengine/shader#findsubshadertagvalue), [`Shader.FindPassTagValue`](/wasm/api/types/unityengine/shader#findpasstagvalue).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

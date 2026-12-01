@@ -1,0 +1,499 @@
+---
+title: "ParticleSystem.LimitVelocityOverLifetimeModule"
+description: "UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule for ChilloutVR WASM scripts: 16 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Caps or damps particle speed over their lifetime and can add drag. Get it from `particleSystem.limitVelocityOverLifetime`. It has 16 bound members and works in worlds and props. In avatars, 16 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.LimitVelocityOverLifetimeModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Slow a firework burst after the pop** (prop script). The speed cap falls from 10 to 1 over each lifetime and particles above it lose 30 percent of the excess per frame, which gives the hanging look of a real firework.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FireworkDrag : WasmBehaviour
+{
+    public ParticleSystem burst;
+
+    void Start()
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = burst.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.limit = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 10f, 1f, 1f));
+        limit.dampen = 0.3f;
+        limit.drag = new ParticleSystem.MinMaxCurve(0.5f);
+        limit.multiplyDragByParticleSize = true;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`dampen`](#dampen) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`drag`](#drag) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`dragMultiplier`](#dragmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`limit`](#limit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`limitMultiplier`](#limitmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`limitX`](#limitx) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`limitXMultiplier`](#limitxmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`limitY`](#limity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`limitYMultiplier`](#limitymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`limitZ`](#limitz) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`limitZMultiplier`](#limitzmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`multiplyDragByParticleSize`](#multiplydragbyparticlesize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`multiplyDragByParticleVelocity`](#multiplydragbyparticlevelocity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`separateAxes`](#separateaxes) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`space`](#space) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### dampen
+
+dampen is how much of the speed above the limit is removed each frame, from 0 (none) to 1 (all of it at once). Low values slow sparks gradually to the limit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftLimit : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetDampen(float strength)
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.limit = new ParticleSystem.MinMaxCurve(2f);
+        limit.dampen = Mathf.Clamp01(strength);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limit`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### drag
+
+drag applies linear drag to the particles. A curve that rises over the lifetime makes particles fly freely first and then slow down, like confetti. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AirDrag : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.drag = new ParticleSystem.MinMaxCurve(0.5f, AnimationCurve.Linear(0f, 0f, 1f, 2f));
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.dragMultiplier`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#dragmultiplier), [`ParticleSystem.LimitVelocityOverLifetimeModule.multiplyDragByParticleSize`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#multiplydragbyparticlesize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### dragMultiplier
+
+dragMultiplier scales the drag curve. Bubbles get heavy drag when the prop is underwater and light drag in air. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnderwaterBubbles : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetUnderwater(bool underwater)
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.dragMultiplier = underwater ? 4f : 0.2f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.drag`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#drag). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+enabled turns the whole limit velocity module on or off. Turning it off lets particles keep all their speed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedLimitToggle : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetLimited(bool on)
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.enabled = on;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limit`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### limit
+
+limit is the maximum speed over the particle's lifetime when separateAxes is off. A falling curve lets an explosion start fast and settle into slow drifting debris. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ExplosionSlowdown : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.limit = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 20f, 1f, 1f));
+        limit.dampen = 0.2f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limitMultiplier`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limitmultiplier), [`ParticleSystem.LimitVelocityOverLifetimeModule.dampen`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#dampen). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### limitMultiplier
+
+limitMultiplier scales the limit curve as one number, easy to drive from a slider on the prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LimitSlider : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetLimit(float amount)
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.limitMultiplier = Mathf.Lerp(0.5f, 10f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limit`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### limitX
+
+limitX is the speed limit along the X axis, used only when separateAxes is on. Limiting a single axis keeps particles moving freely in the other directions. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LimitXAxis : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.separateAxes = true;
+        limit.limitX = new ParticleSystem.MinMaxCurve(1f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#separateaxes), [`ParticleSystem.LimitVelocityOverLifetimeModule.limitXMultiplier`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limitxmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### limitXMultiplier
+
+limitXMultiplier scales the X axis limit curve. A slider sets the maximum X speed directly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LimitXSlider : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetMax(float maxSpeed)
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.separateAxes = true;
+        limit.limitXMultiplier = Mathf.Max(0f, maxSpeed);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limitX`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limitx). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### limitY
+
+limitY is the speed limit along the Y axis, used only when separateAxes is on. Limiting a single axis keeps particles moving freely in the other directions. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LimitYAxis : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.separateAxes = true;
+        limit.limitY = new ParticleSystem.MinMaxCurve(1f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#separateaxes), [`ParticleSystem.LimitVelocityOverLifetimeModule.limitYMultiplier`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limitymultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### limitYMultiplier
+
+limitYMultiplier scales the Y axis limit curve. A slider sets the maximum Y speed directly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LimitYSlider : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetMax(float maxSpeed)
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.separateAxes = true;
+        limit.limitYMultiplier = Mathf.Max(0f, maxSpeed);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limitY`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### limitZ
+
+limitZ is the speed limit along the Z axis, used only when separateAxes is on. Limiting a single axis keeps particles moving freely in the other directions. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LimitZAxis : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.separateAxes = true;
+        limit.limitZ = new ParticleSystem.MinMaxCurve(1f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#separateaxes), [`ParticleSystem.LimitVelocityOverLifetimeModule.limitZMultiplier`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limitzmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### limitZMultiplier
+
+limitZMultiplier scales the Z axis limit curve. A slider sets the maximum Z speed directly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LimitZSlider : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetMax(float maxSpeed)
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.separateAxes = true;
+        limit.limitZMultiplier = Mathf.Max(0f, maxSpeed);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limitZ`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limitz). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### multiplyDragByParticleSize
+
+multiplyDragByParticleSize makes larger particles feel more drag, so big leaves drift while small seeds keep flying. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeDrag : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetSizeDrag(bool bigSlowDown)
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.drag = new ParticleSystem.MinMaxCurve(1f);
+        limit.multiplyDragByParticleSize = bigSlowDown;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.multiplyDragByParticleVelocity`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#multiplydragbyparticlevelocity), [`ParticleSystem.LimitVelocityOverLifetimeModule.drag`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#drag). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### multiplyDragByParticleVelocity
+
+multiplyDragByParticleVelocity scales drag with speed, which is closer to real air resistance: fast particles slow down sharply, slow ones barely at all. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class QuadraticDrag : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.drag = new ParticleSystem.MinMaxCurve(0.2f);
+        limit.multiplyDragByParticleVelocity = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.multiplyDragByParticleSize`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#multiplydragbyparticlesize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### separateAxes
+
+separateAxes switches from one overall limit to a limit per axis. A waterfall can then fall quickly while barely spreading sideways. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WaterfallLimit : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.separateAxes = true;
+        limit.limitX = new ParticleSystem.MinMaxCurve(0.5f);
+        limit.limitY = new ParticleSystem.MinMaxCurve(8f);
+        limit.limitZ = new ParticleSystem.MinMaxCurve(0.5f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.limitX`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#limitx), [`ParticleSystem.LimitVelocityOverLifetimeModule.space`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#space). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### space
+
+space picks whether the per axis limits are measured in local or world axes. In local space, tilting the emitter tilts the limited axis with it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LocalSpaceLimit : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = effect.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.separateAxes = true;
+        limit.space = ParticleSystemSimulationSpace.Local;
+        limit.limitY = new ParticleSystem.MinMaxCurve(1f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LimitVelocityOverLifetimeModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-limitvelocityoverlifetimemodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

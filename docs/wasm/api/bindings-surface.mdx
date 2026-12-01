@@ -1,0 +1,75 @@
+---
+title: "Bindings Surface"
+description: "Every bound Unity, TMPro and CVR type and member in the current game build, with world, prop and avatar availability, access checks and component whitelists."
+tags: [wasm, bindings, reference, explorer]
+---
+
+TL;DR: The current game build binds 333 types with 4,276 members for WASM scripts. Search them below, or paste a script to see which bound APIs it uses. Each type and member shows whether it works in worlds, props and avatars, which access check it runs, and whether the game keeps the component on loaded content.
+
+The data is taken from the current game build, which runs Unity 6000.3.26f1, and from CCK 4.0.2 Preview.3-Wasm.44 (WASM module 0.0.86), checked against game build public-scripting 2026-11-28 (build 27001621). You build with Unity 2021.3.19f1 to 2022.3.61f1, the range the CCK supports. The documentation links point at the Unity 6000.3 scripting reference, the uGUI and TextMeshPro package reference and the AI Navigation package reference. CVR types link to [CVR Host Functions](cvr-bindings.md). If a type or member is not listed, scripts cannot call it.
+
+The explorer below needs JavaScript. The same data is on one plain page per type under [Type Reference](/wasm/api/types/), for example [Physics](/wasm/api/types/unityengine/physics/) with every overload of `Raycast`, `SphereCast` and `OverlapSphere`, and as JSON at `/assets/wasm-api.json`. For a prop-focused summary, see [Prop Scripting Guide](../prop-scripting.md).
+
+## How to read the badges
+
+World scripts link against the world linker. Prop scripts and avatar scripts both link against the prop linker, so a member that the prop linker lacks is world-only. The current game build gives avatar scripts no owner context, so any member that runs an access check throws in an avatar.
+
+| Badge | Meaning |
+| --- | --- |
+| Works | Bound for this content type. It runs, provided its target passes the access check shown with it. |
+| Limited | Only part of it works here: some overloads are world-only (for example `new Texture2D(...)` in a prop), only reading or only writing works, or the component is kept only on your own avatar. |
+| Does nothing | World-only. In a prop or avatar the call compiles and loads, but the game stubs it: it returns zero, false, an empty value or a handle `0` object that is not null but is not real, and raises no error. |
+| Throws | The call raises an exception. In avatars this is every member with an access check. A few members throw everywhere they are bound (`World.Name`, `Player.SetOriginPosition`), and `UnityEngine.PhysicsMaterial` is marked this way because the CCK module has no class for it, so code naming it does not compile. |
+| Stripped | The component is not whitelisted for this content type, so the game removes it from loaded content and `GetComponent` won't find it. |
+| Not whitelisted | A component type with no whitelist rule at all. It is stripped from every content type. |
+| Base class | An abstract component base. `GetComponent` with it finds any whitelisted subclass. |
+
+The access check reads `Owner|Scope`. The owner part says whose copy of the script may call the member: `Any` means any world script and every copy of a prop script, `Self` means a world script or only the spawner's copy of a prop. Neither matches an avatar script. The scope part says which targets pass: `Self` means objects of the script's own content (anything else throws), `Self+ExternalContent` means its own content or other content in the scene, and `Any` means any target, which is what static members and value types usually check. A member with no check is the only kind that works in avatars. Reads and writes of a property often have different checks, and both are shown.
+
+The component whitelist is the game's content allow list. It names the content types (avatar, prop, world) on which the game keeps a component. Where a component is kept only on your own avatar, the badge says so.
+
+<BindingsExplorer />
+
+## Counts by module
+
+| Module | Types | Members | World-only members |
+| --- | --- | --- | --- |
+| `UnityEngine` | 220 | 2,913 | 131 |
+| `UnityEngine.UI` | 36 | 357 | 0 |
+| `TMPro` | 28 | 392 | 0 |
+| `UnityEngine.AI` | 14 | 142 | 9 |
+| `UnityEngine.Rendering` | 9 | 103 | 0 |
+| `UnityEngine.Animations` | 7 | 89 | 0 |
+| `Unity.AI.Navigation` | 4 | 40 | 4 |
+| `UnityEngine.EventSystems` | 2 | 6 | 0 |
+| `UnityEngine.Playables` | 1 | 12 | 0 |
+| CVR | 12 | 222 | 14 |
+
+Enums are not listed. They cross the boundary as integers, so any enum that a bound member uses works. Blittable value types (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` and similar) are not listed either. The script copies them through linear memory, and the guest runtime implements their math.
+
+Nested types use a dot, as in C#: `Camera.GateFitParameters`, `ParticleSystem.MainModule`. Each bound type has a generated binder class `WasmScripting.Bindings.<Namespace>.<Type>Links` in `Assembly-CSharp.dll`, where a nested type uses an underscore (`ParticleSystem_MainModule`).
+
+## World-only types
+
+These types are bound for the world linker only. Every member of them does nothing in props and avatars.
+
+| Type | What it does |
+| --- | --- |
+| `UnityEngine.Input` | Keyboard and mouse reads. Values are blanked while CVR blocks input. |
+| `UnityEngine.ComputeBuffer` | GPU buffers. |
+| `UnityEngine.ComputeShader` | Compute dispatch. |
+| `UnityEngine.GraphicsBuffer` | GPU buffers, including `SetData` and `GetData`. |
+| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` and `BuildGenericAvatar`, which create `Avatar` assets at runtime. |
+| `CVR.World` | The current world's name and content id. In worlds every member throws `NotImplementedException` in the current game build. |
+| `CVR.WorldSettings` | Prop and player visibility for the instance. |
+| `CVR.FileStorage` | Per-user file storage for worlds. See [File Storage](../file-storage.md). |
+
+`WasmScripting.WorldPermissions` is world-only as well. Many shared types also have world-only members: object constructors (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, every `new Texture2D` overload but one), global setters such as `Physics.gravity` and the `RenderSettings` setters, direct rendering (`Camera.Render`, the command buffer methods, the `RenderParams` constructors) and NavMesh baking. Value constructors such as `new MaterialPropertyBlock()`, `new Keyframe(...)` and `new Gradient()` are bound for props. Set the explorer's filter to "World-only members only" to list them.
+
+## CVR types
+
+The CVR rows are the host functions in the `CVR` import module. Scripts reach them through the CCK stub classes `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking`, `WasmScripting.FileStorage` and the others in `Assembly-CSharp.dll`. Some CCK helpers are written on top of these calls and do not appear here. See [CVR Host Functions](cvr-bindings.md) for the full CVR surface.
+
+## Related
+
+[UnityEngine Surface](unity-surface.md) explains how binders are generated, gated and guarded. [Not Exposed](not-exposed.md) lists what is missing and what to use instead. The [Script Validator](../validator.mdx) checks a whole script against this surface.

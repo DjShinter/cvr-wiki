@@ -1,0 +1,49 @@
+{
+  "type": "TMPro.TMP_Asset",
+  "summary": "The base class of TextMeshPro font and sprite assets. It carries the asset's hash code and its default material, which is what you compare or reuse when matching labels to one look.",
+  "example": {
+    "title": "Make every label use the title's font",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FontMatcher : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TextMeshPro[] labels;\n\n    void Start()\n    {\n        TMP_Asset titleFont = title.font;\n        foreach (TextMeshPro label in labels)\n        {\n            TMP_Asset current = label.font;\n            if (current == titleFont) continue;\n            label.font = title.font;\n            label.fontSharedMaterial = titleFont.material;\n        }\n    }\n}\n",
+    "explanation": "Treats each label's font as a `TMP_Asset`, compares it with the title's font and copies the font and its default `material` where they differ. Drag the heading into `title` and the other labels into `labels`."
+  },
+  "combine": [
+    "TMPro.TMP_FontAsset",
+    "TMPro.TMP_Text.font",
+    "TMPro.TMP_Text.fontSharedMaterial"
+  ],
+  "members": {
+    "hashCode": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FontSwitchCheck : WasmBehaviour\n{\n    public TextMeshPro label;\n    public TMP_FontAsset fancy;\n\n    [ExternallyVisible]\n    public void UseFancy()\n    {\n        if (label.font == fancy) return;\n        label.font = fancy;\n    }\n}\n",
+      "explanation": "`hashCode` is not bound in the current game build, so the call does nothing and returns a default value. To skip assigning a font that is already in use, compare the font asset references directly as shown here.",
+      "combine": [
+        "TMPro.TMP_Text.font"
+      ]
+    },
+    "instanceID": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AssetIdLog : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    void Start()\n    {\n        TMP_Asset font = label.font;\n        Debug.Log($\"{font.name} hash {font.GetHashCode()}\");\n    }\n}\n",
+      "explanation": "`instanceID` is not bound in the current game build, so the call does nothing and returns a default value. Use `GetHashCode` instead, which gives a number that tells apart two assets with the same name in logs.",
+      "combine": [
+        "UnityEngine.Object.GetHashCode"
+      ]
+    },
+    "materialHashCode": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MaterialMatch : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TextMeshPro subtitle;\n\n    void Start()\n    {\n        TMP_Asset a = title.font;\n        TMP_Asset b = subtitle.font;\n        if (a.material != b.material) Debug.Log(\"Title and subtitle use different font materials\");\n    }\n}\n",
+      "explanation": "`materialHashCode` is not bound in the current game build, so the call does nothing and returns a default value. Compare the default `material` references of the two assets instead, which differ when two labels use different font materials.",
+      "combine": [
+        "TMPro.TMP_Asset.material"
+      ]
+    },
+    "material": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OutlinePreset : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    void Start()\n    {\n        TMP_Asset font = label.font;\n        label.fontSharedMaterial = font.material;\n    }\n}\n",
+      "explanation": "material is the default material of a font or sprite asset. Assigning it resets a label that had a custom material back to the font's own look.",
+      "combine": [
+        "TMPro.TMP_Text.fontSharedMaterial"
+      ]
+    }
+  }
+}

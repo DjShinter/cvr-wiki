@@ -1,0 +1,207 @@
+---
+title: "PhysicsMaterial"
+description: "UnityEngine.PhysicsMaterial for ChilloutVR WASM scripts: bound by the game but missing from the CCK WASM module, so scripts cannot use it."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The Unity 6 name for the friction and bounce material of a 3D collider. Scripts cannot change physics materials in the current game build: this type cannot be used from a script, and the CCK name `PhysicMaterial` is not bound either, so its members do nothing and return default values. Set the material on the collider in the editor. To change how a surface behaves at runtime, prepare colliders with different materials and toggle them, or push bodies with forces from collision events. The game binds 6 members, but the CCK WASM module has no `UnityEngine.PhysicsMaterial` class, so a script that names it does not compile.
+
+<ApiAvailability world="fails" prop="fails" avatar="fails" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
+
+**Not available.** The game binds these members, but the CCK WASM module that scripts compile against has no class that calls them. Use [`PhysicMaterial`](/wasm/api/types/unityengine/physicmaterial) instead, which the module does include and the game binds for worlds and props.
+
+Unity reference: [UnityEngine.PhysicsMaterial](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsmaterial) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Bouncy pad from a collider material** (prop script). Scripts cannot read or change collider materials in the current game build, so the pad's bounce material is set in the editor. For extra bounce that does not depend on the other object's material, the script adds an upward speed change to each of your own bodies that lands on the pad, scaled by the impact speed.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BouncePad : WasmBehaviour
+{
+    // The pad's bouncy material is set on its collider in the editor.
+    public float boost = 0.9f;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        Rigidbody body = collision.rigidbody;
+        if (body == null) return;
+        float into = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, transform.up));
+        if (into > 0.01f)
+            body.AddForce(transform.up * into * boost, ForceMode.VelocityChange);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsmaterial) | constructor (2 overloads) | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." compact /> | any target |
+| [`bounceCombine`](#bouncecombine) | property | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." compact /> | read: own or other content; write: own content only |
+| [`bounciness`](#bounciness) | property | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." compact /> | read: own or other content; write: own content only |
+| [`dynamicFriction`](#dynamicfriction) | property | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." compact /> | read: own or other content; write: own content only |
+| [`frictionCombine`](#frictioncombine) | property | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." compact /> | read: own or other content; write: own content only |
+| [`staticFriction`](#staticfriction) | property | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### bounceCombine
+
+`bounceCombine` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the combine mode on the material in the editor. For a surface that bounces anything off it whatever its material, this script sets the upward speed of each of your own bodies that hits it from the impact speed. (prop script)
+
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="read: own or other content; write: own content only" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SuperBall : WasmBehaviour
+{
+    public float bounce = 0.95f;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        Rigidbody body = collision.rigidbody;
+        if (body == null) return;
+        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);
+        Vector3 up = transform.up;
+        float into = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, up));
+        if (into < 0.01f) return;
+        body.AddForce(up * (into * bounce - Vector3.Dot(v, up)), ForceMode.VelocityChange);
+    }
+}
+```
+
+Combine with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsmaterial/bouncecombine).
+
+### bounciness
+
+`bounciness` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set it on the material in the editor. To tune bounce from a dial at runtime, this surface gives each of your own bodies that hits it an upward speed equal to a share of its impact speed. (prop script)
+
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="read: own or other content; write: own content only" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BounceDial : WasmBehaviour
+{
+    public float bounce = 0.5f;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        Rigidbody body = collision.rigidbody;
+        if (body == null) return;
+        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);
+        Vector3 up = transform.up;
+        float into = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, up));
+        if (into < 0.01f) return;
+        body.AddForce(up * (into * bounce - Vector3.Dot(v, up)), ForceMode.VelocityChange);
+    }
+
+    [ExternallyVisible]
+    public void SetBounce(float amount)
+    {
+        bounce = Mathf.Clamp01(amount);
+    }
+}
+```
+
+Combine with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsmaterial/bounciness).
+
+### dynamicFriction
+
+`dynamicFriction` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the sliding friction on the material in the editor. To turn a floor into ice at runtime, give a second collider an icy material and enable it in place of the normal one. (prop script)
+
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="read: own or other content; write: own content only" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class IcePatch : WasmBehaviour
+{
+    // Both colliders are set up in the editor, the ice one with a
+    // nearly frictionless material using Minimum combine.
+    public Collider floor;
+    public Collider ice;
+
+    [ExternallyVisible]
+    public void Freeze()
+    {
+        ice.enabled = true;
+        floor.enabled = false;
+    }
+}
+```
+
+Combine with [`Collider.enabled`](/wasm/api/types/unityengine/collider#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsmaterial/dynamicfriction).
+
+### frictionCombine
+
+`frictionCombine` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set the combine mode on the material in the editor. For pads that grip even on slippery objects, this script brakes the sideways movement of each of your own bodies touching them. (prop script)
+
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="read: own or other content; write: own content only" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GripPads : WasmBehaviour
+{
+    public float grip = 20f;
+
+    void OnCollisionStay(Collision collision)
+    {
+        Rigidbody body = collision.rigidbody;
+        if (body == null) return;
+        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);
+        Vector3 sliding = Vector3.ProjectOnPlane(v, transform.up);
+        body.AddForce(-sliding * grip, ForceMode.Acceleration);
+    }
+}
+```
+
+Combine with [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsmaterial/frictioncombine).
+
+### staticFriction
+
+`staticFriction` cannot be used from a script in the current game build, because scripts reach it through `PhysicMaterial`, which is not bound, so the call does nothing and returns a default value. Set it on the material in the editor. To keep a cup from sliding off a tilted tray from a script, this example cancels the slow sideways movement of each of your own bodies resting on the tray. (prop script)
+
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="read: own or other content; write: own content only" note="Not available: the CCK WASM module has no class for this type, so code that uses it does not compile." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StayPut : WasmBehaviour
+{
+    public float holdBelow = 0.2f;
+
+    void OnCollisionStay(Collision collision)
+    {
+        Rigidbody body = collision.rigidbody;
+        if (body == null) return;
+        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);
+        Vector3 sliding = Vector3.ProjectOnPlane(v, transform.up);
+        if (sliding.magnitude < holdBelow)
+            body.AddForce(-sliding, ForceMode.VelocityChange);
+    }
+}
+```
+
+Combine with [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigidbody), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsmaterial/staticfriction).
+
+## Combine with
+
+These are often used together with this type: [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

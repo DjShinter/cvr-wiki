@@ -1,0 +1,169 @@
+{
+  "type": "UnityEngine.Texture",
+  "summary": "Base class of all textures, with size, filtering and wrap mode. Works on any Texture2D, RenderTexture or cubemap a script references.",
+  "example": {
+    "title": "Crisp pixel art filtering",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PixelArtScreen : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        tex.filterMode = FilterMode.Point;\n        tex.wrapMode = TextureWrapMode.Clamp;\n        tex.anisoLevel = 0;\n        Debug.Log($\"{tex.name}: {tex.width}x{tex.height}, {tex.mipmapCount} mips, texel {tex.texelSize}\");\n    }\n}\n",
+    "explanation": "Point filtering keeps a low resolution pixel art texture sharp instead of blurry, and clamping avoids bleeding at the edges."
+  },
+  "combine": [
+    "UnityEngine.Texture2D",
+    "UnityEngine.Material.mainTexture"
+  ],
+  "members": {
+    "GenerateAllMips": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MipCountCheck : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        bool fullChain = tex.mipmapCount > 1;\n        Debug.Log($\"{tex.name} has {tex.mipmapCount} mips; the constant for all mips is {Texture.GenerateAllMips}\");\n        if (!fullChain) tex.filterMode = FilterMode.Bilinear;\n    }\n}\n",
+      "explanation": "GenerateAllMips is a constant (-1) that Unity APIs accept as a mip count meaning generate the full chain. No bound method takes it in the current game build, so here it is only logged next to the texture's real mip count.",
+      "combine": [
+        "UnityEngine.Texture.mipmapCount"
+      ]
+    },
+    "IncrementUpdateCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ManualDirtyFlag : WasmBehaviour\n{\n    public Renderer screen;\n\n    [ExternallyVisible]\n    public void MarkChanged()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        tex.IncrementUpdateCount();\n        Debug.Log(\"Update count now \" + tex.updateCount);\n    }\n}\n",
+      "explanation": "IncrementUpdateCount bumps the texture's updateCount by hand, which other scripts that watch updateCount treat as the texture having changed.",
+      "combine": [
+        "UnityEngine.Texture.updateCount"
+      ]
+    },
+    "anisoLevel": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SharpFloorTexture : WasmBehaviour\n{\n    public Renderer screen;\n\n    [ExternallyVisible]\n    public void SetAniso(int level)\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        tex.anisoLevel = Mathf.Clamp(level, 0, 16);\n    }\n}\n",
+      "explanation": "anisoLevel sets anisotropic filtering from 0 to 16. Higher values keep a floor texture sharp when seen at a shallow angle.",
+      "combine": [
+        "UnityEngine.Texture.filterMode",
+        "UnityEngine.Texture.mipMapBias"
+      ]
+    },
+    "dimension": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TextureKind : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        if (tex.dimension == UnityEngine.Rendering.TextureDimension.Cube) Debug.Log(tex.name + \" is a cubemap\");\n        else Debug.Log(tex.name + \" is \" + tex.dimension);\n    }\n}\n",
+      "explanation": "dimension tells you whether the texture is 2D, 3D, a cubemap or an array. Check it before treating an unknown texture as a plain 2D image.",
+      "combine": [
+        "UnityEngine.Texture.graphicsFormat"
+      ]
+    },
+    "filterMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PixelArtToggle : WasmBehaviour\n{\n    public Renderer screen;\n\n    [ExternallyVisible]\n    public void SetCrisp(bool crisp)\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        tex.filterMode = crisp ? FilterMode.Point : FilterMode.Bilinear;\n    }\n}\n",
+      "explanation": "filterMode picks point, bilinear or trilinear sampling. Point filtering keeps pixel art crisp on an arcade screen.",
+      "combine": [
+        "UnityEngine.Texture.anisoLevel",
+        "UnityEngine.Texture.wrapMode"
+      ]
+    },
+    "graphicsFormat": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FormatInfo : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        Debug.Log($\"{tex.name}: {tex.graphicsFormat}, sRGB data {tex.isDataSRGB}\");\n    }\n}\n",
+      "explanation": "graphicsFormat is the exact GPU format of the texture, read only on the base Texture class.",
+      "combine": [
+        "UnityEngine.Texture.isDataSRGB",
+        "UnityEngine.Texture.dimension"
+      ]
+    },
+    "height": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AspectFitter : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        float aspect = (float)tex.width / tex.height;\n        screen.transform.localScale = new Vector3(aspect, 1f, 1f);\n    }\n}\n",
+      "explanation": "height is the texture height in pixels. Dividing width by height scales a picture frame so the image is not stretched.",
+      "combine": [
+        "UnityEngine.Texture.width",
+        "UnityEngine.Texture.texelSize"
+      ]
+    },
+    "isDataSRGB": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ColorSpaceCheck : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        if (!tex.isDataSRGB) Debug.Log(tex.name + \" holds linear data, it is probably a mask or normal map\");\n    }\n}\n",
+      "explanation": "isDataSRGB is true for color textures stored in sRGB. Linear textures are usually data such as masks or normal maps.",
+      "combine": [
+        "UnityEngine.Texture.graphicsFormat"
+      ]
+    },
+    "isReadable": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ReadableCheck : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        Debug.Log(tex.name + (tex.isReadable ? \" can be read on the CPU\" : \" is GPU only\"));\n    }\n}\n",
+      "explanation": "isReadable is true when the texture's pixels are kept in CPU memory, which the Read/Write import setting controls. Only readable textures can be sampled with GetPixel on a Texture2D.",
+      "combine": [
+        "UnityEngine.Texture2D.GetPixel"
+      ]
+    },
+    "mipMapBias": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlurryDistance : WasmBehaviour\n{\n    public Renderer screen;\n\n    [ExternallyVisible]\n    public void SetBias(float bias)\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        tex.mipMapBias = Mathf.Clamp(bias, -1f, 2f);\n    }\n}\n",
+      "explanation": "mipMapBias shifts which mip level is sampled. Positive values blur the texture early, negative values sharpen it at the cost of shimmering.",
+      "combine": [
+        "UnityEngine.Texture.mipmapCount",
+        "UnityEngine.Texture.anisoLevel"
+      ]
+    },
+    "mipmapCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MipReport : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        Debug.Log($\"{tex.name} has {tex.mipmapCount} mip levels\");\n        if (tex.mipmapCount == 1) tex.filterMode = FilterMode.Bilinear;\n    }\n}\n",
+      "explanation": "mipmapCount is the number of mip levels. Trilinear filtering needs more than one, so a texture without mips falls back to bilinear.",
+      "combine": [
+        "UnityEngine.Texture.mipMapBias",
+        "UnityEngine.Texture.filterMode"
+      ]
+    },
+    "texelSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TexelOffset : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        Vector2 texel = tex.texelSize;\n        screen.material.SetVector(\"_TexelOffset\", new Vector4(texel.x, texel.y, 0f, 0f));\n    }\n}\n",
+      "explanation": "texelSize is the size of one pixel in UV units, 1 divided by the width and height. Shaders that sample neighbouring pixels need it.",
+      "combine": [
+        "UnityEngine.Texture.width",
+        "UnityEngine.Material.SetVector"
+      ]
+    },
+    "updateCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TextureWatcher : WasmBehaviour\n{\n    public Renderer screen;\n    private uint lastCount;\n    void Update()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        if (tex.updateCount == lastCount) return;\n        lastCount = tex.updateCount;\n        Debug.Log(tex.name + \" changed\");\n    }\n}\n",
+      "explanation": "updateCount increases each time the texture's contents change. Comparing it with the last seen value tells the script when to react.",
+      "combine": [
+        "UnityEngine.Texture.IncrementUpdateCount"
+      ]
+    },
+    "width": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResolutionLabel : WasmBehaviour\n{\n    public Renderer screen;\n    public TMPro.TMP_Text label;\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        label.text = $\"{tex.width} x {tex.height}\";\n    }\n}\n",
+      "explanation": "width is the texture width in pixels; on the base Texture class it should be read, not set.",
+      "combine": [
+        "UnityEngine.Texture.height",
+        "UnityEngine.Texture.texelSize"
+      ]
+    },
+    "wrapMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TilingFloor : WasmBehaviour\n{\n    public Renderer screen;\n\n    [ExternallyVisible]\n    public void SetTiling(bool tile)\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        tex.wrapMode = tile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;\n        screen.material.mainTextureScale = tile ? new Vector2(4f, 4f) : Vector2.one;\n    }\n}\n",
+      "explanation": "wrapMode sets how UVs outside 0 to 1 are handled on every axis at once. Repeat tiles the texture across a floor, Clamp stretches the edge pixels.",
+      "combine": [
+        "UnityEngine.Texture.wrapModeU",
+        "UnityEngine.Material.mainTextureScale"
+      ]
+    },
+    "wrapModeU": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WrapUOnly : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        tex.wrapModeU = TextureWrapMode.Repeat;\n    }\n}\n",
+      "explanation": "wrapModeU sets the wrap mode for the horizontal axis only. A scrolling banner repeats horizontally but clamps vertically.",
+      "combine": [
+        "UnityEngine.Texture.wrapMode"
+      ]
+    },
+    "wrapModeV": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WrapVOnly : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        tex.wrapModeV = TextureWrapMode.Clamp;\n    }\n}\n",
+      "explanation": "wrapModeV sets the wrap mode for the vertical axis only. Clamping one axis while the other repeats avoids bleeding at the top and bottom of a strip texture.",
+      "combine": [
+        "UnityEngine.Texture.wrapMode"
+      ]
+    },
+    "wrapModeW": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WrapWOnly : WasmBehaviour\n{\n    public Renderer screen;\n\n    void Start()\n    {\n        Texture tex = screen.material.mainTexture;\n        if (tex == null) return;\n        tex.wrapModeW = TextureWrapMode.Clamp;\n    }\n}\n",
+      "explanation": "wrapModeW sets the wrap mode for the depth (only for 3D textures) axis only. It has no visible effect on a 2D texture.",
+      "combine": [
+        "UnityEngine.Texture.wrapMode"
+      ]
+    }
+  }
+}

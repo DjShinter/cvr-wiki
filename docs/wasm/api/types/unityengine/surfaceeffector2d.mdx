@@ -1,0 +1,204 @@
+---
+title: "SurfaceEffector2D"
+description: "UnityEngine.SurfaceEffector2D for ChilloutVR WASM scripts: 6 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Moves 2D bodies along the surface of a collider, like a conveyor belt. Scripts change its speed and direction. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.SurfaceEffector2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/surfaceeffector2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**A reversible 2D conveyor** (world script). A button flips the belt direction by negating `speed`. The collider needs Used By Effector enabled.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Conveyor2D : WasmBehaviour
+{
+    public SurfaceEffector2D belt;
+    public float beltSpeed = 3f;
+    private bool reversed;
+
+    [ExternallyVisible]
+    public void Reverse()
+    {
+        reversed = !reversed;
+        belt.speed = reversed ? -beltSpeed : beltSpeed;
+        belt.speedVariation = 0.2f;
+        belt.forceScale = 0.5f;
+        belt.useFriction = false;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`forceScale`](#forcescale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`speed`](#speed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`speedVariation`](#speedvariation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useBounce`](#usebounce) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useContactForce`](#usecontactforce) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useFriction`](#usefriction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### forceScale
+
+`forceScale` (0 to 1) is how much of the speed difference is corrected each step. Low values let heavy crates slip. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GentleBelt : WasmBehaviour
+{
+    public SurfaceEffector2D belt;
+
+    [ExternallyVisible]
+    public void SetGrip(float g)
+    {
+        belt.forceScale = Mathf.Clamp01(g);
+    }
+}
+```
+
+Combine with [`SurfaceEffector2D.speed`](/wasm/api/types/unityengine/surfaceeffector2d#speed), [`SurfaceEffector2D.useContactForce`](/wasm/api/types/unityengine/surfaceeffector2d#usecontactforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/surfaceeffector2d/forcescale).
+
+### speed
+
+`speed` is the tangent speed along the surface; negative runs it backward. A lever sets the conveyor's speed. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedLever : WasmBehaviour
+{
+    public SurfaceEffector2D belt;
+
+    [ExternallyVisible]
+    public void SetSpeed(float s)
+    {
+        belt.speed = Mathf.Lerp(-5f, 5f, s);
+    }
+}
+```
+
+Combine with [`SurfaceEffector2D.speedVariation`](/wasm/api/types/unityengine/surfaceeffector2d#speedvariation), [`SurfaceEffector2D.forceScale`](/wasm/api/types/unityengine/surfaceeffector2d#forcescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/surfaceeffector2d/speed).
+
+### speedVariation
+
+`speedVariation` adds a random amount up to this value to the speed each step, so items jostle along a rough belt. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RoughBelt : WasmBehaviour
+{
+    public SurfaceEffector2D belt;
+
+    void Start()
+    {
+        belt.speed = 3f;
+        belt.speedVariation = 1f;
+    }
+}
+```
+
+Combine with [`SurfaceEffector2D.speed`](/wasm/api/types/unityengine/surfaceeffector2d#speed), [`Random`](/wasm/api/types/unityengine/random). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/surfaceeffector2d/speedvariation).
+
+### useBounce
+
+With `useBounce` on, bounce material on the contact still applies; off, the effector removes bounce. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BouncyRamp : WasmBehaviour
+{
+    public SurfaceEffector2D belt;
+
+    void Start()
+    {
+        belt.useBounce = true;
+    }
+}
+```
+
+Combine with [`SurfaceEffector2D.useFriction`](/wasm/api/types/unityengine/surfaceeffector2d#usefriction), [`PhysicsMaterial2D`](/wasm/api/types/unityengine/physicsmaterial2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/surfaceeffector2d/usebounce).
+
+### useContactForce
+
+`useContactForce` applies the force at the contact point instead of the center of mass, so items can tip over as the belt pushes their bottom. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PushingBelt : WasmBehaviour
+{
+    public SurfaceEffector2D belt;
+
+    void Start()
+    {
+        belt.useContactForce = true;
+    }
+}
+```
+
+Combine with [`SurfaceEffector2D.forceScale`](/wasm/api/types/unityengine/surfaceeffector2d#forcescale), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/surfaceeffector2d/usecontactforce).
+
+### useFriction
+
+`useFriction` keeps the contact friction while moving items; with it off, the belt feels like ice. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class IceBelt : WasmBehaviour
+{
+    public SurfaceEffector2D belt;
+
+    [ExternallyVisible]
+    public void SetIcy(bool icy)
+    {
+        belt.useFriction = !icy;
+    }
+}
+```
+
+Combine with [`SurfaceEffector2D.useBounce`](/wasm/api/types/unityengine/surfaceeffector2d#usebounce), [`SurfaceEffector2D.forceScale`](/wasm/api/types/unityengine/surfaceeffector2d#forcescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/surfaceeffector2d/usefriction).
+
+## Combine with
+
+These are often used together with this type: [`PlatformEffector2D`](/wasm/api/types/unityengine/platformeffector2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

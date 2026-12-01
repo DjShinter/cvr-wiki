@@ -1,0 +1,87 @@
+{
+  "type": "CVR.Portal",
+  "summary": "A handle to an instance portal. World scripts receive one in `OnPortalCreated` and can read who dropped it, where it is, and move or turn it.",
+  "example": {
+    "title": "Line up dropped portals",
+    "target": "world",
+    "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalRow : WasmBehaviour\n{\n    public Transform rowStart;\n    public float spacing = 2.5f;\n    int count;\n\n    void OnPortalCreated(Portal portal)\n    {\n        if (portal.IsAnchored()) return;\n        portal.SetPosition(rowStart.position + rowStart.right * spacing * count);\n        portal.SetRotation(rowStart.rotation);\n        Debug.Log(\"Portal by \" + portal.Spawner.GetUsername() + \" placed in slot \" + count);\n        count = (count + 1) % 8;\n    }\n}\n",
+    "explanation": "Every portal a player drops is moved into a row of eight slots starting at `rowStart`, so the plaza stays tidy. Scene portals are left alone."
+  },
+  "combine": [
+    "CVR.Player",
+    "CVR.Prop"
+  ],
+  "members": {
+    "GetPosition": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalBeacon : WasmBehaviour\n{\n    public Transform beacon;\n    Portal last;\n\n    void OnPortalCreated(Portal portal) => last = portal;\n\n    void Update()\n    {\n        if (last == null) { beacon.gameObject.SetActive(false); return; }\n        beacon.gameObject.SetActive(true);\n        beacon.position = last.GetPosition() + Vector3.up * 3f;\n    }\n\n    void OnPortalDestroyed(Portal portal) { if (portal == last) last = null; }\n}\n",
+      "explanation": "`GetPosition()` returns where a portal stands. The world floats a beacon over the newest portal so people can find it.",
+      "combine": [
+        "CVR.Portal.GetRotation",
+        "CVR.Portal.Spawner"
+      ]
+    },
+    "GetRotation": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalArrow : WasmBehaviour\n{\n    public Transform arrow;\n\n    void OnPortalCreated(Portal portal)\n    {\n        Quaternion rot = portal.GetRotation();\n        arrow.position = portal.GetPosition() + rot * Vector3.forward * 1.5f;\n        arrow.rotation = rot;\n    }\n}\n",
+      "explanation": "`GetRotation()` returns the portal's facing. A floor arrow is placed in front of each new portal pointing the way through it.",
+      "combine": [
+        "CVR.Portal.GetPosition"
+      ]
+    },
+    "SetPosition": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalDock : WasmBehaviour\n{\n    public Transform dock;\n\n    void OnPortalCreated(Portal portal)\n    {\n        if (portal.IsAnchored()) return;\n        portal.SetPosition(dock.position);\n        portal.SetRotation(dock.rotation);\n    }\n}\n",
+      "explanation": "`SetPosition(Vector3)` moves a portal. This world moves every player dropped portal to a dock spot, while portals placed in the scene stay put.",
+      "combine": [
+        "CVR.Portal.SetRotation",
+        "CVR.Portal.IsAnchored"
+      ]
+    },
+    "SetRotation": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalTurner : WasmBehaviour\n{\n    public Transform lookTarget;\n\n    void OnPortalCreated(Portal portal)\n    {\n        Vector3 dir = lookTarget.position - portal.GetPosition();\n        dir.y = 0f;\n        if (dir.sqrMagnitude < 0.01f) return;\n        portal.SetRotation(Quaternion.LookRotation(dir));\n    }\n}\n",
+      "explanation": "`SetRotation(Quaternion)` turns a portal. New portals are turned to face the plaza center so their labels are readable.",
+      "combine": [
+        "CVR.Portal.SetPosition",
+        "CVR.Portal.GetPosition"
+      ]
+    },
+    "IsAnchored": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalCleaner : WasmBehaviour\n{\n    public float maxDistance = 30f;\n\n    void OnPortalCreated(Portal portal)\n    {\n        if (portal.IsAnchored()) return;\n        float d = Vector3.Distance(portal.GetPosition(), transform.position);\n        if (d > maxDistance)\n            Debug.Log(\"Portal dropped far from the hub by \" + portal.Spawner.GetUsername());\n    }\n}\n",
+      "explanation": "`IsAnchored()` is true for portals attached to a parent, which normally means portals placed in the world through the CCK. Use it to tell scene portals from dropped ones.",
+      "combine": [
+        "CVR.Portal.Spawner",
+        "CVR.Portal.GetPosition"
+      ]
+    },
+    "Spawner": {
+      "target": "world",
+      "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalLog : WasmBehaviour\n{\n    public TMP_Text log;\n\n    void OnPortalCreated(Portal portal)\n    {\n        Player spawner = portal.Spawner;\n        string who = spawner == null ? \"the world\" : spawner.GetUsername();\n        log.text = \"Portal opened by \" + who + \"\\n\" + log.text;\n    }\n}\n",
+      "explanation": "`Spawner` is the `Player` who dropped the portal. A world sign keeps a log of who opened portals.",
+      "combine": [
+        "CVR.Portal.IsAnchored",
+        "CVR.Player.GetUsername"
+      ]
+    },
+    "RootObject": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalHider : WasmBehaviour\n{\n    public Transform stage;\n    public float stageRadius = 6f;\n    public Transform offStageSpot;\n\n    void OnPortalCreated(Portal portal)\n    {\n        if (portal.IsAnchored()) return;\n        if (Vector3.Distance(portal.GetPosition(), stage.position) > stageRadius) return;\n        GameObject root = portal.RootObject;\n        Debug.Log(\"Portal on stage: \" + root.name);\n        portal.SetPosition(offStageSpot.position);\n    }\n}\n",
+      "explanation": "`RootObject` is the portal's root GameObject, useful for its name or for finding components on it. Portals dropped onto the stage are logged and moved off it.",
+      "combine": [
+        "CVR.Portal.RootTransform",
+        "CVR.Portal.SetPosition"
+      ]
+    },
+    "RootTransform": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PortalScaler : WasmBehaviour\n{\n    public float minDistanceToSpawn = 5f;\n\n    void OnPortalCreated(Portal portal)\n    {\n        Transform root = portal.RootTransform;\n        float d = Vector3.Distance(root.position, transform.position);\n        if (d < minDistanceToSpawn)\n            portal.SetPosition(transform.position + (root.position - transform.position).normalized * minDistanceToSpawn);\n    }\n}\n",
+      "explanation": "`RootTransform` is the portal's root transform. A world keeps portals out of a radius around the spawn point by pushing close ones outward.",
+      "combine": [
+        "CVR.Portal.RootObject",
+        "CVR.Portal.SetPosition"
+      ]
+    }
+  }
+}

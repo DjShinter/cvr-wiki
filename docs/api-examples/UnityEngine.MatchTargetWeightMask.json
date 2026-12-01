@@ -1,0 +1,35 @@
+{
+  "type": "UnityEngine.MatchTargetWeightMask",
+  "summary": "Tells `Animator.MatchTarget` how strongly to match position on each axis and rotation, for example to land a hand exactly on a ledge.",
+  "example": {
+    "title": "Line up a hand with a lever",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LeverReach : WasmBehaviour\n{\n    public Animator animator;\n    public Transform leverHandle;\n\n    [ExternallyVisible]\n    public void Reach()\n    {\n        animator.SetTrigger(\"Reach\");\n        MatchTargetWeightMask mask = new MatchTargetWeightMask(new Vector3(1f, 1f, 1f), 0f);\n        animator.MatchTarget(leverHandle.position, leverHandle.rotation,\n            AvatarTarget.RightHand, mask, 0.2f, 0.6f);\n        Debug.Log($\"Matching position {mask.positionXYZWeight}, rotation {mask.rotationWeight}\");\n    }\n}\n",
+    "explanation": "An NPC in the world plays its reach animation and `MatchTarget` bends the root motion so the right hand ends on the lever between 20 and 60 percent of the clip. The mask matches all three position axes and ignores rotation."
+  },
+  "combine": [
+    "UnityEngine.Animator.MatchTarget",
+    "UnityEngine.AvatarTarget",
+    "UnityEngine.Animator"
+  ],
+  "members": {
+    "positionXYZWeight": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StepOnBox : WasmBehaviour\n{\n    public Animator animator;\n    public Transform stepTop;\n\n    [ExternallyVisible]\n    public void Climb()\n    {\n        animator.SetTrigger(\"Climb\");\n        MatchTargetWeightMask mask = new MatchTargetWeightMask(Vector3.zero, 0f);\n        mask.positionXYZWeight = new Vector3(0f, 1f, 1f);\n        animator.MatchTarget(stepTop.position, stepTop.rotation, AvatarTarget.LeftFoot, mask, 0.1f, 0.4f);\n    }\n}\n",
+      "explanation": "Per axis weights for matching position. Matching only Y and Z puts the foot on the step's height and depth while letting the character keep its sideways position.",
+      "combine": [
+        "UnityEngine.Animator.MatchTarget",
+        "UnityEngine.MatchTargetWeightMask.rotationWeight"
+      ]
+    },
+    "rotationWeight": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceLever : WasmBehaviour\n{\n    public Animator animator;\n    public Transform lever;\n\n    [ExternallyVisible]\n    public void Pull()\n    {\n        animator.SetTrigger(\"Pull\");\n        MatchTargetWeightMask mask = new MatchTargetWeightMask(Vector3.one, 0f);\n        mask.rotationWeight = 1f;\n        animator.MatchTarget(lever.position, lever.rotation, AvatarTarget.RightHand, mask, 0.2f, 0.5f);\n    }\n}\n",
+      "explanation": "How much of the target rotation to match, from 0 to 1. A full weight turns the hand to the lever's orientation by the end of the match window.",
+      "combine": [
+        "UnityEngine.MatchTargetWeightMask.positionXYZWeight",
+        "UnityEngine.Animator.MatchTarget"
+      ]
+    }
+  }
+}

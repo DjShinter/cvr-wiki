@@ -1,0 +1,34 @@
+{
+  "type": "UnityEngine.AudioHighPassFilter",
+  "summary": "An audio filter that removes frequencies below `cutoffFrequency`, which makes a sound thin and tinny. Use it for radios, phones and intercoms.",
+  "example": {
+    "title": "Walkie talkie voice",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WalkieTalkie : WasmBehaviour\n{\n    public AudioHighPassFilter tinny;\n    public AudioLowPassFilter muffle;\n    public AudioSource speaker;\n\n    [ExternallyVisible]\n    public void SetRadioMode(bool radio)\n    {\n        tinny.enabled = radio;\n        muffle.enabled = radio;\n        tinny.cutoffFrequency = 900f;\n        tinny.highpassResonanceQ = 2f;\n        muffle.cutoffFrequency = 3500f;\n        speaker.spatialBlend = radio ? 1f : 0.5f;\n    }\n\n    void Update()\n    {\n        if (!tinny.enabled) return;\n        tinny.cutoffFrequency = 900f + Mathf.PerlinNoise(Time.time * 3f, 0f) * 400f;\n    }\n}\n",
+    "explanation": "Combines a high pass and a low pass filter into a narrow radio band and wobbles the high pass cutoff a little with Perlin noise for a crackly feel. Wire a toggle to `SetRadioMode`."
+  },
+  "combine": [
+    "UnityEngine.AudioLowPassFilter",
+    "UnityEngine.AudioSource",
+    "UnityEngine.AudioReverbFilter"
+  ],
+  "members": {
+    "cutoffFrequency": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PhoneVoice : WasmBehaviour\n{\n    public AudioHighPassFilter thin;\n\n    [ExternallyVisible]\n    public void SetPhoneMode(bool phone)\n    {\n        thin.cutoffFrequency = phone ? 1200f : 10f;\n    }\n}\n",
+      "explanation": "cutoffFrequency is the frequency below which sound is cut. Cutting the bass makes a speaker prop sound like a phone call.",
+      "combine": [
+        "UnityEngine.AudioHighPassFilter.highpassResonanceQ",
+        "UnityEngine.AudioLowPassFilter"
+      ]
+    },
+    "highpassResonanceQ": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TinnyRadio : WasmBehaviour\n{\n    public AudioHighPassFilter filter;\n\n    void Start()\n    {\n        filter.cutoffFrequency = 900f;\n        filter.highpassResonanceQ = 3f;\n    }\n}\n",
+      "explanation": "highpassResonanceQ boosts frequencies right at the cutoff, giving the radio a harsher, tinny edge.",
+      "combine": [
+        "UnityEngine.AudioHighPassFilter.cutoffFrequency"
+      ]
+    }
+  }
+}

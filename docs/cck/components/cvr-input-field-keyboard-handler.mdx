@@ -1,0 +1,41 @@
+---
+title: "CVR Input Field Keyboard Handler"
+description: "Controls whether the built-in CVR keyboard appears when an in-world Input Field or TMP Input Field is clicked."
+tags: [cck, components, ui]
+source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
+---
+
+TL;DR: Put this next to an in-world `InputField` or `TMP_InputField` to choose what happens on click: open the ChilloutVR on-screen keyboard, or skip it and let the player type straight into the field.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Fields
+
+| Name           | Type           | Default        | Description |
+|----------------|----------------|----------------|-------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Whether the built-in keyboard opens when the field is clicked. |
+
+### KeyboardMode
+
+| Value          | Behaviour |
+|----------------|-----------|
+| `OpenKeyboard` | Clicking the field opens the ChilloutVR keyboard with the field's current text. Confirming the keyboard writes the result back into the field. |
+| `Disabled`     | No keyboard opens. The cursor is unlocked and the game's keyboard input (movement, shortcuts) is locked so key presses go into the field. Ending the edit (`onEndEdit`) releases both locks. |
+
+## Behaviour
+
+The handler reacts to left clicks only, and only when the click landed on its own GameObject.
+
+On `Start`, a field set to **Multi Line Newline** is switched to **Multi Line Submit**, so Enter submits the field instead of inserting a line break. This applies to both TMP and legacy input fields.
+
+In `OpenKeyboard` mode the keyboard gets the field's text, multi-line flag, character limit, and placeholder text (when the placeholder is a legacy `Text`). The field is deselected after the keyboard opens.
+
+A `TMP_InputField` takes priority if both kinds are on the GameObject. The field must be active and enabled.
+
+## Related
+
+See [CVR Canvas Wrapper](cvr-canvas-wrapper) and [CVR Interactable](cvr-interactable).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRInputFieldKeyboardHandler` in `Assembly-CSharp.dll`.

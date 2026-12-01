@@ -1,0 +1,251 @@
+{
+  "type": "UnityEngine.UI.ScrollRect",
+  "summary": "A uGUI scroll view that moves a content RectTransform inside a masked viewport. Scripts read and set the normalized scroll position, stop coasting, and react to scrolling through its On Value Changed event.",
+  "example": {
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\nusing CVR;\n\npublic partial class WorldChatLog : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    private bool following = true;\n\n    void OnPlayerJoined(Player player)\n    {\n        log.text += player.GetUsername() + \" joined\\n\";\n        if (following) scroll.verticalNormalizedPosition = 0f;\n    }\n\n    void Start()\n    {\n        log.text = \"\";\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        following = scroll.verticalNormalizedPosition < 0.01f;\n    }\n}\n",
+    "explanation": "A world join log inside a ScrollRect. Each join adds a line and scrolls to the bottom, unless the player has scrolled up to read older lines. Wire the ScrollRect's On Value Changed event to `OnScrolled`, which must be public and carry `[ExternallyVisible]`.",
+    "title": "Join log that sticks to the bottom"
+  },
+  "combine": [
+    "UnityEngine.UI.Scrollbar",
+    "TMPro.TextMeshProUGUI",
+    "UnityEngine.RectTransform"
+  ],
+  "members": {
+    "verticalNormalizedPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class JumpToTop : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.verticalNormalizedPosition = 1f;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void ScrollToTop()\n    {\n        scroll.verticalNormalizedPosition = 1f;\n    }\n}\n",
+      "explanation": "`verticalNormalizedPosition` is 1 at the top and 0 at the bottom. A Top button sets it back to 1; `Start` opens the list at the top.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.normalizedPosition",
+        "UnityEngine.UI.ScrollRect.StopMovement"
+      ]
+    },
+    "horizontalNormalizedPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class PageCarousel : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    public int pages = 4;\n    private int page;\n\n    void Start()\n    {\n        scroll.horizontalNormalizedPosition = 0f;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void NextPage()\n    {\n        page = Mathf.Min(page + 1, pages - 1);\n        scroll.horizontalNormalizedPosition = page / (float)(pages - 1);\n        log.text = \"Page \" + (page + 1) + \" of \" + pages;\n    }\n}\n",
+      "explanation": "`horizontalNormalizedPosition` goes from 0 at the left to 1 at the right. Stepping it in equal parts makes a page carousel with a Next button.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.horizontal",
+        "UnityEngine.UI.ScrollRect.StopMovement"
+      ]
+    },
+    "normalizedPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class ScrollReadout : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.normalizedPosition = new Vector2(0f, 1f);\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        Vector2 p = scroll.normalizedPosition;\n        log.text = \"x \" + p.x.ToString(\"0.00\") + \"  y \" + p.y.ToString(\"0.00\");\n    }\n}\n",
+      "explanation": "`normalizedPosition` holds both axes at once as a Vector2. The example opens at the top left and shows the position while the player scrolls a big map.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.verticalNormalizedPosition",
+        "UnityEngine.UI.ScrollRect.content"
+      ]
+    },
+    "content": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class ContentHeight : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        float h = scroll.content.rect.height;\n        log.text = \"List is \" + h.ToString(\"0\") + \" units tall\";\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void ResetContent()\n    {\n        scroll.content.anchoredPosition = Vector2.zero;\n    }\n}\n",
+      "explanation": "`content` is the RectTransform that moves inside the viewport. Read its rect to size things, or set its anchored position to jump back to the start.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.viewport",
+        "UnityEngine.RectTransform"
+      ]
+    },
+    "viewport": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class ViewportSize : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        Rect view = scroll.viewport.rect;\n        log.text = \"Viewport \" + view.width.ToString(\"0\") + \" x \" + view.height.ToString(\"0\");\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        float ratio = scroll.viewport.rect.height / scroll.content.rect.height;\n        log.text = Mathf.RoundToInt(Mathf.Clamp01(ratio) * 100f) + \"% visible\";\n    }\n}\n",
+      "explanation": "`viewport` is the masked RectTransform the content is seen through. Comparing its height with the content height tells you how much of a list is visible.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.content"
+      ]
+    },
+    "velocity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class FlickSound : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    public AudioSource whoosh;\n\n    void Start()\n    {\n        scroll.inertia = true;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        if (scroll.velocity.magnitude > 2000f && !whoosh.isPlaying) whoosh.Play();\n    }\n}\n",
+      "explanation": "`velocity` is how fast the content moves in units per second while it coasts. A fast flick here plays a whoosh sound.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.inertia",
+        "UnityEngine.UI.ScrollRect.StopMovement"
+      ]
+    },
+    "StopMovement": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class StopAndJump : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.inertia = true;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void JumpToBottom()\n    {\n        scroll.StopMovement();\n        scroll.verticalNormalizedPosition = 0f;\n    }\n}\n",
+      "explanation": "`StopMovement` kills any coasting velocity. Call it before setting the position, or the leftover inertia moves the list away again.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.velocity",
+        "UnityEngine.UI.ScrollRect.verticalNormalizedPosition"
+      ]
+    },
+    "inertia": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class NoCoasting : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.inertia = false;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void ToggleInertia()\n    {\n        scroll.inertia = !scroll.inertia;\n        log.text = scroll.inertia ? \"Inertia on\" : \"Inertia off\";\n    }\n}\n",
+      "explanation": "With `inertia` off the list stops the moment the player lets go, which feels more precise with VR laser pointers.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.decelerationRate",
+        "UnityEngine.UI.ScrollRect.velocity"
+      ]
+    },
+    "decelerationRate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class SlowCoast : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.inertia = true;\n        scroll.decelerationRate = 0.05f;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"Coast \" + scroll.decelerationRate;\n    }\n}\n",
+      "explanation": "`decelerationRate` is how much velocity is kept per second when inertia is on: 0 stops at once, values close to 1 coast for a long time.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.inertia"
+      ]
+    },
+    "elasticity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class BouncyEdge : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.movementType = ScrollRect.MovementType.Elastic;\n        scroll.elasticity = 0.3f;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"Elasticity \" + scroll.elasticity;\n    }\n}\n",
+      "explanation": "`elasticity` is how long content takes to spring back after being pulled past the edge, used when `movementType` is Elastic.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.movementType"
+      ]
+    },
+    "movementType": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class ClampedList : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.movementType = ScrollRect.MovementType.Clamped;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = scroll.movementType.ToString();\n    }\n}\n",
+      "explanation": "`movementType` decides what happens at the edges: `Unrestricted`, `Elastic` (springs back) or `Clamped` (hard stop). Clamped suits short lists on props.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.elasticity"
+      ]
+    },
+    "horizontal": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class VerticalOnly : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.horizontal = false;\n        scroll.vertical = true;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"Scrolled to \" + pos.y.ToString(\"0.00\");\n    }\n}\n",
+      "explanation": "`horizontal` enables sideways dragging. Turning it off for a vertical list stops it from drifting sideways when a VR pointer moves at an angle.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.vertical"
+      ]
+    },
+    "vertical": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class LockScroll : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.vertical = true;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void ToggleLock()\n    {\n        scroll.vertical = !scroll.vertical;\n        log.text = scroll.vertical ? \"Unlocked\" : \"Locked\";\n    }\n}\n",
+      "explanation": "`vertical` enables up and down dragging. A lock button turns it off so players can click items without scrolling by accident.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.horizontal"
+      ]
+    },
+    "scrollSensitivity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class FastWheel : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.scrollSensitivity = 40f;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"Wheel speed \" + scroll.scrollSensitivity;\n    }\n}\n",
+      "explanation": "`scrollSensitivity` scales mouse wheel and thumbstick scrolling. Large world space canvases often need a much higher value than the default 1.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.decelerationRate"
+      ]
+    },
+    "verticalScrollbar": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class ScrollbarStep : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.verticalScrollbar.numberOfSteps = 0;\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void StepDown()\n    {\n        scroll.verticalScrollbar.value = Mathf.Max(0f, scroll.verticalScrollbar.value - 0.1f);\n    }\n}\n",
+      "explanation": "`verticalScrollbar` links a Scrollbar to the vertical axis. Changing the scrollbar's value scrolls the content too, so a Down button can step it by a tenth.",
+      "combine": [
+        "UnityEngine.UI.Scrollbar",
+        "UnityEngine.UI.ScrollRect.verticalScrollbarVisibility"
+      ]
+    },
+    "horizontalScrollbar": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class TimelineBar : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.horizontalScrollbar.value = 0f;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"Time \" + Mathf.RoundToInt(scroll.horizontalScrollbar.value * 100f) + \"%\";\n    }\n}\n",
+      "explanation": "`horizontalScrollbar` is the Scrollbar bound to the horizontal axis. Its value mirrors `horizontalNormalizedPosition`, which makes it handy for a timeline readout.",
+      "combine": [
+        "UnityEngine.UI.Scrollbar",
+        "UnityEngine.UI.ScrollRect.horizontalNormalizedPosition"
+      ]
+    },
+    "verticalScrollbarVisibility": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class AutoHideBar : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = scroll.verticalScrollbarVisibility.ToString();\n    }\n}\n",
+      "explanation": "`verticalScrollbarVisibility` can hide the scrollbar when the content fits (`AutoHide`) and also widen the viewport into its space (`AutoHideAndExpandViewport`).",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.verticalScrollbarSpacing",
+        "UnityEngine.UI.ScrollRect.verticalScrollbar"
+      ]
+    },
+    "horizontalScrollbarVisibility": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class PermanentBar : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.horizontalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"Visible: \" + scroll.horizontalScrollbar.gameObject.activeSelf;\n    }\n}\n",
+      "explanation": "`horizontalScrollbarVisibility` set to `Permanent` keeps the bar on screen even when everything fits, which helps players see that a row can scroll.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.horizontalScrollbar"
+      ]
+    },
+    "verticalScrollbarSpacing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class BarGap : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.verticalScrollbarSpacing = 8f;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"Gap \" + scroll.verticalScrollbarSpacing;\n    }\n}\n",
+      "explanation": "`verticalScrollbarSpacing` is the gap between the viewport and the vertical scrollbar when the viewport auto expands.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.verticalScrollbarVisibility"
+      ]
+    },
+    "horizontalScrollbarSpacing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class RowBarGap : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        scroll.horizontalScrollbarSpacing = 6f;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"Gap \" + scroll.horizontalScrollbarSpacing;\n    }\n}\n",
+      "explanation": "`horizontalScrollbarSpacing` is the gap between the viewport and the horizontal scrollbar, used with the auto expand visibility mode.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.horizontalScrollbarVisibility"
+      ]
+    },
+    "IsActive": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class ActiveCheck : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        log.text = scroll.IsActive() ? \"Scroll list ready\" : \"Scroll list hidden\";\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        if (!scroll.IsActive()) return;\n        log.text = pos.y.ToString(\"0.00\");\n    }\n}\n",
+      "explanation": "`IsActive` is true when the component is enabled and its GameObject is active in the hierarchy. Check it before driving a list that may sit on a hidden page.",
+      "combine": [
+        "UnityEngine.Behaviour.isActiveAndEnabled"
+      ]
+    },
+    "preferredWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class PrefWidth : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        log.text = \"preferredWidth \" + scroll.preferredWidth;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"preferredWidth \" + scroll.preferredWidth;\n    }\n}\n",
+      "explanation": "`preferredWidth` is what a parent layout group would like to give the ScrollRect. It is mainly read by layout code; here it is shown for debugging.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.preferredHeight"
+      ]
+    },
+    "preferredHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class PrefHeight : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        log.text = \"preferredHeight \" + scroll.preferredHeight;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"preferredHeight \" + scroll.preferredHeight;\n    }\n}\n",
+      "explanation": "`preferredHeight` is the ScrollRect's preferred height for a parent layout group. Log it when a nested layout sizes the list wrongly.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.preferredWidth"
+      ]
+    },
+    "minWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class MinWidth : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        log.text = \"minWidth \" + scroll.minWidth;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"minWidth \" + scroll.minWidth;\n    }\n}\n",
+      "explanation": "`minWidth` is the minimum width the ScrollRect reports to a parent layout. Use it only when debugging layouts.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.minHeight"
+      ]
+    },
+    "minHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class MinHeight : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        log.text = \"minHeight \" + scroll.minHeight;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"minHeight \" + scroll.minHeight;\n    }\n}\n",
+      "explanation": "`minHeight` is the minimum height the ScrollRect reports to a parent layout group, shown here for debugging.",
+      "combine": [
+        "UnityEngine.UI.ScrollRect.minWidth"
+      ]
+    },
+    "flexibleWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class FlexWidth : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        log.text = \"flexibleWidth \" + scroll.flexibleWidth;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"flexibleWidth \" + scroll.flexibleWidth;\n    }\n}\n",
+      "explanation": "`flexibleWidth` tells a parent layout group how much spare width the ScrollRect wants. Add a LayoutElement to change it.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement"
+      ]
+    },
+    "flexibleHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class FlexHeight : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        log.text = \"flexibleHeight \" + scroll.flexibleHeight;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"flexibleHeight \" + scroll.flexibleHeight;\n    }\n}\n",
+      "explanation": "`flexibleHeight` tells a parent layout group how much spare height the ScrollRect wants. Add a LayoutElement to change it.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement"
+      ]
+    },
+    "layoutPriority": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing UnityEngine.UI;\nusing TMPro;\n\npublic partial class LayoutPrio : WasmBehaviour\n{\n    public ScrollRect scroll;\n    public TextMeshProUGUI log;\n\n    void Start()\n    {\n        log.text = \"layoutPriority \" + scroll.layoutPriority;\n    }\n\n    // Wire ScrollRect.onValueChanged (dynamic Vector2) to this method.\n    [ExternallyVisible]\n    public void OnScrolled(Vector2 pos)\n    {\n        log.text = \"layoutPriority \" + scroll.layoutPriority;\n    }\n}\n",
+      "explanation": "`layoutPriority` decides which layout source wins when several components report sizes on one object.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement"
+      ]
+    }
+  }
+}

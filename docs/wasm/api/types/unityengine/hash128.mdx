@@ -1,0 +1,299 @@
+---
+title: "Hash128"
+description: "UnityEngine.Hash128 for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A 128 bit hash value with helpers to compute it from strings and numbers, append more data, and convert to and from a hex string. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Hash128](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Short code for a puzzle layout** (prop script). Hashes the grid positions of all puzzle pieces into one `Hash128` and shows the first eight hex digits as a code players can compare. The first layout checked is remembered as the target.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayoutCode : WasmBehaviour
+{
+    public Transform[] pieces;
+    public TextMeshPro codeLabel;
+    private Hash128 solved;
+
+    void Start()
+    {
+        solved = Hash128.Parse("00000000000000000000000000000000");
+    }
+
+    [ExternallyVisible]
+    public void ShowCode()
+    {
+        Hash128 hash = Hash128.Compute("puzzle-v1");
+        foreach (Transform p in pieces)
+        {
+            Vector3 cell = p.localPosition * 10f;
+            hash.Append(Mathf.RoundToInt(cell.x));
+            hash.Append(Mathf.RoundToInt(cell.z));
+        }
+        codeLabel.text = hash.ToString().Substring(0, 8);
+        if (!solved.isValid) solved = hash;
+        else if (hash.Equals(solved)) codeLabel.text += " solved!";
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Append`](#append) | static method (10 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CompareTo`](#compareto) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Compute`](#compute) | static method (10 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`isValid`](#isvalid) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Parse`](#parse) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ToString`](#tostring) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### Append
+
+`Append` mixes more data into an existing hash; it takes ints, floats and strings. The short code changes whenever any part's visibility or tint changes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OutfitCode : WasmBehaviour
+{
+    public Renderer[] parts;
+    public TMP_Text codeLabel;
+
+    [ExternallyVisible]
+    public void ShowCode()
+    {
+        Hash128 hash = new Hash128();
+        foreach (Renderer part in parts)
+        {
+            hash.Append(part.enabled ? 1 : 0);
+            hash.Append(part.material.color.r);
+        }
+        codeLabel.text = hash.ToString().Substring(0, 6);
+    }
+}
+```
+
+Combine with [`Hash128.Compute`](/wasm/api/types/unityengine/hash128#compute), [`Hash128.ToString`](/wasm/api/types/unityengine/hash128#tostring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128/append).
+
+### CompareTo
+
+`CompareTo` gives hashes a stable order, so every player sorts the same set the same way, for example to pick a seat order without networking. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SortedHashes : WasmBehaviour
+{
+    public string[] names;
+
+    void Start()
+    {
+        Hash128[] hashes = new Hash128[names.Length];
+        for (int i = 0; i < names.Length; i++) hashes[i] = Hash128.Compute(names[i]);
+        System.Array.Sort(hashes, (a, b) => a.CompareTo(b));
+        foreach (Hash128 x in hashes) Debug.Log(x.ToString());
+    }
+}
+```
+
+Combine with [`Hash128.Compute`](/wasm/api/types/unityengine/hash128#compute), [`Hash128.Equals`](/wasm/api/types/unityengine/hash128#equals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128/compareto).
+
+### Compute
+
+`Compute` hashes a string, int or float. Hashing today's UTC date gives every player in the instance the same lucky number without sending anything over the network. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class DailySeed : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start()
+    {
+        Hash128 hash = Hash128.Compute(System.DateTime.UtcNow.ToString("yyyy-MM-dd"));
+        int lucky = 1 + Mathf.Abs(hash.GetHashCode()) % 99;
+        label.text = "Today's lucky number: " + lucky;
+    }
+}
+```
+
+Combine with [`Hash128.Append`](/wasm/api/types/unityengine/hash128#append), [`Hash128.GetHashCode`](/wasm/api/types/unityengine/hash128#gethashcode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128/compute).
+
+### Equals
+
+`Equals` compares two hashes. Storing only the hash of the answer keeps a puzzle solution out of plain sight in the world file. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PasswordDoor : WasmBehaviour
+{
+    public string answerHash = "";
+    public TMP_Text status;
+    public GameObject door;
+
+    [ExternallyVisible]
+    public void TryAnswer(string guess)
+    {
+        bool correct = Hash128.Compute(guess.ToLowerInvariant()).Equals(Hash128.Parse(answerHash));
+        door.SetActive(!correct);
+        status.text = correct ? "Correct" : "Try again";
+    }
+}
+```
+
+Combine with [`Hash128.Parse`](/wasm/api/types/unityengine/hash128#parse), [`Hash128.Compute`](/wasm/api/types/unityengine/hash128#compute). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128/equals).
+
+### GetHashCode
+
+`GetHashCode` folds the 128 bit hash into an int, useful for buckets such as a stable team assignment from a name. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HashBucket : WasmBehaviour
+{
+    public string[] players;
+    public int teams = 2;
+
+    void Start()
+    {
+        foreach (string p in players)
+        {
+            int team = Mathf.Abs(Hash128.Compute(p).GetHashCode()) % teams;
+            Debug.Log($"{p} joins team {team + 1}");
+        }
+    }
+}
+```
+
+Combine with [`Hash128.Compute`](/wasm/api/types/unityengine/hash128#compute). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128/gethashcode).
+
+### isValid
+
+`isValid` is false for an all zero hash, the default value, so it tells whether a hash has been set yet. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnsetHash : WasmBehaviour
+{
+    private Hash128 best;
+    public TMP_Text label;
+
+    [ExternallyVisible]
+    public void Record(string run)
+    {
+        Hash128 current = Hash128.Compute(run);
+        if (!best.isValid) best = current;
+        label.text = best.Equals(current) ? "Matches first run" : "Different run";
+    }
+}
+```
+
+Combine with [`Hash128.Equals`](/wasm/api/types/unityengine/hash128#equals), [`Hash128.Compute`](/wasm/api/types/unityengine/hash128#compute). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128/isvalid).
+
+### Parse
+
+`Parse` turns a 32 character hex string back into a Hash128, for example one written to a sign or loaded from storage. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StoredHash : WasmBehaviour
+{
+    public string savedHash = "5d41402abc4b2a76b9719d911017c592";
+    public TMP_Text label;
+
+    void Start()
+    {
+        Hash128 saved = Hash128.Parse(savedHash);
+        label.text = saved.isValid ? "Loaded " + saved : "No saved hash";
+    }
+}
+```
+
+Combine with [`Hash128.ToString`](/wasm/api/types/unityengine/hash128#tostring), [`Hash128.isValid`](/wasm/api/types/unityengine/hash128#isvalid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128/parse).
+
+### ToString
+
+`ToString` gives the 32 character hex form. The first eight characters make a short code players can compare. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShareCode : WasmBehaviour
+{
+    public Transform[] pieces;
+    public TMP_Text code;
+
+    [ExternallyVisible]
+    public void MakeCode()
+    {
+        Hash128 hash = Hash128.Compute("layout");
+        foreach (Transform t in pieces) hash.Append(Mathf.RoundToInt(t.localPosition.x * 10f));
+        code.text = hash.ToString().Substring(0, 8).ToUpperInvariant();
+    }
+}
+```
+
+Combine with [`Hash128.Parse`](/wasm/api/types/unityengine/hash128#parse), [`Hash128.Append`](/wasm/api/types/unityengine/hash128#append). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/hash128/tostring).
+
+## Combine with
+
+These are often used together with this type: [`Transform.localPosition`](/wasm/api/types/unityengine/transform#localposition), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

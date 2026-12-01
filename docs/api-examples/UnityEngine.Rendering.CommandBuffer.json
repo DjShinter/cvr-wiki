@@ -1,0 +1,545 @@
+{
+  "type": "UnityEngine.Rendering.CommandBuffer",
+  "summary": "A list of rendering commands (draws, blits, clears, keywords) you attach to a camera event. Attaching and removing with `Camera.AddCommandBuffer` is world only.",
+  "example": {
+    "title": "Draw an outline mesh after opaques",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class OutlinePass : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh mesh;\n    public Material outlineMaterial;\n    public Transform target;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"Outline\";\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void LateUpdate()\n    {\n        cmd.Clear();\n        cmd.DrawMesh(mesh, target.localToWorldMatrix, outlineMaterial, 0, 0);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n}\n",
+    "explanation": "The buffer is attached once and rebuilt every frame with the current matrix, drawing the target with an outline material after opaque geometry. Remove it in `OnDestroy` so the camera does not keep a stale buffer."
+  },
+  "combine": [
+    "UnityEngine.Camera.AddCommandBuffer",
+    "UnityEngine.Rendering.CameraEvent",
+    "UnityEngine.Material"
+  ],
+  "members": {
+    "EnableKeyword": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class GlobalGlowOn : WasmBehaviour\n{\n    public Camera cam;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"GlobalGlowOn\";\n        GlobalKeyword glow = GlobalKeyword.Create(\"_WORLD_GLOW\");\n        cmd.EnableKeyword(glow);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Turns a global shader keyword on from inside the camera's render loop, so every shader compiled with `_WORLD_GLOW` takes its glow branch for the rest of that frame. The overloads that take a Material or ComputeShader use a LocalKeyword instead.",
+      "combine": [
+        "UnityEngine.Rendering.GlobalKeyword",
+        "UnityEngine.Rendering.CommandBuffer.DisableKeyword"
+      ]
+    },
+    "DisableKeyword": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class NoFogForUI : WasmBehaviour\n{\n    public Camera cam;\n    public Material uiMaterial;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"NoFogForUI\";\n        LocalKeyword fog = new LocalKeyword(uiMaterial.shader, \"FOG_ON\");\n        cmd.DisableKeyword(uiMaterial, fog);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Disables a local keyword on one material when the buffer runs, here switching fog off for an in world UI material. Build the LocalKeyword from the material's shader so the name resolves.",
+      "combine": [
+        "UnityEngine.Rendering.LocalKeyword",
+        "UnityEngine.Rendering.CommandBuffer.EnableKeyword"
+      ]
+    },
+    "SetKeyword": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class NightModeKeyword : WasmBehaviour\n{\n    public Camera cam;\n    public bool night;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"NightModeKeyword\";\n        GlobalKeyword nightKey = GlobalKeyword.Create(\"_NIGHT_MODE\");\n        cmd.SetKeyword(nightKey, night);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Sets a keyword to an explicit on or off value, which is handy when the state comes from a bool such as a day and night toggle. Rebuild the buffer with `Clear` when the bool changes.",
+      "combine": [
+        "UnityEngine.Rendering.GlobalKeyword",
+        "UnityEngine.Rendering.CommandBuffer.Clear"
+      ]
+    },
+    "Blit": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class GrayscaleScreen : WasmBehaviour\n{\n    public Camera cam;\n    public Material grayscale;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"GrayscaleScreen\";\n        int tmp = Shader.PropertyToID(\"_GrayTmp\");\n        cmd.GetTemporaryRT(tmp, -1, -1, 0, FilterMode.Bilinear);\n        RenderTargetIdentifier screen = new RenderTargetIdentifier(BuiltinRenderTextureType.CurrentActive);\n        cmd.Blit(screen, new RenderTargetIdentifier(tmp));\n        cmd.Blit(new RenderTargetIdentifier(tmp), screen, grayscale);\n        cmd.ReleaseTemporaryRT(tmp);\n        cam.AddCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Copies the current image into a temporary texture and blits it back through a grayscale material, a simple full screen effect for a world camera. Pass a material and pass index to run a shader during the copy.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.GetTemporaryRT",
+        "UnityEngine.Material"
+      ]
+    },
+    "Clear": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class FollowDraw : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh mesh;\n    public Material mat;\n    public Transform target;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"FollowDraw\";\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void LateUpdate()\n    {\n        cmd.Clear();\n        cmd.DrawMesh(mesh, target.localToWorldMatrix, mat);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Empties the buffer so it can be refilled. Calling it at the start of `LateUpdate` and re-recording the draw is the usual way to follow a moving object.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DrawMesh",
+        "UnityEngine.Transform.localToWorldMatrix"
+      ]
+    },
+    "ClearRandomWriteTargets": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class PaintCounter : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeBuffer hits;\n    public Mesh mesh;\n    public Material countMat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"PaintCounter\";\n        cmd.SetRandomWriteTarget(1, hits);\n        cmd.DrawMesh(mesh, transform.localToWorldMatrix, countMat);\n        cmd.ClearRandomWriteTargets();\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Unbinds every UAV slot set with `SetRandomWriteTarget` once the draw that writes into them is recorded, so later passes in the frame don't keep writing to the buffer.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetRandomWriteTarget",
+        "UnityEngine.ComputeBuffer"
+      ]
+    },
+    "ClearRenderTarget": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class MirrorBackdrop : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture mirrorRT;\n    public Color backdrop = Color.black;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"MirrorBackdrop\";\n        cmd.SetRenderTarget(new RenderTargetIdentifier(mirrorRT));\n        cmd.ClearRenderTarget(true, true, backdrop);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Binds a render texture and clears its color and depth to a fixed backdrop before the camera draws into it. The RTClearFlags overload also lets you set the stencil value.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetRenderTarget",
+        "UnityEngine.RenderTexture"
+      ]
+    },
+    "ConvertTexture": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CopyToFloat : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture source;\n    public RenderTexture floatCopy;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"CopyToFloat\";\n        cmd.ConvertTexture(new RenderTargetIdentifier(source), new RenderTargetIdentifier(floatCopy));\n        cam.AddCommandBuffer(CameraEvent.AfterEverything, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterEverything, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Copies one texture into another of a different format or size on the GPU, for example an 8 bit camera texture into a half float texture for a shader that needs more range.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.CopyTexture",
+        "UnityEngine.RenderTexture"
+      ]
+    },
+    "CopyBuffer": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SnapshotParticles : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader sim;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"SnapshotParticles\";\n        GraphicsBuffer live = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1024, 16);\n        GraphicsBuffer saved = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1024, 16);\n        cmd.DispatchCompute(sim, sim.FindKernel(\"Step\"), 16, 1, 1);\n        cmd.CopyBuffer(live, saved);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Copies the whole contents of one GraphicsBuffer into another of the same size on the GPU, here keeping a snapshot of simulation data after each dispatch. Both buffers need matching count and stride.",
+      "combine": [
+        "UnityEngine.GraphicsBuffer",
+        "UnityEngine.Rendering.CommandBuffer.DispatchCompute"
+      ]
+    },
+    "CopyCounterValue": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CountSparks : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader emit;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"CountSparks\";\n        ComputeBuffer sparks = new ComputeBuffer(4096, 16, ComputeBufferType.Append);\n        ComputeBuffer args = new ComputeBuffer(4, sizeof(uint), ComputeBufferType.IndirectArguments);\n        cmd.SetComputeBufferParam(emit, 0, \"_Sparks\", sparks);\n        cmd.DispatchCompute(emit, 0, 8, 1, 1);\n        cmd.CopyCounterValue(sparks, args, 4);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Copies the hidden counter of an append buffer into an arguments buffer at a byte offset, the usual step before drawing exactly as many instances as the compute shader appended.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DrawMeshInstancedIndirect",
+        "UnityEngine.ComputeBuffer"
+      ]
+    },
+    "CopyTexture": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class FreezeFrame : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture liveFeed;\n    public RenderTexture frozen;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"FreezeFrame\";\n        cmd.CopyTexture(new RenderTargetIdentifier(liveFeed), new RenderTargetIdentifier(frozen));\n        cam.AddCommandBuffer(CameraEvent.AfterEverything, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterEverything, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Copies texels from a live camera texture into a second texture of the same size and format, a cheap way to freeze a security camera screen. Use `ConvertTexture` when the formats differ.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.ConvertTexture",
+        "UnityEngine.RenderTexture"
+      ]
+    },
+    "DisableScissorRect": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ScissorPanel : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh quad;\n    public Material mat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"ScissorPanel\";\n        cmd.EnableScissorRect(new Rect(0, 0, 256, 256));\n        cmd.DrawMesh(quad, transform.localToWorldMatrix, mat);\n        cmd.DisableScissorRect();\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Ends the scissor region started by `EnableScissorRect`, so only the draws recorded between the two calls are clipped to the rectangle.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.EnableScissorRect"
+      ]
+    },
+    "DisableShaderKeyword": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class PlainWater : WasmBehaviour\n{\n    public Camera cam;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"PlainWater\";\n        cmd.DisableShaderKeyword(\"_WATER_CAUSTICS\");\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "The string version of disabling a global keyword. It is simple for one off toggles such as turning caustics off on low settings, while `DisableKeyword` with a GlobalKeyword avoids the string lookup.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.EnableShaderKeyword",
+        "UnityEngine.Rendering.CommandBuffer.DisableKeyword"
+      ]
+    },
+    "DispatchCompute": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class RippleSim : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader ripple;\n    public RenderTexture heightMap;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"RippleSim\";\n        int kernel = ripple.FindKernel(\"CSMain\");\n        cmd.SetComputeTextureParam(ripple, kernel, \"_Height\", new RenderTargetIdentifier(heightMap));\n        cmd.DispatchCompute(ripple, kernel, heightMap.width / 8, heightMap.height / 8, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Queues a compute kernel to run each time the camera renders, here updating a water height map with one thread group per 8 by 8 pixels. The indirect overloads read group counts from a buffer.",
+      "combine": [
+        "UnityEngine.ComputeShader",
+        "UnityEngine.Rendering.CommandBuffer.SetComputeTextureParam"
+      ]
+    },
+    "Dispose": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class OneShotClear : WasmBehaviour\n{\n    public RenderTexture canvas;\n\n    public Camera cam;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.SetRenderTarget(new RenderTargetIdentifier(canvas));\n        cmd.ClearRenderTarget(true, true, Color.white);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDisable()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Dispose();\n    }\n}\n",
+      "explanation": "Clears a drawing canvas every frame while the object is enabled, and disposes the buffer once it is detached in `OnDisable`. `Dispose` does the same as `Release` and frees the native buffer.",
+      "combine": [
+        "UnityEngine.Camera.RemoveCommandBuffer",
+        "UnityEngine.Rendering.CommandBuffer.Release"
+      ]
+    },
+    "DrawMesh": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class GhostPreview : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh mesh;\n    public Material ghostMat;\n    public Transform placement;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"GhostPreview\";\n        cmd.DrawMesh(mesh, placement.localToWorldMatrix, ghostMat, 0, 0);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Draws a mesh with a material at a matrix without needing a renderer, useful for a transparent placement preview. Clear and re-record the buffer if the matrix changes.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.Clear"
+      ]
+    },
+    "DrawMeshInstanced": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class GrassPatch : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh blade;\n    public Material grassMat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"GrassPatch\";\n        Matrix4x4[] blades = new Matrix4x4[200];\n        for (int i = 0; i < blades.Length; i++)\n        {\n            Vector3 p = transform.position + new Vector3(UnityEngine.Random.Range(-5f, 5f), 0f, UnityEngine.Random.Range(-5f, 5f));\n            blades[i] = Matrix4x4.TRS(p, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f), Vector3.one);\n        }\n        cmd.DrawMeshInstanced(blade, 0, grassMat, 0, blades);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Draws up to 1023 copies of a mesh in one call from an array of matrices, here a patch of grass scattered around the object. The material needs GPU instancing enabled.",
+      "combine": [
+        "UnityEngine.Material.enableInstancing"
+      ]
+    },
+    "DrawMeshInstancedIndirect": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class IndirectSparks : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh spark;\n    public Material sparkMat;\n    public ComputeBuffer args;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"IndirectSparks\";\n        cmd.DrawMeshInstancedIndirect(spark, 0, sparkMat, 0, args);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Draws instances whose count lives in a GPU arguments buffer, normally filled by a compute shader or `CopyCounterValue`. The CPU never needs to know how many instances there are.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.CopyCounterValue",
+        "UnityEngine.ComputeBuffer"
+      ]
+    },
+    "DrawMeshInstancedProcedural": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CrowdBillboards : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh quad;\n    public Material crowdMat;\n    public int count = 500;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"CrowdBillboards\";\n        MaterialPropertyBlock props = new MaterialPropertyBlock();\n        cmd.DrawMeshInstancedProcedural(quad, 0, crowdMat, 0, count, props);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Draws a fixed number of instances and leaves the placement to the shader, which reads `SV_InstanceID` and usually a structured buffer. No matrix array is uploaded.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DrawMeshInstanced",
+        "UnityEngine.MaterialPropertyBlock"
+      ]
+    },
+    "DrawOcclusionMesh": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class VrOcclusion : WasmBehaviour\n{\n    public Camera cam;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"VrOcclusion\";\n        cmd.DrawOcclusionMesh(new RectInt(0, 0, 1, 1));\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Draws the headset's occlusion mesh into the current target so pixels outside the lens are skipped. It only has an effect when the camera renders to an XR device and does nothing on desktop.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetSinglePassStereo"
+      ]
+    },
+    "DrawProcedural": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class FullscreenTriangle : WasmBehaviour\n{\n    public Camera cam;\n    public Material fade;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"FullscreenTriangle\";\n        cmd.DrawProcedural(Matrix4x4.identity, fade, 0, MeshTopology.Triangles, 3);\n        cam.AddCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Draws vertices without a mesh, letting the vertex shader generate positions from `SV_VertexID`. Three vertices make the classic full screen triangle for a fade or tint effect.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DrawProceduralIndirect"
+      ]
+    },
+    "DrawProceduralIndirect": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class GpuRibbons : WasmBehaviour\n{\n    public Camera cam;\n    public Material ribbonMat;\n    public ComputeBuffer args;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"GpuRibbons\";\n        cmd.DrawProceduralIndirect(Matrix4x4.identity, ribbonMat, 0, MeshTopology.Lines, args);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Like `DrawProcedural`, but the vertex and instance counts come from an arguments buffer written on the GPU, so a compute shader decides how much to draw.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DrawProcedural",
+        "UnityEngine.Rendering.CommandBuffer.DispatchCompute"
+      ]
+    },
+    "DrawRenderer": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class XRayOutline : WasmBehaviour\n{\n    public Camera cam;\n    public Renderer target;\n    public Material xray;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"XRayOutline\";\n        cmd.DrawRenderer(target, xray);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardAlpha, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardAlpha, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Draws an existing renderer again with another material, here an x ray pass that shows a hidden object through walls. The renderer keeps its own mesh and transform.",
+      "combine": [
+        "UnityEngine.Renderer",
+        "UnityEngine.Rendering.CommandBuffer.DrawMesh"
+      ]
+    },
+    "EnableScissorRect": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SplitScreenTint : WasmBehaviour\n{\n    public Camera cam;\n    public Material tint;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"SplitScreenTint\";\n        cmd.EnableScissorRect(new Rect(0, 0, cam.pixelWidth / 2, cam.pixelHeight));\n        cmd.DrawProcedural(Matrix4x4.identity, tint, 0, MeshTopology.Triangles, 3);\n        cmd.DisableScissorRect();\n        cam.AddCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Restricts rendering to a pixel rectangle, here tinting only the left half of the camera image. Always pair it with `DisableScissorRect`.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DisableScissorRect",
+        "UnityEngine.Camera.pixelWidth"
+      ]
+    },
+    "EnableShaderKeyword": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class RainOn : WasmBehaviour\n{\n    public Camera cam;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"RainOn\";\n        cmd.EnableShaderKeyword(\"_RAIN_WET\");\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Enables a global keyword by name while the buffer runs, so wet surface variants are used during the frame. Pair it with `DisableShaderKeyword` in a later buffer to scope it.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DisableShaderKeyword",
+        "UnityEngine.Rendering.CommandBuffer.EnableKeyword"
+      ]
+    },
+    "GenerateMips": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class BlurryReflection : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture reflection;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"BlurryReflection\";\n        cmd.GenerateMips(reflection);\n        cam.AddCommandBuffer(CameraEvent.AfterEverything, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterEverything, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Rebuilds the mip chain of a render texture after the camera has written it, so shaders can sample lower mips for a cheap blur. The texture needs `useMipMap` on and `autoGenerateMips` off.",
+      "combine": [
+        "UnityEngine.RenderTexture.useMipMap",
+        "UnityEngine.RenderTexture.autoGenerateMips"
+      ]
+    },
+    "GetTemporaryRT": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class HalfResBlur : WasmBehaviour\n{\n    public Camera cam;\n    public Material blur;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"HalfResBlur\";\n        int half = Shader.PropertyToID(\"_HalfRes\");\n        cmd.GetTemporaryRT(half, cam.pixelWidth / 2, cam.pixelHeight / 2, 0, FilterMode.Bilinear);\n        RenderTargetIdentifier screen = new RenderTargetIdentifier(BuiltinRenderTextureType.CameraTarget);\n        cmd.Blit(screen, new RenderTargetIdentifier(half), blur);\n        cmd.Blit(new RenderTargetIdentifier(half), screen);\n        cmd.ReleaseTemporaryRT(half);\n        cam.AddCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Allocates a temporary render texture under a shader property ID for the duration of the buffer. Passing half the camera size gives a cheap blur; always release it with `ReleaseTemporaryRT`.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.ReleaseTemporaryRT",
+        "UnityEngine.Shader.PropertyToID"
+      ]
+    },
+    "GetTemporaryRTArray": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LayeredScratch : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader fill;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"LayeredScratch\";\n        int arr = Shader.PropertyToID(\"_Layers\");\n        cmd.GetTemporaryRTArray(arr, 256, 256, 4);\n        cmd.SetComputeTextureParam(fill, 0, arr, new RenderTargetIdentifier(arr));\n        cmd.DispatchCompute(fill, 0, 32, 32, 4);\n        cmd.ReleaseTemporaryRT(arr);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Allocates a temporary texture array with several slices, useful for a compute pass that writes layered data. It is released with `ReleaseTemporaryRT` like a normal temporary texture.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.GetTemporaryRT",
+        "UnityEngine.Rendering.CommandBuffer.DispatchCompute"
+      ]
+    },
+    "IncrementUpdateCount": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CanvasDirty : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture canvas;\n    public Material brush;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"CanvasDirty\";\n        cmd.Blit(null, new RenderTargetIdentifier(canvas), brush);\n        cmd.IncrementUpdateCount(new RenderTargetIdentifier(canvas));\n        cam.AddCommandBuffer(CameraEvent.AfterEverything, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterEverything, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Bumps the update count of a texture so anything that watches `Texture.updateCount` knows it changed after the GPU painted into it.",
+      "combine": [
+        "UnityEngine.Texture.updateCount",
+        "UnityEngine.Rendering.CommandBuffer.Blit"
+      ]
+    },
+    "Release": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ShortLivedEffect : WasmBehaviour\n{\n    public Camera cam;\n    public Material flash;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"ShortLivedEffect\";\n        cmd.DrawProcedural(Matrix4x4.identity, flash, 0, MeshTopology.Triangles, 3);\n        cam.AddCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Frees the native buffer once it is detached from the camera, which this script does in `OnDestroy`. Every buffer you create should be released, or it stays allocated until the world unloads.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.Dispose",
+        "UnityEngine.Camera.RemoveCommandBuffer"
+      ]
+    },
+    "ReleaseTemporaryRT": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class BloomScratch : WasmBehaviour\n{\n    public Camera cam;\n    public Material bloom;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"BloomScratch\";\n        int tmp = Shader.PropertyToID(\"_BloomTmp\");\n        cmd.GetTemporaryRT(tmp, -2, -2, 0);\n        cmd.Blit(new RenderTargetIdentifier(BuiltinRenderTextureType.CameraTarget), new RenderTargetIdentifier(tmp), bloom, 0);\n        cmd.Blit(new RenderTargetIdentifier(tmp), new RenderTargetIdentifier(BuiltinRenderTextureType.CameraTarget), bloom, 1);\n        cmd.ReleaseTemporaryRT(tmp);\n        cam.AddCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Returns a temporary texture taken with `GetTemporaryRT` to the pool. Negative sizes mean a fraction of the camera size, so -2 is half resolution.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.GetTemporaryRT",
+        "UnityEngine.Rendering.CommandBuffer.Blit"
+      ]
+    },
+    "ResolveAntiAliasedSurface": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ResolveMsaa : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture msaaRT;\n    public RenderTexture resolved;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"ResolveMsaa\";\n        cmd.ResolveAntiAliasedSurface(msaaRT, resolved);\n        cam.AddCommandBuffer(CameraEvent.AfterEverything, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterEverything, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Resolves a multisampled render texture into a normal one so it can be sampled by a material, for example a camera screen rendered with antialiasing.",
+      "combine": [
+        "UnityEngine.RenderTexture.antiAliasing",
+        "UnityEngine.RenderTexture"
+      ]
+    },
+    "SetBufferCounterValue": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ResetSparks : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader emit;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"ResetSparks\";\n        ComputeBuffer sparks = new ComputeBuffer(4096, 16, ComputeBufferType.Append);\n        cmd.SetBufferCounterValue(sparks, 0);\n        cmd.SetComputeBufferParam(emit, 0, \"_Sparks\", sparks);\n        cmd.DispatchCompute(emit, 0, 8, 1, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Resets an append or counter buffer's counter on the GPU before a dispatch appends into it, so each frame starts empty.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.CopyCounterValue",
+        "UnityEngine.ComputeBuffer"
+      ]
+    },
+    "SetComputeBufferParam": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class BoidsBuffer : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader boids;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"BoidsBuffer\";\n        ComputeBuffer agents = new ComputeBuffer(256, 32);\n        int kernel = boids.FindKernel(\"Flock\");\n        cmd.SetComputeBufferParam(boids, kernel, \"_Agents\", agents);\n        cmd.DispatchCompute(boids, kernel, 4, 1, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Binds a structured buffer to a kernel by name or property ID, recorded so the binding happens right before the dispatch in the same buffer.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DispatchCompute",
+        "UnityEngine.ComputeBuffer"
+      ]
+    },
+    "SetComputeConstantBufferParam": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class WindConstants : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader wind;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"WindConstants\";\n        ComputeBuffer constants = new ComputeBuffer(4, 16, ComputeBufferType.Constant);\n        cmd.SetComputeConstantBufferParam(wind, \"WindParams\", constants, 0, 64);\n        cmd.DispatchCompute(wind, 0, 8, 8, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Binds a range of a buffer as a constant buffer (cbuffer) for the compute shader, a fast way to pass a block of settings. Offset and size are in bytes.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetComputeBufferParam"
+      ]
+    },
+    "SetComputeFloatParam": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class TimedRipple : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader ripple;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"TimedRipple\";\n        cmd.SetComputeFloatParam(ripple, \"_Time\", Time.time);\n        cmd.DispatchCompute(ripple, 0, 16, 16, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Records a float for the compute shader. Because the value is captured when recorded, refresh the buffer with `Clear` each frame for values that change, such as time.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.Clear",
+        "UnityEngine.Rendering.CommandBuffer.DispatchCompute"
+      ]
+    },
+    "SetComputeFloatParams": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class WaveWeights : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader waves;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"WaveWeights\";\n        float[] weights = { 0.4f, 0.3f, 0.2f, 0.1f };\n        cmd.SetComputeFloatParams(waves, \"_Weights\", weights);\n        cmd.DispatchCompute(waves, 0, 16, 16, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Sets several floats in one call, which maps to a float array or packed vector in the shader. Note that HLSL pads float arrays to 16 bytes per element.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetComputeFloatParam",
+        "UnityEngine.Rendering.CommandBuffer.SetComputeVectorArrayParam"
+      ]
+    },
+    "SetComputeIntParam": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class FrameCounterCS : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader noise;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"FrameCounterCS\";\n        cmd.SetComputeIntParam(noise, \"_Seed\", UnityEngine.Random.Range(0, 100000));\n        cmd.DispatchCompute(noise, 0, 8, 8, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Passes an int to a compute shader, here a random seed for a noise kernel. Use the property ID overload with `Shader.PropertyToID` if you set it often.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetComputeIntParams",
+        "UnityEngine.Shader.PropertyToID"
+      ]
+    },
+    "SetComputeIntParams": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class GridSize : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader grid;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"GridSize\";\n        cmd.SetComputeIntParams(grid, \"_GridSize\", new int[] { 64, 64, 8 });\n        cmd.DispatchCompute(grid, 0, 8, 8, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Sets a group of ints at once, for example the three dimensions of a simulation grid read as `int3` in the shader.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetComputeIntParam",
+        "UnityEngine.Rendering.CommandBuffer.DispatchCompute"
+      ]
+    },
+    "SetComputeMatrixArrayParam": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class BoneSkinCS : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader skin;\n    public Transform[] bones;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"BoneSkinCS\";\n        Matrix4x4[] mats = new Matrix4x4[bones.Length];\n        for (int i = 0; i < bones.Length; i++) mats[i] = bones[i].localToWorldMatrix;\n        cmd.SetComputeMatrixArrayParam(skin, \"_Bones\", mats);\n        cmd.DispatchCompute(skin, 0, 4, 1, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Uploads an array of matrices, here the world matrices of a set of bones for a compute skinning pass.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetComputeMatrixParam",
+        "UnityEngine.Transform.localToWorldMatrix"
+      ]
+    },
+    "SetComputeMatrixParam": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ProjectDecals : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader decals;\n    public Transform projector;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"ProjectDecals\";\n        cmd.SetComputeMatrixParam(decals, \"_WorldToProjector\", projector.worldToLocalMatrix);\n        cmd.DispatchCompute(decals, 0, 8, 8, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Passes one matrix to the compute shader, here the projector's world to local matrix so the kernel can map world points into decal space.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetComputeMatrixArrayParam",
+        "UnityEngine.Transform.worldToLocalMatrix"
+      ]
+    },
+    "SetComputeParamsFromMaterial": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class MaterialDrivenCS : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader sim;\n    public Material settings;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"MaterialDrivenCS\";\n        cmd.SetComputeParamsFromMaterial(sim, 0, settings);\n        cmd.DispatchCompute(sim, 0, 16, 16, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Copies every property of a material whose name matches a compute shader parameter, so artists can tune a simulation through a material in the inspector.",
+      "combine": [
+        "UnityEngine.Material",
+        "UnityEngine.Rendering.CommandBuffer.DispatchCompute"
+      ]
+    },
+    "SetComputeTextureParam": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class PaintSplat : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader splat;\n    public RenderTexture canvas;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"PaintSplat\";\n        int kernel = splat.FindKernel(\"Splat\");\n        cmd.SetComputeTextureParam(splat, kernel, \"_Canvas\", new RenderTargetIdentifier(canvas));\n        cmd.DispatchCompute(splat, kernel, canvas.width / 8, canvas.height / 8, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Binds a texture to a kernel, here a paint canvas the compute shader writes into. The render texture needs `enableRandomWrite` for writes.",
+      "combine": [
+        "UnityEngine.RenderTexture.enableRandomWrite",
+        "UnityEngine.Rendering.CommandBuffer.DispatchCompute"
+      ]
+    },
+    "SetComputeVectorArrayParam": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LightPositions : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader lighting;\n    public Transform[] lamps;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"LightPositions\";\n        Vector4[] pos = new Vector4[lamps.Length];\n        for (int i = 0; i < lamps.Length; i++) pos[i] = lamps[i].position;\n        cmd.SetComputeVectorArrayParam(lighting, \"_Lamps\", pos);\n        cmd.DispatchCompute(lighting, 0, 8, 8, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Uploads an array of vectors, here the positions of a set of lamps for a compute lighting pass.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetComputeVectorParam"
+      ]
+    },
+    "SetComputeVectorParam": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class WindDirection : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader wind;\n    public Transform windSource;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"WindDirection\";\n        Vector3 dir = windSource.forward;\n        cmd.SetComputeVectorParam(wind, \"_WindDir\", new Vector4(dir.x, dir.y, dir.z, 2f));\n        cmd.DispatchCompute(wind, 0, 8, 8, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Passes one Vector4 to the compute shader, packing a direction in xyz and a strength in w.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetComputeVectorArrayParam",
+        "UnityEngine.Rendering.CommandBuffer.SetComputeFloatParam"
+      ]
+    },
+    "SetExecutionFlags": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class AsyncReady : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeShader sim;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"AsyncReady\";\n        cmd.SetExecutionFlags(CommandBufferExecutionFlags.AsyncCompute);\n        cmd.DispatchCompute(sim, 0, 8, 8, 1);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Marks a buffer as meant for async compute, which restricts it to compute commands. Set it before recording anything. Nothing bound in the current game build executes buffers on an async queue, so the flag mostly serves as validation.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DispatchCompute"
+      ]
+    },
+    "SetFoveatedRenderingMode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class FoveatedOff : WasmBehaviour\n{\n    public Camera cam;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"FoveatedOff\";\n        cmd.SetFoveatedRenderingMode(FoveatedRenderingMode.Disabled);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Switches foveated rendering for the following draws on supported headsets. On desktop and unsupported runtimes it has no visible effect.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetSinglePassStereo"
+      ]
+    },
+    "SetInstanceMultiplier": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class StereoInstances : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh mesh;\n    public Material mat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"StereoInstances\";\n        cmd.SetInstanceMultiplier(2);\n        cmd.DrawMesh(mesh, transform.localToWorldMatrix, mat);\n        cmd.SetInstanceMultiplier(1);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Multiplies the instance count of later draws, which single pass instanced stereo uses to draw once per eye. Reset it to 1 afterwards.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetSinglePassStereo",
+        "UnityEngine.Rendering.CommandBuffer.DrawMesh"
+      ]
+    },
+    "SetInvertCulling": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class MirroredDraw : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh mesh;\n    public Material mat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"MirroredDraw\";\n        Matrix4x4 mirror = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f)) * transform.localToWorldMatrix;\n        cmd.SetInvertCulling(true);\n        cmd.DrawMesh(mesh, mirror, mat);\n        cmd.SetInvertCulling(false);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Flips back face culling while drawing a mirrored mesh, since a negative scale reverses triangle winding. Turn it off again so later draws are not affected.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DrawMesh"
+      ]
+    },
+    "SetProjectionMatrix": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class OrthoOverlay : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh quad;\n    public Material hud;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"OrthoOverlay\";\n        cmd.SetProjectionMatrix(Matrix4x4.Ortho(0f, 1f, 0f, 1f, -1f, 1f));\n        cmd.DrawMesh(quad, Matrix4x4.identity, hud);\n        cam.AddCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Replaces the projection for the draws that follow, here an orthographic 0 to 1 space for an overlay quad. Use `SetViewProjectionMatrices` to set view and projection together.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetViewMatrix",
+        "UnityEngine.Rendering.CommandBuffer.SetViewProjectionMatrices"
+      ]
+    },
+    "SetRandomWriteTarget": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class FootprintCounter : WasmBehaviour\n{\n    public Camera cam;\n    public ComputeBuffer counts;\n    public Renderer floor;\n    public Material countMat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"FootprintCounter\";\n        cmd.SetRandomWriteTarget(1, counts);\n        cmd.DrawRenderer(floor, countMat);\n        cmd.ClearRandomWriteTargets();\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Binds a buffer or texture as a UAV for pixel shaders, so a draw can write data out such as how many pixels were covered. The index matches the `register(u1)` slot in the shader.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.ClearRandomWriteTargets",
+        "UnityEngine.ComputeBuffer"
+      ]
+    },
+    "SetRenderTarget": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class PortalView : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture portal;\n    public Renderer[] seen;\n    public Material portalMat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"PortalView\";\n        cmd.SetRenderTarget(new RenderTargetIdentifier(portal));\n        cmd.ClearRenderTarget(true, true, Color.clear);\n        foreach (Renderer r in seen) cmd.DrawRenderer(r, portalMat);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Redirects later draws into a render texture instead of the camera target. Many overloads exist for mip level, cube face, depth slice and load or store actions.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.ClearRenderTarget",
+        "UnityEngine.RenderTexture"
+      ]
+    },
+    "SetShadowSamplingMode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class RawShadowMap : WasmBehaviour\n{\n    public Camera cam;\n    public Light sun;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"RawShadowMap\";\n        RenderTargetIdentifier shadow = new RenderTargetIdentifier(BuiltinRenderTextureType.CurrentActive);\n        cmd.SetShadowSamplingMode(shadow, ShadowSamplingMode.RawDepth);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Changes how a shadow map is sampled, here as raw depth so a custom shader can read it. Light command buffers are not bound in the current game build, so a camera buffer like this one is the only place to record it, and it only matters if a later pass in the same frame reads the shadow map.",
+      "combine": [
+        "UnityEngine.Light",
+        "UnityEngine.Camera.AddCommandBuffer"
+      ]
+    },
+    "SetSinglePassStereo": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class StereoAware : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh mesh;\n    public Material mat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"StereoAware\";\n        cmd.SetSinglePassStereo(SinglePassStereoMode.Instancing);\n        cmd.DrawMesh(mesh, transform.localToWorldMatrix, mat);\n        cmd.SetSinglePassStereo(SinglePassStereoMode.None);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Sets the stereo mode for custom draws so they render correctly to both eyes in VR. Reset it to `None` when done.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetInstanceMultiplier",
+        "UnityEngine.Rendering.CommandBuffer.DrawOcclusionMesh"
+      ]
+    },
+    "SetViewMatrix": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class TopDownMap : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh marker;\n    public Material markerMat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"TopDownMap\";\n        cmd.SetViewMatrix(Matrix4x4.TRS(new Vector3(0f, 50f, 0f), Quaternion.Euler(90f, 0f, 0f), new Vector3(1f, 1f, -1f)).inverse);\n        cmd.DrawMesh(marker, transform.localToWorldMatrix, markerMat);\n        cam.AddCommandBuffer(CameraEvent.AfterEverything, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterEverything, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Replaces the view matrix for the draws that follow, here a camera looking straight down. The z scale of -1 matches Unity's view space convention.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetProjectionMatrix",
+        "UnityEngine.Rendering.CommandBuffer.SetViewProjectionMatrices"
+      ]
+    },
+    "SetViewport": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class PictureInPicture : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh mesh;\n    public Material mat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"PictureInPicture\";\n        cmd.SetViewport(new Rect(cam.pixelWidth - 256, 0, 256, 256));\n        cmd.DrawMesh(mesh, transform.localToWorldMatrix, mat);\n        cam.AddCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Limits rendering to a pixel rectangle and remaps it, so the draw appears as a small picture in the corner of the camera image.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.EnableScissorRect",
+        "UnityEngine.Camera.pixelWidth"
+      ]
+    },
+    "SetViewProjectionMatrices": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ExtraViewpoint : WasmBehaviour\n{\n    public Camera cam;\n    public Transform eye;\n    public Renderer target;\n    public Material mat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"ExtraViewpoint\";\n        Matrix4x4 view = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * eye.worldToLocalMatrix;\n        Matrix4x4 proj = Matrix4x4.Perspective(60f, 1f, 0.1f, 100f);\n        cmd.SetViewProjectionMatrices(view, proj);\n        cmd.DrawRenderer(target, mat);\n        cam.AddCommandBuffer(CameraEvent.AfterEverything, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterEverything, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Sets view and projection at once, letting a buffer draw from a second viewpoint such as a security camera transform. Restore the camera's own matrices in a later buffer if you draw more afterwards.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetViewMatrix"
+      ]
+    },
+    "SetWireframe": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class WireDebug : WasmBehaviour\n{\n    public Camera cam;\n    public Renderer target;\n    public Material lineMat;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        cmd = new CommandBuffer();\n        cmd.name = \"WireDebug\";\n        cmd.SetWireframe(true);\n        cmd.DrawRenderer(target, lineMat);\n        cmd.SetWireframe(false);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n    }\n\n    void OnDestroy()\n    {\n        cam.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        cmd.Release();\n    }\n}\n",
+      "explanation": "Draws the following geometry as wireframe, here an overlay of one object's mesh. Wireframe is not supported on every graphics API, so treat it as a debugging aid.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.DrawRenderer"
+      ]
+    },
+    "name": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class NamedPasses : WasmBehaviour\n{\n    public Camera cam;\n    public Material tint;\n\n    void Start()\n    {\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.name = \"World Tint\";\n        cmd.DrawProcedural(Matrix4x4.identity, tint, 0, MeshTopology.Triangles, 3);\n        cam.AddCommandBuffer(CameraEvent.AfterImageEffects, cmd);\n        Debug.Log($\"Added {cmd.name} to {cam.name}\");\n    }\n}\n",
+      "explanation": "The name shows up in the Frame Debugger and profiler, which makes your passes easy to find among the game's own. Give each buffer a short descriptive name.",
+      "combine": [
+        "UnityEngine.Camera.AddCommandBuffer",
+        "UnityEngine.Rendering.CommandBuffer.sizeInBytes"
+      ]
+    },
+    "sizeInBytes": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class BufferSizeLog : WasmBehaviour\n{\n    public Camera cam;\n    public Mesh mesh;\n    public Material mat;\n    public Transform[] targets;\n\n    void Start()\n    {\n        CommandBuffer cmd = new CommandBuffer();\n        foreach (Transform t in targets) cmd.DrawMesh(mesh, t.localToWorldMatrix, mat);\n        cam.AddCommandBuffer(CameraEvent.AfterForwardOpaque, cmd);\n        Debug.Log($\"{targets.Length} draws use {cmd.sizeInBytes} bytes\");\n    }\n}\n",
+      "explanation": "Reports how much memory the recorded commands take, which is a quick check that a buffer rebuilt every frame is not growing without bounds.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.Clear",
+        "UnityEngine.Rendering.CommandBuffer.name"
+      ]
+    }
+  }
+}

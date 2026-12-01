@@ -1,0 +1,223 @@
+---
+title: "RawImage"
+description: "UnityEngine.UI.RawImage for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: A uGUI graphic that draws any Texture on a canvas, including RenderTextures. Use it for camera monitors, slide shows and scrolling textures where a Sprite based Image does not fit. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.RawImage](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RawImage.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Slide projector on a prop canvas** (prop script). A projector prop that shows one texture at a time on a RawImage. Wire a Button's On Click event to `NextSlide`, which must be public and carry `[ExternallyVisible]`. RawImage takes any Texture, including RenderTextures from a camera, while Image needs a Sprite.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+
+public partial class SlideProjector : WasmBehaviour
+{
+    public RawImage screen;
+    public Texture[] slides;
+    public AudioSource clickSound;
+
+    private int index;
+
+    void Start()
+    {
+        screen.texture = slides[0];
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void NextSlide()
+    {
+        index = (index + 1) % slides.Length;
+        screen.texture = slides[index];
+        clickSound.Play();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`mainTexture`](#maintexture) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetNativeSize`](#setnativesize) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`texture`](#texture) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`uvRect`](#uvrect) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### mainTexture
+
+`mainTexture` returns the texture actually drawn (a white texture when none is set). Copying it to a renderer's material mirrors the current slide onto a 3D wall. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+
+public partial class MirrorToMaterial : WasmBehaviour
+{
+    public RawImage screen;
+    public Texture[] slides;
+    public AudioSource clickSound;
+
+    public Renderer wallRenderer;
+    private int index;
+
+    void Start()
+    {
+        screen.texture = slides[0];
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void NextSlide()
+    {
+        index = (index + 1) % slides.Length;
+        screen.texture = slides[index];
+        // mainTexture is what the RawImage is drawing right now.
+        wallRenderer.material.mainTexture = screen.mainTexture;
+    }
+}
+```
+
+Combine with [`Renderer.material`](/wasm/api/types/unityengine/renderer#material), [`RawImage.texture`](/wasm/api/types/unityengine-ui/rawimage#texture). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RawImage.html).
+
+### SetNativeSize
+
+`SetNativeSize` resizes the RectTransform to the texture's pixel size times the uvRect, so slides of different resolutions keep their shape. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+
+public partial class NativeSlide : WasmBehaviour
+{
+    public RawImage screen;
+    public Texture[] slides;
+    public AudioSource clickSound;
+
+    private int index;
+
+    void Start()
+    {
+        screen.texture = slides[0];
+        screen.SetNativeSize();
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void NextSlide()
+    {
+        index = (index + 1) % slides.Length;
+        screen.texture = slides[index];
+        screen.SetNativeSize();
+    }
+}
+```
+
+Combine with [`RawImage.texture`](/wasm/api/types/unityengine-ui/rawimage#texture), [`RawImage.uvRect`](/wasm/api/types/unityengine-ui/rawimage#uvrect). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RawImage.html).
+
+### texture
+
+Assigning `texture` switches what the RawImage shows. This monitor flips between a still slide and a RenderTexture that a camera in the prop renders into. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+
+public partial class CameraMonitor : WasmBehaviour
+{
+    public RawImage screen;
+    public Texture[] slides;
+    public AudioSource clickSound;
+
+    public RenderTexture liveFeed;
+
+    void Start()
+    {
+        screen.texture = slides[0];
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void NextSlide()
+    {
+        screen.texture = screen.texture == (Texture)liveFeed ? slides[0] : liveFeed;
+        clickSound.Play();
+    }
+}
+```
+
+Combine with [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targettexture). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RawImage.html).
+
+### uvRect
+
+`uvRect` picks which part of the texture is drawn. Moving its x every frame scrolls a repeating texture like a news ticker; the texture's wrap mode must be Repeat. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+
+public partial class ScrollingTicker : WasmBehaviour
+{
+    public RawImage screen;
+    public Texture[] slides;
+    public AudioSource clickSound;
+
+    private float speed = 0.1f;
+
+    void Start()
+    {
+        screen.texture = slides[0];
+    }
+
+    void Update()
+    {
+        Rect r = screen.uvRect;
+        r.x = (r.x + speed * Time.deltaTime) % 1f;
+        screen.uvRect = r;
+    }
+
+    // Wire a Button's onClick to this method.
+    [ExternallyVisible]
+    public void NextSlide()
+    {
+        speed = speed > 0f ? 0f : 0.1f;
+        clickSound.Play();
+    }
+}
+```
+
+Combine with [`RawImage.texture`](/wasm/api/types/unityengine-ui/rawimage#texture). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RawImage.html).
+
+## Combine with
+
+These are often used together with this type: [`Image`](/wasm/api/types/unityengine-ui/image), [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Texture`](/wasm/api/types/unityengine/texture).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

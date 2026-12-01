@@ -1,0 +1,315 @@
+---
+title: "Texture2DArray"
+description: "UnityEngine.Texture2DArray for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A stack of same sized 2D textures sampled by index in a shader. Worlds can create and fill one at runtime. It has 10 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.Texture2DArray](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Build a texture array from swatches** (world script). Each slice of the array is filled with a solid swatch color and uploaded with `Apply`, then a terrain shader samples it through `_Layers`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwatchArray : WasmBehaviour
+{
+    public Material terrain;
+    public Color[] swatches = { Color.green, Color.gray, Color.white };
+
+    void Start()
+    {
+        int size = 16;
+        Texture2DArray array = new Texture2DArray(size, size, swatches.Length, TextureFormat.RGBA32, false);
+        for (int i = 0; i < swatches.Length; i++)
+        {
+            Color[] pixels = new Color[size * size];
+            for (int p = 0; p < pixels.Length; p++) pixels[p] = swatches[i];
+            array.SetPixels(pixels, i);
+        }
+        array.Apply();
+        terrain.SetTexture("_Layers", array);
+        Debug.Log($"Array has {array.depth} slices");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray) | constructor (9 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`allSlices`](#allslices) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Apply`](#apply) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`depth`](#depth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`format`](#format) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPixels`](#getpixels) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetPixels32`](#getpixels32) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`isReadable`](#isreadable) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetPixels`](#setpixels) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetPixels32`](#setpixels32) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### allSlices
+
+`allSlices` is the special value (-1) Unity uses to mean every slice, for example when binding a render target. Scripts can read it for comparisons. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AllSlicesConstant : WasmBehaviour
+{
+    void Start()
+    {
+        Debug.Log("Texture2DArray.allSlices = " + Texture2DArray.allSlices);
+    }
+}
+```
+
+Combine with [`Texture2DArray.depth`](/wasm/api/types/unityengine/texture2darray#depth), [`RenderTexture`](/wasm/api/types/unityengine/rendertexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray/allslices).
+
+### Apply
+
+`Apply` uploads changed pixels to the GPU; passing true regenerates mipmaps. Nothing shows until it is called. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintSlice : WasmBehaviour
+{
+    public Material mat;
+    private Texture2DArray layers;
+
+    void Start()
+    {
+        layers = new Texture2DArray(64, 64, 4, TextureFormat.RGBA32, true);
+        mat.SetTexture("_Layers", layers);
+    }
+
+    [ExternallyVisible]
+    public void FillSlice(int slice)
+    {
+        Color[] px = new Color[64 * 64];
+        for (int i = 0; i < px.Length; i++) px[i] = Color.HSVToRGB(slice / 4f, 1f, 1f);
+        layers.SetPixels(px, slice);
+        layers.Apply(true);
+    }
+}
+```
+
+Combine with [`Texture2DArray.SetPixels`](/wasm/api/types/unityengine/texture2darray#setpixels), [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray/apply).
+
+### depth
+
+`depth` is the number of slices. A button cycles a shader's slice index through all of them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SliceCycler : WasmBehaviour
+{
+    public Texture2DArray layers;
+    public Material mat;
+    private int index;
+
+    [ExternallyVisible]
+    public void Next()
+    {
+        index = (index + 1) % layers.depth;
+        mat.SetFloat("_Slice", index);
+    }
+}
+```
+
+Combine with [`Texture2DArray.SetPixels`](/wasm/api/types/unityengine/texture2darray#setpixels), [`Material.SetFloat`](/wasm/api/types/unityengine/material#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray/depth).
+
+### format
+
+`format` is the pixel format of every slice. Pixel writes and some shaders expect a particular format. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FormatCheck : WasmBehaviour
+{
+    public Texture2DArray layers;
+
+    void Start()
+    {
+        if (layers.format != TextureFormat.RGBA32) Debug.LogWarning("Expected RGBA32, got " + layers.format);
+    }
+}
+```
+
+Combine with [`Texture2DArray.isReadable`](/wasm/api/types/unityengine/texture2darray#isreadable). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray/format).
+
+### GetPixels
+
+`GetPixels` reads one slice back as Color values. The array must be readable, so check `isReadable` for imported assets. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SliceAverage : WasmBehaviour
+{
+    public Texture2DArray source;
+    public int slice;
+
+    void Start()
+    {
+        Color[] px = source.GetPixels(slice);
+        Color sum = Color.clear;
+        foreach (Color c in px) sum += c;
+        Debug.Log("Slice " + slice + " average " + (sum / px.Length));
+    }
+}
+```
+
+Combine with [`Texture2DArray.isReadable`](/wasm/api/types/unityengine/texture2darray#isreadable), [`Texture2DArray.GetPixels32`](/wasm/api/types/unityengine/texture2darray#getpixels32). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray/getpixels).
+
+### GetPixels32
+
+`GetPixels32` reads a slice as compact Color32 bytes. The first slice is copied into a regular texture for a preview screen. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CopySlice : WasmBehaviour
+{
+    public Texture2DArray source;
+    public Renderer preview;
+
+    void Start()
+    {
+        Color32[] px = source.GetPixels32(0);
+        Texture2D flat = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+        flat.SetPixels32(px);
+        flat.Apply();
+        preview.material.mainTexture = flat;
+    }
+}
+```
+
+Combine with [`Texture2DArray.SetPixels32`](/wasm/api/types/unityengine/texture2darray#setpixels32), [`Texture2D.SetPixels32`](/wasm/api/types/unityengine/texture2d#setpixels32). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray/getpixels32).
+
+### isReadable
+
+`isReadable` is false when the asset was imported without Read/Write, in which case GetPixels fails. Check before reading. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeRead : WasmBehaviour
+{
+    public Texture2DArray layers;
+
+    void Start()
+    {
+        if (!layers.isReadable) { Debug.LogWarning("Enable Read/Write on " + layers.name); return; }
+        Debug.Log(layers.GetPixels(0).Length + " pixels in slice 0");
+    }
+}
+```
+
+Combine with [`Texture2DArray.GetPixels`](/wasm/api/types/unityengine/texture2darray#getpixels), [`Texture2DArray.format`](/wasm/api/types/unityengine/texture2darray#format). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray/isreadable).
+
+### SetPixels
+
+`SetPixels` writes a full slice of Color values. Three gradient ramps go into one array for a toon shader. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GradientSlices : WasmBehaviour
+{
+    public Material mat;
+    public Color[] tints = { Color.red, Color.green, Color.blue };
+
+    void Start()
+    {
+        Texture2DArray arr = new Texture2DArray(32, 32, 3, TextureFormat.RGBA32, false);
+        for (int s = 0; s < 3; s++)
+        {
+            Color[] px = new Color[32 * 32];
+            for (int i = 0; i < px.Length; i++) px[i] = Color.Lerp(Color.black, tints[s], (i % 32) / 31f);
+            arr.SetPixels(px, s);
+        }
+        arr.Apply();
+        mat.SetTexture("_Ramps", arr);
+    }
+}
+```
+
+Combine with [`Texture2DArray.Apply`](/wasm/api/types/unityengine/texture2darray#apply), [`Texture2DArray.SetPixels32`](/wasm/api/types/unityengine/texture2darray#setpixels32). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray/setpixels).
+
+### SetPixels32
+
+`SetPixels32` writes a slice from Color32 bytes, which is lighter than Color. Two random noise slices feed a dissolve shader. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoiseSlices : WasmBehaviour
+{
+    public Material mat;
+
+    void Start()
+    {
+        Texture2DArray arr = new Texture2DArray(16, 16, 2, TextureFormat.RGBA32, false);
+        Color32[] px = new Color32[16 * 16];
+        for (int s = 0; s < 2; s++)
+        {
+            for (int i = 0; i < px.Length; i++) { byte v = (byte)UnityEngine.Random.Range(0, 256); px[i] = new Color32(v, v, v, 255); }
+            arr.SetPixels32(px, s);
+        }
+        arr.Apply();
+        mat.SetTexture("_Noise", arr);
+    }
+}
+```
+
+Combine with [`Texture2DArray.SetPixels`](/wasm/api/types/unityengine/texture2darray#setpixels), [`Texture2DArray.Apply`](/wasm/api/types/unityengine/texture2darray#apply). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2darray/setpixels32).
+
+## Combine with
+
+These are often used together with this type: [`Texture3D`](/wasm/api/types/unityengine/texture3d), [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

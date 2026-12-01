@@ -1,0 +1,31 @@
+---
+title: "CVR Toggle State Trigger"
+description: "Trigger volume meant to switch your avatar's toggle state when a CVR Pointer enters."
+source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
+---
+
+TL;DR: A box volume on your avatar with a toggle state id. The CCK describes it as setting your avatar's toggle state when a [CVR Pointer](cvr-pointer) enters, but the current game has no logic attached to it.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+## Fields
+
+| Name            | Type      | Default              | Description |
+|-----------------|-----------|----------------------|-------------|
+| `areaSize`      | `Vector3` | `(0.05, 0.05, 0.05)` | Size of the trigger box. |
+| `areaOffset`    | `Vector3` | `(0, 0, 0)`          | Offset of the box from the GameObject. |
+| `toggleStateID` | `int`     | `0`                  | Toggle state to activate. `0` is the default state, `1` the first toggle state, and so on. |
+
+The editor draws the box as a solid green cube.
+
+## Status
+
+The component is still in the Add Component menu and isn't flagged `Deprecated`, and the game keeps it on your own avatar. However, the game-side class only holds the three fields: no game code reads them apart from the Lua bindings, which expose `toggleStateID`. For avatar interactions that work today, use a [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## Related
+
+See [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) and [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRToggleStateTrigger` in `Assembly-CSharp.dll`.

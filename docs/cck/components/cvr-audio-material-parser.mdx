@@ -1,0 +1,45 @@
+---
+title: "CVR Audio Material Parser"
+description: "Parses spectrum or output data from an AudioSource into shader parameters for reactive visuals."
+source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
+---
+
+TL;DR: Every frame it copies an AudioSource's output or spectrum samples, plus volume, distance, pitch, doppler and spatial blend, into float arrays and floats on a material. Use it to build world visuals that react to music or a video player.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fields
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| `useSeparateAudioSources` | `bool` | `false` | Off: reads both channels from `sourceAudio`. On: reads channel 0 of `sourceAudioL` and `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Source used when `useSeparateAudioSources` is off. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Left and right sources used when `useSeparateAudioSources` is on. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) uses `GetOutputData`. `SpectrumData` (1) uses `GetSpectrumData` with a rectangular FFT window. |
+| `processingMaterial` | `Material` | | Material that receives the values. |
+| `fragmentSize` | `int` | `1024` | Length of each float array sent to the shader. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Left channel array names. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Right channel array names. |
+| `volumeParameterName` | `string` | `_volume` | Source volume. |
+| `distanceParameterName` | `string` | `_distance` | Distance from the local player's rotation pivot to the source. |
+| `pitchParameterName` | `string` | `_pitch` | Source pitch. |
+| `dopplerParameterName` | `string` | `_doppler` | Source doppler level. |
+| `spatialParameterName` | `string` | `_spatial` | Source spatial blend. |
+
+The CCK's defaults for the left channel names are lowercase (`_leftSamples1`). The game class defaults to `_LeftSamples1`, but the values serialized by the CCK are what load. A parameter name left empty is skipped.
+
+## Behaviour
+
+The game samples 4096 values per channel each frame. It then splits them into four consecutive arrays of `fragmentSize` floats (`L1`..`L4`, `R1`..`R4`), so `fragmentSize * 4` shouldn't exceed 4096. The default of `1024` uses the whole buffer.
+
+With separate sources, the scalar parameters are the average of both sources. Distance is measured to the midpoint between them.
+
+Nothing updates while a required source is unassigned.
+
+## Related
+
+See [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) and [CVR Video Player](cvr-video-player).
+
+## Source
+
+`ABI.CCK.Components.CVRAudioMaterialParser` in `Assembly-CSharp.dll`.

@@ -1,0 +1,98 @@
+{
+  "type": "TMPro.TMP_Offset",
+  "summary": "A left, right, top and bottom padding struct from TextMeshPro. Texts take their margin as a `Vector4`, so you build a `TMP_Offset` for readable code and convert it when you assign the margin.",
+  "example": {
+    "title": "Padding that grows with the font size",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AutoPadding : WasmBehaviour\n{\n    public TextMeshPro label;\n    public float paddingPerPoint = 0.02f;\n    private TMP_Offset applied;\n\n    void Update()\n    {\n        float pad = label.fontSize * paddingPerPoint;\n        TMP_Offset wanted = new TMP_Offset(pad, pad * 0.5f);\n        if (wanted.Equals(applied)) return;\n\n        applied = wanted;\n        label.margin = new Vector4(wanted.left, wanted.top, wanted.right, wanted.bottom);\n    }\n\n    [ExternallyVisible]\n    public void ClearPadding()\n    {\n        applied = TMP_Offset.zero;\n        label.margin = Vector4.zero;\n        paddingPerPoint = 0f;\n    }\n}\n",
+    "explanation": "Builds a `TMP_Offset` from a horizontal and vertical padding that scales with the font size and only writes the margin when it changed. The `margin` vector is ordered left, top, right, bottom."
+  },
+  "combine": [
+    "TMPro.TMP_Text.margin",
+    "TMPro.TMP_Text.fontSize",
+    "TMPro.TMP_Text.GetPreferredValues"
+  ],
+  "members": {
+    "left": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LeftInset : WasmBehaviour\n{\n    public TextMeshPro label;\n    public float inset = 0.1f;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        TMP_Offset pad = new TMP_Offset(0f, 0f, 0f, 0f);\n        pad.left = inset;\n        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);\n        Debug.Log($\"left padding {pad.left}\");\n    }\n}\n",
+      "explanation": "`left` is the left edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom.",
+      "combine": [
+        "TMPro.TMP_Text.margin",
+        "TMPro.TMP_Offset.zero"
+      ]
+    },
+    "right": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RightInset : WasmBehaviour\n{\n    public TextMeshPro label;\n    public float inset = 0.1f;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        TMP_Offset pad = new TMP_Offset(0f, 0f, 0f, 0f);\n        pad.right = inset;\n        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);\n        Debug.Log($\"right padding {pad.right}\");\n    }\n}\n",
+      "explanation": "`right` is the right edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom.",
+      "combine": [
+        "TMPro.TMP_Text.margin",
+        "TMPro.TMP_Offset.zero"
+      ]
+    },
+    "top": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TopInset : WasmBehaviour\n{\n    public TextMeshPro label;\n    public float inset = 0.1f;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        TMP_Offset pad = new TMP_Offset(0f, 0f, 0f, 0f);\n        pad.top = inset;\n        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);\n        Debug.Log($\"top padding {pad.top}\");\n    }\n}\n",
+      "explanation": "`top` is the top edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom.",
+      "combine": [
+        "TMPro.TMP_Text.margin",
+        "TMPro.TMP_Offset.zero"
+      ]
+    },
+    "bottom": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class BottomInset : WasmBehaviour\n{\n    public TextMeshPro label;\n    public float inset = 0.1f;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        TMP_Offset pad = new TMP_Offset(0f, 0f, 0f, 0f);\n        pad.bottom = inset;\n        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);\n        Debug.Log($\"bottom padding {pad.bottom}\");\n    }\n}\n",
+      "explanation": "`bottom` is the bottom edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom.",
+      "combine": [
+        "TMPro.TMP_Text.margin",
+        "TMPro.TMP_Offset.zero"
+      ]
+    },
+    "horizontal": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HorizontalPad : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void Widen(float amount)\n    {\n        TMP_Offset pad = new TMP_Offset(0f, 0f);\n        pad.horizontal = amount;\n        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);\n    }\n}\n",
+      "explanation": "`horizontal` sets the left and right sides to the same value in one go, a quick way to inset a sign's text from both edges.",
+      "combine": [
+        "TMPro.TMP_Offset.vertical",
+        "TMPro.TMP_Text.margin"
+      ]
+    },
+    "vertical": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class VerticalPad : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void Raise(float amount)\n    {\n        TMP_Offset pad = new TMP_Offset(0.05f, 0f);\n        pad.vertical = amount;\n        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);\n    }\n}\n",
+      "explanation": "`vertical` sets top and bottom together, keeping the text centred vertically while adding space above and below.",
+      "combine": [
+        "TMPro.TMP_Offset.horizontal",
+        "TMPro.TMP_Text.margin"
+      ]
+    },
+    "zero": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetPadding : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void ClearPadding()\n    {\n        TMP_Offset none = TMP_Offset.zero;\n        label.margin = new Vector4(none.left, none.top, none.right, none.bottom);\n    }\n}\n",
+      "explanation": "`zero` is an offset with all four sides at zero, a readable way to clear padding.",
+      "combine": [
+        "TMPro.TMP_Offset.Equals",
+        "TMPro.TMP_Text.margin"
+      ]
+    },
+    "Equals": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PaddingWatcher : WasmBehaviour\n{\n    public TextMeshPro label;\n    private TMP_Offset last = TMP_Offset.zero;\n\n    void Update()\n    {\n        float pad = label.fontSize * 0.01f;\n        TMP_Offset now = new TMP_Offset(pad, pad);\n        if (now.Equals(last)) return;\n        last = now;\n        label.margin = new Vector4(now.left, now.top, now.right, now.bottom);\n    }\n}\n",
+      "explanation": "`Equals` compares all four sides, so the script only writes the margin when the font size driven padding actually changes.",
+      "combine": [
+        "TMPro.TMP_Offset.GetHashCode",
+        "TMPro.TMP_Text.fontSize"
+      ]
+    },
+    "GetHashCode": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PaddingKey : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    void Start()\n    {\n        TMP_Offset pad = new TMP_Offset(0.1f, 0.1f, 0.05f, 0.05f);\n        Debug.Log($\"Padding preset hash {pad.GetHashCode()}\");\n        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);\n    }\n}\n",
+      "explanation": "`GetHashCode` gives a number derived from the four sides, usable as a dictionary key when caching layouts per padding preset.",
+      "combine": [
+        "TMPro.TMP_Offset.Equals",
+        "TMPro.TMP_Text.margin"
+      ]
+    }
+  }
+}

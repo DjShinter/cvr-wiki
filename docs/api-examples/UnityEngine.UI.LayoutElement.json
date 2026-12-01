@@ -1,0 +1,83 @@
+{
+  "type": "UnityEngine.UI.LayoutElement",
+  "summary": "Overrides the minimum, preferred and flexible size a layout group gives one element, or excludes it from layout.",
+  "example": {
+    "title": "Expand a selected menu row",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ExpandingRow : WasmBehaviour\n{\n    public LayoutElement row;\n    public float collapsedHeight = 40f;\n    public float expandedHeight = 160f;\n    private bool expanded;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        expanded = !expanded;\n        row.preferredHeight = expanded ? expandedHeight : collapsedHeight;\n        row.minHeight = collapsedHeight;\n        row.flexibleHeight = 0f;\n    }\n}\n",
+    "explanation": "Clicking the row toggles its `preferredHeight`, and the parent vertical layout group moves the other rows to make room."
+  },
+  "combine": [
+    "UnityEngine.UI.HorizontalOrVerticalLayoutGroup",
+    "UnityEngine.UI.LayoutUtility"
+  ],
+  "members": {
+    "flexibleHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FillRemaining : WasmBehaviour\n{\n    public LayoutElement element;\n\n    void Start()\n    {\n        element.flexibleHeight = 1f;\n    }\n}\n",
+      "explanation": "A share of leftover height in a vertical layout group. Setting 1 on the chat log row makes it fill whatever space the header and input leave.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement.flexibleWidth",
+        "UnityEngine.UI.LayoutElement.preferredHeight"
+      ]
+    },
+    "flexibleWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SplitColumns : WasmBehaviour\n{\n    public LayoutElement element;\n    public LayoutElement other;\n\n    void Start()\n    {\n        element.flexibleWidth = 2f;\n        other.flexibleWidth = 1f;\n    }\n}\n",
+      "explanation": "Relative share of leftover width. Two and one gives a two thirds and one third split.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement.flexibleHeight"
+      ]
+    },
+    "ignoreLayout": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FloatingBadge : WasmBehaviour\n{\n    public LayoutElement element;\n\n    void Start()\n    {\n        element.ignoreLayout = true;\n    }\n}\n",
+      "explanation": "Takes the element out of its parent layout group so you can position it freely, like a badge on top of a list.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement.layoutPriority"
+      ]
+    },
+    "layoutPriority": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class OverrideText : WasmBehaviour\n{\n    public LayoutElement element;\n\n    void Start()\n    {\n        element.layoutPriority = 2;\n    }\n}\n",
+      "explanation": "When several layout components on one object give sizes, the highest priority wins. Raising it lets this element override a TextMeshPro component's own preferred size.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement.preferredWidth"
+      ]
+    },
+    "minHeight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CollapsedRow : WasmBehaviour\n{\n    public LayoutElement element;\n    public float collapsed = 30f;\n\n    void Start()\n    {\n        element.minHeight = collapsed;\n    }\n}\n",
+      "explanation": "The height the layout never shrinks below.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement.preferredHeight"
+      ]
+    },
+    "minWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ButtonMinWidth : WasmBehaviour\n{\n    public LayoutElement element;\n\n    void Start()\n    {\n        element.minWidth = 120f;\n    }\n}\n",
+      "explanation": "The width the layout never shrinks below, which keeps short button labels from making tiny buttons.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement.preferredWidth"
+      ]
+    },
+    "preferredHeight": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TextFitRow : WasmBehaviour\n{\n    public LayoutElement element;\n    public TMP_Text label;\n\n    void Update()\n    {\n        element.preferredHeight = label.preferredHeight + 16f;\n    }\n}\n",
+      "explanation": "The height the layout tries to give the element. Copying it from a label's preferred height with some padding makes a row grow with its text.",
+      "combine": [
+        "TMPro.TMP_Text.preferredHeight",
+        "UnityEngine.UI.LayoutElement.minHeight"
+      ]
+    },
+    "preferredWidth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ProgressBarWidth : WasmBehaviour\n{\n    public LayoutElement element;\n    public float max = 400f;\n    [Range(0f, 1f)] public float progress;\n\n    void Update()\n    {\n        element.preferredWidth = max * progress;\n    }\n}\n",
+      "explanation": "The width the layout tries to give the element. Driving it from a progress value makes a simple bar inside a horizontal layout.",
+      "combine": [
+        "UnityEngine.UI.LayoutElement.preferredHeight",
+        "UnityEngine.UI.LayoutElement.flexibleWidth"
+      ]
+    }
+  }
+}

@@ -1,0 +1,324 @@
+---
+title: "TMP_Offset"
+description: "TMPro.TMP_Offset for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: A left, right, top and bottom padding struct from TextMeshPro. Texts take their margin as a `Vector4`, so you build a `TMP_Offset` for readable code and convert it when you assign the margin. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_Offset](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Padding that grows with the font size** (prop script). Builds a `TMP_Offset` from a horizontal and vertical padding that scales with the font size and only writes the margin when it changed. The `margin` vector is ordered left, top, right, bottom.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AutoPadding : WasmBehaviour
+{
+    public TextMeshPro label;
+    public float paddingPerPoint = 0.02f;
+    private TMP_Offset applied;
+
+    void Update()
+    {
+        float pad = label.fontSize * paddingPerPoint;
+        TMP_Offset wanted = new TMP_Offset(pad, pad * 0.5f);
+        if (wanted.Equals(applied)) return;
+
+        applied = wanted;
+        label.margin = new Vector4(wanted.left, wanted.top, wanted.right, wanted.bottom);
+    }
+
+    [ExternallyVisible]
+    public void ClearPadding()
+    {
+        applied = TMP_Offset.zero;
+        label.margin = Vector4.zero;
+        paddingPerPoint = 0f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`bottom`](#bottom) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`horizontal`](#horizontal) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`left`](#left) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`right`](#right) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`top`](#top) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`vertical`](#vertical) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`zero`](#zero) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### bottom
+
+`bottom` is the bottom edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BottomInset : WasmBehaviour
+{
+    public TextMeshPro label;
+    public float inset = 0.1f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        TMP_Offset pad = new TMP_Offset(0f, 0f, 0f, 0f);
+        pad.bottom = inset;
+        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);
+        Debug.Log($"bottom padding {pad.bottom}");
+    }
+}
+```
+
+Combine with [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_Offset.zero`](/wasm/api/types/tmpro/tmp-offset#zero). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html).
+
+### Equals
+
+`Equals` compares all four sides, so the script only writes the margin when the font size driven padding actually changes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaddingWatcher : WasmBehaviour
+{
+    public TextMeshPro label;
+    private TMP_Offset last = TMP_Offset.zero;
+
+    void Update()
+    {
+        float pad = label.fontSize * 0.01f;
+        TMP_Offset now = new TMP_Offset(pad, pad);
+        if (now.Equals(last)) return;
+        last = now;
+        label.margin = new Vector4(now.left, now.top, now.right, now.bottom);
+    }
+}
+```
+
+Combine with [`TMP_Offset.GetHashCode`](/wasm/api/types/tmpro/tmp-offset#gethashcode), [`TMP_Text.fontSize`](/wasm/api/types/tmpro/tmp-text#fontsize). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html).
+
+### GetHashCode
+
+`GetHashCode` gives a number derived from the four sides, usable as a dictionary key when caching layouts per padding preset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaddingKey : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    void Start()
+    {
+        TMP_Offset pad = new TMP_Offset(0.1f, 0.1f, 0.05f, 0.05f);
+        Debug.Log($"Padding preset hash {pad.GetHashCode()}");
+        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);
+    }
+}
+```
+
+Combine with [`TMP_Offset.Equals`](/wasm/api/types/tmpro/tmp-offset#equals), [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html).
+
+### horizontal
+
+`horizontal` sets the left and right sides to the same value in one go, a quick way to inset a sign's text from both edges. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HorizontalPad : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Widen(float amount)
+    {
+        TMP_Offset pad = new TMP_Offset(0f, 0f);
+        pad.horizontal = amount;
+        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);
+    }
+}
+```
+
+Combine with [`TMP_Offset.vertical`](/wasm/api/types/tmpro/tmp-offset#vertical), [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html).
+
+### left
+
+`left` is the left edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LeftInset : WasmBehaviour
+{
+    public TextMeshPro label;
+    public float inset = 0.1f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        TMP_Offset pad = new TMP_Offset(0f, 0f, 0f, 0f);
+        pad.left = inset;
+        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);
+        Debug.Log($"left padding {pad.left}");
+    }
+}
+```
+
+Combine with [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_Offset.zero`](/wasm/api/types/tmpro/tmp-offset#zero). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html).
+
+### right
+
+`right` is the right edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RightInset : WasmBehaviour
+{
+    public TextMeshPro label;
+    public float inset = 0.1f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        TMP_Offset pad = new TMP_Offset(0f, 0f, 0f, 0f);
+        pad.right = inset;
+        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);
+        Debug.Log($"right padding {pad.right}");
+    }
+}
+```
+
+Combine with [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_Offset.zero`](/wasm/api/types/tmpro/tmp-offset#zero). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html).
+
+### top
+
+`top` is the top edge of the offset. The script sets only that side and copies the offset into the label's margin, which is ordered left, top, right, bottom. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TopInset : WasmBehaviour
+{
+    public TextMeshPro label;
+    public float inset = 0.1f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        TMP_Offset pad = new TMP_Offset(0f, 0f, 0f, 0f);
+        pad.top = inset;
+        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);
+        Debug.Log($"top padding {pad.top}");
+    }
+}
+```
+
+Combine with [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_Offset.zero`](/wasm/api/types/tmpro/tmp-offset#zero). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html).
+
+### vertical
+
+`vertical` sets top and bottom together, keeping the text centred vertically while adding space above and below. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class VerticalPad : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void Raise(float amount)
+    {
+        TMP_Offset pad = new TMP_Offset(0.05f, 0f);
+        pad.vertical = amount;
+        label.margin = new Vector4(pad.left, pad.top, pad.right, pad.bottom);
+    }
+}
+```
+
+Combine with [`TMP_Offset.horizontal`](/wasm/api/types/tmpro/tmp-offset#horizontal), [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html).
+
+### zero
+
+`zero` is an offset with all four sides at zero, a readable way to clear padding. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResetPadding : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    [ExternallyVisible]
+    public void ClearPadding()
+    {
+        TMP_Offset none = TMP_Offset.zero;
+        label.margin = new Vector4(none.left, none.top, none.right, none.bottom);
+    }
+}
+```
+
+Combine with [`TMP_Offset.Equals`](/wasm/api/types/tmpro/tmp-offset#equals), [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Offset.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Text.margin`](/wasm/api/types/tmpro/tmp-text#margin), [`TMP_Text.fontSize`](/wasm/api/types/tmpro/tmp-text#fontsize), [`TMP_Text.GetPreferredValues`](/wasm/api/types/tmpro/tmp-text#getpreferredvalues).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

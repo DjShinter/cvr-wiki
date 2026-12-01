@@ -1,0 +1,153 @@
+---
+title: "NavMeshModifierVolume"
+description: "Unity.AI.Navigation.NavMeshModifierVolume for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "Unity.AI.Navigation"]
+---
+
+TL;DR: A box shaped component that assigns an area type to every part of the NavMesh inside it on the next bake, without needing a collider or mesh there. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [Unity.AI.Navigation.NavMeshModifierVolume](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifierVolume.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Lava pool that spreads** (world script). Each `Spread` call grows the volume and the lava mesh, then rebakes so wandering NPCs route around the bigger pool. Call it from a timer or an animation event, not every frame.
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class SpreadingLava : WasmBehaviour
+{
+    public NavMeshModifierVolume lavaZone;
+    public NavMeshSurface surface;
+    public Transform lavaVisual;
+    public float growth = 0.5f;
+
+    void Start()
+    {
+        lavaZone.area = NavMesh.GetAreaFromName("Not Walkable");
+    }
+
+    [ExternallyVisible]
+    public void Spread()
+    {
+        Vector3 size = lavaZone.size + new Vector3(growth, 0f, growth);
+        lavaZone.size = size;
+        lavaZone.center = new Vector3(0f, size.y * 0.5f, 0f);
+        lavaVisual.localScale = new Vector3(size.x, 1f, size.z);
+        surface.BuildNavMesh();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`area`](#area) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`center`](#center) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`size`](#size) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### area
+
+The navmesh area applied inside the volume. Changing it only takes effect when the surface is rebuilt, so the script calls `BuildNavMesh` afterwards. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class FloodZone : WasmBehaviour
+{
+    public NavMeshModifierVolume zone;
+    public NavMeshSurface surface;
+
+    [ExternallyVisible]
+    public void SetFlooded(bool flooded)
+    {
+        zone.area = NavMesh.GetAreaFromName(flooded ? "Not Walkable" : "Walkable");
+        surface.BuildNavMesh();
+    }
+}
+```
+
+Combine with [`NavMeshSurface.BuildNavMesh`](/wasm/api/types/unity-ai-navigation/navmeshsurface#buildnavmesh), [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifierVolume.html).
+
+### center
+
+The volume's center in local space. Moving it over a hazard and updating the surface makes agents route around the hazard's new spot. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class FollowHazard : WasmBehaviour
+{
+    public NavMeshModifierVolume zone;
+    public NavMeshSurface surface;
+    public Transform hazard;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        zone.center = zone.transform.InverseTransformPoint(hazard.position);
+        surface.UpdateNavMesh(surface.navMeshData);
+    }
+}
+```
+
+Combine with [`NavMeshModifierVolume.size`](/wasm/api/types/unity-ai-navigation/navmeshmodifiervolume#size), [`NavMeshSurface.UpdateNavMesh`](/wasm/api/types/unity-ai-navigation/navmeshsurface#updatenavmesh). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifierVolume.html).
+
+### size
+
+The size of the box in local space. Growing it each time a fire spreads blocks a larger area once the navmesh is rebuilt. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class GrowingFire : WasmBehaviour
+{
+    public NavMeshModifierVolume zone;
+    public NavMeshSurface surface;
+
+    [ExternallyVisible]
+    public void Grow()
+    {
+        zone.size += new Vector3(1f, 0f, 1f);
+        surface.BuildNavMesh();
+        Debug.Log($"Fire zone is now {zone.size.x} x {zone.size.z} m");
+    }
+}
+```
+
+Combine with [`NavMeshModifierVolume.center`](/wasm/api/types/unity-ai-navigation/navmeshmodifiervolume#center), [`NavMeshModifierVolume.area`](/wasm/api/types/unity-ai-navigation/navmeshmodifiervolume#area). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshModifierVolume.html).
+
+## Combine with
+
+These are often used together with this type: [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface), [`NavMeshModifier`](/wasm/api/types/unity-ai-navigation/navmeshmodifier), [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

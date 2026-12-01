@@ -1,0 +1,292 @@
+---
+title: "ParticleSystem.MinMaxGradient"
+description: "UnityEngine.ParticleSystem.MinMaxGradient for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A particle color that can be one color, a random pick between two, a gradient or two gradients. Used by start color, color over lifetime and trails. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.MinMaxGradient](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Team colored sparks** (prop script). The two color constructor makes each spark a random blend between the team color and white. `Evaluate(time, lerpFactor)` shows the color you would get for a given blend.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeamSparks : WasmBehaviour
+{
+    public ParticleSystem sparks;
+    public Color teamA = new Color(1f, 0.3f, 0.2f);
+    public Color teamB = new Color(0.2f, 0.5f, 1f);
+
+    [ExternallyVisible]
+    public void SetTeam(int team)
+    {
+        Color baseColor = team == 0 ? teamA : teamB;
+        ParticleSystem.MinMaxGradient colors = new ParticleSystem.MinMaxGradient(baseColor, Color.white);
+        ParticleSystem.MainModule main = sparks.main;
+        main.startColor = colors;
+        Debug.Log($"Mode {colors.mode}, a sample color {colors.Evaluate(0f, 0.5f)}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) | constructor (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own content only |
+| [`color`](#color) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colorMax`](#colormax) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colorMin`](#colormin) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Evaluate`](#evaluate) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`gradient`](#gradient) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`gradientMax`](#gradientmax) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`gradientMin`](#gradientmin) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`mode`](#mode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### color
+
+color is the single color used in Color mode. The sparks switch to the team's color. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeamColorSparks : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetTeam(int team)
+    {
+        ParticleSystem.MinMaxGradient c = new ParticleSystem.MinMaxGradient(Color.white);
+        c.color = team == 0 ? Color.red : Color.blue;
+        ParticleSystem.MainModule main = effect.main;
+        main.startColor = c;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxGradient.mode`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#mode), [`ParticleSystem.MinMaxGradient.colorMin`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#colormin). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### colorMax
+
+colorMax is the upper color in TwoColors mode; each particle picks a random color between colorMin and colorMax. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RandomWarmColors : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MinMaxGradient c = new ParticleSystem.MinMaxGradient(Color.red, Color.yellow);
+        c.colorMax = new Color(1f, 0.9f, 0.4f);
+        ParticleSystem.MainModule main = effect.main;
+        main.startColor = c;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxGradient.colorMin`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#colormin), [`ParticleSystem.MinMaxGradient.mode`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#mode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### colorMin
+
+colorMin is the lower color in TwoColors mode. Changing it widens or narrows the random range of the bubbles' colors. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RandomCoolColors : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MinMaxGradient c = new ParticleSystem.MinMaxGradient(Color.blue, Color.cyan);
+        c.colorMin = new Color(0.2f, 0.2f, 0.8f);
+        ParticleSystem.MainModule main = effect.main;
+        main.startColor = c;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxGradient.colorMax`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#colormax). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### Evaluate
+
+Evaluate samples the gradient at a time from 0 to 1; the second argument blends between the min and max for two color or two gradient modes. A preview swatch shows the start color in the middle of the range. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PreviewColor : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Preview(float t)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        ParticleSystem.MinMaxGradient start = main.startColor;
+        Color sample = start.Evaluate(t, 0.5f);
+        GetComponent<Renderer>().material.color = sample;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxGradient.mode`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#mode), [`ParticleSystem.MainModule.startColor`](/wasm/api/types/unityengine/particlesystem-mainmodule#startcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### gradient
+
+gradient is the gradient used in Gradient mode. In color over lifetime it fades the flames from yellow to red and transparent. The gradient is built in code because Gradient fields are not serialized. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FireOverLifetime : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        Gradient g = new Gradient();
+        g.SetKeys(new GradientColorKey[] { new GradientColorKey(Color.yellow, 0f), new GradientColorKey(Color.red, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+        ParticleSystem.MinMaxGradient c = new ParticleSystem.MinMaxGradient(g);
+        c.gradient = g;
+        ParticleSystem.ColorOverLifetimeModule col = effect.colorOverLifetime;
+        col.enabled = true;
+        col.color = c;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxGradient.gradientMin`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#gradientmin), [`Gradient`](/wasm/api/types/unityengine/gradient). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### gradientMax
+
+gradientMax is the second gradient in TwoGradients mode. Each particle picks a random blend between the warm and the blue gradient. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TwoGradientFlames : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        Gradient g = new Gradient();
+        g.SetKeys(new GradientColorKey[] { new GradientColorKey(Color.yellow, 0f), new GradientColorKey(Color.red, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+        ParticleSystem.MinMaxGradient c = new ParticleSystem.MinMaxGradient(g, g);
+        Gradient blue = new Gradient();
+        blue.SetKeys(new GradientColorKey[] { new GradientColorKey(Color.cyan, 0f), new GradientColorKey(Color.blue, 1f) }, new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f) });
+        c.gradientMax = blue;
+        ParticleSystem.MainModule main = effect.main;
+        main.startColor = c;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxGradient.gradientMin`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#gradientmin), [`ParticleSystem.MinMaxGradient.mode`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#mode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### gradientMin
+
+gradientMin is the first gradient in TwoGradients mode. The script only replaces it when the start color is already set up with two gradients in the inspector. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GradientRangeLow : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        Gradient g = new Gradient();
+        g.SetKeys(new GradientColorKey[] { new GradientColorKey(Color.yellow, 0f), new GradientColorKey(Color.red, 1f) },
+            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+        ParticleSystem.MainModule main = effect.main;
+        ParticleSystem.MinMaxGradient c = main.startColor;
+        if (c.mode == ParticleSystemGradientMode.TwoGradients) c.gradientMin = g;
+        main.startColor = c;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxGradient.gradientMax`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#gradientmax). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### mode
+
+mode tells which of the fields is in use: Color, Gradient, TwoColors, TwoGradients or RandomColor. Checking it first keeps the script from editing a field that has no effect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ColorModeLabel : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Log()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        ParticleSystem.MinMaxGradient c = main.startColor;
+        Debug.Log("Start color mode: " + c.mode);
+        if (c.mode == ParticleSystemGradientMode.Color) c.color = Color.green;
+        main.startColor = c;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxGradient.color`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#color), [`ParticleSystem.MinMaxGradient.gradient`](/wasm/api/types/unityengine/particlesystem-minmaxgradient#gradient). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule), [`ParticleSystem.ColorOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-coloroverlifetimemodule), [`Gradient`](/wasm/api/types/unityengine/gradient).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

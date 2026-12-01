@@ -1,0 +1,42 @@
+---
+title: "CVR World Modifiers"
+description: "Legacy world-modifier component kept in the CCK for old scenes; hidden from the Add Component menu and not loaded by the game."
+tags: [cck, components, world, legacy]
+source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
+---
+
+TL;DR: An old component that held voice range, movement, and permission overrides for a world. The CCK still ships the class so old scenes deserialize, but it is hidden from the Add Component menu and the game has no runtime counterpart.
+
+<Badge text="Not whitelisted" variant="caution" />
+
+## Fields
+
+| Name                      | Type    | Default | Description                                    |
+|---------------------------|---------|---------|------------------------------------------------|
+| `voiceCommsMinDistance`   | `float` | `1.5`   | Voice falloff start distance. Range 1 to 5.    |
+| `voiceCommsMaxDistance`   | `float` | `10`    | Voice falloff end distance. Range 3 to 50.     |
+| `baseMovementSpeed`       | `float` | `2`     | Base walk speed.                               |
+| `jumpHeight`              | `float` | `1`     | Jump height.                                   |
+| `disableJumping`          | `bool`  | `false` | Disables jumping.                              |
+| `disableFlight`           | `bool`  | `false` | Disables flight.                               |
+| `disableTeleportRequests` | `bool`  | `false` | Disables teleport requests.                    |
+| `disableProps`            | `bool`  | `false` | Disables props.                                |
+| `newtonEnabled`           | `bool`  | `false` | "Newton Runtime" header.                       |
+| `autoRegisterFlavors`     | `bool`  | `false` | "Newton Runtime" header.                       |
+| `useGameObjectRegistry`   | `bool`  | `false` | "Newton Runtime" header.                       |
+
+## Behaviour
+
+The class carries `[AddComponentMenu("")]`, so you can't add it from the menu in current CCK versions.
+
+There is no `CVRWorldModifiers` in the game files and no content filter rule for it, so none of these values apply in game.
+
+Set the equivalent options on [CVR World](cvr-world) instead.
+
+## Related
+
+See [CVR World](cvr-world), [Gravity Zone](gravity-zone) and [Fluid Volume](fluid-volume).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRWorldModifiers` in `Assembly-CSharp.dll`.

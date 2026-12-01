@@ -1,0 +1,170 @@
+{
+  "type": "UnityEngine.Animations.ParentConstraint",
+  "summary": "A constraint that moves and rotates its object as if it were parented to one or more sources, with per source offsets. Use it to attach things to other objects without changing the hierarchy.",
+  "example": {
+    "title": "Snap a cup into a holder",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class CupHolder : WasmBehaviour\n{\n    public ParentConstraint cup;\n    public Transform holderSlot;\n    public float snapDistance = 0.1f;\n\n    [ExternallyVisible]\n    public void OnCupDropped()\n    {\n        if (Vector3.Distance(cup.transform.position, holderSlot.position) > snapDistance) return;\n\n        if (cup.sourceCount == 0)\n        {\n            ConstraintSource slot = new ConstraintSource();\n            slot.sourceTransform = holderSlot;\n            slot.weight = 1f;\n            cup.AddSource(slot);\n        }\n        cup.SetTranslationOffset(0, Vector3.zero);\n        cup.SetRotationOffset(0, Vector3.zero);\n        cup.constraintActive = true;\n    }\n\n    [ExternallyVisible]\n    public void OnCupGrabbed() { cup.constraintActive = false; }\n}\n",
+    "explanation": "When the cup is dropped close to the holder it gets the slot as its parent source with zero offsets, so it sits exactly in the slot and follows the holder around. Grabbing it turns the constraint off again; wire both events from the pickup."
+  },
+  "combine": [
+    "UnityEngine.Animations.ConstraintSource",
+    "UnityEngine.Animations.PositionConstraint",
+    "UnityEngine.Animations.ParentConstraint.SetTranslationOffset"
+  ],
+  "members": {
+    "AddSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class HolsterSlot : WasmBehaviour\n{\n    public ParentConstraint holder;\n    public Transform hip;\n\n    [ExternallyVisible]\n    public void Holster()\n    {\n        ConstraintSource src = new ConstraintSource();\n        src.sourceTransform = hip;\n        src.weight = 1f;\n        int index = holder.AddSource(src);\n        holder.SetTranslationOffset(index, Vector3.zero);\n        holder.constraintActive = true;\n    }\n}\n",
+      "explanation": "AddSource adds a transform the object follows and returns its index. A holster prop snaps a tool to the hip slot when holstered.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.SetTranslationOffset",
+        "UnityEngine.Animations.ConstraintSource"
+      ]
+    },
+    "GetRotationOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class OffsetReport : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    void Start()\n    {\n        for (int i = 0; i < holder.sourceCount; i++)\n            Debug.Log(\"Source \" + i + \" rotation offset \" + holder.GetRotationOffset(i));\n    }\n}\n",
+      "explanation": "GetRotationOffset returns the rotation offset in degrees for one source. Logging them helps when an attached object sits at an odd angle.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.SetRotationOffset"
+      ]
+    },
+    "GetSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class ActiveSlot : WasmBehaviour\n{\n    public ParentConstraint holder;\n    public TMPro.TMP_Text readout;\n\n    void Update()\n    {\n        for (int i = 0; i < holder.sourceCount; i++)\n        {\n            ConstraintSource s = holder.GetSource(i);\n            if (s.weight > 0.5f) readout.text = \"Held by \" + s.sourceTransform.name;\n        }\n    }\n}\n",
+      "explanation": "GetSource returns one source with its transform and weight. A display shows which slot currently holds the item.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.SetSource"
+      ]
+    },
+    "GetTranslationOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SlotDrift : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        Vector3 offset = holder.GetTranslationOffset(0);\n        if (offset.magnitude > 0.2f) holder.SetTranslationOffset(0, Vector3.zero);\n    }\n}\n",
+      "explanation": "GetTranslationOffset reads the position offset of a source. The script resets the offset when it has drifted too far from the slot.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.SetTranslationOffset"
+      ]
+    },
+    "RemoveSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class DetachAll : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    [ExternallyVisible]\n    public void Detach()\n    {\n        holder.constraintActive = false;\n        while (holder.sourceCount > 0) holder.RemoveSource(0);\n    }\n}\n",
+      "explanation": "RemoveSource deletes a source by index. Detaching removes all of them so the object stays where it was dropped.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.sourceCount"
+      ]
+    },
+    "SetRotationOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class FlipInHand : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    [ExternallyVisible]\n    public void Flip()\n    {\n        Vector3 r = holder.GetRotationOffset(0);\n        holder.SetRotationOffset(0, r + new Vector3(0f, 180f, 0f));\n    }\n}\n",
+      "explanation": "SetRotationOffset changes the rotation offset of one source in degrees. A button flips a held sign around to face the other way.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.GetRotationOffset"
+      ]
+    },
+    "SetSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SwitchHands : WasmBehaviour\n{\n    public ParentConstraint holder;\n    public Transform leftSlot;\n    public Transform rightSlot;\n\n    [ExternallyVisible]\n    public void Move(bool toRight)\n    {\n        ConstraintSource left = holder.GetSource(0);\n        ConstraintSource right = holder.GetSource(1);\n        left.weight = toRight ? 0f : 1f;\n        right.weight = toRight ? 1f : 0f;\n        holder.SetSource(0, left);\n        holder.SetSource(1, right);\n    }\n}\n",
+      "explanation": "SetSource replaces a source, here only to change its weight. With two slots on a seat or table, the item moves to whichever slot has full weight.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.GetSource"
+      ]
+    },
+    "SetSources": {
+      "target": "prop",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class ShelfSlots : WasmBehaviour\n{\n    public ParentConstraint holder;\n    public Transform[] slots;\n\n    void Start()\n    {\n        List<ConstraintSource> list = new List<ConstraintSource>();\n        foreach (Transform t in slots)\n        {\n            ConstraintSource s = new ConstraintSource();\n            s.sourceTransform = t;\n            s.weight = t == slots[0] ? 1f : 0f;\n            list.Add(s);\n        }\n        holder.SetSources(list);\n    }\n}\n",
+      "explanation": "SetSources replaces the whole source list at once. A shelf registers all its slots and starts with the item on the first one.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.SetSource"
+      ]
+    },
+    "constraintActive": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class GrabRelease : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    [ExternallyVisible]\n    public void SetHeld(bool held)\n    {\n        holder.constraintActive = !held;\n    }\n}\n",
+      "explanation": "constraintActive turns the constraint on or off without losing its sources. A pickup disables it while a player holds the item and re enables it when dropped.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.locked"
+      ]
+    },
+    "locked": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class LockOffsets : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    [ExternallyVisible]\n    public void AttachHere()\n    {\n        holder.locked = false;\n        holder.constraintActive = true;\n        holder.locked = true;\n    }\n}\n",
+      "explanation": "locked freezes the current offsets. Unlocking, activating and locking again captures the object's current offset from its source, like the Activate button in the inspector.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.constraintActive"
+      ]
+    },
+    "rotationAtRest": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class RestPose : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    void Start()\n    {\n        holder.rotationAtRest = Vector3.zero;\n        holder.translationAtRest = holder.transform.localPosition;\n    }\n}\n",
+      "explanation": "rotationAtRest is the local rotation used when the weight is zero or no source is active. Setting it keeps the object upright while unattached.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.translationAtRest"
+      ]
+    },
+    "rotationAxis": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class YawOnly : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    void Start()\n    {\n        holder.rotationAxis = Axis.Y;\n    }\n}\n",
+      "explanation": "rotationAxis picks which rotation axes are constrained. A lantern on a pole follows its source's yaw but keeps hanging straight.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.translationAxis"
+      ]
+    },
+    "rotationOffsets": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class ResetOffsets : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    [ExternallyVisible]\n    public void Align()\n    {\n        Vector3[] offsets = holder.rotationOffsets;\n        for (int i = 0; i < offsets.Length; i++) offsets[i] = Vector3.zero;\n        holder.rotationOffsets = offsets;\n    }\n}\n",
+      "explanation": "rotationOffsets is the array of rotation offsets for all sources. Zeroing them makes the item match each slot's rotation exactly.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.translationOffsets"
+      ]
+    },
+    "sourceCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SlotCount : WasmBehaviour\n{\n    public ParentConstraint holder;\n    public TMPro.TMP_Text readout;\n\n    void Start()\n    {\n        readout.text = holder.sourceCount + \" attachment slots\";\n    }\n}\n",
+      "explanation": "sourceCount is the number of sources on the constraint, which you need before looping with GetSource.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.GetSource"
+      ]
+    },
+    "translationAtRest": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class DropSpot : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    [ExternallyVisible]\n    public void Drop()\n    {\n        holder.translationAtRest = holder.transform.localPosition;\n        holder.weight = 0f;\n    }\n}\n",
+      "explanation": "translationAtRest is the local position the object returns to when the weight is zero. Setting it to the current spot lets the object stay put when detached.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.weight"
+      ]
+    },
+    "translationAxis": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class FlatFollow : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    void Start()\n    {\n        holder.translationAxis = Axis.X | Axis.Z;\n    }\n}\n",
+      "explanation": "translationAxis picks which position axes follow the source. A pet follows the player on the ground plane but keeps its own height.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.rotationAxis"
+      ]
+    },
+    "translationOffsets": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class LiftAll : WasmBehaviour\n{\n    public ParentConstraint holder;\n    public float lift = 0.05f;\n\n    [ExternallyVisible]\n    public void Lift()\n    {\n        Vector3[] offsets = holder.translationOffsets;\n        for (int i = 0; i < offsets.Length; i++) offsets[i] += Vector3.up * lift;\n        holder.translationOffsets = offsets;\n    }\n}\n",
+      "explanation": "translationOffsets is the array of position offsets per source. The button lifts the item slightly above every slot.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.rotationOffsets"
+      ]
+    },
+    "weight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SmoothAttach : WasmBehaviour\n{\n    public ParentConstraint holder;\n    public float speed = 3f;\n    private float target;\n\n    void Update()\n    {\n        holder.weight = Mathf.MoveTowards(holder.weight, target, speed * Time.deltaTime);\n    }\n\n    [ExternallyVisible]\n    public void Attach(bool on) { target = on ? 1f : 0f; }\n}\n",
+      "explanation": "weight blends between the rest pose and the constrained pose. Easing it gives a smooth snap instead of an instant jump.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.translationAtRest"
+      ]
+    },
+    "SetTranslationOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SeatHeight : WasmBehaviour\n{\n    public ParentConstraint holder;\n\n\n    [ExternallyVisible]\n    public void SetHeight(float height)\n    {\n        holder.SetTranslationOffset(0, new Vector3(0f, height, 0f));\n    }\n}\n",
+      "explanation": "SetTranslationOffset moves an attached object relative to one source. A seat cushion slider raises the item resting on a shelf slot by a few centimetres.",
+      "combine": [
+        "UnityEngine.Animations.ParentConstraint.GetTranslationOffset"
+      ]
+    }
+  }
+}

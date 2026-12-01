@@ -1,0 +1,383 @@
+---
+title: "ParticleSystem.SubEmittersModule"
+description: "UnityEngine.ParticleSystem.SubEmittersModule for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Spawns other particle systems when particles are born, collide or die, as with fireworks. Get it from `particleSystem.subEmitters`. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.SubEmittersModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Add a death burst to rockets** (prop script). Each rocket particle triggers the explosion system when it dies, with a 90 percent chance, and the explosion inherits the rocket color. The explosion system should be a child of the rockets.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FireworkSetup : WasmBehaviour
+{
+    public ParticleSystem rockets;
+    public ParticleSystem explosion;
+
+    void Start()
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        subs.enabled = true;
+        if (subs.subEmittersCount == 0)
+        {
+            subs.AddSubEmitter(explosion, ParticleSystemSubEmitterType.Death,
+                ParticleSystemSubEmitterProperties.InheritColor, 0.9f);
+        }
+        Debug.Log($"Sub emitter 0 fires on {subs.GetSubEmitterType(0)}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddSubEmitter`](#addsubemitter) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetSubEmitterEmitProbability`](#getsubemitteremitprobability) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetSubEmitterProperties`](#getsubemitterproperties) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetSubEmitterSystem`](#getsubemittersystem) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetSubEmitterType`](#getsubemittertype) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`RemoveSubEmitter`](#removesubemitter) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own content only |
+| [`SetSubEmitterEmitProbability`](#setsubemitteremitprobability) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetSubEmitterProperties`](#setsubemitterproperties) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetSubEmitterSystem`](#setsubemittersystem) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSubEmitterType`](#setsubemittertype) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`subEmittersCount`](#subemitterscount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### AddSubEmitter
+
+AddSubEmitter adds a child particle system that fires on birth, collision, death, trigger or manually. Here each raindrop spawns a splash when it collides; the overload with a probability fires only some of the time. The child must be a child of the parent system in the hierarchy. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SplashOnImpact : WasmBehaviour
+{
+    public ParticleSystem rockets;
+    public ParticleSystem splash;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        subs.enabled = true;
+        subs.AddSubEmitter(splash, ParticleSystemSubEmitterType.Collision, ParticleSystemSubEmitterProperties.InheritColor);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.RemoveSubEmitter`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#removesubemitter), [`ParticleSystem.SubEmittersModule.subEmittersCount`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#subemitterscount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+enabled turns all sub emitters of the system on or off at once without removing them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SubEmitterSwitch : WasmBehaviour
+{
+    public ParticleSystem rockets;
+
+    [ExternallyVisible]
+    public void SetEnabled(bool on)
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        subs.enabled = on;
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.subEmittersCount`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#subemitterscount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetSubEmitterEmitProbability
+
+GetSubEmitterEmitProbability returns the chance, from 0 to 1, that the sub emitter at an index fires. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SubEmitterInspector : WasmBehaviour
+{
+    public ParticleSystem rockets;
+
+    [ExternallyVisible]
+    public void Log()
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        for (int i = 0; i < subs.subEmittersCount; i++)
+            Debug.Log($"Sub {i} fires {subs.GetSubEmitterEmitProbability(i) * 100f:F0}% of the time");
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.SetSubEmitterEmitProbability`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#setsubemitteremitprobability). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetSubEmitterProperties
+
+GetSubEmitterProperties returns the flags that say what the child inherits from the parent particle, such as color, size or rotation. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class InheritCheck : WasmBehaviour
+{
+    public ParticleSystem rockets;
+
+    [ExternallyVisible]
+    public void Log()
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        ParticleSystemSubEmitterProperties p = subs.GetSubEmitterProperties(0);
+        bool colored = (p & ParticleSystemSubEmitterProperties.InheritColor) != 0;
+        Debug.Log("Sparks take the rocket color: " + colored);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.SetSubEmitterProperties`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#setsubemitterproperties). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetSubEmitterSystem
+
+GetSubEmitterSystem returns the child particle system at an index. The cleanup button clears every child so leftover sparks vanish. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PauseAllChildren : WasmBehaviour
+{
+    public ParticleSystem rockets;
+
+    [ExternallyVisible]
+    public void ClearChildren()
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        for (int i = 0; i < subs.subEmittersCount; i++)
+        {
+            ParticleSystem child = subs.GetSubEmitterSystem(i);
+            if (child != null) child.Clear();
+        }
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.SetSubEmitterSystem`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#setsubemittersystem), [`ParticleSystem.Clear`](/wasm/api/types/unityengine/particlesystem#clear). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetSubEmitterType
+
+GetSubEmitterType returns when the sub emitter fires: Birth, Collision, Death, Trigger or Manual. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SubEmitterTypeLabel : WasmBehaviour
+{
+    public ParticleSystem rockets;
+    public TMPro.TMP_Text label;
+
+    [ExternallyVisible]
+    public void Show()
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        label.text = subs.subEmittersCount > 0 ? "Fires on " + subs.GetSubEmitterType(0) : "No sub emitters";
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.SetSubEmitterType`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#setsubemittertype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### RemoveSubEmitter
+
+RemoveSubEmitter removes a sub emitter by its particle system or by index. Disarming the fireworks removes the explosion so rockets just fizzle out. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target and own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DisarmFireworks : WasmBehaviour
+{
+    public ParticleSystem rockets;
+    public ParticleSystem explosion;
+
+    [ExternallyVisible]
+    public void Disarm()
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        subs.RemoveSubEmitter(explosion);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.AddSubEmitter`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#addsubemitter). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetSubEmitterEmitProbability
+
+SetSubEmitterEmitProbability sets the chance that each sub emitter fires. A slider controls how often rockets burst into a second stage. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChainReactionChance : WasmBehaviour
+{
+    public ParticleSystem rockets;
+
+    [ExternallyVisible]
+    public void SetChance(float chance)
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        for (int i = 0; i < subs.subEmittersCount; i++)
+            subs.SetSubEmitterEmitProbability(i, Mathf.Clamp01(chance));
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.GetSubEmitterEmitProbability`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#getsubemitteremitprobability). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetSubEmitterProperties
+
+SetSubEmitterProperties changes what the child takes over from the parent particle. Inheriting everything makes the burst match the rocket's color, size, rotation and lifetime. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FullInherit : WasmBehaviour
+{
+    public ParticleSystem rockets;
+
+    [ExternallyVisible]
+    public void SetInherit(bool inherit)
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        subs.SetSubEmitterProperties(0, inherit ? ParticleSystemSubEmitterProperties.InheritEverything : ParticleSystemSubEmitterProperties.InheritNothing);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.GetSubEmitterProperties`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#getsubemitterproperties). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetSubEmitterSystem
+
+SetSubEmitterSystem replaces the particle system in an existing slot. A selector swaps between several prepared burst styles for the same rocket. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwapBurstEffect : WasmBehaviour
+{
+    public ParticleSystem rockets;
+    public ParticleSystem[] bursts;
+
+    [ExternallyVisible]
+    public void SelectBurst(int index)
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        if (index < 0 || index >= bursts.Length || subs.subEmittersCount == 0) return;
+        subs.SetSubEmitterSystem(0, bursts[index]);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.GetSubEmitterSystem`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#getsubemittersystem). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetSubEmitterType
+
+SetSubEmitterType changes when a sub emitter fires. Switching between Birth and Death moves the sparkle from launch to the end of the flight. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BurstTiming : WasmBehaviour
+{
+    public ParticleSystem rockets;
+
+    [ExternallyVisible]
+    public void SetOnDeath(bool onDeath)
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        subs.SetSubEmitterType(0, onDeath ? ParticleSystemSubEmitterType.Death : ParticleSystemSubEmitterType.Birth);
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.GetSubEmitterType`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#getsubemittertype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### subEmittersCount
+
+subEmittersCount is the number of sub emitter slots, the upper bound for every index based method. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SubEmitterList : WasmBehaviour
+{
+    public ParticleSystem rockets;
+
+    [ExternallyVisible]
+    public void Log()
+    {
+        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;
+        Debug.Log($"{rockets.name} has {subs.subEmittersCount} sub emitters");
+        for (int i = 0; i < subs.subEmittersCount; i++)
+            Debug.Log($"{i}: {subs.GetSubEmitterSystem(i).name} on {subs.GetSubEmitterType(i)}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.SubEmittersModule.GetSubEmitterSystem`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#getsubemittersystem), [`ParticleSystem.SubEmittersModule.GetSubEmitterType`](/wasm/api/types/unityengine/particlesystem-subemittersmodule#getsubemittertype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.TriggerSubEmitter`](/wasm/api/types/unityengine/particlesystem#triggersubemitter), [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,472 @@
+---
+title: "Cubemap"
+description: "UnityEngine.Cubemap for ChilloutVR WASM scripts: 16 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A six faced texture for skyboxes and reflections. Scripts can read and write its pixels, or create one and fill it procedurally. It has 16 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 15 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.Cubemap](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Procedural gradient sky** (world script). Creates a small cubemap, paints a vertical gradient on the side faces and plain color on top and bottom, and plugs it into a Skybox/Cubemap material. Cubemap face rows run from the top down, so row 0 is the top color.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GradientSky : WasmBehaviour
+{
+    public Material skyMaterial;
+    public Color top = new Color(0.2f, 0.4f, 0.9f);
+    public Color horizon = new Color(1f, 0.7f, 0.5f);
+    public int size = 64;
+
+    void Start()
+    {
+        Cubemap sky = new Cubemap(size, TextureFormat.RGBA32, false);
+        Color[] side = new Color[size * size];
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                side[y * size + x] = Color.Lerp(top, horizon, y / (float)(size - 1));
+
+        Color[] up = new Color[size * size];
+        for (int i = 0; i < up.Length; i++) up[i] = top;
+        sky.SetPixels(side, CubemapFace.PositiveX);
+        sky.SetPixels(side, CubemapFace.NegativeX);
+        sky.SetPixels(side, CubemapFace.PositiveZ);
+        sky.SetPixels(side, CubemapFace.NegativeZ);
+        sky.SetPixels(up, CubemapFace.PositiveY);
+        sky.SetPixels(up, CubemapFace.NegativeY);
+        sky.Apply();
+        skyMaterial.SetTexture("_Tex", sky);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap) | constructor (8 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`Apply`](#apply) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ClearRequestedMipmapLevel`](#clearrequestedmipmaplevel) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`desiredMipmapLevel`](#desiredmipmaplevel) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`format`](#format) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPixel`](#getpixel) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetPixels`](#getpixels) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`isReadable`](#isreadable) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`loadedMipmapLevel`](#loadedmipmaplevel) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`loadingMipmapLevel`](#loadingmipmaplevel) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`requestedMipmapLevel`](#requestedmipmaplevel) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetPixel`](#setpixel) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetPixels`](#setpixels) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SmoothEdges`](#smoothedges) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`streamingMipmaps`](#streamingmipmaps) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`streamingMipmapsPriority`](#streamingmipmapspriority) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### Apply
+
+Pixel changes only reach the GPU on `Apply`. The overloads also control mip regeneration and whether the CPU copy is kept for later edits. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintCubeFace : WasmBehaviour
+{
+    public Material skybox;
+    private Cubemap sky;
+
+    void Start()
+    {
+        sky = new Cubemap(32, TextureFormat.RGBA32, false);
+        Color[] fill = new Color[32 * 32];
+        for (int i = 0; i < fill.Length; i++) fill[i] = new Color(0.1f, 0.2f, 0.5f);
+        for (int f = 0; f < 6; f++) sky.SetPixels(fill, (CubemapFace)f);
+        sky.Apply(false, false);
+        skybox.SetTexture("_Tex", sky);
+    }
+}
+```
+
+Combine with [`Cubemap.SetPixels`](/wasm/api/types/unityengine/cubemap#setpixels), [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/apply).
+
+### ClearRequestedMipmapLevel
+
+`ClearRequestedMipmapLevel` hands mip selection back to the texture streaming system after a forced level. It only matters when the cubemap has streaming mipmaps. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MipRelease : WasmBehaviour
+{
+    public Cubemap environment;
+
+    [ExternallyVisible]
+    public void PlayerLeftRoom()
+    {
+        environment.ClearRequestedMipmapLevel();
+    }
+}
+```
+
+Combine with [`Cubemap.requestedMipmapLevel`](/wasm/api/types/unityengine/cubemap#requestedmipmaplevel), [`Cubemap.streamingMipmaps`](/wasm/api/types/unityengine/cubemap#streamingmipmaps). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/clearrequestedmipmaplevel).
+
+### desiredMipmapLevel
+
+`desiredMipmapLevel` is the level texture streaming wants to load; `loadedMipmapLevel` and `loadingMipmapLevel` show its progress. Without streaming mipmaps they report -1 or 0. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MipDebug : WasmBehaviour
+{
+    public Cubemap environment;
+    public TMPro.TMP_Text info;
+
+    void Update()
+    {
+        info.text = $"desired {environment.desiredMipmapLevel}, loaded {environment.loadedMipmapLevel}, loading {environment.loadingMipmapLevel}";
+    }
+}
+```
+
+Combine with [`Cubemap.loadedMipmapLevel`](/wasm/api/types/unityengine/cubemap#loadedmipmaplevel), [`Cubemap.streamingMipmaps`](/wasm/api/types/unityengine/cubemap#streamingmipmaps). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/desiredmipmaplevel).
+
+### format
+
+`format` is the cubemap's texture format. Compressed formats cannot be written with `SetPixel`, so check it before painting. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CubeFormatCheck : WasmBehaviour
+{
+    public Cubemap sky;
+
+    void Start()
+    {
+        if (sky.format != TextureFormat.RGBA32 && sky.format != TextureFormat.RGB24)
+            Debug.LogWarning($"{sky.name} is {sky.format}; pixel edits need an uncompressed format");
+    }
+}
+```
+
+Combine with [`Cubemap.isReadable`](/wasm/api/types/unityengine/cubemap#isreadable). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/format).
+
+### GetPixel
+
+`GetPixel` reads one texel of a face (the cubemap must be readable). Sampling the top face gives a lamp the sky's color. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkyColorSampler : WasmBehaviour
+{
+    public Cubemap sky;
+    public Light ambientLamp;
+
+    void Start()
+    {
+        int mid = sky.width / 2;
+        ambientLamp.color = sky.GetPixel(CubemapFace.PositiveY, mid, mid);
+    }
+}
+```
+
+Combine with [`Cubemap.GetPixels`](/wasm/api/types/unityengine/cubemap#getpixels), [`Cubemap.isReadable`](/wasm/api/types/unityengine/cubemap#isreadable). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/getpixel).
+
+### GetPixels
+
+`GetPixels` returns every texel of one face. Averaging the front face gives a fill light that matches the horizon. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AverageHorizon : WasmBehaviour
+{
+    public Cubemap sky;
+    public Light fill;
+
+    void Start()
+    {
+        Color[] pixels = sky.GetPixels(CubemapFace.PositiveZ);
+        Color sum = Color.black;
+        foreach (Color c in pixels) sum += c;
+        fill.color = sum / pixels.Length;
+    }
+}
+```
+
+Combine with [`Cubemap.GetPixel`](/wasm/api/types/unityengine/cubemap#getpixel), [`Cubemap.SetPixels`](/wasm/api/types/unityengine/cubemap#setpixels). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/getpixels).
+
+### isReadable
+
+`isReadable` is true when the asset has Read/Write enabled. `GetPixel` on an unreadable cubemap fails, so check first. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReadableGuard : WasmBehaviour
+{
+    public Cubemap sky;
+    public Light lamp;
+
+    void Start()
+    {
+        if (!sky.isReadable) { Debug.LogWarning("Enable Read/Write on " + sky.name); return; }
+        lamp.color = sky.GetPixel(CubemapFace.PositiveY, 0, 0);
+    }
+}
+```
+
+Combine with [`Cubemap.GetPixel`](/wasm/api/types/unityengine/cubemap#getpixel), [`Cubemap.format`](/wasm/api/types/unityengine/cubemap#format). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/isreadable).
+
+### loadedMipmapLevel
+
+`loadedMipmapLevel` is the highest detail level currently in memory under texture streaming. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MipLoadedLog : WasmBehaviour
+{
+    public Cubemap environment;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        Debug.Log($"{environment.name} has mip {environment.loadedMipmapLevel} loaded");
+    }
+}
+```
+
+Combine with [`Cubemap.desiredMipmapLevel`](/wasm/api/types/unityengine/cubemap#desiredmipmaplevel), [`Cubemap.requestedMipmapLevel`](/wasm/api/types/unityengine/cubemap#requestedmipmaplevel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/loadedmipmaplevel).
+
+### loadingMipmapLevel
+
+`loadingMipmapLevel` is the level being streamed in. While it differs from the loaded level, a small hint shows that sharper reflections are coming. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MipLoadingWait : WasmBehaviour
+{
+    public Cubemap environment;
+    public GameObject loadingHint;
+
+    void Update()
+    {
+        loadingHint.SetActive(environment.loadingMipmapLevel != environment.loadedMipmapLevel);
+    }
+}
+```
+
+Combine with [`Cubemap.loadedMipmapLevel`](/wasm/api/types/unityengine/cubemap#loadedmipmaplevel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/loadingmipmaplevel).
+
+### requestedMipmapLevel
+
+Setting `requestedMipmapLevel` asks texture streaming for a specific level, 0 being full detail, until `ClearRequestedMipmapLevel` is called. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ForceSharpCube : WasmBehaviour
+{
+    public Cubemap environment;
+
+    [ExternallyVisible]
+    public void PlayerEnteredRoom()
+    {
+        environment.requestedMipmapLevel = 0;
+    }
+}
+```
+
+Combine with [`Cubemap.ClearRequestedMipmapLevel`](/wasm/api/types/unityengine/cubemap#clearrequestedmipmaplevel), [`Cubemap.streamingMipmaps`](/wasm/api/types/unityengine/cubemap#streamingmipmaps). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/requestedmipmaplevel).
+
+### SetPixel
+
+`SetPixel` writes a single texel on one face. Random white dots on a fresh cubemap make a quick star sky; the new cubemap starts black. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StarField : WasmBehaviour
+{
+    public Material skybox;
+    public int stars = 200;
+
+    void Start()
+    {
+        Cubemap sky = new Cubemap(128, TextureFormat.RGBA32, false);
+        for (int i = 0; i < stars; i++)
+            sky.SetPixel((CubemapFace)UnityEngine.Random.Range(0, 6), UnityEngine.Random.Range(0, 128), UnityEngine.Random.Range(0, 128), Color.white);
+        sky.Apply();
+        skybox.SetTexture("_Tex", sky);
+    }
+}
+```
+
+Combine with [`Cubemap.Apply`](/wasm/api/types/unityengine/cubemap#apply), [`Cubemap.SetPixels`](/wasm/api/types/unityengine/cubemap#setpixels). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/setpixel).
+
+### SetPixels
+
+`SetPixels` replaces a whole face at once, which is much faster than many `SetPixel` calls. Each face of a debug sky gets its own color. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SolidFaces : WasmBehaviour
+{
+    public Material skybox;
+    public Color[] faceColors = new Color[6];
+
+    void Start()
+    {
+        Cubemap cube = new Cubemap(16, TextureFormat.RGBA32, false);
+        for (int f = 0; f < 6; f++)
+        {
+            Color[] fill = new Color[16 * 16];
+            for (int i = 0; i < fill.Length; i++) fill[i] = faceColors[f];
+            cube.SetPixels(fill, (CubemapFace)f);
+        }
+        cube.Apply();
+        skybox.SetTexture("_Tex", cube);
+    }
+}
+```
+
+Combine with [`Cubemap.Apply`](/wasm/api/types/unityengine/cubemap#apply), [`Cubemap.GetPixels`](/wasm/api/types/unityengine/cubemap#getpixels). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/setpixels).
+
+### SmoothEdges
+
+`SmoothEdges` blends a few pixels along each face edge so seams between faces painted separately are less visible. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SeamlessCube : WasmBehaviour
+{
+    public Material skybox;
+
+    void Start()
+    {
+        Cubemap cube = new Cubemap(64, TextureFormat.RGBA32, false);
+        for (int f = 0; f < 6; f++)
+        {
+            Color[] fill = new Color[64 * 64];
+            for (int i = 0; i < fill.Length; i++) fill[i] = Color.HSVToRGB(f / 6f, 0.5f, 1f);
+            cube.SetPixels(fill, (CubemapFace)f);
+        }
+        cube.SmoothEdges(4);
+        cube.Apply();
+        skybox.SetTexture("_Tex", cube);
+    }
+}
+```
+
+Combine with [`Cubemap.SetPixels`](/wasm/api/types/unityengine/cubemap#setpixels), [`Cubemap.Apply`](/wasm/api/types/unityengine/cubemap#apply). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/smoothedges).
+
+### streamingMipmaps
+
+`streamingMipmaps` is true when the asset was imported with mip streaming. The other mip members only matter then. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StreamingInfo : WasmBehaviour
+{
+    public Cubemap environment;
+
+    void Start()
+    {
+        Debug.Log(environment.streamingMipmaps
+            ? $"{environment.name} streams mips, priority {environment.streamingMipmapsPriority}"
+            : $"{environment.name} is fully loaded");
+    }
+}
+```
+
+Combine with [`Cubemap.streamingMipmapsPriority`](/wasm/api/types/unityengine/cubemap#streamingmipmapspriority), [`Cubemap.requestedMipmapLevel`](/wasm/api/types/unityengine/cubemap#requestedmipmaplevel). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/streamingmipmaps).
+
+### streamingMipmapsPriority
+
+`streamingMipmapsPriority` is the import setting that decides which textures keep detail first when the streaming budget runs out. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PriorityLog : WasmBehaviour
+{
+    public Cubemap[] cubes;
+
+    void Start()
+    {
+        foreach (Cubemap c in cubes)
+            Debug.Log($"{c.name}: streaming priority {c.streamingMipmapsPriority}");
+    }
+}
+```
+
+Combine with [`Cubemap.streamingMipmaps`](/wasm/api/types/unityengine/cubemap#streamingmipmaps). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/cubemap/streamingmipmapspriority).
+
+## Combine with
+
+These are often used together with this type: [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture), [`RenderSettings.skybox`](/wasm/api/types/unityengine/rendersettings#skybox), [`CubemapArray`](/wasm/api/types/unityengine/cubemaparray).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,54 @@
+{
+  "type": "UnityEngine.CapsuleCollider",
+  "summary": "A capsule shaped collider, the usual shape for characters, poles and bottles. Scripts change its height, radius, center and axis for crouching NPCs, stretching ropes and resizable props.",
+  "example": {
+    "title": "Crouching NPC hitbox",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NpcHitbox : WasmBehaviour\n{\n    public CapsuleCollider hitbox;\n    public float standHeight = 1.8f;\n    public float crouchHeight = 1.1f;\n\n    [ExternallyVisible]\n    public void Crouch() { SetHeight(crouchHeight); }\n\n    [ExternallyVisible]\n    public void Stand() { SetHeight(standHeight); }\n\n    private void SetHeight(float h)\n    {\n        hitbox.height = h;\n        hitbox.center = new Vector3(0f, h * 0.5f, 0f);\n    }\n}\n",
+    "explanation": "The NPC's capsule shrinks and lowers its center when Crouch is called and returns to full height on Stand, so thrown objects only hit what is visible. Wire both methods to animation events or buttons."
+  },
+  "combine": [
+    "UnityEngine.Collider",
+    "UnityEngine.Rigidbody",
+    "UnityEngine.CharacterController"
+  ],
+  "members": {
+    "center": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LampPostCollider : WasmBehaviour\n{\n    public CapsuleCollider post;\n    public Transform postMesh;\n\n    [ExternallyVisible]\n    public void SetPostHeight(float height)\n    {\n        height = Mathf.Clamp(height, 1f, 5f);\n        post.height = height;\n        post.center = new Vector3(0f, height * 0.5f, 0f);\n        postMesh.localScale = new Vector3(1f, height, 1f);\n    }\n}\n",
+      "explanation": "center is the capsule's local offset. A lamp post prop keeps its capsule standing on the ground by placing the center at half the height whenever the height changes.",
+      "combine": [
+        "UnityEngine.CapsuleCollider.height",
+        "UnityEngine.CapsuleCollider.direction"
+      ]
+    },
+    "direction": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LogOrientation : WasmBehaviour\n{\n    public CapsuleCollider log;\n    public Transform logMesh;\n    public Rigidbody body;\n\n    [ExternallyVisible]\n    public void ToggleStanding()\n    {\n        bool standing = log.direction == 1;\n        log.direction = standing ? 2 : 1;\n        logMesh.localRotation = standing ? Quaternion.Euler(90f, 0f, 0f) : Quaternion.identity;\n        body.WakeUp();\n        Debug.Log(standing ? \"Log laid down\" : \"Log stood up\");\n    }\n}\n",
+      "explanation": "direction picks the capsule axis: 0 is x, 1 is y and 2 is z. A log prop can be stood up or laid down, and the script switches the capsule axis to match the mesh.",
+      "combine": [
+        "UnityEngine.CapsuleCollider.height",
+        "UnityEngine.Rigidbody.WakeUp"
+      ]
+    },
+    "height": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TelescopeStick : WasmBehaviour\n{\n    public CapsuleCollider stick;\n    public Transform stickMesh;\n    public float speed = 0.5f;\n    public float maxLength = 2f;\n\n    [WasmSerialized] private bool extending;\n\n    [ExternallyVisible]\n    public void SetExtending(bool on) { extending = on; }\n\n    void Update()\n    {\n        float target = extending ? maxLength : 0.4f;\n        stick.height = Mathf.MoveTowards(stick.height, target, speed * Time.deltaTime);\n        stick.center = new Vector3(0f, 0f, stick.height * 0.5f);\n        stickMesh.localScale = new Vector3(1f, 1f, stick.height);\n    }\n}\n",
+      "explanation": "height is the full capsule length including both rounded ends. A telescoping stick prop extends a little each frame while held and keeps its collider in step with the mesh.",
+      "combine": [
+        "UnityEngine.CapsuleCollider.radius",
+        "UnityEngine.CapsuleCollider.center",
+        "UnityEngine.Transform.localScale"
+      ]
+    },
+    "radius": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrowingTree : WasmBehaviour\n{\n    public CapsuleCollider trunk;\n    public Transform treeMesh;\n    public float growTime = 60f;\n    public float maxRadius = 0.4f;\n\n    private float age;\n\n    void Update()\n    {\n        if (age >= growTime) return;\n        age += Time.deltaTime;\n        float t = Mathf.Clamp01(age / growTime);\n        trunk.radius = Mathf.Lerp(0.05f, maxRadius, t);\n        trunk.height = Mathf.Max(trunk.radius * 2f, Mathf.Lerp(0.5f, 6f, t));\n        treeMesh.localScale = Vector3.one * Mathf.Lerp(0.1f, 1f, t);\n    }\n}\n",
+      "explanation": "radius sets the capsule thickness. A world tree grows over a minute after it is planted and widens its trunk collider so players cannot walk through it.",
+      "combine": [
+        "UnityEngine.CapsuleCollider.height",
+        "UnityEngine.Physics.CheckCapsule"
+      ]
+    }
+  }
+}

@@ -1,0 +1,280 @@
+---
+title: "Object"
+description: "UnityEngine.Object for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The base class of every Unity object a script can hold, such as GameObjects, components and assets. It carries the name and the static Destroy and Instantiate helpers that ChilloutVR scripts use to remove or clone their own content. It has 7 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 3 members throw in the current game build and 2 members run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.Object](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Pop collected coins on a prop** (prop script). Coins are children of the prop listed in the inspector. When one touches the collector trigger, the script logs its name and destroys it. A destroyed object compares equal to null afterwards, which is why the array slot is cleared and checked.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CoinCollector : WasmBehaviour
+{
+    public GameObject[] coins;
+    public AudioSource popSound;
+    private int collected;
+
+    void OnTriggerEnter(Collider other)
+    {
+        for (int i = 0; i < coins.Length; i++)
+        {
+            if (coins[i] == null || other.gameObject != coins[i]) continue;
+            Debug.Log($"Collected {coins[i].name}");
+            UnityEngine.Object.Destroy(coins[i]);
+            coins[i] = null;
+            collected++;
+            if (popSound != null) popSound.Play();
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`Destroy`](#destroy) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`DestroyImmediate`](#destroyimmediate) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetHashCode`](#gethashcode) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetInstanceID`](#getinstanceid) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`Instantiate`](#instantiate) | static method (4 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`name`](#name) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ToString`](#tostring) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+
+## Member examples
+
+### Destroy
+
+Destroy removes an object at the end of the frame, and the overload with a delay schedules it. Here the balloon disappears on its own after a while or when an interactable calls Pop, and the pop effect cleans itself up two seconds later. The target must be part of your own content. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BalloonPopper : WasmBehaviour
+{
+    public GameObject balloon;
+    public GameObject popEffect;
+    public float lifetime = 20f;
+
+    void Start()
+    {
+        Destroy(balloon, lifetime);
+    }
+
+    [ExternallyVisible]
+    public void Pop()
+    {
+        if (balloon == null) return;
+        Destroy(balloon);
+        popEffect.SetActive(true);
+        Destroy(popEffect, 2f);
+    }
+}
+```
+
+Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive), [`Object.Instantiate`](/wasm/api/types/unityengine/object#instantiate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/destroy).
+
+### DestroyImmediate
+
+DestroyImmediate removes the object right away instead of at the end of the frame, so childCount drops inside the loop. Prefer Destroy in normal gameplay; use this only when the same frame must see the object gone, and only on your own content. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MarkerReset : WasmBehaviour
+{
+    public Transform markerParent;
+
+    [ExternallyVisible]
+    public void ClearMarkers()
+    {
+        while (markerParent.childCount > 0)
+        {
+            GameObject marker = markerParent.GetChild(0).gameObject;
+            DestroyImmediate(marker);
+        }
+        Debug.Log($"Markers left: {markerParent.childCount}");
+    }
+}
+```
+
+Combine with [`Object.Destroy`](/wasm/api/types/unityengine/object#destroy), [`Transform.childCount`](/wasm/api/types/unityengine/transform#childcount), [`Transform.GetChild`](/wasm/api/types/unityengine/transform#getchild). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/destroyimmediate).
+
+### GetHashCode
+
+GetHashCode on a Unity object is based on the handle the script holds, so the same object always gives the same value and Unity objects work as Dictionary or HashSet keys. The example uses it to give each tile a stable color from a palette for this session. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ColorByObject : WasmBehaviour
+{
+    public Renderer[] tiles;
+    public Color[] palette = { Color.red, Color.green, Color.blue, Color.yellow };
+
+    void Start()
+    {
+        foreach (Renderer tile in tiles)
+        {
+            int bucket = Mathf.Abs(tile.GetHashCode()) % palette.Length;
+            tile.material.color = palette[bucket];
+        }
+    }
+}
+```
+
+Combine with [`Renderer.material`](/wasm/api/types/unityengine/renderer#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/gethashcode).
+
+### GetInstanceID
+
+`GetInstanceID` is not bound in the current game build, so the call does nothing and returns a default value. Use `GetHashCode` instead, which gives the same value for the same object during the session and works as a key for sets. The example registers the prop's own pieces first and ignores anything else. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TouchedPieces : WasmBehaviour
+{
+    public GameObject[] pieces;
+    private readonly HashSet<int> touched = new HashSet<int>();
+    private readonly HashSet<int> known = new HashSet<int>();
+
+    void Start()
+    {
+        foreach (GameObject piece in pieces)
+            known.Add(piece.GetHashCode());
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        int id = other.gameObject.GetHashCode();
+        if (!known.Contains(id)) return;
+        if (touched.Add(id))
+            Debug.Log($"{touched.Count} of {known.Count} pieces placed");
+    }
+}
+```
+
+Combine with [`Object.GetHashCode`](/wasm/api/types/unityengine/object#gethashcode), [`Component.gameObject`](/wasm/api/types/unityengine/component#gameobject). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/getinstanceid).
+
+### Instantiate
+
+Instantiate clones a GameObject from your own world, here at the muzzle's position and rotation, and the generic overload returns it already typed. It is world only; in props and avatars it does nothing. Pair every spawn with a Destroy so clones do not pile up, and remember the clone exists only on the player who ran the code unless you sync it. The clone starts at rest, so `AddForce` with `ForceMode.VelocityChange` gives it the launch speed. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BallLauncher : WasmBehaviour
+{
+    public GameObject ballPrefab;
+    public Transform muzzle;
+    public float speed = 8f;
+
+    [ExternallyVisible]
+    public void Launch()
+    {
+        GameObject ball = Instantiate(ballPrefab, muzzle.position, muzzle.rotation);
+        Rigidbody body = ball.GetComponent<Rigidbody>();
+        if (body != null) body.AddForce(muzzle.forward * speed, ForceMode.VelocityChange);
+        Destroy(ball, 10f);
+    }
+}
+```
+
+Combine with [`Object.Destroy`](/wasm/api/types/unityengine/object#destroy), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity), [`Networking`](/wasm/api/types/cvr/networking). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate).
+
+### name
+
+Reading name works on any object, including colliders from other content entering your trigger. Writing it is only allowed on your own content, here a status object whose name shows how many things are inside, which is visible in debug tools. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ZoneLabel : WasmBehaviour
+{
+    public GameObject statusObject;
+    private int inside;
+
+    void OnTriggerEnter(Collider other)
+    {
+        inside++;
+        Debug.Log($"{other.name} entered {gameObject.name}");
+        statusObject.name = $"Zone ({inside} inside)";
+    }
+
+    void OnTriggerExit(Collider other)
+    {
+        inside = Mathf.Max(0, inside - 1);
+        statusObject.name = $"Zone ({inside} inside)";
+    }
+}
+```
+
+Combine with [`GameObject.Find`](/wasm/api/types/unityengine/gameobject#find), [`Transform.Find`](/wasm/api/types/unityengine/transform#find). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/name).
+
+### ToString
+
+ToString gives a readable description of the object for logs, which is handy when you want to see what is entering a trigger. String interpolation calls it for you, but calling it explicitly makes the intent clear. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TriggerLogger : WasmBehaviour
+{
+    private int hits;
+
+    void OnTriggerEnter(Collider other)
+    {
+        hits++;
+        Debug.Log($"Hit {hits}: {other.ToString()} on {gameObject.ToString()}");
+    }
+
+    void OnTriggerExit(Collider other)
+    {
+        Debug.Log("Left: " + other.ToString());
+    }
+}
+```
+
+Combine with [`Debug.Log`](/wasm/api/types/unityengine/debug#log), [`Object.name`](/wasm/api/types/unityengine/object#name). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/tostring).
+
+## Combine with
+
+These are often used together with this type: [`GameObject`](/wasm/api/types/unityengine/gameobject), [`Component`](/wasm/api/types/unityengine/component), [`Transform`](/wasm/api/types/unityengine/transform).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

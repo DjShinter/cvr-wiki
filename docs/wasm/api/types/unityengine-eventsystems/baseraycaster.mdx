@@ -1,0 +1,170 @@
+---
+title: "BaseRaycaster"
+description: "UnityEngine.EventSystems.BaseRaycaster for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.EventSystems"]
+---
+
+TL;DR: The base class of UI raycasters such as `GraphicRaycaster`, which decide what UI the pointer hits. It reports the camera used for events and the sort priorities between canvases. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.EventSystems.BaseRaycaster](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/eventsystems/baseraycaster) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Check which camera a menu uses for pointer events** (prop script). Treats the menu's `GraphicRaycaster` as a `BaseRaycaster` to log the event camera and sort priorities, which helps when a world space menu does not react to the laser pointer. A nested canvas reports its root raycaster.
+
+```csharp
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RaycasterInfo : WasmBehaviour
+{
+    public GraphicRaycaster menuRaycaster;
+    public Canvas menuCanvas;
+
+    void Start()
+    {
+        BaseRaycaster raycaster = menuRaycaster;
+        Camera cam = raycaster.eventCamera;
+        Debug.Log("Menu pointer camera: " + (cam != null ? cam.name : "none"));
+        Debug.Log("Sort " + raycaster.sortOrderPriority + ", render " + raycaster.renderOrderPriority);
+
+        if (raycaster.rootRaycaster != raycaster)
+            Debug.Log("Nested canvas, root raycaster is on " + raycaster.rootRaycaster.name);
+        menuCanvas.sortingOrder = 10;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`eventCamera`](#eventcamera) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`renderOrderPriority`](#renderorderpriority) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`rootRaycaster`](#rootraycaster) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`sortOrderPriority`](#sortorderpriority) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### eventCamera
+
+`eventCamera` is the camera the raycaster uses for pointer rays. A world space canvas without one is a common reason a menu ignores clicks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PointerCameraCheck : WasmBehaviour
+{
+    public GraphicRaycaster menuRaycaster;
+    public Canvas menu;
+
+    void Start()
+    {
+        BaseRaycaster raycaster = menuRaycaster;
+        if (raycaster.eventCamera == null)
+            Debug.LogWarning($"{menu.name} has no event camera; world space UI may not take clicks");
+    }
+}
+```
+
+Combine with [`Canvas.worldCamera`](/wasm/api/types/unityengine/canvas#worldcamera), [`GraphicRaycaster`](/wasm/api/types/unityengine-ui/graphicraycaster). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/eventsystems/baseraycaster/eventcamera).
+
+### renderOrderPriority
+
+`renderOrderPriority` comes from the canvas render order and decides which UI gets a click when canvases overlap. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RenderOrderLog : WasmBehaviour
+{
+    public GraphicRaycaster[] raycasters;
+
+    void Start()
+    {
+        foreach (BaseRaycaster r in raycasters)
+            Debug.Log($"{r.name}: render order {r.renderOrderPriority}, sort {r.sortOrderPriority}");
+    }
+}
+```
+
+Combine with [`BaseRaycaster.sortOrderPriority`](/wasm/api/types/unityengine-eventsystems/baseraycaster#sortorderpriority), [`Canvas.renderOrder`](/wasm/api/types/unityengine/canvas#renderorder). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/eventsystems/baseraycaster/renderorderpriority).
+
+### rootRaycaster
+
+`rootRaycaster` is the raycaster on the top canvas of a nested canvas tree, useful when a popup sits inside another menu. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NestedCanvasCheck : WasmBehaviour
+{
+    public GraphicRaycaster popupRaycaster;
+
+    void Start()
+    {
+        BaseRaycaster root = popupRaycaster.rootRaycaster;
+        if (root != popupRaycaster)
+            Debug.Log($"Popup raycasts are handled under {root.name}");
+    }
+}
+```
+
+Combine with [`BaseRaycaster.eventCamera`](/wasm/api/types/unityengine-eventsystems/baseraycaster#eventcamera), [`Canvas.rootCanvas`](/wasm/api/types/unityengine/canvas#rootcanvas). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/eventsystems/baseraycaster/rootraycaster).
+
+### sortOrderPriority
+
+`sortOrderPriority` follows the canvas sorting order. Raising the popup canvas order makes its buttons win clicks over the menu behind it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PopupOnTop : WasmBehaviour
+{
+    public GraphicRaycaster popup;
+    public Canvas popupCanvas;
+
+    [ExternallyVisible]
+    public void Open()
+    {
+        popupCanvas.sortingOrder = 50;
+        Debug.Log($"Popup sort priority now {((BaseRaycaster)popup).sortOrderPriority}");
+    }
+}
+```
+
+Combine with [`Canvas.sortingOrder`](/wasm/api/types/unityengine/canvas#sortingorder), [`BaseRaycaster.renderOrderPriority`](/wasm/api/types/unityengine-eventsystems/baseraycaster#renderorderpriority). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/eventsystems/baseraycaster/sortorderpriority).
+
+## Combine with
+
+These are often used together with this type: [`GraphicRaycaster`](/wasm/api/types/unityengine-ui/graphicraycaster), [`Canvas`](/wasm/api/types/unityengine/canvas), [`UIBehaviour`](/wasm/api/types/unityengine-eventsystems/uibehaviour).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

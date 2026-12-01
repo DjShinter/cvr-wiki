@@ -1,0 +1,414 @@
+---
+title: "ContactFilter2D"
+description: "UnityEngine.ContactFilter2D for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Settings that filter 2D physics query results by layer, depth, normal angle and triggers. Pass it to `Collider2D.Cast`, `GetContacts`, `IsTouching` and similar. It has 12 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 11 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.ContactFilter2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Grounded check that ignores walls** (world script). Counts only contacts on ground layers whose normal points mostly up (45 to 135 degrees), so touching a wall does not count as standing on something.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Grounded2D : WasmBehaviour
+{
+    public Collider2D feet;
+    public LayerMask groundLayers;
+    public bool isGrounded;
+    private ContactFilter2D groundFilter;
+    private ContactPoint2D[] contacts = new ContactPoint2D[8];
+
+    void Start()
+    {
+        groundFilter = new ContactFilter2D();
+        groundFilter.SetLayerMask(groundLayers);
+        groundFilter.SetNormalAngle(45f, 135f);
+        groundFilter.useTriggers = false;
+    }
+
+    void FixedUpdate()
+    {
+        isGrounded = feet.GetContacts(groundFilter, contacts) > 0;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`ClearDepth`](#cleardepth) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ClearLayerMask`](#clearlayermask) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ClearNormalAngle`](#clearnormalangle) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`isFiltering`](#isfiltering) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsFilteringDepth`](#isfilteringdepth) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`IsFilteringLayerMask`](#isfilteringlayermask) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`IsFilteringNormalAngle`](#isfilteringnormalangle) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsFilteringTrigger`](#isfilteringtrigger) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`NoFilter`](#nofilter) | static method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`SetDepth`](#setdepth) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetLayerMask`](#setlayermask) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetNormalAngle`](#setnormalangle) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### ClearDepth
+
+`ClearDepth` stops filtering by Z depth, so colliders on every layer of a 2D scene count again. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AllDepths : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    void Start()
+    {
+        filter.SetDepth(-1f, 1f);
+    }
+
+    [ExternallyVisible]
+    public void IncludeAllDepths()
+    {
+        filter.ClearDepth();
+        Debug.Log("Depth filtering " + filter.useDepth);
+    }
+}
+```
+
+Combine with [`ContactFilter2D.SetDepth`](/wasm/api/types/unityengine/contactfilter2d#setdepth), [`ContactFilter2D.IsFilteringDepth`](/wasm/api/types/unityengine/contactfilter2d#isfilteringdepth). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/cleardepth).
+
+### ClearLayerMask
+
+`ClearLayerMask` turns off layer filtering on the filter. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AnyLayerContacts : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    [ExternallyVisible]
+    public void IgnoreLayers()
+    {
+        filter.ClearLayerMask();
+        int n = body.GetContacts(filter, hits);
+        Debug.Log(n + " contacts on any layer");
+    }
+}
+```
+
+Combine with [`ContactFilter2D.SetLayerMask`](/wasm/api/types/unityengine/contactfilter2d#setlayermask), [`ContactFilter2D.IsFilteringLayerMask`](/wasm/api/types/unityengine/contactfilter2d#isfilteringlayermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/clearlayermask).
+
+### ClearNormalAngle
+
+`ClearNormalAngle` removes the normal angle limit, so walls and ceilings count as well as floors. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AnyAngleContacts : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    [ExternallyVisible]
+    public void CountAllSides()
+    {
+        filter.ClearNormalAngle();
+        Debug.Log(body.GetContacts(filter, hits) + " contacts from any side");
+    }
+}
+```
+
+Combine with [`ContactFilter2D.SetNormalAngle`](/wasm/api/types/unityengine/contactfilter2d#setnormalangle), [`ContactFilter2D.IsFilteringNormalAngle`](/wasm/api/types/unityengine/contactfilter2d#isfilteringnormalangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/clearnormalangle).
+
+### isFiltering
+
+`isFiltering` is true when any filtering option is set on the filter. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FilterState : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    void Start()
+    {
+        filter.SetLayerMask(LayerMask.GetMask("Default"));
+        Debug.Log("Filter active: " + filter.isFiltering);
+    }
+}
+```
+
+Combine with [`ContactFilter2D.ClearLayerMask`](/wasm/api/types/unityengine/contactfilter2d#clearlayermask), [`ContactFilter2D.SetLayerMask`](/wasm/api/types/unityengine/contactfilter2d#setlayermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/isfiltering).
+
+### IsFilteringDepth
+
+`IsFilteringDepth` returns true when the object's Z depth is outside the filter's range, which means it would be filtered out. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DepthCheck : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    void OnCollisionEnter2D(Collision2D hit)
+    {
+        if (filter.IsFilteringDepth(hit.gameObject)) return;
+        Debug.Log(hit.gameObject.name + " is in the play depth");
+    }
+}
+```
+
+Combine with [`ContactFilter2D.SetDepth`](/wasm/api/types/unityengine/contactfilter2d#setdepth), [`Collision2D`](/wasm/api/types/unityengine/collision2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/isfilteringdepth).
+
+### IsFilteringLayerMask
+
+`IsFilteringLayerMask` returns true when the object's layer is not in the mask. A false result means it passes the filter. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerCheck : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    public LayerMask enemies;
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    void Start()
+    {
+        filter.SetLayerMask(enemies);
+    }
+
+    void OnCollisionEnter2D(Collision2D hit)
+    {
+        if (!filter.IsFilteringLayerMask(hit.gameObject)) Debug.Log("Enemy hit: " + hit.gameObject.name);
+    }
+}
+```
+
+Combine with [`ContactFilter2D.SetLayerMask`](/wasm/api/types/unityengine/contactfilter2d#setlayermask), [`LayerMask`](/wasm/api/types/unityengine/layermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/isfilteringlayermask).
+
+### IsFilteringNormalAngle
+
+`IsFilteringNormalAngle` takes an angle or a normal vector and returns true when it is outside the allowed range. Here it tells floors from walls. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FloorTest : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    void Start()
+    {
+        filter.SetNormalAngle(45f, 135f);
+    }
+
+    void OnCollisionEnter2D(Collision2D hit)
+    {
+        Vector2 n = hit.GetContact(0).normal;
+        if (!filter.IsFilteringNormalAngle(n)) Debug.Log("Landed on a floor");
+    }
+}
+```
+
+Combine with [`ContactFilter2D.SetNormalAngle`](/wasm/api/types/unityengine/contactfilter2d#setnormalangle), [`ContactPoint2D.normal`](/wasm/api/types/unityengine/contactpoint2d#normal). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/isfilteringnormalangle).
+
+### IsFilteringTrigger
+
+`IsFilteringTrigger` returns true when the collider is a trigger and the filter has `useTriggers` off. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TriggerCheck : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    void Start()
+    {
+        filter.useTriggers = false;
+    }
+
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        if (filter.IsFilteringTrigger(other)) Debug.Log(other.name + " is a trigger and would be ignored");
+    }
+}
+```
+
+Combine with [`ContactFilter2D.ClearLayerMask`](/wasm/api/types/unityengine/contactfilter2d#clearlayermask), [`Collider2D.isTrigger`](/wasm/api/types/unityengine/collider2d#istrigger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/isfilteringtrigger).
+
+### NoFilter
+
+`NoFilter` is not bound in the current game build, so the call does nothing and returns a default value. Build an open filter yourself instead: a new `ContactFilter2D` with its layer mask, depth and normal angle cleared accepts every contact that is not a trigger, which is a quick way to count what is touching a collider. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TouchCounter : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+
+    void FixedUpdate()
+    {
+        ContactFilter2D all = new ContactFilter2D();
+        all.ClearLayerMask();
+        all.ClearDepth();
+        all.ClearNormalAngle();
+        int n = body.GetContacts(all, hits);
+        if (n > 0) Debug.Log("Touching " + n + " contacts");
+    }
+}
+```
+
+Combine with [`ContactFilter2D.ClearLayerMask`](/wasm/api/types/unityengine/contactfilter2d#clearlayermask), [`Collider2D.GetContacts`](/wasm/api/types/unityengine/collider2d#getcontacts). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/nofilter).
+
+### SetDepth
+
+`SetDepth` only accepts colliders whose Z position is in the range, useful for layered 2D scenes where background props should not count. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ForegroundOnly : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    void FixedUpdate()
+    {
+        filter.SetDepth(-0.5f, 0.5f);
+        int n = body.GetContacts(filter, hits);
+        Debug.Log(n + " foreground contacts");
+    }
+}
+```
+
+Combine with [`ContactFilter2D.ClearDepth`](/wasm/api/types/unityengine/contactfilter2d#cleardepth), [`ContactFilter2D.IsFilteringDepth`](/wasm/api/types/unityengine/contactfilter2d#isfilteringdepth). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/setdepth).
+
+### SetLayerMask
+
+`SetLayerMask` limits the filter to the given layers and turns layer filtering on. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CoinPickup2D : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    public LayerMask coins;
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    void FixedUpdate()
+    {
+        filter.SetLayerMask(coins);
+        filter.useTriggers = true;
+        int n = body.GetContacts(filter, hits);
+        if (n > 0) Debug.Log("Touching " + n + " coins");
+    }
+}
+```
+
+Combine with [`ContactFilter2D.ClearLayerMask`](/wasm/api/types/unityengine/contactfilter2d#clearlayermask), [`LayerMask`](/wasm/api/types/unityengine/layermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/setlayermask).
+
+### SetNormalAngle
+
+`SetNormalAngle` keeps only contacts whose normal angle in degrees is in the range. Normals pointing right (around 0 degrees) mean a wall on the left. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WallSlide2D : WasmBehaviour
+{
+    public Collider2D body;
+    private ContactPoint2D[] hits = new ContactPoint2D[8];
+    public bool onWall;
+    private ContactFilter2D filter = new ContactFilter2D();
+
+    void FixedUpdate()
+    {
+        filter.SetNormalAngle(-20f, 20f);
+        onWall = body.GetContacts(filter, hits) > 0;
+    }
+}
+```
+
+Combine with [`ContactFilter2D.ClearNormalAngle`](/wasm/api/types/unityengine/contactfilter2d#clearnormalangle), [`ContactFilter2D.IsFilteringNormalAngle`](/wasm/api/types/unityengine/contactfilter2d#isfilteringnormalangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactfilter2d/setnormalangle).
+
+## Combine with
+
+These are often used together with this type: [`Collider2D.GetContacts`](/wasm/api/types/unityengine/collider2d#getcontacts), [`ContactPoint2D`](/wasm/api/types/unityengine/contactpoint2d), [`LayerMask`](/wasm/api/types/unityengine/layermask).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

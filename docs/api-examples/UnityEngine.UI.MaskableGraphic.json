@@ -1,0 +1,89 @@
+{
+  "type": "UnityEngine.UI.MaskableGraphic",
+  "summary": "A Graphic that masks can clip, the base of Image, RawImage and Text. Scripts turn masking off for elements that must stay visible.",
+  "example": {
+    "title": "Keep a badge visible outside a scroll view",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class UnmaskedBadge : WasmBehaviour\n{\n    public MaskableGraphic badge;\n\n    [ExternallyVisible]\n    public void PopOut(bool outside)\n    {\n        badge.maskable = !outside;\n        badge.RecalculateMasking();\n        badge.RecalculateClipping();\n        Debug.Log($\"Badge maskable {badge.maskable}, is mask graphic {badge.isMaskingGraphic}\");\n    }\n}\n",
+    "explanation": "Setting `maskable` to false lets a notification badge draw outside the scroll view that contains it. The recalculate calls make the change apply right away."
+  },
+  "combine": [
+    "UnityEngine.UI.Mask",
+    "UnityEngine.UI.RectMask2D",
+    "UnityEngine.UI.Graphic"
+  ],
+  "members": {
+    "Cull": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ManualCull : WasmBehaviour\n{\n    public MaskableGraphic item;\n    public RectTransform viewport;\n\n    [ExternallyVisible]\n    public void CullToViewport()\n    {\n        Rect r = viewport.rect;\n        item.Cull(r, true);\n    }\n}\n",
+      "explanation": "`Cull` hides the graphic when it lies completely outside a clip rect in canvas space, which RectMask2D normally does for you. Here it is called by hand with a viewport rect.",
+      "combine": [
+        "UnityEngine.UI.MaskableGraphic.SetClipRect",
+        "UnityEngine.UI.RectMask2D"
+      ]
+    },
+    "GetModifiedMaterial": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ModifiedMaterialInfo : WasmBehaviour\n{\n    public MaskableGraphic icon;\n\n    void Start()\n    {\n        Material mod = icon.GetModifiedMaterial(icon.material);\n        Debug.Log($\"Material after masking: {mod.name}\");\n    }\n}\n",
+      "explanation": "`GetModifiedMaterial` returns the material after stencil masking was applied to a base material, which helps when a custom shader breaks inside a Mask.",
+      "combine": [
+        "UnityEngine.UI.MaskableGraphic.maskable",
+        "UnityEngine.UI.Graphic.materialForRendering"
+      ]
+    },
+    "RecalculateClipping": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class Reparent : WasmBehaviour\n{\n    public MaskableGraphic badge;\n    public Transform scrollContent;\n\n    [ExternallyVisible]\n    public void MoveIntoList()\n    {\n        badge.transform.SetParent(scrollContent, false);\n        badge.RecalculateClipping();\n    }\n}\n",
+      "explanation": "`RecalculateClipping` makes the graphic look for its RectMask2D again, which is needed after moving it under a different scroll view.",
+      "combine": [
+        "UnityEngine.UI.MaskableGraphic.RecalculateMasking",
+        "UnityEngine.Transform.SetParent"
+      ]
+    },
+    "RecalculateMasking": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MaskToggle : WasmBehaviour\n{\n    public Mask mask;\n    public MaskableGraphic[] children;\n\n    [ExternallyVisible]\n    public void SetMasked(bool on)\n    {\n        mask.enabled = on;\n        foreach (MaskableGraphic g in children) g.RecalculateMasking();\n    }\n}\n",
+      "explanation": "`RecalculateMasking` rebuilds the stencil material of a graphic after its Mask changed, so children update straight after the mask is toggled.",
+      "combine": [
+        "UnityEngine.UI.Mask",
+        "UnityEngine.UI.MaskableGraphic.maskable"
+      ]
+    },
+    "SetClipRect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CustomClip : WasmBehaviour\n{\n    public MaskableGraphic text;\n    public RectTransform window;\n\n    void Update()\n    {\n        text.SetClipRect(window.rect, true);\n    }\n}\n",
+      "explanation": "`SetClipRect` clips the graphic to a canvas space rect (pass false to disable clipping). It gives a soft scroller window without a RectMask2D.",
+      "combine": [
+        "UnityEngine.UI.MaskableGraphic.SetClipSoftness",
+        "UnityEngine.UI.MaskableGraphic.Cull"
+      ]
+    },
+    "SetClipSoftness": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SoftEdges : WasmBehaviour\n{\n    public MaskableGraphic ticker;\n    public RectTransform window;\n    public Vector2 softness = new Vector2(20f, 0f);\n\n    void Start()\n    {\n        ticker.SetClipRect(window.rect, true);\n        ticker.SetClipSoftness(softness);\n    }\n}\n",
+      "explanation": "`SetClipSoftness` fades the edges of the clip rect over the given number of pixels, so a news ticker fades in and out at the window edges.",
+      "combine": [
+        "UnityEngine.UI.MaskableGraphic.SetClipRect",
+        "UnityEngine.UI.RectMask2D.softness"
+      ]
+    },
+    "isMaskingGraphic": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MaskDetector : WasmBehaviour\n{\n    public MaskableGraphic[] graphics;\n\n    void Start()\n    {\n        foreach (MaskableGraphic g in graphics)\n            if (g.isMaskingGraphic) Debug.Log(g.name + \" is used as a mask shape\");\n    }\n}\n",
+      "explanation": "`isMaskingGraphic` is true when the graphic is the shape of a Mask component, so you know not to fade or hide it like a normal image.",
+      "combine": [
+        "UnityEngine.UI.Mask",
+        "UnityEngine.UI.MaskableGraphic.maskable"
+      ]
+    },
+    "maskable": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PopOutTooltip : WasmBehaviour\n{\n    public MaskableGraphic tooltip;\n\n    [ExternallyVisible]\n    public void SetPopOut(bool outside)\n    {\n        tooltip.maskable = !outside;\n    }\n}\n",
+      "explanation": "`maskable` decides whether masks and RectMask2D affect this graphic. Turning it off lets a tooltip draw outside the scroll view that contains it.",
+      "combine": [
+        "UnityEngine.UI.MaskableGraphic.RecalculateMasking",
+        "UnityEngine.UI.MaskableGraphic.isMaskingGraphic"
+      ]
+    }
+  }
+}

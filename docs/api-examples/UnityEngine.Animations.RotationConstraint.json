@@ -1,0 +1,113 @@
+{
+  "type": "UnityEngine.Animations.RotationConstraint",
+  "summary": "A constraint that copies the weighted rotation of its sources onto its object, optionally only on some axes.",
+  "example": {
+    "title": "Compass needle that copies only yaw",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class YawFollower : WasmBehaviour\n{\n    public RotationConstraint needle;\n    public Transform vehicle;\n    [Range(0f, 1f)] public float followStrength = 1f;\n\n    void Start()\n    {\n        ConstraintSource src = new ConstraintSource();\n        src.sourceTransform = vehicle;\n        src.weight = 1f;\n        needle.AddSource(src);\n        needle.rotationAxis = Axis.Y;\n        needle.rotationOffset = new Vector3(0f, 180f, 0f);\n        needle.constraintActive = true;\n    }\n\n    void Update()\n    {\n        needle.weight = followStrength;\n    }\n}\n",
+    "explanation": "Copies only the Y rotation of the vehicle onto a dashboard needle, flipped by 180 degrees, so tilting the vehicle never tips the needle. Lower `followStrength` to let the needle lag behind."
+  },
+  "combine": [
+    "UnityEngine.Animations.PositionConstraint",
+    "UnityEngine.Animations.ParentConstraint",
+    "UnityEngine.Animations.ConstraintSource"
+  ],
+  "members": {
+    "AddSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class LookWithPlayer : WasmBehaviour\n{\n    public RotationConstraint aim;\n    public Transform head;\n\n    void Start()\n    {\n        ConstraintSource src = new ConstraintSource();\n        src.sourceTransform = head;\n        src.weight = 1f;\n        aim.AddSource(src);\n        aim.constraintActive = true;\n    }\n}\n",
+      "explanation": "AddSource adds a transform whose rotation is copied and returns its index. A security camera prop copies the rotation of a target head transform.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.weight"
+      ]
+    },
+    "GetSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SourceNames : WasmBehaviour\n{\n    public RotationConstraint aim;\n\n\n    void Start()\n    {\n        for (int i = 0; i < aim.sourceCount; i++)\n        {\n            ConstraintSource s = aim.GetSource(i);\n            Debug.Log(s.sourceTransform.name + \" weight \" + s.weight);\n        }\n    }\n}\n",
+      "explanation": "GetSource returns a source's transform and weight by index.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.sourceCount"
+      ]
+    },
+    "RemoveSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class StopCopying : WasmBehaviour\n{\n    public RotationConstraint aim;\n\n\n    [ExternallyVisible]\n    public void Release()\n    {\n        aim.constraintActive = false;\n        if (aim.sourceCount > 0) aim.RemoveSource(aim.sourceCount - 1);\n    }\n}\n",
+      "explanation": "RemoveSource deletes a source by index. The button stops a turret from tracking its last target.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.AddSource"
+      ]
+    },
+    "SetSource": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class BlendTargets : WasmBehaviour\n{\n    public RotationConstraint aim;\n\n\n    [ExternallyVisible]\n    public void Select(int index)\n    {\n        for (int i = 0; i < aim.sourceCount; i++)\n        {\n            ConstraintSource s = aim.GetSource(i);\n            s.weight = i == index ? 1f : 0f;\n            aim.SetSource(i, s);\n        }\n    }\n}\n",
+      "explanation": "SetSource replaces one source, here to change weights so only the selected target drives the rotation.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.GetSource"
+      ]
+    },
+    "SetSources": {
+      "target": "prop",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class AverageFacing : WasmBehaviour\n{\n    public RotationConstraint aim;\n    public Transform[] dancers;\n\n    void Start()\n    {\n        List<ConstraintSource> list = new List<ConstraintSource>();\n        foreach (Transform d in dancers)\n        {\n            ConstraintSource s = new ConstraintSource();\n            s.sourceTransform = d;\n            s.weight = 1f;\n            list.Add(s);\n        }\n        aim.SetSources(list);\n        aim.constraintActive = true;\n    }\n}\n",
+      "explanation": "SetSources sets the whole source list. With equal weights the object faces the average rotation of all dancers.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.SetSource"
+      ]
+    },
+    "constraintActive": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class TrackingToggle : WasmBehaviour\n{\n    public RotationConstraint aim;\n\n\n    [ExternallyVisible]\n    public void SetTracking(bool on)\n    {\n        aim.constraintActive = on;\n    }\n}\n",
+      "explanation": "constraintActive switches the constraint on or off. A spotlight follows the performer only while tracking is enabled.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.locked"
+      ]
+    },
+    "locked": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class CaptureOffset : WasmBehaviour\n{\n    public RotationConstraint aim;\n\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        aim.locked = false;\n        aim.constraintActive = true;\n        aim.locked = true;\n    }\n}\n",
+      "explanation": "locked freezes the rotation offset. Unlocking then locking after activation keeps the object's current angle relative to the source.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.rotationOffset"
+      ]
+    },
+    "rotationAtRest": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class RestAngle : WasmBehaviour\n{\n    public RotationConstraint aim;\n\n\n    [ExternallyVisible]\n    public void Park()\n    {\n        aim.rotationAtRest = new Vector3(0f, 90f, 0f);\n        aim.weight = 0f;\n    }\n}\n",
+      "explanation": "rotationAtRest is the local rotation used when weight is zero. Parking the camera turns it sideways to its rest angle.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.weight"
+      ]
+    },
+    "rotationAxis": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class CompassNeedle : WasmBehaviour\n{\n    public RotationConstraint aim;\n\n\n    void Start()\n    {\n        aim.rotationAxis = Axis.Y;\n    }\n}\n",
+      "explanation": "rotationAxis picks which axes are copied. A compass needle copies only yaw so it stays flat.",
+      "combine": [
+        "UnityEngine.Animations.Axis"
+      ]
+    },
+    "rotationOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class FlipAim : WasmBehaviour\n{\n    public RotationConstraint aim;\n\n\n    [ExternallyVisible]\n    public void Flip()\n    {\n        aim.rotationOffset += new Vector3(0f, 180f, 0f);\n    }\n}\n",
+      "explanation": "rotationOffset is added on top of the source rotation, in degrees. The button turns a mirrored statue around.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.locked"
+      ]
+    },
+    "sourceCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class SourceCheck : WasmBehaviour\n{\n    public RotationConstraint aim;\n\n\n    void Start()\n    {\n        if (aim.sourceCount == 0) Debug.LogWarning(aim.name + \" has nothing to follow\");\n    }\n}\n",
+      "explanation": "sourceCount is the number of sources. Checking it catches a constraint left without targets.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.AddSource"
+      ]
+    },
+    "weight": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Animations;\nusing WasmScripting;\n\npublic partial class EaseTracking : WasmBehaviour\n{\n    public RotationConstraint aim;\n    private float target = 1f;\n\n    void Update()\n    {\n        aim.weight = Mathf.MoveTowards(aim.weight, target, Time.deltaTime);\n    }\n\n    [ExternallyVisible]\n    public void SetFollow(bool follow) { target = follow ? 1f : 0f; }\n}\n",
+      "explanation": "weight blends from the rest rotation to the constrained rotation. Easing it lets a head turn toward a player smoothly.",
+      "combine": [
+        "UnityEngine.Animations.RotationConstraint.rotationAtRest"
+      ]
+    }
+  }
+}

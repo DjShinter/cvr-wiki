@@ -1,0 +1,720 @@
+---
+title: "TextMeshProUGUI"
+description: "TMPro.TextMeshProUGUI for ChilloutVR WASM scripts: 17 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: The TextMeshPro text component for uGUI canvases. Set its `text` from a script for scoreboards, labels and menus on world space canvases in props and worlds. It has 17 bound members and works in worlds and props. In avatars, 17 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [TMPro.TextMeshProUGUI](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Score counter on a prop canvas** (prop script). A TextMeshProUGUI label on a world space canvas inside a prop, updated each time a player presses a button. Wire the Button's On Click event to `AddPoint`, which must be public and carry `[ExternallyVisible]`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ScoreCounter : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score++;
+        label.text = "Score: " + score;
+        ding.Play();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`autoSizeTextContainer`](#autosizetextcontainer) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`canvasRenderer`](#canvasrenderer) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ClearMesh`](#clearmesh) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ForceMeshUpdate`](#forcemeshupdate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetTextInfo`](#gettextinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`maskOffset`](#maskoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`materialForRendering`](#materialforrendering) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`mesh`](#mesh) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`RecalculateClipping`](#recalculateclipping) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetAllDirty`](#setalldirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetLayoutDirty`](#setlayoutdirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMaterialDirty`](#setmaterialdirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetVerticesDirty`](#setverticesdirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`UpdateFontAsset`](#updatefontasset) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`UpdateGeometry`](#updategeometry) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`UpdateMeshPadding`](#updatemeshpadding) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`UpdateVertexData`](#updatevertexdata) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### autoSizeTextContainer
+
+With `autoSizeTextContainer` on, the label's RectTransform resizes to fit the text, so a growing score never wraps. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class AutoSizeBox : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.autoSizeTextContainer = true;
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score++;
+        label.text = "Score: " + score;
+    }
+}
+```
+
+Combine with [`TMP_Text.preferredWidth`](/wasm/api/types/tmpro/tmp-text#preferredwidth), [`TextMeshProUGUI.SetLayoutDirty`](/wasm/api/types/tmpro/textmeshprougui#setlayoutdirty). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### canvasRenderer
+
+`canvasRenderer` is the CanvasRenderer that draws the label. Setting its alpha fades the text without touching `color`; `Update` fades it out after each point. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FadeLabel : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    void Update()
+    {
+        float a = label.canvasRenderer.GetAlpha();
+        label.canvasRenderer.SetAlpha(Mathf.Max(0.2f, a - Time.deltaTime * 0.5f));
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score++;
+        label.text = "Score: " + score;
+        label.canvasRenderer.SetAlpha(1f);
+    }
+}
+```
+
+Combine with [`CanvasRenderer`](/wasm/api/types/unityengine/canvasrenderer), [`TMP_Text.alpha`](/wasm/api/types/tmpro/tmp-text#alpha). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### ClearMesh
+
+`ClearMesh` empties the rendered geometry without changing `text`, so the label vanishes until the next rebuild. Combined with `SetVerticesDirty` it makes a quick blink on each point. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class BlinkScore : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    private float hiddenUntil;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    void Update()
+    {
+        if (hiddenUntil > 0f && Time.time > hiddenUntil) { hiddenUntil = 0f; label.SetVerticesDirty(); }
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score++;
+        label.text = "Score: " + score;
+        hiddenUntil = Time.time + 0.3f;
+        label.ClearMesh();
+    }
+}
+```
+
+Combine with [`TextMeshProUGUI.SetVerticesDirty`](/wasm/api/types/tmpro/textmeshprougui#setverticesdirty), [`TextMeshProUGUI.ForceMeshUpdate`](/wasm/api/types/tmpro/textmeshprougui#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### ForceMeshUpdate
+
+`ForceMeshUpdate` rebuilds the text mesh immediately instead of at the end of the frame. Call it after changing `text` when you need the new size right away, here to fit a background panel. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FitBackground : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    public RectTransform background;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score++;
+        label.text = "Score: " + score;
+        // Rebuild now so the rendered size is correct this frame.
+        label.ForceMeshUpdate(false, false);
+        Vector2 size = label.GetRenderedValues(true);
+        background.sizeDelta = size + new Vector2(20f, 10f);
+    }
+}
+```
+
+Combine with [`TMP_Text.GetRenderedValues`](/wasm/api/types/tmpro/tmp-text#getrenderedvalues), [`TextMeshProUGUI.GetTextInfo`](/wasm/api/types/tmpro/textmeshprougui#gettextinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### GetTextInfo
+
+`GetTextInfo` lays out a string with the label's settings and returns the result, including character, word and line counts, without you reading `textInfo` by hand. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class WordCounter : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    public TextMeshProUGUI counter;
+
+    void Start()
+    {
+        label.text = "Type something";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void CountWords()
+    {
+        TMP_TextInfo info = label.GetTextInfo(label.text);
+        counter.text = info.wordCount + " words, " + info.lineCount + " lines";
+    }
+}
+```
+
+Combine with [`TMP_TextInfo`](/wasm/api/types/tmpro/tmp-textinfo), [`TextMeshProUGUI.ForceMeshUpdate`](/wasm/api/types/tmpro/textmeshprougui#forcemeshupdate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### maskOffset
+
+`maskOffset` shrinks (positive) or grows (negative) the clipping rect a parent mask applies to this label, as left, bottom, right and top. A button resets it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MaskInset : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+        label.maskOffset = new Vector4(10f, 10f, 10f, 10f);
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void ResetMask()
+    {
+        label.maskOffset = Vector4.zero;
+        label.RecalculateClipping();
+    }
+}
+```
+
+Combine with [`TextMeshProUGUI.RecalculateClipping`](/wasm/api/types/tmpro/textmeshprougui#recalculateclipping). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### materialForRendering
+
+`materialForRendering` is the material actually used to draw, after masking has swapped in a stencil variant. Read it for debugging when a masked label looks wrong. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RenderMaterialInfo : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+        Debug.Log("Rendering with " + label.materialForRendering.name);
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        ding.Play();
+    }
+}
+```
+
+Combine with [`TMP_Text.fontSharedMaterial`](/wasm/api/types/tmpro/tmp-text#fontsharedmaterial), [`TextMeshProUGUI.SetMaterialDirty`](/wasm/api/types/tmpro/textmeshprougui#setmaterialdirty). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### mesh
+
+`mesh` is the generated text mesh. After `ForceMeshUpdate` its bounds reflect the current text, which helps when lining up effects around it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MeshBounds : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score++;
+        label.text = "Score: " + score;
+        label.ForceMeshUpdate(false, false);
+        Debug.Log("Text mesh bounds: " + label.mesh.bounds.size);
+    }
+}
+```
+
+Combine with [`TextMeshProUGUI.ForceMeshUpdate`](/wasm/api/types/tmpro/textmeshprougui#forcemeshupdate), [`Mesh.bounds`](/wasm/api/types/unityengine/mesh#bounds). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### RecalculateClipping
+
+`RecalculateClipping` re-evaluates which RectMask2D clips the label. Call it after moving the label inside a masked area by hand. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ScrollClip : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void ScrollUp()
+    {
+        label.rectTransform.anchoredPosition += new Vector2(0f, 30f);
+        // The label moved inside a RectMask2D, so recheck what is clipped.
+        label.RecalculateClipping();
+    }
+}
+```
+
+Combine with [`RectMask2D`](/wasm/api/types/unityengine-ui/rectmask2d), [`TextMeshProUGUI.maskOffset`](/wasm/api/types/tmpro/textmeshprougui#maskoffset). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### SetAllDirty
+
+`SetAllDirty` marks layout, vertices and material for a rebuild at once. Use it after a bigger change such as swapping the font asset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ThemeSwap : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    public TMP_FontAsset dayFont;
+    public TMP_FontAsset nightFont;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void SwapTheme()
+    {
+        label.font = label.font == dayFont ? nightFont : dayFont;
+        label.SetAllDirty();
+        ding.Play();
+    }
+}
+```
+
+Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`TextMeshProUGUI.UpdateFontAsset`](/wasm/api/types/tmpro/textmeshprougui#updatefontasset). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### SetLayoutDirty
+
+`SetLayoutDirty` tells a parent layout group or ContentSizeFitter that the label's preferred size changed, so a row of stars resizes its container as it grows. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class GrowingRow : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score++;
+        label.text = "Score: " + new string('*', score);
+        // Tell the parent layout group the preferred size changed.
+        label.SetLayoutDirty();
+    }
+}
+```
+
+Combine with [`TMP_Text.preferredWidth`](/wasm/api/types/tmpro/tmp-text#preferredwidth), [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### SetMaterialDirty
+
+`SetMaterialDirty` makes the label pick up changed material properties. After setting a glow value on the label's own material instance, this forces it to render the change. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class GlowOnScore : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score++;
+        label.text = "Score: " + score;
+        label.fontMaterial.SetFloat("_GlowPower", 0.5f);
+        label.SetMaterialDirty();
+    }
+}
+```
+
+Combine with [`TMP_Text.fontMaterial`](/wasm/api/types/tmpro/tmp-text#fontmaterial), [`TextMeshProUGUI.materialForRendering`](/wasm/api/types/tmpro/textmeshprougui#materialforrendering). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### SetVerticesDirty
+
+`SetVerticesDirty` asks the label to regenerate its vertices at the end of the frame. Call it after editing colors or positions yourself; here it runs while the label gently pulses in size. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class WaveText : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    void Update()
+    {
+        label.fontSize = 36f + Mathf.Sin(Time.time * 4f) * 2f;
+        label.SetVerticesDirty();
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score++;
+        label.text = "Score: " + score;
+        ding.Play();
+    }
+}
+```
+
+Combine with [`TextMeshProUGUI.SetAllDirty`](/wasm/api/types/tmpro/textmeshprougui#setalldirty), [`TextMeshProUGUI.UpdateVertexData`](/wasm/api/types/tmpro/textmeshprougui#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### UpdateFontAsset
+
+`UpdateFontAsset` reloads the font asset and its material after you assign a new `font`. This button cycles through several fonts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FontPicker : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    public TMP_FontAsset[] fonts;
+    private int index;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void NextFont()
+    {
+        index = (index + 1) % fonts.Length;
+        label.font = fonts[index];
+        label.UpdateFontAsset();
+        label.SetAllDirty();
+    }
+}
+```
+
+Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`TextMeshProUGUI.SetAllDirty`](/wasm/api/types/tmpro/textmeshprougui#setalldirty). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### UpdateGeometry
+
+`UpdateGeometry` uploads a mesh to the label's renderer for one material index. You only need it when you edit the mesh yourself; most scripts use `UpdateVertexData` instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PushGeometry : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        score++;
+        label.text = "Score: " + score;
+        label.ForceMeshUpdate(false, false);
+        // Re-upload the first sub mesh after editing it yourself.
+        label.UpdateGeometry(label.mesh, 0);
+    }
+}
+```
+
+Combine with [`TextMeshProUGUI.mesh`](/wasm/api/types/tmpro/textmeshprougui#mesh), [`TextMeshProUGUI.UpdateVertexData`](/wasm/api/types/tmpro/textmeshprougui#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### UpdateMeshPadding
+
+`UpdateMeshPadding` recalculates the extra padding around each glyph that outlines and glow need. Call it after changing `outlineWidth` at runtime so the outline is not clipped. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class OutlineToggle : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void Start()
+    {
+        label.text = "Score: 0";
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void ToggleOutline()
+    {
+        label.outlineWidth = label.outlineWidth > 0f ? 0f : 0.25f;
+        label.UpdateMeshPadding();
+        ding.Play();
+    }
+}
+```
+
+Combine with [`TMP_Text.outlineWidth`](/wasm/api/types/tmpro/tmp-text#outlinewidth), [`TMP_Text.extraPadding`](/wasm/api/types/tmpro/tmp-text#extrapadding). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+### UpdateVertexData
+
+`UpdateVertexData` uploads vertex data you changed in `textInfo` to the mesh. Here each visible character gets its own color, then the update pushes it to the canvas. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RainbowLetters : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+    public AudioSource ding;
+    private int score;
+
+    void ColorChar(TMP_TextInfo info, int i)
+    {
+        var c = info.characterInfo[i];
+        Color32[] colors = info.meshInfo[c.materialReferenceIndex].colors32;
+        Color32 col = Color.HSVToRGB(i * 0.1f % 1f, 1f, 1f);
+        for (int v = 0; v < 4; v++) colors[c.vertexIndex + v] = col;
+    }
+
+    void Start()
+    {
+        label.text = "Score: 0";
+        label.ForceMeshUpdate(false, false);
+    }
+
+    // Wire a Button's onClick or an interactable to this method.
+    [ExternallyVisible]
+    public void Rainbow()
+    {
+        TMP_TextInfo info = label.textInfo;
+        for (int i = 0; i < info.characterCount; i++)
+            if (info.characterInfo[i].isVisible) ColorChar(info, i);
+        label.UpdateVertexData(TMP_VertexDataUpdateFlags.All);
+    }
+}
+```
+
+Combine with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`TMP_CharacterInfo`](/wasm/api/types/tmpro/tmp-characterinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshProUGUI.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`Image`](/wasm/api/types/unityengine-ui/image), [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

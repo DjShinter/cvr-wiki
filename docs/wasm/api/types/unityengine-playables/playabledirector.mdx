@@ -1,0 +1,36 @@
+---
+title: "PlayableDirector"
+description: "UnityEngine.Playables.PlayableDirector for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Playables"]
+---
+
+TL;DR: `UnityEngine.Playables.PlayableDirector` is bound for ChilloutVR WASM scripts. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+**Stripped from all content.** This component is not on the game's content allow list, so the game removes it from every avatar, prop and world when the content loads. Scripts can still reference the type, but there is no instance to find.
+
+Unity reference: [UnityEngine.Playables.PlayableDirector](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector) (the game runs Unity 6000.3.26f1).
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`DeferredEvaluate`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/deferredevaluate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`duration`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/duration) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Evaluate`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/evaluate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`extrapolationMode`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/extrapolationmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`initialTime`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/initialtime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Pause`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/pause) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`Play`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/play) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`playOnAwake`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/playonawake) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Resume`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/resume) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`Stop`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/stop) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`time`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/time) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`timeUpdateMode`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/timeupdatemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

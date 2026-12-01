@@ -1,0 +1,52 @@
+{
+  "type": "UnityEngine.AI.NavMeshPath",
+  "summary": "A list of corner points from a path query. Create one, fill it with `NavMesh.CalculatePath` or `NavMeshAgent.CalculatePath`, then check `status` and read the corners.",
+  "example": {
+    "title": "Guide line to a destination",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class GuideLine : WasmBehaviour\n{\n    public LineRenderer line;\n    public Transform target;\n    private NavMeshPath path;\n    private Vector3[] corners = new Vector3[32];\n\n    void Start()\n    {\n        path = new NavMeshPath();\n    }\n\n    void Update()\n    {\n        bool found = NavMesh.CalculatePath(transform.position, target.position, NavMesh.AllAreas, path);\n        if (!found || path.status == NavMeshPathStatus.PathInvalid)\n        {\n            line.positionCount = 0;\n            return;\n        }\n        int count = path.GetCornersNonAlloc(corners);\n        line.positionCount = count;\n        for (int i = 0; i < count; i++)\n            line.SetPosition(i, corners[i] + Vector3.up * 0.1f);\n    }\n}\n",
+    "explanation": "Calculates a path from the prop to a target every frame and draws its corners with a `LineRenderer`, reusing one corner array with `GetCornersNonAlloc`. Use a world space line renderer on the prop."
+  },
+  "combine": [
+    "UnityEngine.AI.NavMesh.CalculatePath",
+    "UnityEngine.LineRenderer.SetPosition",
+    "UnityEngine.AI.NavMeshQueryFilter"
+  ],
+  "members": {
+    "ClearCorners": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PathReset : WasmBehaviour\n{\n    public LineRenderer line;\n    private NavMeshPath path;\n\n    void Start()\n    {\n        path = new NavMeshPath();\n    }\n\n    [ExternallyVisible]\n    public void Cancel()\n    {\n        path.ClearCorners();\n        line.positionCount = 0;\n    }\n}\n",
+      "explanation": "Empties the path's corner list, here when a guide line is cancelled.",
+      "combine": [
+        "UnityEngine.AI.NavMeshPath.corners",
+        "UnityEngine.AI.NavMesh.CalculatePath"
+      ]
+    },
+    "GetCornersNonAlloc": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PathLength : WasmBehaviour\n{\n    public Transform target;\n    public TMP_Text label;\n    private NavMeshPath path;\n    private Vector3[] buf = new Vector3[32];\n\n    void Start()\n    {\n        path = new NavMeshPath();\n    }\n\n    void Update()\n    {\n        if (!NavMesh.CalculatePath(transform.position, target.position, NavMesh.AllAreas, path)) return;\n        int n = path.GetCornersNonAlloc(buf);\n        float length = 0f;\n        for (int i = 1; i < n; i++) length += Vector3.Distance(buf[i - 1], buf[i]);\n        label.text = $\"{length:F0} m to go\";\n    }\n}\n",
+      "explanation": "Copies the corners into an array you reuse and returns how many it wrote, so calculating paths every frame doesn't allocate. Here it gives the walking distance to a target.",
+      "combine": [
+        "UnityEngine.AI.NavMeshPath.corners",
+        "UnityEngine.AI.NavMesh.CalculatePath"
+      ]
+    },
+    "corners": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class Waypoints : WasmBehaviour\n{\n    public Transform target;\n    public Transform marker;\n\n    [ExternallyVisible]\n    public void ShowNextTurn()\n    {\n        NavMeshPath path = new NavMeshPath();\n        NavMesh.CalculatePath(transform.position, target.position, NavMesh.AllAreas, path);\n        Vector3[] pts = path.corners;\n        if (pts.Length > 1) marker.position = pts[1];\n    }\n}\n",
+      "explanation": "The corner points of the path as a new array, starting at the source. The second corner is where the first turn is, so a marker can point players there.",
+      "combine": [
+        "UnityEngine.AI.NavMeshPath.GetCornersNonAlloc"
+      ]
+    },
+    "status": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class Reachable : WasmBehaviour\n{\n    public Transform target;\n    public Renderer indicator;\n\n    void Update()\n    {\n        NavMeshPath path = new NavMeshPath();\n        NavMesh.CalculatePath(transform.position, target.position, NavMesh.AllAreas, path);\n        indicator.material.color = path.status == NavMeshPathStatus.PathComplete ? Color.green : Color.red;\n    }\n}\n",
+      "explanation": "Whether the path is complete, partial or invalid. A partial path means the target can't be reached, so the indicator turns red.",
+      "combine": [
+        "UnityEngine.AI.NavMesh.CalculatePath",
+        "UnityEngine.AI.NavMeshAgent.pathStatus"
+      ]
+    }
+  }
+}

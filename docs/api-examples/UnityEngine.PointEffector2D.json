@@ -1,0 +1,88 @@
+{
+  "type": "UnityEngine.PointEffector2D",
+  "summary": "Attracts or repels 2D bodies from a point, like a magnet or explosion. Scripts change its force and falloff.",
+  "example": {
+    "title": "Switch a 2D magnet between pull and push",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Magnet2D : WasmBehaviour\n{\n    public PointEffector2D magnet;\n    public float strength = 15f;\n    private bool repel;\n\n    [ExternallyVisible]\n    public void Flip()\n    {\n        repel = !repel;\n        magnet.forceMagnitude = repel ? strength : -strength;\n        magnet.forceMode = EffectorForceMode2D.InverseSquared;\n        magnet.distanceScale = 1f;\n    }\n}\n",
+    "explanation": "A negative `forceMagnitude` pulls bodies in and a positive one pushes them out. `InverseSquared` makes the force fall off sharply with distance."
+  },
+  "combine": [
+    "UnityEngine.PlatformEffector2D",
+    "UnityEngine.Rigidbody2D"
+  ],
+  "members": {
+    "angularDrag": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinDamper : WasmBehaviour\n{\n    public bool calm;\n    public float calmFactor = 0.9f;\n\n    [ExternallyVisible]\n    public void SetCalm(bool value)\n    {\n        calm = value;\n    }\n\n    void OnTriggerStay2D(Collider2D other)\n    {\n        Rigidbody2D body = other.attachedRigidbody;\n        if (calm && body != null) body.angularVelocity *= calmFactor;\n    }\n}\n",
+      "explanation": "`angularDrag` is not bound in the current game build, so the call does nothing and returns a default value. Set the effector's angular drag in the editor. To calm spinning at runtime, this script on the effector's trigger scales down the `angularVelocity` of each of your own bodies inside it every physics step.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.angularVelocity",
+        "UnityEngine.PointEffector2D.forceMagnitude"
+      ]
+    },
+    "drag": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftPull : WasmBehaviour\n{\n    public PointEffector2D sink;\n    public float damping = 2f;\n\n    void Start()\n    {\n        sink.forceMagnitude = -10f;\n    }\n\n    void OnTriggerStay2D(Collider2D other)\n    {\n        Rigidbody2D body = other.attachedRigidbody;\n        if (body == null) return;\n        Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);\n        body.AddForce(-v * damping * body.mass);\n    }\n}\n",
+      "explanation": "`drag` is not bound in the current game build, so the call does nothing and returns a default value. Set the effector's drag in the editor. To damp movement from a script, this drain pushes against the velocity of each of your own bodies inside its trigger, so objects drawn in slow down instead of overshooting it.",
+      "combine": [
+        "UnityEngine.PointEffector2D.forceMagnitude",
+        "UnityEngine.Rigidbody2D.GetPointVelocity"
+      ]
+    },
+    "distanceScale": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WiderField : WasmBehaviour\n{\n    public PointEffector2D magnet;\n\n    [ExternallyVisible]\n    public void SetRange(float scale)\n    {\n        magnet.forceMode = EffectorForceMode2D.InverseSquared;\n        magnet.distanceScale = Mathf.Max(0.1f, scale);\n    }\n}\n",
+      "explanation": "`distanceScale` scales the distance used in the falloff calculation; values below one make the force drop off more slowly, widening the magnet's reach.",
+      "combine": [
+        "UnityEngine.PointEffector2D.forceMode",
+        "UnityEngine.PointEffector2D.forceMagnitude"
+      ]
+    },
+    "forceMagnitude": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PulseBlast : WasmBehaviour\n{\n    public PointEffector2D blast;\n    public AudioSource boom;\n    private float calmAt;\n\n    [ExternallyVisible]\n    public void Blast()\n    {\n        blast.forceMagnitude = 40f;\n        calmAt = Time.time + 0.2f;\n        boom.Play();\n    }\n\n    void Update()\n    {\n        if (calmAt > 0f && Time.time >= calmAt) { blast.forceMagnitude = 0f; calmAt = 0f; }\n    }\n}\n",
+      "explanation": "`forceMagnitude` is the strength of the push; positive repels and negative attracts. The blast pushes everything away for a fifth of a second.",
+      "combine": [
+        "UnityEngine.PointEffector2D.forceVariation",
+        "UnityEngine.AudioSource.Play"
+      ]
+    },
+    "forceMode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FalloffPicker : WasmBehaviour\n{\n    public PointEffector2D field;\n\n    [ExternallyVisible]\n    public void SetConstant(bool constant)\n    {\n        field.forceMode = constant ? EffectorForceMode2D.Constant : EffectorForceMode2D.InverseLinear;\n    }\n}\n",
+      "explanation": "`forceMode` picks how force falls off with distance: `Constant`, `InverseLinear` or `InverseSquared`.",
+      "combine": [
+        "UnityEngine.PointEffector2D.distanceScale",
+        "UnityEngine.EffectorForceMode2D"
+      ]
+    },
+    "forceSource": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SourceSelect : WasmBehaviour\n{\n    public PointEffector2D field;\n\n    void Start()\n    {\n        field.forceSource = EffectorSelection2D.Collider;\n        field.forceTarget = EffectorSelection2D.Rigidbody;\n    }\n}\n",
+      "explanation": "`forceSource` decides whether distance is measured from the effector's collider or its Rigidbody position, which matters when the collider is offset.",
+      "combine": [
+        "UnityEngine.PointEffector2D.forceTarget",
+        "UnityEngine.EffectorSelection2D"
+      ]
+    },
+    "forceTarget": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CenterOfMassPush : WasmBehaviour\n{\n    public PointEffector2D fan;\n\n    [ExternallyVisible]\n    public void SetTumble(bool tumble)\n    {\n        fan.forceTarget = tumble ? EffectorSelection2D.Collider : EffectorSelection2D.Rigidbody;\n    }\n}\n",
+      "explanation": "`forceTarget` picks where force is applied: at the Rigidbody's centre of mass (no spin) or at the collider's position, which makes objects tumble.",
+      "combine": [
+        "UnityEngine.PointEffector2D.forceSource",
+        "UnityEngine.EffectorSelection2D"
+      ]
+    },
+    "forceVariation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class JitterField : WasmBehaviour\n{\n    public PointEffector2D field;\n\n    void Update()\n    {\n        field.forceVariation = Mathf.PerlinNoise(Time.time, 0f) * 5f;\n    }\n}\n",
+      "explanation": "`forceVariation` adds random variation to the force each step, making an unstable energy field feel alive.",
+      "combine": [
+        "UnityEngine.PointEffector2D.forceMagnitude",
+        "UnityEngine.Mathf.PerlinNoise"
+      ]
+    }
+  }
+}

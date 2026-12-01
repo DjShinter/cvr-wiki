@@ -1,0 +1,165 @@
+{
+  "type": "UnityEngine.RectTransform",
+  "summary": "The transform used by every UI element on a Canvas, with anchors, pivot and size instead of a plain position. Scripts use it to animate menus, health bars and scoreboards on world space canvases in props and worlds.",
+  "example": {
+    "title": "Health bar that shrinks from the left",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HealthBar : WasmBehaviour\n{\n    public RectTransform fill;\n    public float maxHealth = 100f;\n    private float health = 100f;\n\n    void Start()\n    {\n        fill.pivot = new Vector2(0f, 0.5f);\n        Refresh();\n    }\n\n    [ExternallyVisible]\n    public void TakeHit(float damage)\n    {\n        health = Mathf.Max(0f, health - damage);\n        Refresh();\n    }\n\n    private void Refresh()\n    {\n        fill.anchorMin = new Vector2(0f, 0f);\n        fill.anchorMax = new Vector2(health / maxHealth, 1f);\n        fill.offsetMin = Vector2.zero;\n        fill.offsetMax = Vector2.zero;\n    }\n}\n",
+    "explanation": "Put a world space canvas on a training dummy prop with a background image and a child fill image, and drag the fill into Fill. Each hit moves the fill's right anchor so the bar shrinks toward the left edge at any canvas size."
+  },
+  "combine": [
+    "UnityEngine.Canvas",
+    "UnityEngine.Transform",
+    "TMPro.TextMeshProUGUI",
+    "UnityEngine.UI.Image"
+  ],
+  "members": {
+    "ForceUpdateRectTransforms": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TooltipPlacer : WasmBehaviour\n{\n    public RectTransform tooltip;\n    public TMPro.TextMeshProUGUI text;\n\n    [ExternallyVisible]\n    public void ShowFor(RectTransform button)\n    {\n        text.text = button.name;\n        tooltip.anchoredPosition = button.anchoredPosition + new Vector2(0f, 40f);\n        tooltip.ForceUpdateRectTransforms();\n\n        Rect r = tooltip.rect;\n        Debug.Log($\"Tooltip is now {r.width:0} by {r.height:0}\");\n    }\n}\n",
+      "explanation": "ForceUpdateRectTransforms recalculates the rect right away instead of at the end of the frame. Call it after moving or resizing an element when you need its rect, corners or child layout values in the same frame.",
+      "combine": [
+        "UnityEngine.RectTransform.rect",
+        "UnityEngine.Canvas.ForceUpdateCanvases",
+        "UnityEngine.RectTransform.anchoredPosition"
+      ]
+    },
+    "GetLocalCorners": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PanelOutline : WasmBehaviour\n{\n    public RectTransform panel;\n    public LineRenderer outline;\n    private readonly Vector3[] corners = new Vector3[4];\n\n    void Start()\n    {\n        panel.GetLocalCorners(corners);\n\n        outline.useWorldSpace = false;\n        outline.loop = true;\n        outline.positionCount = 4;\n        outline.SetPositions(corners);\n    }\n}\n",
+      "explanation": "GetLocalCorners fills a four element array with the rect's corners in its own local space, going clockwise from bottom left. A LineRenderer placed on the panel itself with world space turned off can draw a border straight from them.",
+      "combine": [
+        "UnityEngine.RectTransform.GetWorldCorners",
+        "UnityEngine.RectTransform.rect",
+        "UnityEngine.LineRenderer.SetPositions"
+      ]
+    },
+    "GetWorldCorners": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScreenPointerHit : WasmBehaviour\n{\n    public RectTransform screen;\n    public Transform fingertip;\n    public GameObject cursor;\n    private readonly Vector3[] corners = new Vector3[4];\n\n    void Update()\n    {\n        screen.GetWorldCorners(corners);\n        Plane plane = new Plane(corners[0], corners[1], corners[2]);\n        Vector3 p = plane.ClosestPointOnPlane(fingertip.position);\n        bool near = Mathf.Abs(plane.GetDistanceToPoint(fingertip.position)) < 0.02f;\n\n        Vector3 local = screen.InverseTransformPoint(p);\n        cursor.SetActive(near && screen.rect.Contains(new Vector2(local.x, local.y)));\n        cursor.transform.position = p;\n    }\n}\n",
+      "explanation": "GetWorldCorners fills a four element array with the rect's corners in world space. The tablet prop builds a Plane from them to tell when a fingertip is touching its screen, then checks the touch is inside the rect.",
+      "combine": [
+        "UnityEngine.RectTransform.GetLocalCorners",
+        "UnityEngine.Plane",
+        "UnityEngine.RectTransform.rect"
+      ]
+    },
+    "SetInsetAndSizeFromParentEdge": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SideDrawer : WasmBehaviour\n{\n    public RectTransform drawer;\n    public float width = 220f;\n    public float speed = 6f;\n    private float shown;\n    private bool open;\n\n    [ExternallyVisible]\n    public void Toggle() { open = !open; }\n\n    void Update()\n    {\n        shown = Mathf.Lerp(shown, open ? 1f : 0f, Time.deltaTime * speed);\n        float inset = Mathf.Lerp(-width, 0f, shown);\n        drawer.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, inset, width);\n    }\n}\n",
+      "explanation": "SetInsetAndSizeFromParentEdge anchors the rect to one edge of its parent and sets its distance from that edge and its size along that axis. Sliding the inset from minus the width to zero makes a menu drawer slide in from the left.",
+      "combine": [
+        "UnityEngine.RectTransform.SetSizeWithCurrentAnchors",
+        "UnityEngine.RectTransform.anchoredPosition",
+        "UnityEngine.Mathf.Lerp"
+      ]
+    },
+    "SetSizeWithCurrentAnchors": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChatBubble : WasmBehaviour\n{\n    public RectTransform bubble;\n    public TMPro.TextMeshProUGUI text;\n    public float charWidth = 11f;\n    public float maxWidth = 400f;\n\n    [ExternallyVisible]\n    public void Say(string message)\n    {\n        text.text = message;\n        float width = Mathf.Min(maxWidth, 30f + message.Length * charWidth);\n        int lines = Mathf.CeilToInt(message.Length * charWidth / (maxWidth - 30f));\n\n        bubble.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);\n        bubble.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 40f * Mathf.Max(1, lines));\n    }\n}\n",
+      "explanation": "SetSizeWithCurrentAnchors sets the rect's width or height along one axis without touching its anchors. A speech bubble sign sizes itself roughly to the message length each time Say is called.",
+      "combine": [
+        "UnityEngine.RectTransform.sizeDelta",
+        "UnityEngine.RectTransform.SetInsetAndSizeFromParentEdge",
+        "TMPro.TextMeshProUGUI"
+      ]
+    },
+    "anchoredPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScrollingTicker : WasmBehaviour\n{\n    public RectTransform strip;\n    public float speed = 60f;\n    public float loopWidth = 800f;\n\n    void Update()\n    {\n        Vector2 pos = strip.anchoredPosition;\n        pos.x -= speed * Time.deltaTime;\n        if (pos.x < -loopWidth) pos.x += loopWidth;\n        strip.anchoredPosition = pos;\n    }\n}\n",
+      "explanation": "anchoredPosition is the pivot's position relative to the anchors, in canvas units. Moving it every frame scrolls a news ticker strip across a sign and wraps it around when it runs off the end.",
+      "combine": [
+        "UnityEngine.RectTransform.anchoredPosition3D",
+        "UnityEngine.RectTransform.sizeDelta",
+        "UnityEngine.Time.deltaTime"
+      ]
+    },
+    "anchoredPosition3D": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CardHover : WasmBehaviour\n{\n    public RectTransform[] cards;\n    public float lift = 30f;\n    private int hovered = -1;\n\n    [ExternallyVisible]\n    public void Hover(int index) { hovered = index; }\n\n    void Update()\n    {\n        for (int i = 0; i < cards.Length; i++)\n        {\n            Vector3 p = cards[i].anchoredPosition3D;\n            float targetZ = i == hovered ? -lift : 0f;\n            p.z = Mathf.Lerp(p.z, targetZ, Time.deltaTime * 10f);\n            cards[i].anchoredPosition3D = p;\n        }\n    }\n}\n",
+      "explanation": "anchoredPosition3D is anchoredPosition plus a z offset. On a world space card table the hovered card is pulled toward the viewer along z, which gives depth without touching its layout position.",
+      "combine": [
+        "UnityEngine.RectTransform.anchoredPosition",
+        "UnityEngine.Transform.localPosition"
+      ]
+    },
+    "anchorMax": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LoadingBar : WasmBehaviour\n{\n    public RectTransform fill;\n    public float duration = 5f;\n    private float started = -1f;\n\n    [ExternallyVisible]\n    public void Begin() { started = Time.time; }\n\n    void Update()\n    {\n        if (started < 0f) return;\n        float t = Mathf.Clamp01((Time.time - started) / duration);\n        fill.anchorMax = new Vector2(t, fill.anchorMax.y);\n        fill.offsetMax = Vector2.zero;\n    }\n}\n",
+      "explanation": "anchorMax is the upper right anchor as a fraction of the parent rect. Driving its x from zero to one fills a progress bar to exactly the parent's width, with offsetMax cleared so the edge sits on the anchor.",
+      "combine": [
+        "UnityEngine.RectTransform.anchorMin",
+        "UnityEngine.RectTransform.offsetMax",
+        "UnityEngine.Time.time"
+      ]
+    },
+    "anchorMin": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SplitScreenPanels : WasmBehaviour\n{\n    public RectTransform leftPanel;\n    public RectTransform rightPanel;\n\n    [ExternallyVisible]\n    public void SetSplit(float fraction)\n    {\n        fraction = Mathf.Clamp(fraction, 0.2f, 0.8f);\n\n        leftPanel.anchorMin = new Vector2(0f, 0f);\n        leftPanel.anchorMax = new Vector2(fraction, 1f);\n        rightPanel.anchorMin = new Vector2(fraction, 0f);\n        rightPanel.anchorMax = new Vector2(1f, 1f);\n\n        leftPanel.offsetMin = leftPanel.offsetMax = Vector2.zero;\n        rightPanel.offsetMin = rightPanel.offsetMax = Vector2.zero;\n    }\n}\n",
+      "explanation": "anchorMin is the lower left anchor as a fraction of the parent rect. Setting both anchors of two panels to share one fraction splits a control screen, and a slider bound to SetSplit can move the divider.",
+      "combine": [
+        "UnityEngine.RectTransform.anchorMax",
+        "UnityEngine.RectTransform.offsetMin",
+        "UnityEngine.UI.Slider"
+      ]
+    },
+    "drivenByObject": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayoutAwareMover : WasmBehaviour\n{\n    public RectTransform item;\n\n    [ExternallyVisible]\n    public void Nudge()\n    {\n        UnityEngine.Object driver = item.drivenByObject;\n        if (driver != null)\n        {\n            Debug.LogWarning($\"{item.name} is controlled by {driver.name}, moving its parent instead\");\n            ((RectTransform)item.parent).anchoredPosition += new Vector2(10f, 0f);\n            return;\n        }\n        item.anchoredPosition += new Vector2(10f, 0f);\n    }\n}\n",
+      "explanation": "drivenByObject is the component, usually a layout group or content size fitter, that controls this rect's values. Anything you write to a driven rect is overwritten on the next layout pass, so check it before animating UI by hand.",
+      "combine": [
+        "UnityEngine.UI.LayoutGroup",
+        "UnityEngine.RectTransform.anchoredPosition",
+        "UnityEngine.Object.name"
+      ]
+    },
+    "offsetMax": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeMargin : WasmBehaviour\n{\n    public RectTransform content;\n    public float margin = 16f;\n\n    [ExternallyVisible]\n    public void SetMargin(float value)\n    {\n        margin = value;\n        content.anchorMin = Vector2.zero;\n        content.anchorMax = Vector2.one;\n        content.offsetMin = new Vector2(margin, margin);\n        content.offsetMax = new Vector2(-margin, -margin);\n    }\n\n    void Start() { SetMargin(margin); }\n}\n",
+      "explanation": "offsetMax is the distance from the upper right anchor to the rect's upper right corner. With stretched anchors, a negative offsetMax and positive offsetMin give an even inner margin around menu content.",
+      "combine": [
+        "UnityEngine.RectTransform.offsetMin",
+        "UnityEngine.RectTransform.anchorMax"
+      ]
+    },
+    "offsetMin": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KeyboardPush : WasmBehaviour\n{\n    public RectTransform page;\n    public GameObject keyboard;\n    public float keyboardHeight = 180f;\n\n    [ExternallyVisible]\n    public void ShowKeyboard(bool show)\n    {\n        keyboard.SetActive(show);\n        page.offsetMin = new Vector2(page.offsetMin.x, show ? keyboardHeight : 0f);\n    }\n}\n",
+      "explanation": "offsetMin is the distance from the lower left anchor to the rect's lower left corner. Raising its y shrinks a stretched page from the bottom, making room for an on screen keyboard without overlapping the text field.",
+      "combine": [
+        "UnityEngine.RectTransform.offsetMax",
+        "UnityEngine.RectTransform.anchorMin",
+        "UnityEngine.GameObject.SetActive"
+      ]
+    },
+    "pivot": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PopupScale : WasmBehaviour\n{\n    public RectTransform popup;\n    public float speed = 8f;\n    private bool shown;\n\n    [ExternallyVisible]\n    public void Show(bool fromTop)\n    {\n        popup.pivot = new Vector2(0.5f, fromTop ? 1f : 0f);\n        popup.localScale = new Vector3(1f, 0f, 1f);\n        shown = true;\n    }\n\n    void Update()\n    {\n        if (!shown) return;\n        Vector3 s = popup.localScale;\n        s.y = Mathf.MoveTowards(s.y, 1f, Time.deltaTime * speed);\n        popup.localScale = s;\n    }\n}\n",
+      "explanation": "pivot is the point the rect scales and rotates around, as a fraction of its size. Moving it to the top or bottom edge makes a popup unfold downward or upward. Changing pivot moves the rect visually unless you also adjust its position.",
+      "combine": [
+        "UnityEngine.Transform.localScale",
+        "UnityEngine.RectTransform.anchoredPosition"
+      ]
+    },
+    "rect": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DragHandle : WasmBehaviour\n{\n    public RectTransform track;\n    public RectTransform knob;\n    public Transform finger;\n\n    void Update()\n    {\n        Vector3 local = track.InverseTransformPoint(finger.position);\n        Rect r = track.rect;\n        if (!r.Contains(new Vector2(local.x, local.y))) return;\n\n        float t = Mathf.InverseLerp(r.xMin, r.xMax, local.x);\n        knob.anchoredPosition = new Vector2(Mathf.Lerp(r.xMin, r.xMax, t), knob.anchoredPosition.y);\n        Debug.Log($\"Volume {t:P0}\");\n    }\n}\n",
+      "explanation": "rect is the calculated rectangle in the transform's local space, read only. A custom slider on a prop converts a fingertip into the track's space and uses the rect bounds to work out how far along it the finger is.",
+      "combine": [
+        "UnityEngine.Rect",
+        "UnityEngine.Transform.InverseTransformPoint",
+        "UnityEngine.RectTransform.sizeDelta"
+      ]
+    },
+    "sizeDelta": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PulseIcon : WasmBehaviour\n{\n    public RectTransform icon;\n    public float amount = 12f;\n    public float speed = 4f;\n    private Vector2 baseSize;\n\n    void Start()\n    {\n        baseSize = icon.sizeDelta;\n    }\n\n    void Update()\n    {\n        float grow = (Mathf.Sin(Time.time * speed) + 1f) * 0.5f * amount;\n        icon.sizeDelta = baseSize + new Vector2(grow, grow);\n    }\n}\n",
+      "explanation": "sizeDelta is the size of the rect relative to the distance between its anchors. When both anchors are at the same point it is simply the width and height, so a notification icon can pulse by adding to it.",
+      "combine": [
+        "UnityEngine.RectTransform.SetSizeWithCurrentAnchors",
+        "UnityEngine.RectTransform.rect",
+        "UnityEngine.Mathf.Sin"
+      ]
+    }
+  }
+}

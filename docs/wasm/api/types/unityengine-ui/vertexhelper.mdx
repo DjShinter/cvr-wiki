@@ -1,0 +1,555 @@
+---
+title: "VertexHelper"
+description: "UnityEngine.UI.VertexHelper for ChilloutVR WASM scripts: 13 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: A builder for UI meshes: add vertices and triangles, then fill a Mesh. Scripts can use it to build simple quads into a Mesh. It has 13 bound members and works in worlds and props. In avatars, 13 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.VertexHelper](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Build a gradient quad mesh** (world script). Four colored vertices and two triangles make a quad with a vertical gradient, written into a new Mesh. Creating a Mesh is world only.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class GradientQuad : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color top = Color.cyan;
+    public Color bottom = Color.blue;
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(new Vector3(-0.5f, -0.5f, 0f), bottom, new Vector4(0f, 0f, 0f, 0f));
+        vh.AddVert(new Vector3(-0.5f, 0.5f, 0f), top, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(0.5f, 0.5f, 0f), top, new Vector4(1f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(0.5f, -0.5f, 0f), bottom, new Vector4(1f, 0f, 0f, 0f));
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        Debug.Log($"Built {vh.currentVertCount} vertices, {vh.currentIndexCount} indices");
+        vh.Dispose();
+        filter.mesh = mesh;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own or other content |
+| [`AddTriangle`](#addtriangle) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`AddUIVertexQuad`](#adduivertexquad) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`AddUIVertexStream`](#adduivertexstream) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`AddUIVertexTriangleStream`](#adduivertextrianglestream) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`AddVert`](#addvert) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`Clear`](#clear) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`currentIndexCount`](#currentindexcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`currentVertCount`](#currentvertcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Dispose`](#dispose) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`FillMesh`](#fillmesh) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`PopulateUIVertex`](#populateuivertex) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetUIVertex`](#setuivertex) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### AddTriangle
+
+AddTriangle adds a triangle from three vertex indices. Two triangles turn the four vertices into a quad mesh for a sign. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TriangleSign : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));
+        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));
+
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`VertexHelper.AddVert`](/wasm/api/types/unityengine-ui/vertexhelper#addvert). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### AddUIVertexQuad
+
+AddUIVertexQuad adds four vertices and both triangles in one call, which is the shortest way to build a panel mesh. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class QuadAtOnce : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        UIVertex[] quad = new UIVertex[4];
+        Vector3[] corners = { new Vector3(0f, 0f, 0f), new Vector3(0f, 1f, 0f), new Vector3(1f, 1f, 0f), new Vector3(1f, 0f, 0f) };
+        for (int i = 0; i < 4; i++)
+        {
+            quad[i].position = corners[i];
+            quad[i].color = color;
+            quad[i].uv0 = new Vector4(corners[i].x, corners[i].y, 0f, 0f);
+        }
+        vh.AddUIVertexQuad(quad);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+[Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### AddUIVertexStream
+
+AddUIVertexStream appends a list of vertices with a matching index list. It suits geometry built elsewhere as lists. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class StreamTriangle : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        List<UIVertex> verts = new List<UIVertex>();
+        foreach (Vector3 p in new[] { Vector3.zero, Vector3.up, Vector3.right })
+        {
+            UIVertex v = new UIVertex();
+            v.position = p;
+            v.color = color;
+            verts.Add(v);
+        }
+        vh.AddUIVertexStream(verts, new List<int> { 0, 1, 2 });
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`VertexHelper.AddUIVertexTriangleStream`](/wasm/api/types/unityengine-ui/vertexhelper#adduivertextrianglestream). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### AddUIVertexTriangleStream
+
+AddUIVertexTriangleStream takes vertices in groups of three, each group one triangle, so no index list is needed. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TriStream : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        List<UIVertex> tris = new List<UIVertex>();
+        foreach (Vector3 p in new[] { Vector3.zero, Vector3.up, Vector3.right, Vector3.right, Vector3.up, new Vector3(1f, 1f, 0f) })
+        {
+            UIVertex v = new UIVertex();
+            v.position = p;
+            v.color = color;
+            tris.Add(v);
+        }
+        vh.AddUIVertexTriangleStream(tris);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`VertexHelper.AddUIVertexStream`](/wasm/api/types/unityengine-ui/vertexhelper#adduivertexstream). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### AddVert
+
+AddVert adds one vertex from position, color and UV (or a full UIVertex). The script builds a round disc as a triangle fan. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class VertexFan : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+    public int segments = 12;
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(Vector3.zero, color, Vector4.zero);
+        for (int i = 0; i <= segments; i++)
+        {
+            float a = i * Mathf.PI * 2f / segments;
+            vh.AddVert(new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * 0.5f, color, Vector4.zero);
+            if (i > 0) vh.AddTriangle(0, i + 1, i);
+        }
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`VertexHelper.AddTriangle`](/wasm/api/types/unityengine-ui/vertexhelper#addtriangle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### Clear
+
+Clear removes all vertices and indices so one VertexHelper can be reused to build another mesh. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RebuildQuad : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));
+        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));
+
+        vh.Clear();
+
+        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));
+        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));
+
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`VertexHelper.currentVertCount`](/wasm/api/types/unityengine-ui/vertexhelper#currentvertcount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### currentIndexCount
+
+currentIndexCount is the number of triangle indices added, three per triangle. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class IndexCount : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));
+        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));
+
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
+        Debug.Log("Indices so far: " + vh.currentIndexCount);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`VertexHelper.currentVertCount`](/wasm/api/types/unityengine-ui/vertexhelper#currentvertcount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### currentVertCount
+
+currentVertCount is the number of vertices so far, which is the index the next AddVert will get. The script uses it to add a roof point to a quad. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NextIndex : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));
+        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));
+
+        int start = vh.currentVertCount;
+        vh.AddVert(new Vector3(0.5f, 1.5f, 0f), color, Vector4.zero);
+        vh.AddTriangle(1, start, 2);
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`VertexHelper.AddVert`](/wasm/api/types/unityengine-ui/vertexhelper#addvert). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### Dispose
+
+Dispose releases the helper's internal lists once the mesh is filled. Call it when you are done so the memory is returned. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CleanBuild : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));
+        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));
+
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`VertexHelper.FillMesh`](/wasm/api/types/unityengine-ui/vertexhelper#fillmesh). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### FillMesh
+
+FillMesh writes the collected vertices and triangles into a Mesh, replacing what it had. Creating the Mesh in code needs a world script. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BakeQuad : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));
+        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));
+
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`MeshFilter.mesh`](/wasm/api/types/unityengine/meshfilter#mesh). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### PopulateUIVertex
+
+PopulateUIVertex copies one stored vertex into a UIVertex you pass by ref, so you can read or modify it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TintCorner : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));
+        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));
+
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
+        UIVertex corner = new UIVertex();
+        vh.PopulateUIVertex(ref corner, 2);
+        corner.color = Color.red;
+        vh.SetUIVertex(corner, 2);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`VertexHelper.SetUIVertex`](/wasm/api/types/unityengine-ui/vertexhelper#setuivertex). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+### SetUIVertex
+
+SetUIVertex overwrites a stored vertex by index. Moving one corner up turns the quad into a slanted banner. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LiftCorner : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color color = Color.white;
+
+
+    void Start()
+    {
+        VertexHelper vh = new VertexHelper();
+        vh.AddVert(new Vector3(0f, 0f, 0f), color, new Vector4(0f, 0f, 0f, 0f));
+        vh.AddVert(new Vector3(0f, 1f, 0f), color, new Vector4(0f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 1f, 0f), color, new Vector4(1f, 1f, 0f, 0f));
+        vh.AddVert(new Vector3(1f, 0f, 0f), color, new Vector4(1f, 0f, 0f, 0f));
+
+        vh.AddTriangle(0, 1, 2);
+        vh.AddTriangle(2, 3, 0);
+        UIVertex top = new UIVertex();
+        vh.PopulateUIVertex(ref top, 1);
+        top.position += new Vector3(0f, 0.3f, 0f);
+        vh.SetUIVertex(top, 1);
+        Mesh mesh = new Mesh();
+        vh.FillMesh(mesh);
+        filter.mesh = mesh;
+        vh.Dispose();
+    }
+}
+```
+
+Combine with [`VertexHelper.PopulateUIVertex`](/wasm/api/types/unityengine-ui/vertexhelper#populateuivertex). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.VertexHelper.html).
+
+## Combine with
+
+These are often used together with this type: [`Mesh`](/wasm/api/types/unityengine/mesh), [`BaseMeshEffect`](/wasm/api/types/unityengine-ui/basemesheffect), [`MeshFilter`](/wasm/api/types/unityengine/meshfilter).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

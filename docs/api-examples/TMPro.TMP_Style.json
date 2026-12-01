@@ -1,0 +1,62 @@
+{
+  "type": "TMPro.TMP_Style",
+  "summary": "One named style from a TextMeshPro style sheet, holding the opening and closing rich text tags it expands to. Get one from `TMP_StyleSheet.GetStyle` or a text's `textStyle`.",
+  "example": {
+    "title": "Wrap announcements in a style's tags",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Announcer : WasmBehaviour\n{\n    public TextMeshPro screen;\n    public string styleName = \"Alert\";\n\n    [ExternallyVisible]\n    public void Announce(string message)\n    {\n        TMP_Style style = screen.styleSheet.GetStyle(styleName);\n        if (style == null)\n        {\n            screen.text = message;\n            return;\n        }\n        screen.text = style.styleOpeningDefinition + message + style.styleClosingDefinition;\n        Debug.Log(\"Applied style \" + style.name);\n    }\n}\n",
+    "explanation": "Looks up a style by name and wraps the message in the tags it defines, so the look stays in the style sheet rather than the script. Add an `Alert` style to the style sheet your text uses and wire triggers to `Announce`."
+  },
+  "combine": [
+    "TMPro.TMP_StyleSheet.GetStyle",
+    "TMPro.TMP_Text.styleSheet",
+    "TMPro.TMP_Text.textStyle"
+  ],
+  "members": {
+    "hashCode": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StyleHashLookup : WasmBehaviour\n{\n    public TextMeshPro label;\n    public string styleName = \"Quote\";\n\n    void Start()\n    {\n        TMP_Style byName = label.styleSheet.GetStyle(styleName);\n        if (byName == null) return;\n        TMP_Style byHash = label.styleSheet.GetStyle(byName.hashCode);\n        Debug.Log($\"Same style by hash: {byHash.name}\");\n    }\n}\n",
+      "explanation": "`hashCode` is the hash the style sheet indexes the style by; `GetStyle(int)` finds it again without the name.",
+      "combine": [
+        "TMPro.TMP_StyleSheet.GetStyle",
+        "TMPro.TMP_TextUtilities.GetSimpleHashCode"
+      ]
+    },
+    "name": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StyleNameLabel : WasmBehaviour\n{\n    public TextMeshPro label;\n    public TextMeshPro caption;\n\n    void Start()\n    {\n        TMP_Style style = label.textStyle;\n        caption.text = style != null ? \"Style: \" + style.name : \"No style\";\n    }\n}\n",
+      "explanation": "`name` is the style's name as written in tags like `<style=\"Title\">`.",
+      "combine": [
+        "TMPro.TMP_Text.textStyle",
+        "TMPro.TMP_Style.styleOpeningDefinition"
+      ]
+    },
+    "NormalStyle": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlainText : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void ClearStyle()\n    {\n        label.textStyle = TMP_Style.NormalStyle;\n    }\n}\n",
+      "explanation": "`NormalStyle` is the built in no style entry. Assigning it removes any style applied to the whole text.",
+      "combine": [
+        "TMPro.TMP_Text.textStyle",
+        "TMPro.TMP_StyleSheet.GetStyle"
+      ]
+    },
+    "styleClosingDefinition": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StyleWrap : WasmBehaviour\n{\n    public TextMeshPro board;\n    public string styleName = \"Warning\";\n\n    [ExternallyVisible]\n    public void Warn(string message)\n    {\n        TMP_Style s = board.styleSheet.GetStyle(styleName);\n        board.text = s == null ? message : s.styleOpeningDefinition + message + s.styleClosingDefinition;\n    }\n}\n",
+      "explanation": "`styleClosingDefinition` holds the tags the style inserts at its end. Wrapping a message in opening and closing tags applies the style to only that part.",
+      "combine": [
+        "TMPro.TMP_Style.styleOpeningDefinition",
+        "TMPro.TMP_Text.text"
+      ]
+    },
+    "styleOpeningDefinition": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StyleInspector : WasmBehaviour\n{\n    public TextMeshPro label;\n    public string styleName = \"Title\";\n\n    void Start()\n    {\n        TMP_Style s = label.styleSheet.GetStyle(styleName);\n        if (s != null) Debug.Log($\"{s.name} opens with {s.styleOpeningDefinition}\");\n    }\n}\n",
+      "explanation": "`styleOpeningDefinition` holds the rich text tags the style inserts where it starts, useful to see what a style really does.",
+      "combine": [
+        "TMPro.TMP_Style.styleClosingDefinition",
+        "TMPro.TMP_StyleSheet.GetStyle"
+      ]
+    }
+  }
+}

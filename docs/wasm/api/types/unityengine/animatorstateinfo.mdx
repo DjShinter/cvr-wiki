@@ -1,0 +1,325 @@
+---
+title: "AnimatorStateInfo"
+description: "UnityEngine.AnimatorStateInfo for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Information about the state an Animator layer is in: name and tag checks, normalized time, length, speed and loop flag. Get it from `GetCurrentAnimatorStateInfo` or `GetNextAnimatorStateInfo`. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AnimatorStateInfo](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Only accept input when the door is idle** (prop script). Ignores the button and plays a buzz while the door is in a transition or in a state tagged Moving that has not finished yet. Tag the opening and closing states Moving in the Animator.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeDoor : WasmBehaviour
+{
+    public Animator door;
+    public AudioSource lockedSound;
+    private static readonly int Open = Animator.StringToHash("Open");
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        AnimatorStateInfo state = door.GetCurrentAnimatorStateInfo(0);
+        bool busy = door.IsInTransition(0) || (state.IsTag("Moving") && state.normalizedTime < 1f);
+        if (busy)
+        {
+            lockedSound.Play();
+            return;
+        }
+        door.SetBool(Open, !door.GetBool(Open));
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`fullPathHash`](#fullpathhash) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsName`](#isname) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsTag`](#istag) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`length`](#length) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`loop`](#loop) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normalizedTime`](#normalizedtime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`shortNameHash`](#shortnamehash) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`speed`](#speed) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`speedMultiplier`](#speedmultiplier) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`tagHash`](#taghash) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### fullPathHash
+
+fullPathHash is the hash of the layer and state name. Comparing it frame to frame is a cheap way to detect a state change. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StateChange : WasmBehaviour
+{
+    public Animator anim;
+    private int lastState;
+
+    void Update()
+    {
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        if (state.fullPathHash == lastState) return;
+        lastState = state.fullPathHash;
+        Debug.Log("Entered a new state on layer 0");
+    }
+}
+```
+
+Combine with [`Animator.StringToHash`](/wasm/api/types/unityengine/animator#stringtohash), [`AnimatorStateInfo.shortNameHash`](/wasm/api/types/unityengine/animatorstateinfo#shortnamehash). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo/fullpathhash).
+
+### IsName
+
+IsName checks the current state by name (or layer.name path). The door plays a creak once when it enters its Opening state. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorSound : WasmBehaviour
+{
+    public Animator anim;
+    public AudioSource creak;
+    private bool wasOpening;
+
+    void Update()
+    {
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        bool opening = state.IsName("Opening");
+        if (opening && !wasOpening) creak.Play();
+        wasOpening = opening;
+    }
+}
+```
+
+Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo/isname).
+
+### IsTag
+
+IsTag checks the tag set on the state in the Animator window. Tag every busy state and the button is disabled while any of them plays. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BusyButton : WasmBehaviour
+{
+    public Animator anim;
+    public Collider button;
+
+    void Update()
+    {
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        button.enabled = !state.IsTag("Busy");
+    }
+}
+```
+
+Combine with [`AnimatorStateInfo.IsName`](/wasm/api/types/unityengine/animatorstateinfo#isname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo/istag).
+
+### length
+
+length is the duration of the current state in seconds, after speed. With normalizedTime it gives the time left in a cutscene. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClipTimer : WasmBehaviour
+{
+    public Animator anim;
+    public TMPro.TMP_Text readout;
+
+    void Update()
+    {
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        float remaining = state.length * (1f - Mathf.Repeat(state.normalizedTime, 1f));
+        readout.text = remaining.ToString("F1") + " s left";
+    }
+}
+```
+
+Combine with [`AnimatorStateInfo.normalizedTime`](/wasm/api/types/unityengine/animatorstateinfo#normalizedtime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo/length).
+
+### loop
+
+loop says whether the current clip loops. Only a non looping state can finish, so the done icon checks both. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LoopWait : WasmBehaviour
+{
+    public Animator anim;
+    public GameObject doneIcon;
+
+    void Update()
+    {
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        doneIcon.SetActive(!state.loop && state.normalizedTime >= 1f);
+    }
+}
+```
+
+Combine with [`AnimatorStateInfo.normalizedTime`](/wasm/api/types/unityengine/animatorstateinfo#normalizedtime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo/loop).
+
+### normalizedTime
+
+normalizedTime is the state's progress, where 1 is one full play. Its integer part counts loops, so clamp it for a progress bar. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProgressBar : WasmBehaviour
+{
+    public Animator anim;
+    public UnityEngine.UI.Image bar;
+
+    void Update()
+    {
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        bar.fillAmount = Mathf.Clamp01(state.normalizedTime);
+    }
+}
+```
+
+Combine with [`Image.fillAmount`](/wasm/api/types/unityengine-ui/image#fillamount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo/normalizedtime).
+
+### shortNameHash
+
+shortNameHash is the hash of the state name without the layer. Comparing it with Animator.StringToHash is cheaper than IsName each frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NameHash : WasmBehaviour
+{
+    public Animator anim;
+    private static readonly int Idle = Animator.StringToHash("Idle");
+    public Light lamp;
+
+    void Update()
+    {
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        lamp.enabled = state.shortNameHash != Idle;
+    }
+}
+```
+
+Combine with [`Animator.StringToHash`](/wasm/api/types/unityengine/animator#stringtohash). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo/shortnamehash).
+
+### speed
+
+speed is the speed set on the state in the Animator window, negative for reversed clips. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReverseCheck : WasmBehaviour
+{
+    public Animator anim;
+
+
+    void Update()
+    {
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        if (state.speed < 0f) Debug.Log("State is set to play backwards");
+    }
+}
+```
+
+Combine with [`AnimatorStateInfo.speedMultiplier`](/wasm/api/types/unityengine/animatorstateinfo#speedmultiplier), [`Animator.speed`](/wasm/api/types/unityengine/animator#speed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo/speed).
+
+### speedMultiplier
+
+speedMultiplier is the value of the state's speed multiplier parameter. Multiplied by speed it gives the actual playback rate. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedReadout : WasmBehaviour
+{
+    public Animator anim;
+    public TMPro.TMP_Text readout;
+
+    void Update()
+    {
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        readout.text = "Playback x" + (state.speed * state.speedMultiplier).ToString("F2");
+    }
+}
+```
+
+Combine with [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo/speedmultiplier).
+
+### tagHash
+
+tagHash is the hash of the state's tag. A weapon prop enables its hitbox only during states tagged Attack. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TagHash : WasmBehaviour
+{
+    public Animator anim;
+    private static readonly int Attack = Animator.StringToHash("Attack");
+    public Collider hitbox;
+
+    void Update()
+    {
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        hitbox.enabled = state.tagHash == Attack;
+    }
+}
+```
+
+Combine with [`AnimatorStateInfo.IsTag`](/wasm/api/types/unityengine/animatorstateinfo#istag). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorstateinfo/taghash).
+
+## Combine with
+
+These are often used together with this type: [`Animator.GetCurrentAnimatorStateInfo`](/wasm/api/types/unityengine/animator#getcurrentanimatorstateinfo), [`AnimatorTransitionInfo`](/wasm/api/types/unityengine/animatortransitioninfo), [`Animator.IsInTransition`](/wasm/api/types/unityengine/animator#isintransition).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,274 @@
+---
+title: "WheelHit"
+description: "UnityEngine.WheelHit for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Contact data for a grounded WheelCollider: point, normal, collider, force and slip. Get it with `wheel.GetGroundHit(out WheelHit hit)`. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.WheelHit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Skid marks and surface detection** (world script). Tire smoke plays at the contact point while the wheel slips sideways or spins forward beyond the threshold. `hit.collider` tells you which surface the wheel is on.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkidDetector : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public ParticleSystem smoke;
+    public float skidSlip = 0.4f;
+
+    void Update()
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit))
+        {
+            smoke.Stop();
+            return;
+        }
+        bool skidding = Mathf.Abs(hit.sidewaysSlip) > skidSlip || Mathf.Abs(hit.forwardSlip) > skidSlip;
+        smoke.transform.position = hit.point;
+        if (skidding && !smoke.isPlaying) smoke.Play();
+        if (!skidding && smoke.isPlaying) smoke.Stop();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`collider`](#collider) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+| [`force`](#force) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`forwardDir`](#forwarddir) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`forwardSlip`](#forwardslip) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normal`](#normal) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`point`](#point) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sidewaysDir`](#sidewaysdir) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sidewaysSlip`](#sidewaysslip) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### collider
+
+collider is what the wheel is touching. A kart loses grip when it drives onto a collider with the ice material. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SurfaceGrip : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public PhysicMaterial ice;
+
+    void FixedUpdate()
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit)) return;
+        bool onIce = hit.collider.sharedMaterial == ice;
+        WheelFrictionCurve side = wheel.sidewaysFriction;
+        side.stiffness = onIce ? 0.3f : 1f;
+        wheel.sidewaysFriction = side;
+    }
+}
+```
+
+Combine with [`WheelCollider.sidewaysFriction`](/wasm/api/types/unityengine/wheelcollider#sidewaysfriction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit/collider).
+
+### force
+
+force is the suspension force pushing the wheel into the ground. It shows how load moves during cornering. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SuspensionLoad : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public TMPro.TMP_Text readout;
+
+    void FixedUpdate()
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit)) return;
+        readout.text = hit.force.ToString("F0") + " N on this wheel";
+    }
+}
+```
+
+Combine with [`WheelCollider.suspensionSpring`](/wasm/api/types/unityengine/wheelcollider#suspensionspring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit/force).
+
+### forwardDir
+
+forwardDir is the wheel's rolling direction along the ground. The script resists hard wheelspin by pushing back along it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TractionPush : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public Rigidbody car;
+
+    void FixedUpdate()
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit)) return;
+        Debug.DrawRay(hit.point, hit.forwardDir, Color.green);
+        if (Mathf.Abs(hit.forwardSlip) > 0.8f) car.AddForceAtPosition(-hit.forwardDir * 50f, hit.point);
+    }
+}
+```
+
+Combine with [`WheelHit.forwardSlip`](/wasm/api/types/unityengine/wheelhit#forwardslip). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit/forwarddir).
+
+### forwardSlip
+
+forwardSlip is how much the tire slips along its rolling direction, from braking or wheelspin. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Wheelspin : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public AudioSource screech;
+
+    void FixedUpdate()
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit)) return;
+        bool spinning = Mathf.Abs(hit.forwardSlip) > 0.5f;
+        if (spinning && !screech.isPlaying) screech.Play();
+    }
+}
+```
+
+Combine with [`WheelHit.sidewaysSlip`](/wasm/api/types/unityengine/wheelhit#sidewaysslip). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit/forwardslip).
+
+### normal
+
+normal is the surface normal under the wheel. A warning shows when the cart is on a slope steeper than 30 degrees. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlopeWarning : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public GameObject warning;
+
+    void FixedUpdate()
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit)) return;
+        warning.SetActive(Vector3.Angle(hit.normal, Vector3.up) > 30f);
+    }
+}
+```
+
+Combine with [`WheelHit.point`](/wasm/api/types/unityengine/wheelhit#point). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit/normal).
+
+### point
+
+point is where the tire touches the ground in world space. Dust particles are emitted from the contact point. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TireDust : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public ParticleSystem dust;
+
+    void FixedUpdate()
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit)) return;
+        dust.transform.position = hit.point;
+        dust.Emit(1);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit/point).
+
+### sidewaysDir
+
+sidewaysDir is the direction across the tire. An arrow points the way the wheel is sliding during a drift. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DriftArrow : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public Transform arrow;
+
+    void FixedUpdate()
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit)) return;
+        arrow.position = hit.point;
+        arrow.rotation = Quaternion.LookRotation(hit.sidewaysDir * Mathf.Sign(hit.sidewaysSlip), hit.normal);
+    }
+}
+```
+
+Combine with [`WheelHit.sidewaysSlip`](/wasm/api/types/unityengine/wheelhit#sidewaysslip). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit/sidewaysdir).
+
+### sidewaysSlip
+
+sidewaysSlip is how much the tire slides sideways. A drift game adds score while it stays high. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DriftScore : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public TMPro.TMP_Text score;
+    private float points;
+
+    void FixedUpdate()
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit)) return;
+        if (Mathf.Abs(hit.sidewaysSlip) > 0.3f) points += Time.fixedDeltaTime * 10f;
+        score.text = Mathf.FloorToInt(points).ToString();
+    }
+}
+```
+
+Combine with [`WheelHit.forwardSlip`](/wasm/api/types/unityengine/wheelhit#forwardslip). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit/sidewaysslip).
+
+## Combine with
+
+These are often used together with this type: [`WheelCollider.GetGroundHit`](/wasm/api/types/unityengine/wheelcollider#getgroundhit), [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,62 @@
+---
+title: "CCK Build Action"
+description: "Editor-only component that toggles, edits, destroys, or instantiates objects during a CCK build, per target platform."
+tags: [cck, components, editor, build]
+source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
+---
+
+TL;DR: `CCKBuildAction` runs a list of edits on your scene or prefab while the CCK builds it, so you can ship different setups for Windows and Android from one project. It is removed before upload.
+
+<Badge text="Editor only" variant="note" />
+
+Add it from **Add Component > ChilloutVR Editor > CCK Build Action**. The changes happen on the build copy, so your working scene stays as it is.
+
+## Fields
+
+| Name           | Type             | Default             | Description                                                  |
+|----------------|------------------|---------------------|--------------------------------------------------------------|
+| `platformType` | `PlatformType`   | `Windows, Android`  | Flags: which build targets run the actions.                  |
+| `buildActions` | `BuildAction[]`  | empty               | Actions to run, in order.                                    |
+
+### PlatformType (flags)
+
+| Value     | Build target            |
+|-----------|-------------------------|
+| `Windows` | `StandaloneWindows64`   |
+| `Android` | `Android`               |
+
+## BuildAction
+
+Each entry has an `actionType` and a `targetObject`. The other fields are only used by some action types; the inspector shows just the ones that apply.
+
+| Action type                     | Target                           | Uses                                          | Effect                                                                 |
+|---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
+| `SetGameObjectOrBehaviourState` | `GameObject` or `Behaviour`      | `boolValue` (Enabled)                         | Calls `SetActive` on a GameObject or sets `enabled` on a Behaviour.    |
+| `SetPropertyValue`              | any object                       | `propertyName` and one value field            | Sets a public writable property or public field by name.              |
+| `DestroyObject`                 | scene `GameObject` or `Component`| none                                          | Destroys the target. Assets outside the scene are rejected.            |
+| `InstantiateObject`             | prefab `GameObject`              | none                                          | Instantiates the prefab, then runs the build actions on the new copy's root. |
+| `SetGameObjectLayer`            | `GameObject`                     | `layerValue` (Layer), `boolValue` (Include Children) | Sets the layer; with Include Children it also sets direct children. |
+
+For `SetPropertyValue`, the value comes from the field that matches the property's type: `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value`, or `colorValue`. Other property types aren't supported and the inspector says so.
+
+## Behaviour
+
+The build runs every `CCKBuildAction` in the content during pre-processing of avatars, spawnables, and worlds.
+
+A disabled component (unchecked in the inspector) is skipped. The inspector greys out its fields while it's disabled.
+
+Actions run only when the active build target matches `platformType`.
+
+Nested `InstantiateObject` chains stop at a depth of 10 with an error. Only actions on the instantiated root are run, not on its children.
+
+Exceptions are logged and stop the rest of that component's list.
+
+The component implements the CCK's editor-only marker interface (`ICCKEditorOnly`), so the build strips it before upload.
+
+## Related
+
+See [CVR Description](cvr-description).
+
+## Source
+
+The code behind this page is `CCK.CE.Runtime.BuildActions.CCKBuildAction` in `Assembly-CSharp.dll`, and `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` in `Assembly-CSharp-Editor.dll`.

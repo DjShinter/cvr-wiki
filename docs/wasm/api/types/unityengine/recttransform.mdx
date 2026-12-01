@@ -1,0 +1,553 @@
+---
+title: "RectTransform"
+description: "UnityEngine.RectTransform for ChilloutVR WASM scripts: 15 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The transform used by every UI element on a Canvas, with anchors, pivot and size instead of a plain position. Scripts use it to animate menus, health bars and scoreboards on world space canvases in props and worlds. It has 15 bound members and works in worlds and props. In avatars, 15 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.RectTransform](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Health bar that shrinks from the left** (prop script). Put a world space canvas on a training dummy prop with a background image and a child fill image, and drag the fill into Fill. Each hit moves the fill's right anchor so the bar shrinks toward the left edge at any canvas size.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HealthBar : WasmBehaviour
+{
+    public RectTransform fill;
+    public float maxHealth = 100f;
+    private float health = 100f;
+
+    void Start()
+    {
+        fill.pivot = new Vector2(0f, 0.5f);
+        Refresh();
+    }
+
+    [ExternallyVisible]
+    public void TakeHit(float damage)
+    {
+        health = Mathf.Max(0f, health - damage);
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        fill.anchorMin = new Vector2(0f, 0f);
+        fill.anchorMax = new Vector2(health / maxHealth, 1f);
+        fill.offsetMin = Vector2.zero;
+        fill.offsetMax = Vector2.zero;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`anchoredPosition`](#anchoredposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`anchoredPosition3D`](#anchoredposition3d) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`anchorMax`](#anchormax) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`anchorMin`](#anchormin) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`drivenByObject`](#drivenbyobject) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ForceUpdateRectTransforms`](#forceupdaterecttransforms) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetLocalCorners`](#getlocalcorners) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetWorldCorners`](#getworldcorners) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`offsetMax`](#offsetmax) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`offsetMin`](#offsetmin) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`pivot`](#pivot) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rect`](#rect) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetInsetAndSizeFromParentEdge`](#setinsetandsizefromparentedge) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSizeWithCurrentAnchors`](#setsizewithcurrentanchors) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sizeDelta`](#sizedelta) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### anchoredPosition
+
+anchoredPosition is the pivot's position relative to the anchors, in canvas units. Moving it every frame scrolls a news ticker strip across a sign and wraps it around when it runs off the end. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScrollingTicker : WasmBehaviour
+{
+    public RectTransform strip;
+    public float speed = 60f;
+    public float loopWidth = 800f;
+
+    void Update()
+    {
+        Vector2 pos = strip.anchoredPosition;
+        pos.x -= speed * Time.deltaTime;
+        if (pos.x < -loopWidth) pos.x += loopWidth;
+        strip.anchoredPosition = pos;
+    }
+}
+```
+
+Combine with [`RectTransform.anchoredPosition3D`](/wasm/api/types/unityengine/recttransform#anchoredposition3d), [`RectTransform.sizeDelta`](/wasm/api/types/unityengine/recttransform#sizedelta), [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/anchoredposition).
+
+### anchoredPosition3D
+
+anchoredPosition3D is anchoredPosition plus a z offset. On a world space card table the hovered card is pulled toward the viewer along z, which gives depth without touching its layout position. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CardHover : WasmBehaviour
+{
+    public RectTransform[] cards;
+    public float lift = 30f;
+    private int hovered = -1;
+
+    [ExternallyVisible]
+    public void Hover(int index) { hovered = index; }
+
+    void Update()
+    {
+        for (int i = 0; i < cards.Length; i++)
+        {
+            Vector3 p = cards[i].anchoredPosition3D;
+            float targetZ = i == hovered ? -lift : 0f;
+            p.z = Mathf.Lerp(p.z, targetZ, Time.deltaTime * 10f);
+            cards[i].anchoredPosition3D = p;
+        }
+    }
+}
+```
+
+Combine with [`RectTransform.anchoredPosition`](/wasm/api/types/unityengine/recttransform#anchoredposition), [`Transform.localPosition`](/wasm/api/types/unityengine/transform#localposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/anchoredposition3d).
+
+### anchorMax
+
+anchorMax is the upper right anchor as a fraction of the parent rect. Driving its x from zero to one fills a progress bar to exactly the parent's width, with offsetMax cleared so the edge sits on the anchor. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LoadingBar : WasmBehaviour
+{
+    public RectTransform fill;
+    public float duration = 5f;
+    private float started = -1f;
+
+    [ExternallyVisible]
+    public void Begin() { started = Time.time; }
+
+    void Update()
+    {
+        if (started < 0f) return;
+        float t = Mathf.Clamp01((Time.time - started) / duration);
+        fill.anchorMax = new Vector2(t, fill.anchorMax.y);
+        fill.offsetMax = Vector2.zero;
+    }
+}
+```
+
+Combine with [`RectTransform.anchorMin`](/wasm/api/types/unityengine/recttransform#anchormin), [`RectTransform.offsetMax`](/wasm/api/types/unityengine/recttransform#offsetmax), [`Time.time`](/wasm/api/types/unityengine/time#time). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/anchormax).
+
+### anchorMin
+
+anchorMin is the lower left anchor as a fraction of the parent rect. Setting both anchors of two panels to share one fraction splits a control screen, and a slider bound to SetSplit can move the divider. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SplitScreenPanels : WasmBehaviour
+{
+    public RectTransform leftPanel;
+    public RectTransform rightPanel;
+
+    [ExternallyVisible]
+    public void SetSplit(float fraction)
+    {
+        fraction = Mathf.Clamp(fraction, 0.2f, 0.8f);
+
+        leftPanel.anchorMin = new Vector2(0f, 0f);
+        leftPanel.anchorMax = new Vector2(fraction, 1f);
+        rightPanel.anchorMin = new Vector2(fraction, 0f);
+        rightPanel.anchorMax = new Vector2(1f, 1f);
+
+        leftPanel.offsetMin = leftPanel.offsetMax = Vector2.zero;
+        rightPanel.offsetMin = rightPanel.offsetMax = Vector2.zero;
+    }
+}
+```
+
+Combine with [`RectTransform.anchorMax`](/wasm/api/types/unityengine/recttransform#anchormax), [`RectTransform.offsetMin`](/wasm/api/types/unityengine/recttransform#offsetmin), [`Slider`](/wasm/api/types/unityengine-ui/slider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/anchormin).
+
+### drivenByObject
+
+drivenByObject is the component, usually a layout group or content size fitter, that controls this rect's values. Anything you write to a driven rect is overwritten on the next layout pass, so check it before animating UI by hand. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayoutAwareMover : WasmBehaviour
+{
+    public RectTransform item;
+
+    [ExternallyVisible]
+    public void Nudge()
+    {
+        UnityEngine.Object driver = item.drivenByObject;
+        if (driver != null)
+        {
+            Debug.LogWarning($"{item.name} is controlled by {driver.name}, moving its parent instead");
+            ((RectTransform)item.parent).anchoredPosition += new Vector2(10f, 0f);
+            return;
+        }
+        item.anchoredPosition += new Vector2(10f, 0f);
+    }
+}
+```
+
+Combine with [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup), [`RectTransform.anchoredPosition`](/wasm/api/types/unityengine/recttransform#anchoredposition), [`Object.name`](/wasm/api/types/unityengine/object#name). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/drivenbyobject).
+
+### ForceUpdateRectTransforms
+
+ForceUpdateRectTransforms recalculates the rect right away instead of at the end of the frame. Call it after moving or resizing an element when you need its rect, corners or child layout values in the same frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TooltipPlacer : WasmBehaviour
+{
+    public RectTransform tooltip;
+    public TMPro.TextMeshProUGUI text;
+
+    [ExternallyVisible]
+    public void ShowFor(RectTransform button)
+    {
+        text.text = button.name;
+        tooltip.anchoredPosition = button.anchoredPosition + new Vector2(0f, 40f);
+        tooltip.ForceUpdateRectTransforms();
+
+        Rect r = tooltip.rect;
+        Debug.Log($"Tooltip is now {r.width:0} by {r.height:0}");
+    }
+}
+```
+
+Combine with [`RectTransform.rect`](/wasm/api/types/unityengine/recttransform#rect), [`Canvas.ForceUpdateCanvases`](/wasm/api/types/unityengine/canvas#forceupdatecanvases), [`RectTransform.anchoredPosition`](/wasm/api/types/unityengine/recttransform#anchoredposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/forceupdaterecttransforms).
+
+### GetLocalCorners
+
+GetLocalCorners fills a four element array with the rect's corners in its own local space, going clockwise from bottom left. A LineRenderer placed on the panel itself with world space turned off can draw a border straight from them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PanelOutline : WasmBehaviour
+{
+    public RectTransform panel;
+    public LineRenderer outline;
+    private readonly Vector3[] corners = new Vector3[4];
+
+    void Start()
+    {
+        panel.GetLocalCorners(corners);
+
+        outline.useWorldSpace = false;
+        outline.loop = true;
+        outline.positionCount = 4;
+        outline.SetPositions(corners);
+    }
+}
+```
+
+Combine with [`RectTransform.GetWorldCorners`](/wasm/api/types/unityengine/recttransform#getworldcorners), [`RectTransform.rect`](/wasm/api/types/unityengine/recttransform#rect), [`LineRenderer.SetPositions`](/wasm/api/types/unityengine/linerenderer#setpositions). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/getlocalcorners).
+
+### GetWorldCorners
+
+GetWorldCorners fills a four element array with the rect's corners in world space. The tablet prop builds a Plane from them to tell when a fingertip is touching its screen, then checks the touch is inside the rect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScreenPointerHit : WasmBehaviour
+{
+    public RectTransform screen;
+    public Transform fingertip;
+    public GameObject cursor;
+    private readonly Vector3[] corners = new Vector3[4];
+
+    void Update()
+    {
+        screen.GetWorldCorners(corners);
+        Plane plane = new Plane(corners[0], corners[1], corners[2]);
+        Vector3 p = plane.ClosestPointOnPlane(fingertip.position);
+        bool near = Mathf.Abs(plane.GetDistanceToPoint(fingertip.position)) < 0.02f;
+
+        Vector3 local = screen.InverseTransformPoint(p);
+        cursor.SetActive(near && screen.rect.Contains(new Vector2(local.x, local.y)));
+        cursor.transform.position = p;
+    }
+}
+```
+
+Combine with [`RectTransform.GetLocalCorners`](/wasm/api/types/unityengine/recttransform#getlocalcorners), [`RectTransform.rect`](/wasm/api/types/unityengine/recttransform#rect). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/getworldcorners).
+
+### offsetMax
+
+offsetMax is the distance from the upper right anchor to the rect's upper right corner. With stretched anchors, a negative offsetMax and positive offsetMin give an even inner margin around menu content. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeMargin : WasmBehaviour
+{
+    public RectTransform content;
+    public float margin = 16f;
+
+    [ExternallyVisible]
+    public void SetMargin(float value)
+    {
+        margin = value;
+        content.anchorMin = Vector2.zero;
+        content.anchorMax = Vector2.one;
+        content.offsetMin = new Vector2(margin, margin);
+        content.offsetMax = new Vector2(-margin, -margin);
+    }
+
+    void Start() { SetMargin(margin); }
+}
+```
+
+Combine with [`RectTransform.offsetMin`](/wasm/api/types/unityengine/recttransform#offsetmin), [`RectTransform.anchorMax`](/wasm/api/types/unityengine/recttransform#anchormax). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/offsetmax).
+
+### offsetMin
+
+offsetMin is the distance from the lower left anchor to the rect's lower left corner. Raising its y shrinks a stretched page from the bottom, making room for an on screen keyboard without overlapping the text field. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeyboardPush : WasmBehaviour
+{
+    public RectTransform page;
+    public GameObject keyboard;
+    public float keyboardHeight = 180f;
+
+    [ExternallyVisible]
+    public void ShowKeyboard(bool show)
+    {
+        keyboard.SetActive(show);
+        page.offsetMin = new Vector2(page.offsetMin.x, show ? keyboardHeight : 0f);
+    }
+}
+```
+
+Combine with [`RectTransform.offsetMax`](/wasm/api/types/unityengine/recttransform#offsetmax), [`RectTransform.anchorMin`](/wasm/api/types/unityengine/recttransform#anchormin), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/offsetmin).
+
+### pivot
+
+pivot is the point the rect scales and rotates around, as a fraction of its size. Moving it to the top or bottom edge makes a popup unfold downward or upward. Changing pivot moves the rect visually unless you also adjust its position. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PopupScale : WasmBehaviour
+{
+    public RectTransform popup;
+    public float speed = 8f;
+    private bool shown;
+
+    [ExternallyVisible]
+    public void Show(bool fromTop)
+    {
+        popup.pivot = new Vector2(0.5f, fromTop ? 1f : 0f);
+        popup.localScale = new Vector3(1f, 0f, 1f);
+        shown = true;
+    }
+
+    void Update()
+    {
+        if (!shown) return;
+        Vector3 s = popup.localScale;
+        s.y = Mathf.MoveTowards(s.y, 1f, Time.deltaTime * speed);
+        popup.localScale = s;
+    }
+}
+```
+
+Combine with [`Transform.localScale`](/wasm/api/types/unityengine/transform#localscale), [`RectTransform.anchoredPosition`](/wasm/api/types/unityengine/recttransform#anchoredposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/pivot).
+
+### rect
+
+rect is the calculated rectangle in the transform's local space, read only. A custom slider on a prop converts a fingertip into the track's space and uses the rect bounds to work out how far along it the finger is. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DragHandle : WasmBehaviour
+{
+    public RectTransform track;
+    public RectTransform knob;
+    public Transform finger;
+
+    void Update()
+    {
+        Vector3 local = track.InverseTransformPoint(finger.position);
+        Rect r = track.rect;
+        if (!r.Contains(new Vector2(local.x, local.y))) return;
+
+        float t = Mathf.InverseLerp(r.xMin, r.xMax, local.x);
+        knob.anchoredPosition = new Vector2(Mathf.Lerp(r.xMin, r.xMax, t), knob.anchoredPosition.y);
+        Debug.Log($"Volume {t:P0}");
+    }
+}
+```
+
+Combine with [`Transform.InverseTransformPoint`](/wasm/api/types/unityengine/transform#inversetransformpoint), [`RectTransform.sizeDelta`](/wasm/api/types/unityengine/recttransform#sizedelta). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/rect).
+
+### SetInsetAndSizeFromParentEdge
+
+SetInsetAndSizeFromParentEdge anchors the rect to one edge of its parent and sets its distance from that edge and its size along that axis. Sliding the inset from minus the width to zero makes a menu drawer slide in from the left. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SideDrawer : WasmBehaviour
+{
+    public RectTransform drawer;
+    public float width = 220f;
+    public float speed = 6f;
+    private float shown;
+    private bool open;
+
+    [ExternallyVisible]
+    public void Toggle() { open = !open; }
+
+    void Update()
+    {
+        shown = Mathf.Lerp(shown, open ? 1f : 0f, Time.deltaTime * speed);
+        float inset = Mathf.Lerp(-width, 0f, shown);
+        drawer.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, inset, width);
+    }
+}
+```
+
+Combine with [`RectTransform.SetSizeWithCurrentAnchors`](/wasm/api/types/unityengine/recttransform#setsizewithcurrentanchors), [`RectTransform.anchoredPosition`](/wasm/api/types/unityengine/recttransform#anchoredposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/setinsetandsizefromparentedge).
+
+### SetSizeWithCurrentAnchors
+
+SetSizeWithCurrentAnchors sets the rect's width or height along one axis without touching its anchors. A speech bubble sign sizes itself roughly to the message length each time Say is called. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChatBubble : WasmBehaviour
+{
+    public RectTransform bubble;
+    public TMPro.TextMeshProUGUI text;
+    public float charWidth = 11f;
+    public float maxWidth = 400f;
+
+    [ExternallyVisible]
+    public void Say(string message)
+    {
+        text.text = message;
+        float width = Mathf.Min(maxWidth, 30f + message.Length * charWidth);
+        int lines = Mathf.CeilToInt(message.Length * charWidth / (maxWidth - 30f));
+
+        bubble.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+        bubble.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 40f * Mathf.Max(1, lines));
+    }
+}
+```
+
+Combine with [`RectTransform.sizeDelta`](/wasm/api/types/unityengine/recttransform#sizedelta), [`RectTransform.SetInsetAndSizeFromParentEdge`](/wasm/api/types/unityengine/recttransform#setinsetandsizefromparentedge), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/setsizewithcurrentanchors).
+
+### sizeDelta
+
+sizeDelta is the size of the rect relative to the distance between its anchors. When both anchors are at the same point it is simply the width and height, so a notification icon can pulse by adding to it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PulseIcon : WasmBehaviour
+{
+    public RectTransform icon;
+    public float amount = 12f;
+    public float speed = 4f;
+    private Vector2 baseSize;
+
+    void Start()
+    {
+        baseSize = icon.sizeDelta;
+    }
+
+    void Update()
+    {
+        float grow = (Mathf.Sin(Time.time * speed) + 1f) * 0.5f * amount;
+        icon.sizeDelta = baseSize + new Vector2(grow, grow);
+    }
+}
+```
+
+Combine with [`RectTransform.SetSizeWithCurrentAnchors`](/wasm/api/types/unityengine/recttransform#setsizewithcurrentanchors), [`RectTransform.rect`](/wasm/api/types/unityengine/recttransform#rect). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform/sizedelta).
+
+## Combine with
+
+These are often used together with this type: [`Canvas`](/wasm/api/types/unityengine/canvas), [`Transform`](/wasm/api/types/unityengine/transform), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`Image`](/wasm/api/types/unityengine-ui/image).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

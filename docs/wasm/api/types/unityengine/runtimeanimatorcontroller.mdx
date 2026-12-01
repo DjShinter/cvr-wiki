@@ -1,0 +1,83 @@
+---
+title: "RuntimeAnimatorController"
+description: "UnityEngine.RuntimeAnimatorController for ChilloutVR WASM scripts: 1 bound member, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The controller an Animator runs. Scripts read it from `animator.runtimeAnimatorController` to list its clips, or swap controllers. It has 1 bound member and works in worlds and props. In avatars, 1 member throws in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.RuntimeAnimatorController](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/runtimeanimatorcontroller) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Swap dance controllers** (prop script). A dancing figure prop cycles through controllers set in the inspector. `animationClips` lists every clip the new controller uses.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DanceSwitcher : WasmBehaviour
+{
+    public Animator dancer;
+    public RuntimeAnimatorController[] dances;
+    private int index;
+
+    [ExternallyVisible]
+    public void NextDance()
+    {
+        index = (index + 1) % dances.Length;
+        dancer.runtimeAnimatorController = dances[index];
+        float total = 0f;
+        foreach (AnimationClip clip in dancer.runtimeAnimatorController.animationClips) total += clip.length;
+        Debug.Log($"{dances[index].name}: {dancer.runtimeAnimatorController.animationClips.Length} clips, {total:F1}s");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`animationClips`](#animationclips) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### animationClips
+
+`animationClips` lists every clip referenced by the controller. The label shows the longest one, for example to time a show. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LongestClip : WasmBehaviour
+{
+    public Animator animator;
+    public TMP_Text label;
+
+    void Start()
+    {
+        AnimationClip longest = null;
+        foreach (AnimationClip c in animator.runtimeAnimatorController.animationClips)
+            if (longest == null || c.length > longest.length) longest = c;
+        if (longest != null) label.text = "Longest: " + longest.name + " " + longest.length.ToString("F1") + "s";
+    }
+}
+```
+
+Combine with [`AnimationClip.length`](/wasm/api/types/unityengine/animationclip#length), [`Animator.runtimeAnimatorController`](/wasm/api/types/unityengine/animator#runtimeanimatorcontroller). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/runtimeanimatorcontroller/animationclips).
+
+## Combine with
+
+These are often used together with this type: [`Animator`](/wasm/api/types/unityengine/animator), [`AnimationClip`](/wasm/api/types/unityengine/animationclip), [`Motion`](/wasm/api/types/unityengine/motion).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

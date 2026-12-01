@@ -1,0 +1,264 @@
+---
+title: "LayoutElement"
+description: "UnityEngine.UI.LayoutElement for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Overrides the minimum, preferred and flexible size a layout group gives one element, or excludes it from layout. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.LayoutElement](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Expand a selected menu row** (world script). Clicking the row toggles its `preferredHeight`, and the parent vertical layout group moves the other rows to make room.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ExpandingRow : WasmBehaviour
+{
+    public LayoutElement row;
+    public float collapsedHeight = 40f;
+    public float expandedHeight = 160f;
+    private bool expanded;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        expanded = !expanded;
+        row.preferredHeight = expanded ? expandedHeight : collapsedHeight;
+        row.minHeight = collapsedHeight;
+        row.flexibleHeight = 0f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`flexibleHeight`](#flexibleheight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`flexibleWidth`](#flexiblewidth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ignoreLayout`](#ignorelayout) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`layoutPriority`](#layoutpriority) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`minHeight`](#minheight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`minWidth`](#minwidth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`preferredHeight`](#preferredheight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`preferredWidth`](#preferredwidth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### flexibleHeight
+
+A share of leftover height in a vertical layout group. Setting 1 on the chat log row makes it fill whatever space the header and input leave. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FillRemaining : WasmBehaviour
+{
+    public LayoutElement element;
+
+    void Start()
+    {
+        element.flexibleHeight = 1f;
+    }
+}
+```
+
+Combine with [`LayoutElement.flexibleWidth`](/wasm/api/types/unityengine-ui/layoutelement#flexiblewidth), [`LayoutElement.preferredHeight`](/wasm/api/types/unityengine-ui/layoutelement#preferredheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html).
+
+### flexibleWidth
+
+Relative share of leftover width. Two and one gives a two thirds and one third split. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SplitColumns : WasmBehaviour
+{
+    public LayoutElement element;
+    public LayoutElement other;
+
+    void Start()
+    {
+        element.flexibleWidth = 2f;
+        other.flexibleWidth = 1f;
+    }
+}
+```
+
+Combine with [`LayoutElement.flexibleHeight`](/wasm/api/types/unityengine-ui/layoutelement#flexibleheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html).
+
+### ignoreLayout
+
+Takes the element out of its parent layout group so you can position it freely, like a badge on top of a list. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FloatingBadge : WasmBehaviour
+{
+    public LayoutElement element;
+
+    void Start()
+    {
+        element.ignoreLayout = true;
+    }
+}
+```
+
+Combine with [`LayoutElement.layoutPriority`](/wasm/api/types/unityengine-ui/layoutelement#layoutpriority). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html).
+
+### layoutPriority
+
+When several layout components on one object give sizes, the highest priority wins. Raising it lets this element override a TextMeshPro component's own preferred size. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class OverrideText : WasmBehaviour
+{
+    public LayoutElement element;
+
+    void Start()
+    {
+        element.layoutPriority = 2;
+    }
+}
+```
+
+Combine with [`LayoutElement.preferredWidth`](/wasm/api/types/unityengine-ui/layoutelement#preferredwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html).
+
+### minHeight
+
+The height the layout never shrinks below. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CollapsedRow : WasmBehaviour
+{
+    public LayoutElement element;
+    public float collapsed = 30f;
+
+    void Start()
+    {
+        element.minHeight = collapsed;
+    }
+}
+```
+
+Combine with [`LayoutElement.preferredHeight`](/wasm/api/types/unityengine-ui/layoutelement#preferredheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html).
+
+### minWidth
+
+The width the layout never shrinks below, which keeps short button labels from making tiny buttons. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ButtonMinWidth : WasmBehaviour
+{
+    public LayoutElement element;
+
+    void Start()
+    {
+        element.minWidth = 120f;
+    }
+}
+```
+
+Combine with [`LayoutElement.preferredWidth`](/wasm/api/types/unityengine-ui/layoutelement#preferredwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html).
+
+### preferredHeight
+
+The height the layout tries to give the element. Copying it from a label's preferred height with some padding makes a row grow with its text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TextFitRow : WasmBehaviour
+{
+    public LayoutElement element;
+    public TMP_Text label;
+
+    void Update()
+    {
+        element.preferredHeight = label.preferredHeight + 16f;
+    }
+}
+```
+
+Combine with [`TMP_Text.preferredHeight`](/wasm/api/types/tmpro/tmp-text#preferredheight), [`LayoutElement.minHeight`](/wasm/api/types/unityengine-ui/layoutelement#minheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html).
+
+### preferredWidth
+
+The width the layout tries to give the element. Driving it from a progress value makes a simple bar inside a horizontal layout. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ProgressBarWidth : WasmBehaviour
+{
+    public LayoutElement element;
+    public float max = 400f;
+    [Range(0f, 1f)] public float progress;
+
+    void Update()
+    {
+        element.preferredWidth = max * progress;
+    }
+}
+```
+
+Combine with [`LayoutElement.preferredHeight`](/wasm/api/types/unityengine-ui/layoutelement#preferredheight), [`LayoutElement.flexibleWidth`](/wasm/api/types/unityengine-ui/layoutelement#flexiblewidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.LayoutElement.html).
+
+## Combine with
+
+These are often used together with this type: [`HorizontalOrVerticalLayoutGroup`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup), [`LayoutUtility`](/wasm/api/types/unityengine-ui/layoututility).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,217 @@
+---
+title: "GridLayoutGroup"
+description: "UnityEngine.UI.GridLayoutGroup for ChilloutVR WASM scripts: 6 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Arranges child UI elements in a grid of fixed size cells. Good for inventories, keypads and avatar galleries. It has 6 bound members and works in worlds and props. In avatars, 6 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.GridLayoutGroup](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GridLayoutGroup.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Switch an inventory between big and small icons** (world script). A toggle switches the inventory between three columns of large cells and six columns of small ones.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class InventoryGrid : WasmBehaviour
+{
+    public GridLayoutGroup grid;
+
+    [ExternallyVisible]
+    public void SetLargeIcons(bool large)
+    {
+        grid.cellSize = large ? new Vector2(120f, 120f) : new Vector2(64f, 64f);
+        grid.spacing = new Vector2(8f, 8f);
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = large ? 3 : 6;
+        grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`cellSize`](#cellsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`constraint`](#constraint) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`constraintCount`](#constraintcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`spacing`](#spacing) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`startAxis`](#startaxis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`startCorner`](#startcorner) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### cellSize
+
+`cellSize` is the size of every cell. A zoom button switches a photo wall between small and large thumbnails. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ZoomGrid : WasmBehaviour
+{
+    public GridLayoutGroup grid;
+    public float small = 80f;
+    public float large = 140f;
+
+    [ExternallyVisible]
+    public void ToggleZoom()
+    {
+        float s = grid.cellSize.x < large ? large : small;
+        grid.cellSize = new Vector2(s, s);
+    }
+}
+```
+
+Combine with [`GridLayoutGroup.spacing`](/wasm/api/types/unityengine-ui/gridlayoutgroup#spacing), [`GridLayoutGroup.constraintCount`](/wasm/api/types/unityengine-ui/gridlayoutgroup#constraintcount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GridLayoutGroup.html).
+
+### constraint
+
+FixedColumnCount keeps exactly four columns and adds rows as needed; Flexible fits as many columns as the width allows. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FixedColumns : WasmBehaviour
+{
+    public GridLayoutGroup grid;
+
+    void Start()
+    {
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = 4;
+    }
+}
+```
+
+Combine with [`GridLayoutGroup.constraintCount`](/wasm/api/types/unityengine-ui/gridlayoutgroup#constraintcount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GridLayoutGroup.html).
+
+### constraintCount
+
+`constraintCount` is the number of fixed columns or rows. A slider lets players pick how many columns an inventory uses. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ColumnsSlider : WasmBehaviour
+{
+    public GridLayoutGroup grid;
+    public Slider columns;
+
+    [ExternallyVisible]
+    public void OnSlider()
+    {
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = Mathf.Max(1, Mathf.RoundToInt(columns.value));
+    }
+}
+```
+
+Combine with [`GridLayoutGroup.constraint`](/wasm/api/types/unityengine-ui/gridlayoutgroup#constraint), [`Slider`](/wasm/api/types/unityengine-ui/slider). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GridLayoutGroup.html).
+
+### spacing
+
+`spacing` is the gap between cells in x and y, so tiles on a level select board do not touch. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SpacedTiles : WasmBehaviour
+{
+    public GridLayoutGroup grid;
+    public float gap = 12f;
+
+    void Start()
+    {
+        grid.spacing = new Vector2(gap, gap);
+    }
+}
+```
+
+Combine with [`GridLayoutGroup.cellSize`](/wasm/api/types/unityengine-ui/gridlayoutgroup#cellsize), [`LayoutGroup.padding`](/wasm/api/types/unityengine-ui/layoutgroup#padding). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GridLayoutGroup.html).
+
+### startAxis
+
+With a Vertical start axis the grid fills each column top to bottom before moving right, like a calendar with three rows. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class VerticalFill : WasmBehaviour
+{
+    public GridLayoutGroup grid;
+
+    void Start()
+    {
+        grid.startAxis = GridLayoutGroup.Axis.Vertical;
+        grid.constraint = GridLayoutGroup.Constraint.FixedRowCount;
+        grid.constraintCount = 3;
+    }
+}
+```
+
+Combine with [`GridLayoutGroup.startCorner`](/wasm/api/types/unityengine-ui/gridlayoutgroup#startcorner), [`GridLayoutGroup.constraint`](/wasm/api/types/unityengine-ui/gridlayoutgroup#constraint). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GridLayoutGroup.html).
+
+### startCorner
+
+`startCorner` decides where the first child goes. Starting at the lower left stacks a high score wall from the bottom up. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BottomUpGrid : WasmBehaviour
+{
+    public GridLayoutGroup grid;
+
+    void Start()
+    {
+        grid.startCorner = GridLayoutGroup.Corner.LowerLeft;
+        grid.childAlignment = TextAnchor.LowerLeft;
+    }
+}
+```
+
+Combine with [`GridLayoutGroup.startAxis`](/wasm/api/types/unityengine-ui/gridlayoutgroup#startaxis), [`LayoutGroup.childAlignment`](/wasm/api/types/unityengine-ui/layoutgroup#childalignment). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.GridLayoutGroup.html).
+
+## Combine with
+
+These are often used together with this type: [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup), [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder), [`ContentSizeFitter`](/wasm/api/types/unityengine-ui/contentsizefitter).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

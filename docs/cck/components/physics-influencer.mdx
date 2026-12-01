@@ -1,0 +1,93 @@
+---
+title: "Physics Influencer"
+description: "Lets a rigidbody react to Gravity Zones and Fluid Volumes, with center of mass, buoyancy, drag, and uprighting controls."
+tags: [cck, components, physics]
+source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
+---
+
+TL;DR: Add it to a world object or prop rigidbody so it follows [Gravity Zone](gravity-zone) gravity and floats in [Fluid Volume](fluid-volume) water. It can also move the center of mass and keep the object upright, for example for boats.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+The component requires a `Rigidbody` and a `Collider` (`RequireComponent`), so Unity adds a Rigidbody if it is missing. Each inspector section has a checkbox on its header to turn it on or off.
+
+## Change center of mass
+
+| Name                 | Type        | Description                                                               |
+|----------------------|-------------|---------------------------------------------------------------------------|
+| `changeCenterOfMass` | `bool`      | Section toggle.                                                           |
+| `centerOfMass`       | `Transform` | A child transform. The Rigidbody's center of mass is moved to its position on `Start`. Changes stability, the center of rotation, and indirectly the center of buoyancy. |
+| `updateContinuously` | `bool`      | Re-apply the center of mass every physics step to follow the transform.  |
+
+When `centerOfMass` is set, gravity is applied at that point instead of through the Rigidbody's center.
+
+## Buoyancy
+
+| Name               | Type    | Default | Description                                                  |
+|--------------------|---------|---------|--------------------------------------------------------------|
+| `enableBuoyancy`   | `bool`  | `false` | Section toggle.                                              |
+| `density`          | `float` |         | Shown in the inspector as the object's density in kg/L (`mass / 1000 / volume`). Informational. |
+| `volume`           | `float` |         | Volume of all colliders in m³. Used for the buoyant force.  |
+| `airDrag`          | `float` | `0`     | Linear drag out of fluid.                                    |
+| `airAngularDrag`   | `float` | `0.05`  | Angular drag out of fluid.                                   |
+| `fluidDrag`        | `float` | `3`     | Linear drag when submerged.                                  |
+| `fluidAngularDrag` | `float` | `1`     | Angular drag when submerged.                                 |
+
+**Recalculate Density and Volume** in the inspector (also run on `Reset`) measures the volume by setting the Rigidbody density to 1, then restores the mass. Re-run it after changing colliders or mass. A Fluid Volume density of `1` is water, so an object with a density below `1` floats.
+
+## Local gravity
+
+| Name                   | Type      | Default | Description                                                         |
+|------------------------|-----------|---------|---------------------------------------------------------------------|
+| `enableLocalGravity`   | `bool`    | `false` | Section toggle. Enables Gravity Zone gravity and `gravityFactor`.   |
+| `gravityFactor`        | `float`   | `1`     | Multiplier on the gravity the object experiences.                   |
+| `forceAlignUpright`    | `bool`    | `false` | Snap the rotation upright against gravity every physics step.       |
+| `gentleAlignUpright`   | `bool`    | `false` | Apply torque to turn the object upright.                            |
+| `gentleAlignSpeed`     | `float`   | `2`     | Strength of the uprighting torque (applied as speed squared).       |
+| `gentleAlignStability` | `float`   | `0.3`   | Damping. Divided by `gentleAlignSpeed` (minimum 0.01) to predict and counter the current spin. |
+| `gentleAlignAxis`      | `Vector3` | zero    | Local axis to limit the torque to. Zero means all axes.             |
+
+## Movement parent
+
+| Name                        | Type   | Description                                       |
+|-----------------------------|--------|---------------------------------------------------|
+| `enableMovementParent`      | `bool` | Intended to let the object act as a [CVR Movement Parent](cvr-movement-parent) surface. |
+| `ignoreForcesWhileParented` | `bool` | Intended to skip this component's forces while parented. |
+
+:::note
+Both fields are serialized, but nothing in the current game build reads them, so they have no effect yet.
+:::
+
+## Behaviour
+
+On `Start`, the influencer adds a [CVR Shared Physics Controller](cvr-shared-physics-controller) if there is none and marks it as influenced. The influencer applies gravity itself every physics step. It uses the Gravity Zone result times `gravityFactor` when local gravity is on and the object is in a zone, otherwise the world object gravity (times `gravityFactor` only when local gravity is on).
+
+Buoyancy samples a grid of reference points (5 per axis, a little denser on large objects) across the colliders' bounds, snapped onto the colliders. Each physics step while touching a Fluid Volume, it does the following in order:
+
+1. `Depth` is the fraction of reference points inside a touching volume. The center of lift is their average.
+2. The submerged mass is `volume * Depth * fluidDensity * 1000`, and the first touching volume's stream force times the submerged volume is added.
+3. Drag lerps from the air to the fluid values by `Depth + 0.5`, so it reaches full fluid drag at half submersion.
+4. If the submerged mass differs from the Rigidbody mass by more than 2.5%, gravity is added at the center of mass and the buoyant force at the center of lift. Within 2.5%, neither is added, so the object hovers.
+
+Entering a volume spawns that volume's splash particle, sized by the object's bounds. Forces are skipped while the network sync hands physics to another owner (`applyForces` is off). In game, runtime gizmos show the center of mass, the gravity arrow and strength, and the reference points (green when submerged, red otherwise).
+
+## Read-only properties
+
+| Name                      | Type      | Description                                              |
+|---------------------------|-----------|----------------------------------------------------------|
+| `Depth`                   | `float`   | Submerged fraction, 0 to 1.                              |
+| `Submerged`               | `bool`    | `true` while touching at least one Fluid Volume.         |
+| `AppliedGravity`          | `Vector3` | Gravity currently applied.                               |
+| `AppliedGravityDirection` | `Vector3` | Normalized `AppliedGravity`.                             |
+| `TimeSinceEnter`          | `float`   | Seconds since the object entered fluid.                  |
+| `TimeSinceExit`           | `float`   | Seconds since the object left all fluid.                 |
+
+Matching `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()`, and `GetTimeSinceExit()` methods return the same values.
+
+## Related
+
+See [Gravity Zone](gravity-zone), [Fluid Volume](fluid-volume), [Force Applicator](force-applicator) and [CVR Shared Physics Controller](cvr-shared-physics-controller).
+
+## Source
+
+The component is `ABI.CCK.Components.PhysicsInfluencer` in `Assembly-CSharp.dll`.

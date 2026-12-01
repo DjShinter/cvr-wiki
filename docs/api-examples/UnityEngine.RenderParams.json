@@ -1,0 +1,124 @@
+{
+  "type": "UnityEngine.RenderParams",
+  "summary": "Settings for Unity immediate draw calls (`Graphics.RenderMesh` and friends): material, layer, shadows and bounds. The draw calls that take it are not bound in the current game build, so it cannot render anything yet.",
+  "example": {
+    "title": "Prepare render parameters",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RenderParamsDemo : WasmBehaviour\n{\n    public Material material;\n\n    void Start()\n    {\n        RenderParams rp = new RenderParams(material);\n        rp.layer = gameObject.layer;\n        rp.receiveShadows = true;\n        rp.worldBounds = new Bounds(transform.position, Vector3.one * 10f);\n        Debug.Log($\"Render params ready for layer {rp.layer}\");\n    }\n}\n",
+    "explanation": "The struct can be filled in a world script, but nothing bound consumes it today. For procedural drawing use a CommandBuffer on a camera, or a MeshRenderer."
+  },
+  "combine": [
+    "UnityEngine.Rendering.CommandBuffer.DrawMesh",
+    "UnityEngine.MeshRenderer"
+  ],
+  "members": {
+    "lightProbeProxyVolume": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ProbeVolumeDraw : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n    public LightProbeProxyVolume volume;\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.lightProbeUsage = LightProbeUsage.UseProxyVolume;\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, 0, null, rp.lightProbeUsage, volume);\n    }\n}\n",
+      "explanation": "`lightProbeProxyVolume` is not bound in the current game build, so the call does nothing and returns a default value. Keep the volume in a field of its own and pass it straight to `Graphics.DrawMeshInstanced`, as this example does, so large drawn meshes are lit with more than one probe sample when `lightProbeUsage` is UseProxyVolume.",
+      "combine": [
+        "UnityEngine.RenderParams.lightProbeUsage",
+        "UnityEngine.LightProbeProxyVolume"
+      ]
+    },
+    "camera": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class OneCameraDraw : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n    public Camera onlyCamera;\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.camera = onlyCamera;\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.Off, false, 0, rp.camera);\n    }\n}\n",
+      "explanation": "Limits drawing to one camera, or null for all cameras. Here an overlay mesh is only seen through a security camera. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.RenderParams.layer",
+        "UnityEngine.Camera"
+      ]
+    },
+    "layer": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LayeredDraw : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n    public int drawLayer = 0;\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.layer = drawLayer;\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, rp.layer);\n    }\n}\n",
+      "explanation": "The layer the draw belongs to, which decides which cameras and lights include it through their culling masks. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.RenderParams.camera",
+        "UnityEngine.GameObject.layer"
+      ]
+    },
+    "lightProbeUsage": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class NoProbes : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.lightProbeUsage = LightProbeUsage.Off;\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, 0, null, rp.lightProbeUsage);\n    }\n}\n",
+      "explanation": "Chooses how light probes light the draw. Off is right for unlit or emissive meshes and saves the probe lookup. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": []
+    },
+    "material": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class MaterialSwap : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n    public Material highlight;\n    public bool selected;\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        rp.material = selected ? highlight : material;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);\n    }\n}\n",
+      "explanation": "The material to draw with, set by the constructor that takes a material and changeable later, here swapping to a highlight material while selected. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.RenderParams.matProps",
+        "UnityEngine.Material"
+      ]
+    },
+    "matProps": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class TintedCopies : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n    public Color tint = Color.cyan;\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.matProps = new MaterialPropertyBlock();\n        rp.matProps.SetColor(\"_Color\", tint);\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, rp.matProps);\n    }\n}\n",
+      "explanation": "Per draw material properties that don't change the shared material, here a tint color. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.MaterialPropertyBlock.SetColor",
+        "UnityEngine.RenderParams.material"
+      ]
+    },
+    "motionVectorMode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class MotionVectors : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.motionVectorMode = MotionVectorGenerationMode.Object;\n        Debug.Log($\"Motion vectors: {rp.motionVectorMode}\");\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);\n    }\n}\n",
+      "explanation": "Whether the draw writes motion vectors for motion blur and temporal effects. `Graphics.DrawMeshInstanced` has no parameter for it, so the value only documents intent. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.RenderParams.shadowCastingMode"
+      ]
+    },
+    "receiveShadows": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ShadowedCopies : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.receiveShadows = true;\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, rp.receiveShadows);\n    }\n}\n",
+      "explanation": "Whether the draw receives shadows from other objects. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.RenderParams.shadowCastingMode"
+      ]
+    },
+    "reflectionProbeUsage": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ProbeUsage : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;\n        Debug.Log($\"Reflection probes: {rp.reflectionProbeUsage}\");\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);\n    }\n}\n",
+      "explanation": "How reflection probes affect the draw. There is no matching parameter on the bound draw calls, so the value can only be stored. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.RenderParams.lightProbeUsage",
+        "UnityEngine.ReflectionProbe"
+      ]
+    },
+    "rendererPriority": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class DrawPriority : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.rendererPriority = 10;\n        Debug.Log($\"Priority {rp.rendererPriority}\");\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);\n    }\n}\n",
+      "explanation": "Sort priority for transparent draws in scriptable render pipelines. The game uses the built in pipeline and the bound draw calls take no priority, so it is informational. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.RenderParams.renderingLayerMask"
+      ]
+    },
+    "renderingLayerMask": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class LayerMaskBits : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.renderingLayerMask = 1u << 3;\n        Debug.Log($\"Rendering layer mask {rp.renderingLayerMask}\");\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);\n    }\n}\n",
+      "explanation": "A bit mask of rendering layers used by scriptable render pipelines. It has no effect in the game's built in pipeline. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.RenderParams.layer"
+      ]
+    },
+    "shadowCastingMode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ShadowOnlyDraw : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.shadowCastingMode = ShadowCastingMode.ShadowsOnly;\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, rp.shadowCastingMode);\n    }\n}\n",
+      "explanation": "Whether the draw casts shadows. ShadowsOnly draws an invisible mesh that still casts a shadow, handy for faking a tree shadow. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.RenderParams.receiveShadows"
+      ]
+    },
+    "worldBounds": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class CullBounds : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n    public float radius = 5f;\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.worldBounds = new Bounds(transform.position, Vector3.one * radius * 2f);\n        Debug.Log($\"Bounds size {rp.worldBounds.size}\");\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices);\n    }\n}\n",
+      "explanation": "The world space bounds used for culling. The bound draw calls compute bounds from the mesh, so here the value is only stored and logged. Nothing bound takes a RenderParams in the current game build, so the script uses it as a settings holder and passes the values to `Graphics.DrawMeshInstanced`.",
+      "combine": [
+        "UnityEngine.RenderParams.layer"
+      ]
+    }
+  }
+}

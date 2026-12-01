@@ -1,0 +1,126 @@
+---
+title: "AudioLowPassFilter"
+description: "UnityEngine.AudioLowPassFilter for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: An audio filter that removes frequencies above `cutoffFrequency`, which muffles a sound as if it were behind a wall or underwater. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.AudioLowPassFilter](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiolowpassfilter) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Music muffled by a closed door** (prop script). Reads how far the door hinge is open and lifts the cutoff from a heavy muffle to full range, so music from the room gets clearer as the door swings open.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MuffledBehindDoor : WasmBehaviour
+{
+    public AudioLowPassFilter muffle;
+    public HingeJoint doorHinge;
+    public float closedCutoff = 600f;
+    public float openCutoff = 22000f;
+
+    void Update()
+    {
+        float open = Mathf.Clamp01(Mathf.Abs(doorHinge.angle) / 90f);
+        float target = Mathf.Lerp(closedCutoff, openCutoff, open * open);
+        muffle.cutoffFrequency = Mathf.Lerp(muffle.cutoffFrequency, target, Time.deltaTime * 8f);
+        muffle.lowpassResonanceQ = 1f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`customCutoffCurve`](#customcutoffcurve) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`cutoffFrequency`](#cutofffrequency) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`lowpassResonanceQ`](#lowpassresonanceq) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### customCutoffCurve
+
+customCutoffCurve maps the AudioSource's distance (0 to 1 of its max distance) to the cutoff, as a share of 22 kHz. The linear curve muffles sound more the further away the listener is. It is built in code because curve fields are not serialized. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DistanceMuffle : WasmBehaviour
+{
+    public AudioLowPassFilter muffle;
+
+    void Start()
+    {
+        muffle.customCutoffCurve = AnimationCurve.Linear(0f, 1f, 1f, 0.1f);
+    }
+}
+```
+
+Combine with [`AudioLowPassFilter.cutoffFrequency`](/wasm/api/types/unityengine/audiolowpassfilter#cutofffrequency), [`AnimationCurve.Linear`](/wasm/api/types/unityengine/animationcurve#linear). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiolowpassfilter/customcutoffcurve).
+
+### cutoffFrequency
+
+cutoffFrequency is the frequency in hertz above which sound is cut. Dropping it when the prop sinks into water makes its sound muffled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnderwaterAudio : WasmBehaviour
+{
+    public AudioLowPassFilter muffle;
+
+    void OnTriggerEnter(Collider other) { if (other.name == "Water") muffle.cutoffFrequency = 800f; }
+    void OnTriggerExit(Collider other) { if (other.name == "Water") muffle.cutoffFrequency = 22000f; }
+}
+```
+
+Combine with [`AudioLowPassFilter.lowpassResonanceQ`](/wasm/api/types/unityengine/audiolowpassfilter#lowpassresonanceq), [`AudioHighPassFilter`](/wasm/api/types/unityengine/audiohighpassfilter). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiolowpassfilter/cutofffrequency).
+
+### lowpassResonanceQ
+
+lowpassResonanceQ boosts frequencies around the cutoff. A high Q while sweeping the cutoff gives the wah sound of a synth filter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResonantSweep : WasmBehaviour
+{
+    public AudioLowPassFilter filter;
+
+    void Update()
+    {
+        filter.cutoffFrequency = 500f + Mathf.PingPong(Time.time * 2000f, 4000f);
+        filter.lowpassResonanceQ = 4f;
+    }
+}
+```
+
+Combine with [`AudioLowPassFilter.cutoffFrequency`](/wasm/api/types/unityengine/audiolowpassfilter#cutofffrequency). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiolowpassfilter/lowpassresonanceq).
+
+## Combine with
+
+These are often used together with this type: [`AudioHighPassFilter`](/wasm/api/types/unityengine/audiohighpassfilter), [`HingeJoint.angle`](/wasm/api/types/unityengine/hingejoint#angle), [`AudioReverbFilter`](/wasm/api/types/unityengine/audioreverbfilter).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

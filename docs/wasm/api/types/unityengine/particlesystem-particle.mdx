@@ -1,0 +1,687 @@
+---
+title: "ParticleSystem.Particle"
+description: "UnityEngine.ParticleSystem.Particle for ChilloutVR WASM scripts: 20 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: One live particle with its position, velocity, color, size and remaining lifetime. Read them with `GetParticles`, change them and write them back with `SetParticles`. It has 20 bound members and works in worlds and props. In avatars, 20 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.Particle](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Pull particles toward a hand** (prop script). Particles accelerate toward the magnet transform and vanish when they reach it. The script uses world positions, so set the system simulation space to World, and size the buffer to the max particle count.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ParticleMagnet : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Transform magnet;
+    public float pull = 3f;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[256];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 toMagnet = magnet.position - buffer[i].position;
+            buffer[i].velocity += toMagnet.normalized * pull * Time.deltaTime;
+            if (toMagnet.sqrMagnitude < 0.01f) buffer[i].remainingLifetime = 0f;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`angularVelocity`](#angularvelocity) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`angularVelocity3D`](#angularvelocity3d) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`animatedVelocity`](#animatedvelocity) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`axisOfRotation`](#axisofrotation) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetCurrentColor`](#getcurrentcolor) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetCurrentSize`](#getcurrentsize) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetCurrentSize3D`](#getcurrentsize3d) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMeshIndex`](#getmeshindex) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`position`](#position) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`randomSeed`](#randomseed) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`remainingLifetime`](#remaininglifetime) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rotation`](#rotation) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rotation3D`](#rotation3d) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetMeshIndex`](#setmeshindex) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startColor`](#startcolor) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startLifetime`](#startlifetime) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSize`](#startsize) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSize3D`](#startsize3d) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`totalVelocity`](#totalvelocity) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`velocity`](#velocity) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### angularVelocity
+
+The spin speed in degrees per second for 2D rotation. Damping it each frame makes leaves slow their spin as they fall. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlowSpin : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            buffer[i].angularVelocity *= 0.98f;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.rotation`](/wasm/api/types/unityengine/particlesystem-particle#rotation), [`ParticleSystem.Particle.angularVelocity3D`](/wasm/api/types/unityengine/particlesystem-particle#angularvelocity3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### angularVelocity3D
+
+Per axis spin speed for mesh particles using 3D rotation. Particles without spin get a random tumble. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RandomTumble : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float tumble = 90f;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            if (buffer[i].angularVelocity3D == Vector3.zero)
+                buffer[i].angularVelocity3D = UnityEngine.Random.insideUnitSphere * tumble;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.rotation3D`](/wasm/api/types/unityengine/particlesystem-particle#rotation3d), [`ParticleSystem.Particle.angularVelocity`](/wasm/api/types/unityengine/particlesystem-particle#angularvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### animatedVelocity
+
+The part of the velocity that comes from modules such as velocity over lifetime and noise, separate from the particle's own `velocity`. It is read only. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DriftReadout : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        Vector3 avg = Vector3.zero;
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            avg += buffer[i].animatedVelocity;
+        }
+        if (count > 0) Debug.Log($"Module drift {avg / count}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.totalVelocity`](/wasm/api/types/unityengine/particlesystem-particle#totalvelocity), [`ParticleSystem.Particle.velocity`](/wasm/api/types/unityengine/particlesystem-particle#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### axisOfRotation
+
+The axis a particle spins around when it uses 2D rotation with a custom axis, here making all particles roll like wheels around X. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WheelAxis : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            buffer[i].axisOfRotation = Vector3.right;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.rotation`](/wasm/api/types/unityengine/particlesystem-particle#rotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetCurrentColor
+
+Returns the color the particle is drawn with right now, after the color over lifetime and color by speed modules. Here a light takes the color of a visible spark. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BrightestSpark : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Light glow;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        Color32 brightest = new Color32(0, 0, 0, 0);
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            Color32 c = buffer[i].GetCurrentColor(ps);
+            if (c.a > 200) brightest = c;
+        }
+        glow.color = brightest;
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.startColor`](/wasm/api/types/unityengine/particlesystem-particle#startcolor), [`Light.color`](/wasm/api/types/unityengine/light#color). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetCurrentSize
+
+Returns the size the particle is drawn at now, including size over lifetime. Here particles that have shrunk below a visible size are removed early to save fill rate. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShrinkWarning : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float minVisible = 0.02f;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            if (buffer[i].GetCurrentSize(ps) < minVisible) buffer[i].remainingLifetime = 0f;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.startSize`](/wasm/api/types/unityengine/particlesystem-particle#startsize), [`ParticleSystem.Particle.remainingLifetime`](/wasm/api/types/unityengine/particlesystem-particle#remaininglifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetCurrentSize3D
+
+The per axis version of `GetCurrentSize` for systems using 3D start size. Here it finds the tallest particle this frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TallestFlake : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        float tallest = 0f;
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 s = buffer[i].GetCurrentSize3D(ps);
+            if (s.y > tallest) tallest = s.y;
+        }
+        Debug.Log($"Tallest particle {tallest:F2}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.startSize3D`](/wasm/api/types/unityengine/particlesystem-particle#startsize3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetMeshIndex
+
+Returns which mesh of the renderer's mesh list the particle uses, here counting how many particles are cubes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CountShapes : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int cubes = 0;
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            if (buffer[i].GetMeshIndex(ps) == 0) cubes++;
+        }
+        Debug.Log($"{cubes} of {count} are cubes");
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.SetMeshIndex`](/wasm/api/types/unityengine/particlesystem-particle#setmeshindex), [`ParticleSystemRenderer`](/wasm/api/types/unityengine/particlesystemrenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### position
+
+The particle's position, in world or local space depending on the system's simulation space. Rotating it around a center each frame turns any system into a vortex. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ParticleVortex : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Transform center;
+    public float swirl = 1f;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 offset = buffer[i].position - center.position;
+            buffer[i].position = center.position + Quaternion.Euler(0f, swirl * 60f * Time.deltaTime, 0f) * offset;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.simulationSpace`](/wasm/api/types/unityengine/particlesystem-mainmodule#simulationspace), [`ParticleSystem.Particle.velocity`](/wasm/api/types/unityengine/particlesystem-particle#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### randomSeed
+
+A per particle random number that stays fixed for its life. Using it as a phase makes fireflies flicker out of sync. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlickerBySeed : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            float phase = (buffer[i].randomSeed % 100) / 100f;
+            float a = 0.5f + 0.5f * Mathf.Sin((Time.time + phase) * 10f);
+            Color32 c = buffer[i].startColor;
+            c.a = (byte)(a * 255f);
+            buffer[i].startColor = c;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.startColor`](/wasm/api/types/unityengine/particlesystem-particle#startcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### remainingLifetime
+
+Seconds left before the particle dies. Setting it to 0 removes the particle on the next update, here when a player's hand catches a bubble. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CatchToKill : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Transform hand;
+    public float radius = 0.1f;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            if (Vector3.Distance(buffer[i].position, hand.position) < radius) buffer[i].remainingLifetime = 0f;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.startLifetime`](/wasm/api/types/unityengine/particlesystem-particle#startlifetime), [`ParticleSystem.Particle.position`](/wasm/api/types/unityengine/particlesystem-particle#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rotation
+
+The 2D rotation in degrees. Pointing it along the velocity makes streaks or arrows line up with their movement. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FaceVelocity : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 v = buffer[i].velocity;
+            buffer[i].rotation = Mathf.Atan2(v.x, v.y) * Mathf.Rad2Deg;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.angularVelocity`](/wasm/api/types/unityengine/particlesystem-particle#angularvelocity), [`ParticleSystem.Particle.rotation3D`](/wasm/api/types/unityengine/particlesystem-particle#rotation3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rotation3D
+
+Per axis rotation in degrees for mesh particles, here laying all petals flat while keeping their yaw. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AlignToNormal : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            buffer[i].rotation3D = new Vector3(90f, buffer[i].rotation3D.y, 0f);
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.angularVelocity3D`](/wasm/api/types/unityengine/particlesystem-particle#angularvelocity3d), [`ParticleSystem.Particle.rotation`](/wasm/api/types/unityengine/particlesystem-particle#rotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetMeshIndex
+
+Picks which renderer mesh a particle uses. Newly born particles get a small chance to become the second mesh, like a rare gold nugget among rocks. The renderer must have several meshes assigned. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GoldenNugget : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float goldChance = 0.05f;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            if (buffer[i].remainingLifetime > buffer[i].startLifetime - Time.deltaTime && UnityEngine.Random.value < goldChance)
+                buffer[i].SetMeshIndex(1);
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.GetMeshIndex`](/wasm/api/types/unityengine/particlesystem-particle#getmeshindex), [`ParticleSystem.Particle.startLifetime`](/wasm/api/types/unityengine/particlesystem-particle#startlifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startColor
+
+The base color of the particle before color modules are applied. Lerping it by age gives embers that cool from yellow to red. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeatColor : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            float t = 1f - buffer[i].remainingLifetime / buffer[i].startLifetime;
+            buffer[i].startColor = Color.Lerp(Color.yellow, Color.red, t);
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.GetCurrentColor`](/wasm/api/types/unityengine/particlesystem-particle#getcurrentcolor), [`ParticleSystem.Particle.remainingLifetime`](/wasm/api/types/unityengine/particlesystem-particle#remaininglifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startLifetime
+
+The lifetime the particle was born with. Subtracting `remainingLifetime` gives its age. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AgeLabel : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        float oldest = 0f;
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            float age = buffer[i].startLifetime - buffer[i].remainingLifetime;
+            if (age > oldest) oldest = age;
+        }
+        Debug.Log($"Oldest particle is {oldest:F1}s old");
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.remainingLifetime`](/wasm/api/types/unityengine/particlesystem-particle#remaininglifetime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSize
+
+The base size before size modules are applied. Here motes get bigger as the referenced transform approaches. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GrowNearPlayer : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Transform player;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            float d = Vector3.Distance(buffer[i].position, player.position);
+            buffer[i].startSize = Mathf.Lerp(0.3f, 0.05f, d / 5f);
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.GetCurrentSize`](/wasm/api/types/unityengine/particlesystem-particle#getcurrentsize), [`ParticleSystem.Particle.startSize3D`](/wasm/api/types/unityengine/particlesystem-particle#startsize3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSize3D
+
+The per axis base size, which needs 3D start size enabled in the main module. Stretching Y with speed makes fast particles look like streaks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StretchStreaks : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            float speed = buffer[i].velocity.magnitude;
+            buffer[i].startSize3D = new Vector3(0.05f, 0.05f + speed * 0.05f, 0.05f);
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize3d), [`ParticleSystem.Particle.startSize`](/wasm/api/types/unityengine/particlesystem-particle#startsize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### totalVelocity
+
+The velocity the particle actually moves with, its own velocity plus animated velocity. It is read only, so the script slows the own velocity when the total gets too high. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpeedLimit : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float maxSpeed = 8f;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            if (buffer[i].totalVelocity.magnitude > maxSpeed) buffer[i].velocity *= 0.9f;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.velocity`](/wasm/api/types/unityengine/particlesystem-particle#velocity), [`ParticleSystem.Particle.animatedVelocity`](/wasm/api/types/unityengine/particlesystem-particle#animatedvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### velocity
+
+The particle's own velocity. Adding to it each frame gives smoke a steady updraft without the force module. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Updraft : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float lift = 2f;
+    private ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[512];
+
+    void LateUpdate()
+    {
+        int count = ps.GetParticles(buffer);
+        for (int i = 0; i < count; i++)
+        {
+            buffer[i].velocity += Vector3.up * lift * Time.deltaTime;
+        }
+        ps.SetParticles(buffer, count);
+    }
+}
+```
+
+Combine with [`ParticleSystem.Particle.totalVelocity`](/wasm/api/types/unityengine/particlesystem-particle#totalvelocity), [`ParticleSystem.Particle.position`](/wasm/api/types/unityengine/particlesystem-particle#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.GetParticles`](/wasm/api/types/unityengine/particlesystem#getparticles), [`ParticleSystem.SetParticles`](/wasm/api/types/unityengine/particlesystem#setparticles), [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

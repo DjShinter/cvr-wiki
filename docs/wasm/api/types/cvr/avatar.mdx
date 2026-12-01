@@ -1,0 +1,342 @@
+---
+title: "Avatar"
+description: "CVR.Avatar for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: A handle to a loaded avatar: its wearer, name, content ID, root object and collision exclude layers. Always write it as `CVR.Avatar` because `UnityEngine.Avatar` shares the short name. It has 10 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and 8 members run.
+
+<ApiAvailability world="works" prop="works" avatar="limited" />
+
+## Example
+
+**Greet players by their avatar** (prop script). Put this on a prop with a trigger collider and a TextMeshPro sign. When a player walks in, the sign names them and the avatar they wear.
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AvatarGreeter : WasmBehaviour
+{
+    public TMP_Text sign;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        CVR.Avatar avatar = player.GetWornAvatar();
+        if (avatar == null) return;
+        Player wearer = avatar.GetWearer();
+        sign.text = "Hi " + wearer.GetUsername() + ", nice " + avatar.GetName();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetAllAvatars`](#getallavatars) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetCollisionExcludeLayers`](#getcollisionexcludelayers) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetContentId`](#getcontentid) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetCurrentAvatar`](#getcurrentavatar) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetName`](#getname) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetRootObject`](#getrootobject) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetRootTransform`](#getroottransform) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetWearer`](#getwearer) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`ResetCollisionExcludeLayers`](#resetcollisionexcludelayers) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetCollisionExcludeLayers`](#setcollisionexcludelayers) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### GetAllAvatars
+
+`Avatar.GetAllAvatars()` returns every loaded avatar in the instance. Write `CVR.Avatar` in full so it does not clash with `UnityEngine.Avatar`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AvatarCensus : WasmBehaviour
+{
+    public TMP_Text label;
+
+    [ExternallyVisible]
+    public void Count()
+    {
+        CVR.Avatar[] avatars = CVR.Avatar.GetAllAvatars();
+        int tall = 0;
+        foreach (CVR.Avatar a in avatars)
+            if (a.GetWearer().GetCurrentHeight() > 2f) tall++;
+        label.text = avatars.Length + " avatars loaded, " + tall + " taller than 2 m";
+    }
+}
+```
+
+Combine with [`Avatar.GetWearer`](/wasm/api/types/cvr/avatar#getwearer), [`Player.GetWornAvatar`](/wasm/api/types/cvr/player#getwornavatar).
+
+### GetCollisionExcludeLayers
+
+`GetCollisionExcludeLayers()` returns the last mask applied with `SetCollisionExcludeLayers`. This debug button lists avatars that currently ignore some layers. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ExcludeLayerDebug : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void Print()
+    {
+        foreach (CVR.Avatar avatar in CVR.Avatar.GetAllAvatars())
+        {
+            LayerMask mask = avatar.GetCollisionExcludeLayers();
+            if (mask.value == 0) continue;
+            Debug.Log(avatar.GetName() + " excludes layers mask " + mask.value);
+        }
+    }
+}
+```
+
+Combine with [`Avatar.SetCollisionExcludeLayers`](/wasm/api/types/cvr/avatar#setcollisionexcludelayers).
+
+### GetContentId
+
+`GetContentId()` returns the avatar's content ID, which stays the same across uploads. A world unlocks a prize for players wearing the featured avatar. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AvatarContest : WasmBehaviour
+{
+    public string featuredAvatarId;
+    public GameObject prize;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        CVR.Avatar avatar = player.GetWornAvatar();
+        bool match = avatar != null && avatar.GetContentId() == featuredAvatarId;
+        prize.SetActive(match);
+    }
+}
+```
+
+Combine with [`Avatar.GetName`](/wasm/api/types/cvr/avatar#getname), [`Player.GetWornAvatar`](/wasm/api/types/cvr/player#getwornavatar).
+
+### GetCurrentAvatar
+
+`Avatar.GetCurrentAvatar()` returns the avatar this script runs on, and null in worlds and props. It needs no access check, so it works in avatar scripts. (avatar script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AvatarSelfInfo : WasmBehaviour
+{
+    void Start()
+    {
+        CVR.Avatar me = CVR.Avatar.GetCurrentAvatar();
+        if (me == null) return;
+        Debug.Log("Running on " + me.GetName() + " worn by " + me.GetWearer().GetNetworkId());
+    }
+}
+```
+
+Combine with [`Avatar.GetWearer`](/wasm/api/types/cvr/avatar#getwearer), [`Avatar.GetRootTransform`](/wasm/api/types/cvr/avatar#getroottransform).
+
+### GetName
+
+`GetName()` returns the avatar's published name. A dressing room sign shows the name of the avatar a player is wearing when they step in. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AvatarNameplate : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        CVR.Avatar avatar = player.GetWornAvatar();
+        label.text = avatar != null ? avatar.GetName() : "Loading...";
+    }
+}
+```
+
+Combine with [`Player.GetWornAvatar`](/wasm/api/types/cvr/player#getwornavatar), [`Avatar.GetContentId`](/wasm/api/types/cvr/avatar#getcontentid).
+
+### GetRootObject
+
+`GetRootObject()` returns the avatar's root GameObject. From there you can read its `Animator` and bones, here to place a hat over the spawner's head. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HatAttacher : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void AttachToOwner()
+    {
+        CVR.Avatar avatar = Prop.GetCurrentProp().GetSpawner().GetWornAvatar();
+        if (avatar == null) return;
+        GameObject root = avatar.GetRootObject();
+        Animator anim = root.GetComponent<Animator>();
+        if (anim == null) return;
+        Transform head = anim.GetBoneTransform(HumanBodyBones.Head);
+        transform.position = head.position + head.up * 0.15f;
+    }
+}
+```
+
+Combine with [`Avatar.GetRootTransform`](/wasm/api/types/cvr/avatar#getroottransform), [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform).
+
+### GetRootTransform
+
+`GetRootTransform()` returns the avatar root's `Transform`. The prop shows how far away the local player's avatar is. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AvatarDistance : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Update()
+    {
+        CVR.Avatar avatar = LocalPlayer.PlayerObject.GetWornAvatar();
+        if (avatar == null) return;
+        Transform root = avatar.GetRootTransform();
+        float d = Vector3.Distance(root.position, transform.position);
+        label.text = d.ToString("0.0") + " m away";
+    }
+}
+```
+
+Combine with [`Avatar.GetRootObject`](/wasm/api/types/cvr/avatar#getrootobject), [`Player.GetWornAvatar`](/wasm/api/types/cvr/player#getwornavatar).
+
+### GetWearer
+
+`GetWearer()` returns the `Player` wearing the avatar. The ball finds which avatar a collider belongs to and reports its wearer. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Tagger : WasmBehaviour
+{
+    void OnTriggerEnter(Collider other)
+    {
+        foreach (CVR.Avatar avatar in CVR.Avatar.GetAllAvatars())
+        {
+            if (!other.transform.IsChildOf(avatar.GetRootTransform())) continue;
+            Player wearer = avatar.GetWearer();
+            Debug.Log(wearer.GetUsername() + " touched the tag ball");
+            return;
+        }
+    }
+}
+```
+
+Combine with [`Avatar.GetRootTransform`](/wasm/api/types/cvr/avatar#getroottransform), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername).
+
+### ResetCollisionExcludeLayers
+
+`ResetCollisionExcludeLayers()` clears the exclude mask on every collider of the avatar. A world calls it on all avatars and props when a round that changed collisions ends. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RoundCleanup : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void EndRound()
+    {
+        foreach (CVR.Avatar avatar in CVR.Avatar.GetAllAvatars())
+            avatar.ResetCollisionExcludeLayers();
+        foreach (Prop prop in Prop.GetAllProps())
+            prop.ResetCollisionExcludeLayers();
+    }
+}
+```
+
+Combine with [`Avatar.SetCollisionExcludeLayers`](/wasm/api/types/cvr/avatar#setcollisionexcludelayers), [`Prop.ResetCollisionExcludeLayers`](/wasm/api/types/cvr/prop#resetcollisionexcludelayers).
+
+### SetCollisionExcludeLayers
+
+`SetCollisionExcludeLayers(LayerMask)` makes every collider on an avatar ignore the given layers. Inside a ghost zone, avatar colliders pass through walls on one layer, and the exit restores them. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GhostMode : WasmBehaviour
+{
+    public int ghostWallLayer = 30;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        CVR.Avatar avatar = player.GetWornAvatar();
+        if (avatar == null) return;
+        LayerMask mask = avatar.GetCollisionExcludeLayers();
+        mask |= 1 << ghostWallLayer;
+        avatar.SetCollisionExcludeLayers(mask);
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        CVR.Avatar avatar = player.GetWornAvatar();
+        if (avatar != null) avatar.ResetCollisionExcludeLayers();
+    }
+}
+```
+
+Combine with [`Avatar.GetCollisionExcludeLayers`](/wasm/api/types/cvr/avatar#getcollisionexcludelayers), [`Avatar.ResetCollisionExcludeLayers`](/wasm/api/types/cvr/avatar#resetcollisionexcludelayers).
+
+## Combine with
+
+These are often used together with this type: [`Player.GetWornAvatar`](/wasm/api/types/cvr/player#getwornavatar), [`Player`](/wasm/api/types/cvr/player), [`Prop`](/wasm/api/types/cvr/prop).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

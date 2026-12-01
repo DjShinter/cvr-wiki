@@ -1,0 +1,81 @@
+{
+  "type": "UnityEngine.Object",
+  "summary": "The base class of every Unity object a script can hold, such as GameObjects, components and assets. It carries the name and the static Destroy and Instantiate helpers that ChilloutVR scripts use to remove or clone their own content.",
+  "example": {
+    "title": "Pop collected coins on a prop",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CoinCollector : WasmBehaviour\n{\n    public GameObject[] coins;\n    public AudioSource popSound;\n    private int collected;\n\n    void OnTriggerEnter(Collider other)\n    {\n        for (int i = 0; i < coins.Length; i++)\n        {\n            if (coins[i] == null || other.gameObject != coins[i]) continue;\n            Debug.Log($\"Collected {coins[i].name}\");\n            UnityEngine.Object.Destroy(coins[i]);\n            coins[i] = null;\n            collected++;\n            if (popSound != null) popSound.Play();\n        }\n    }\n}\n",
+    "explanation": "Coins are children of the prop listed in the inspector. When one touches the collector trigger, the script logs its name and destroys it. A destroyed object compares equal to null afterwards, which is why the array slot is cleared and checked."
+  },
+  "combine": [
+    "UnityEngine.GameObject",
+    "UnityEngine.Component",
+    "UnityEngine.Transform"
+  ],
+  "members": {
+    "GetInstanceID": {
+      "target": "prop",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TouchedPieces : WasmBehaviour\n{\n    public GameObject[] pieces;\n    private readonly HashSet<int> touched = new HashSet<int>();\n    private readonly HashSet<int> known = new HashSet<int>();\n\n    void Start()\n    {\n        foreach (GameObject piece in pieces)\n            known.Add(piece.GetHashCode());\n    }\n\n    void OnTriggerEnter(Collider other)\n    {\n        int id = other.gameObject.GetHashCode();\n        if (!known.Contains(id)) return;\n        if (touched.Add(id))\n            Debug.Log($\"{touched.Count} of {known.Count} pieces placed\");\n    }\n}\n",
+      "explanation": "`GetInstanceID` is not bound in the current game build, so the call does nothing and returns a default value. Use `GetHashCode` instead, which gives the same value for the same object during the session and works as a key for sets. The example registers the prop's own pieces first and ignores anything else.",
+      "combine": [
+        "UnityEngine.Object.GetHashCode",
+        "UnityEngine.Component.gameObject"
+      ]
+    },
+    "Destroy": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BalloonPopper : WasmBehaviour\n{\n    public GameObject balloon;\n    public GameObject popEffect;\n    public float lifetime = 20f;\n\n    void Start()\n    {\n        Destroy(balloon, lifetime);\n    }\n\n    [ExternallyVisible]\n    public void Pop()\n    {\n        if (balloon == null) return;\n        Destroy(balloon);\n        popEffect.SetActive(true);\n        Destroy(popEffect, 2f);\n    }\n}\n",
+      "explanation": "Destroy removes an object at the end of the frame, and the overload with a delay schedules it. Here the balloon disappears on its own after a while or when an interactable calls Pop, and the pop effect cleans itself up two seconds later. The target must be part of your own content.",
+      "combine": [
+        "UnityEngine.GameObject.SetActive",
+        "UnityEngine.Object.Instantiate"
+      ]
+    },
+    "DestroyImmediate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MarkerReset : WasmBehaviour\n{\n    public Transform markerParent;\n\n    [ExternallyVisible]\n    public void ClearMarkers()\n    {\n        while (markerParent.childCount > 0)\n        {\n            GameObject marker = markerParent.GetChild(0).gameObject;\n            DestroyImmediate(marker);\n        }\n        Debug.Log($\"Markers left: {markerParent.childCount}\");\n    }\n}\n",
+      "explanation": "DestroyImmediate removes the object right away instead of at the end of the frame, so childCount drops inside the loop. Prefer Destroy in normal gameplay; use this only when the same frame must see the object gone, and only on your own content.",
+      "combine": [
+        "UnityEngine.Object.Destroy",
+        "UnityEngine.Transform.childCount",
+        "UnityEngine.Transform.GetChild"
+      ]
+    },
+    "ToString": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TriggerLogger : WasmBehaviour\n{\n    private int hits;\n\n    void OnTriggerEnter(Collider other)\n    {\n        hits++;\n        Debug.Log($\"Hit {hits}: {other.ToString()} on {gameObject.ToString()}\");\n    }\n\n    void OnTriggerExit(Collider other)\n    {\n        Debug.Log(\"Left: \" + other.ToString());\n    }\n}\n",
+      "explanation": "ToString gives a readable description of the object for logs, which is handy when you want to see what is entering a trigger. String interpolation calls it for you, but calling it explicitly makes the intent clear.",
+      "combine": [
+        "UnityEngine.Debug.Log",
+        "UnityEngine.Object.name"
+      ]
+    },
+    "GetHashCode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ColorByObject : WasmBehaviour\n{\n    public Renderer[] tiles;\n    public Color[] palette = { Color.red, Color.green, Color.blue, Color.yellow };\n\n    void Start()\n    {\n        foreach (Renderer tile in tiles)\n        {\n            int bucket = Mathf.Abs(tile.GetHashCode()) % palette.Length;\n            tile.material.color = palette[bucket];\n        }\n    }\n}\n",
+      "explanation": "GetHashCode on a Unity object is based on the handle the script holds, so the same object always gives the same value and Unity objects work as Dictionary or HashSet keys. The example uses it to give each tile a stable color from a palette for this session.",
+      "combine": [
+        "UnityEngine.Renderer.material"
+      ]
+    },
+    "Instantiate": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallLauncher : WasmBehaviour\n{\n    public GameObject ballPrefab;\n    public Transform muzzle;\n    public float speed = 8f;\n\n    [ExternallyVisible]\n    public void Launch()\n    {\n        GameObject ball = Instantiate(ballPrefab, muzzle.position, muzzle.rotation);\n        Rigidbody body = ball.GetComponent<Rigidbody>();\n        if (body != null) body.AddForce(muzzle.forward * speed, ForceMode.VelocityChange);\n        Destroy(ball, 10f);\n    }\n}\n",
+      "explanation": "Instantiate clones a GameObject from your own world, here at the muzzle's position and rotation, and the generic overload returns it already typed. It is world only; in props and avatars it does nothing. Pair every spawn with a Destroy so clones do not pile up, and remember the clone exists only on the player who ran the code unless you sync it. The clone starts at rest, so `AddForce` with `ForceMode.VelocityChange` gives it the launch speed.",
+      "combine": [
+        "UnityEngine.Object.Destroy",
+        "UnityEngine.Rigidbody.GetPointVelocity",
+        "CVR.Networking"
+      ]
+    },
+    "name": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ZoneLabel : WasmBehaviour\n{\n    public GameObject statusObject;\n    private int inside;\n\n    void OnTriggerEnter(Collider other)\n    {\n        inside++;\n        Debug.Log($\"{other.name} entered {gameObject.name}\");\n        statusObject.name = $\"Zone ({inside} inside)\";\n    }\n\n    void OnTriggerExit(Collider other)\n    {\n        inside = Mathf.Max(0, inside - 1);\n        statusObject.name = $\"Zone ({inside} inside)\";\n    }\n}\n",
+      "explanation": "Reading name works on any object, including colliders from other content entering your trigger. Writing it is only allowed on your own content, here a status object whose name shows how many things are inside, which is visible in debug tools.",
+      "combine": [
+        "UnityEngine.GameObject.Find",
+        "UnityEngine.Transform.Find"
+      ]
+    }
+  }
+}

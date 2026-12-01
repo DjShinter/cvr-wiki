@@ -1,0 +1,993 @@
+---
+title: "Light"
+description: "UnityEngine.Light for ChilloutVR WASM scripts: 33 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A realtime light in your world or prop. Scripts switch lights on and off, change their color and brightness, and tune shadows, for example a lamp prop with a dimmer or club lighting that follows the music. It has 33 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 31 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.Light](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Lamp prop with a synced on and off switch** (prop script). Toggle flips the lamp and sends the new state to everyone else with the prop, so all players see the same thing. Wire Toggle to a CVR Interactable on the lamp and drag the Light into the inspector.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SyncedLamp : WasmBehaviour
+{
+    public Light lamp;
+
+    [WasmSerialized] private bool isOn = true;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+        Apply();
+    }
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        isOn = !isOn;
+        Apply();
+        Networking.SendMessage(new byte[] { (byte)(isOn ? 1 : 0) }, null, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, System.Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        isOn = message[0] == 1;
+        Apply();
+    }
+
+    void Apply()
+    {
+        lamp.enabled = isOn;
+        lamp.intensity = isOn ? 2f : 0f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`bakingOutput`](#bakingoutput) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bounceIntensity`](#bounceintensity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`boundingSphereOverride`](#boundingsphereoverride) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`color`](#color) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`colorTemperature`](#colortemperature) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`commandBufferCount`](#commandbuffercount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`cookie`](#cookie) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`cookieSize`](#cookiesize) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`cullingMask`](#cullingmask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`flare`](#flare) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`innerSpotAngle`](#innerspotangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`intensity`](#intensity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`layerShadowCullDistances`](#layershadowculldistances) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`lightShadowCasterMode`](#lightshadowcastermode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`range`](#range) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`renderingLayerMask`](#renderinglayermask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`renderMode`](#rendermode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Reset`](#reset) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`shadowBias`](#shadowbias) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shadowCustomResolution`](#shadowcustomresolution) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shadowMatrixOverride`](#shadowmatrixoverride) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shadowNearPlane`](#shadownearplane) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shadowNormalBias`](#shadownormalbias) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shadowResolution`](#shadowresolution) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shadows`](#shadows) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shadowStrength`](#shadowstrength) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shape`](#shape) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`spotAngle`](#spotangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`type`](#type) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useBoundingSphereOverride`](#useboundingsphereoverride) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useColorTemperature`](#usecolortemperature) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useShadowMatrixOverride`](#useshadowmatrixoverride) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useViewFrustumForShadowCasterCull`](#useviewfrustumforshadowcastercull) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### bakingOutput
+
+bakingOutput reports how a light was baked. A baked light keeps lighting static geometry from the lightmap, so the script warns about lights that won't react to runtime changes. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BakedLightCheck : WasmBehaviour
+{
+    public Light[] lights;
+
+    void Start()
+    {
+        foreach (Light l in lights)
+        {
+            if (l.bakingOutput.isBaked)
+                Debug.Log($"{l.name} is baked as {l.bakingOutput.lightmapBakeType}, changes won't show on static objects");
+        }
+    }
+}
+```
+
+Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/bakingoutput).
+
+### bounceIntensity
+
+bounceIntensity scales how much indirect light this light contributes. It mostly matters for baked or realtime global illumination, so in most worlds you set it before baking and only fine tune it at runtime. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class IndirectBounce : WasmBehaviour
+{
+    public Light sun;
+
+    [ExternallyVisible]
+    public void SetBounce(float value)
+    {
+        sun.bounceIntensity = Mathf.Clamp(value, 0f, 2f);
+    }
+}
+```
+
+Combine with [`Light.bakingOutput`](/wasm/api/types/unityengine/light#bakingoutput), [`Light.intensity`](/wasm/api/types/unityengine/light#intensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/bounceintensity).
+
+### boundingSphereOverride
+
+boundingSphereOverride gives the light a custom culling sphere (xyz centre, w radius), which takes effect once useBoundingSphereOverride is on. Render pipelines use it to decide where the light can be skipped. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightCullSphere : WasmBehaviour
+{
+    public Light roomLight;
+    public float radius = 10f;
+
+    void Start()
+    {
+        Vector3 c = roomLight.transform.position;
+        roomLight.boundingSphereOverride = new Vector4(c.x, c.y, c.z, radius);
+        roomLight.useBoundingSphereOverride = true;
+    }
+}
+```
+
+Combine with [`Light.useBoundingSphereOverride`](/wasm/api/types/unityengine/light#useboundingsphereoverride). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/boundingsphereoverride).
+
+### color
+
+Setting color tints the light. Each press of a button wired to NextColor moves the lamp to the next color in the palette you fill in the inspector. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MoodLight : WasmBehaviour
+{
+    public Light lamp;
+    public Color[] palette;
+
+    [WasmSerialized] private int index;
+
+    [ExternallyVisible]
+    public void NextColor()
+    {
+        if (palette == null || palette.Length == 0) return;
+        index = (index + 1) % palette.Length;
+        lamp.color = palette[index];
+    }
+}
+```
+
+Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [`Light.useColorTemperature`](/wasm/api/types/unityengine/light#usecolortemperature). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/color).
+
+### colorTemperature
+
+colorTemperature sets the light color in Kelvin, from warm 2700 K bulbs to cool 6500 K daylight. It only applies while useColorTemperature is on, and it multiplies with color, so leave color white. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WarmWhiteLamp : WasmBehaviour
+{
+    public Light lamp;
+
+    void Start()
+    {
+        lamp.useColorTemperature = true;
+        lamp.color = Color.white;
+    }
+
+    [ExternallyVisible]
+    public void SetWarmth(float t)
+    {
+        lamp.colorTemperature = Mathf.Lerp(6500f, 2700f, Mathf.Clamp01(t));
+    }
+}
+```
+
+Combine with [`Light.useColorTemperature`](/wasm/api/types/unityengine/light#usecolortemperature), [`Light.color`](/wasm/api/types/unityengine/light#color). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/colortemperature).
+
+### commandBufferCount
+
+commandBufferCount reports how many command buffers are attached to the light. Scripts can't attach command buffers to lights, so this is mainly useful for debugging content. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightBufferInfo : WasmBehaviour
+{
+    public Light lamp;
+
+    void Start()
+    {
+        Debug.Log($"{lamp.name} has {lamp.commandBufferCount} command buffers attached");
+    }
+}
+```
+
+Combine with [`Camera.commandBufferCount`](/wasm/api/types/unityengine/camera#commandbuffercount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/commandbuffercount).
+
+### cookie
+
+cookie is a texture that masks the light, like a gobo in a stage light. The slide projector swaps the cookie on a spot light to show the next image on the wall. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProjectorLight : WasmBehaviour
+{
+    public Light projector;
+    public Texture[] slides;
+
+    [WasmSerialized] private int index;
+
+    [ExternallyVisible]
+    public void NextSlide()
+    {
+        if (slides.Length == 0) return;
+        index = (index + 1) % slides.Length;
+        projector.cookie = slides[index];
+    }
+}
+```
+
+Combine with [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle), [`Texture`](/wasm/api/types/unityengine/texture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/cookie).
+
+### cookieSize
+
+`cookieSize` is not bound in the current game build, so the call does nothing and returns a default value. Set the cookie size on the Light in the editor instead. A script can still assign the `cookie` texture, so this world projects a window pane pattern across the floor and slowly turns the light so the pattern drifts. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindowCookie : WasmBehaviour
+{
+    public Light sun;
+    public Texture windowPattern;
+    public float driftSpeed = 2f;
+
+    void Start()
+    {
+        sun.cookie = windowPattern;
+    }
+
+    void Update()
+    {
+        sun.transform.Rotate(Vector3.up, driftSpeed * Time.deltaTime, Space.World);
+    }
+}
+```
+
+Combine with [`Light.cookie`](/wasm/api/types/unityengine/light#cookie). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/cookiesize).
+
+### cullingMask
+
+cullingMask chooses which layers the light affects. In ChilloutVR a write always clears layers 13 to 15, so a script light can't be aimed at those reserved layers. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StageOnlyLight : WasmBehaviour
+{
+    public Light stageLight;
+    public LayerMask stageLayers;
+
+    void Start()
+    {
+        stageLight.cullingMask = stageLayers.value;
+        Debug.Log($"Stage light mask: {stageLight.cullingMask}");
+    }
+}
+```
+
+Combine with [`LayerMask`](/wasm/api/types/unityengine/layermask), [`Light.renderingLayerMask`](/wasm/api/types/unityengine/light#renderinglayermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/cullingmask).
+
+### flare
+
+flare sets the legacy lens flare asset drawn for this light. It needs a Flare Layer on the camera, so it does little on the player camera; use it for cameras you own. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LensFlareSwap : WasmBehaviour
+{
+    public Light sun;
+    public Flare dayFlare;
+    public Flare nightFlare;
+
+    [ExternallyVisible]
+    public void SetNight(bool night)
+    {
+        sun.flare = night ? nightFlare : dayFlare;
+        sun.intensity = night ? 0.2f : 1.2f;
+    }
+}
+```
+
+Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [`Camera`](/wasm/api/types/unityengine/camera). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/flare).
+
+### innerSpotAngle
+
+innerSpotAngle is the part of the cone that stays at full brightness, so the gap to spotAngle controls how soft the edge looks. A slider bound to SetSoftness goes from a hard stage spotlight to a soft glow. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftSpot : WasmBehaviour
+{
+    public Light spot;
+
+    [ExternallyVisible]
+    public void SetSoftness(float softness)
+    {
+        softness = Mathf.Clamp01(softness);
+        spot.innerSpotAngle = spot.spotAngle * (1f - softness);
+    }
+}
+```
+
+Combine with [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle), [`Slider`](/wasm/api/types/unityengine-ui/slider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/innerspotangle).
+
+### intensity
+
+intensity scales the brightness of the light. This world script runs a day and night cycle on a directional light, fading it out below the horizon and warming its color near sunrise and sunset. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SunsetDimmer : WasmBehaviour
+{
+    public Light sun;
+    public float dayIntensity = 1.2f;
+    public float cycleSeconds = 600f;
+
+    void Update()
+    {
+        float t = (Time.time % cycleSeconds) / cycleSeconds;
+        float height = Mathf.Sin(t * Mathf.PI * 2f);
+        sun.intensity = Mathf.Max(0f, height) * dayIntensity;
+        sun.color = Color.Lerp(new Color(1f, 0.45f, 0.2f), Color.white, height);
+        sun.transform.rotation = Quaternion.Euler(t * 360f, 30f, 0f);
+    }
+}
+```
+
+Combine with [`Light.color`](/wasm/api/types/unityengine/light#color), [`Transform.rotation`](/wasm/api/types/unityengine/transform#rotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/intensity).
+
+### layerShadowCullDistances
+
+layerShadowCullDistances sets a per layer distance after which objects stop casting shadows from this light (zero means use the default). The world stops small clutter far from the player from casting sun shadows. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowCullDistances : WasmBehaviour
+{
+    public Light sun;
+    public int smallPropsLayer = 20;
+    public float smallPropsDistance = 25f;
+
+    void Start()
+    {
+        float[] distances = new float[32];
+        distances[smallPropsLayer] = smallPropsDistance;
+        sun.layerShadowCullDistances = distances;
+    }
+}
+```
+
+Combine with [`Camera.layerCullDistances`](/wasm/api/types/unityengine/camera#layerculldistances), [`Light.shadows`](/wasm/api/types/unityengine/light#shadows). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/layershadowculldistances).
+
+### lightShadowCasterMode
+
+lightShadowCasterMode decides which objects cast realtime shadows from a mixed light. NonLightmappedOnly lets dynamic objects such as avatars and props cast shadows while baked scenery relies on its lightmap. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MixedShadowCasters : WasmBehaviour
+{
+    public Light sun;
+
+    void Start()
+    {
+        sun.lightShadowCasterMode = LightShadowCasterMode.NonLightmappedOnly;
+        Debug.Log($"Sun shadow casters: {sun.lightShadowCasterMode}");
+    }
+}
+```
+
+Combine with [`Light.bakingOutput`](/wasm/api/types/unityengine/light#bakingoutput). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/lightshadowcastermode).
+
+### range
+
+range is how far a point or spot light reaches. The torch uses Perlin noise to make the range and brightness breathe like a real flame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlickerTorch : WasmBehaviour
+{
+    public Light flame;
+    public float baseRange = 6f;
+    public float baseIntensity = 1.5f;
+
+    void Update()
+    {
+        float n = Mathf.PerlinNoise(Time.time * 4f, 0f);
+        flame.range = baseRange * (0.85f + n * 0.3f);
+        flame.intensity = baseIntensity * (0.7f + n * 0.6f);
+    }
+}
+```
+
+Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [`Light.type`](/wasm/api/types/unityengine/light#type). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/range).
+
+### renderingLayerMask
+
+renderingLayerMask limits a light to renderers whose rendering layer mask overlaps it, independent of GameObject layers. It only has an effect in render pipelines that use rendering layers. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RenderingLayerLight : WasmBehaviour
+{
+    public Light accent;
+    public int layerBit = 1;
+
+    [ExternallyVisible]
+    public void LightOnlyAccentObjects()
+    {
+        accent.renderingLayerMask = 1 << layerBit;
+    }
+
+    [ExternallyVisible]
+    public void LightEverything()
+    {
+        accent.renderingLayerMask = -1;
+    }
+}
+```
+
+Combine with [`Renderer.renderingLayerMask`](/wasm/api/types/unityengine/renderer#renderinglayermask), [`Light.cullingMask`](/wasm/api/types/unityengine/light#cullingmask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/renderinglayermask).
+
+### renderMode
+
+renderMode marks a light as Important (ForcePixel) or Not Important (ForceVertex) for the forward renderer. Forcing pixel lighting keeps a vehicle headlight sharp even when many other lights are near. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ImportantLight : WasmBehaviour
+{
+    public Light headlight;
+
+    void Start()
+    {
+        headlight.renderMode = LightRenderMode.ForcePixel;
+        Debug.Log($"Headlight render mode: {headlight.renderMode}");
+    }
+}
+```
+
+Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/rendermode).
+
+### Reset
+
+Reset puts every light setting back to Unity's defaults, the same as the Reset menu in the inspector. The script then reapplies the few values the prop relies on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightReset : WasmBehaviour
+{
+    public Light lamp;
+
+    [ExternallyVisible]
+    public void RestoreDefaults()
+    {
+        lamp.Reset();
+        lamp.range = 5f;
+        lamp.color = Color.white;
+    }
+}
+```
+
+Combine with [`Light.color`](/wasm/api/types/unityengine/light#color), [`Light.range`](/wasm/api/types/unityengine/light#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/reset).
+
+### shadowBias
+
+shadowBias pushes shadows away from surfaces to stop shadow acne. Setting it from a script lets you tune values per quality level without rebaking anything. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowTuning : WasmBehaviour
+{
+    public Light sun;
+    public float bias = 0.05f;
+    public float normalBias = 0.4f;
+
+    void Start()
+    {
+        sun.shadowBias = bias;
+        sun.shadowNormalBias = normalBias;
+        Debug.Log($"Sun bias {sun.shadowBias}, normal bias {sun.shadowNormalBias}");
+    }
+}
+```
+
+Combine with [`Light.shadowNormalBias`](/wasm/api/types/unityengine/light#shadownormalbias), [`Light.shadowNearPlane`](/wasm/api/types/unityengine/light#shadownearplane). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shadowbias).
+
+### shadowCustomResolution
+
+shadowCustomResolution sets an exact shadow map size and overrides shadowResolution when it is above zero. Keep it a power of two; this script rounds the inspector value to the nearest one. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CustomShadowMap : WasmBehaviour
+{
+    public Light keyLight;
+    public int resolution = 2048;
+
+    void Start()
+    {
+        keyLight.shadowCustomResolution = Mathf.ClosestPowerOfTwo(resolution);
+        Debug.Log($"Custom shadow map size: {keyLight.shadowCustomResolution}");
+    }
+}
+```
+
+Combine with [`Light.shadowResolution`](/wasm/api/types/unityengine/light#shadowresolution). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shadowcustomresolution).
+
+### shadowMatrixOverride
+
+shadowMatrixOverride supplies the matrix used to render this light's shadows, here taken from a helper camera. Only custom render pipelines read it, so the built in renderer ignores it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowMatrix : WasmBehaviour
+{
+    public Light spot;
+    public Camera shadowView;
+
+    void Start()
+    {
+        spot.shadowMatrixOverride = shadowView.projectionMatrix * shadowView.worldToCameraMatrix;
+        spot.useShadowMatrixOverride = true;
+    }
+}
+```
+
+Combine with [`Light.useShadowMatrixOverride`](/wasm/api/types/unityengine/light#useshadowmatrixoverride), [`Camera.projectionMatrix`](/wasm/api/types/unityengine/camera#projectionmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shadowmatrixoverride).
+
+### shadowNearPlane
+
+shadowNearPlane is the distance from a point or spot light at which objects start casting shadows. Raising it stops the lantern's own glass and frame from throwing big shadows over the room. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LanternShadows : WasmBehaviour
+{
+    public Light lantern;
+
+    void Start()
+    {
+        lantern.shadows = LightShadows.Hard;
+        lantern.shadowNearPlane = 0.25f;
+    }
+}
+```
+
+Combine with [`Light.shadows`](/wasm/api/types/unityengine/light#shadows), [`Light.shadowBias`](/wasm/api/types/unityengine/light#shadowbias). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shadownearplane).
+
+### shadowNormalBias
+
+shadowNormalBias shrinks shadow casters along their normals. Low resolution shadow maps need more of it to hide artifacts, so the two quality buttons change both values together. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowQualityPreset : WasmBehaviour
+{
+    public Light sun;
+
+    [ExternallyVisible]
+    public void SetHighQuality()
+    {
+        sun.shadowResolution = UnityEngine.Rendering.LightShadowResolution.VeryHigh;
+        sun.shadowNormalBias = 0.2f;
+    }
+
+    [ExternallyVisible]
+    public void SetLowQuality()
+    {
+        sun.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;
+        sun.shadowNormalBias = 0.8f;
+    }
+}
+```
+
+Combine with [`Light.shadowResolution`](/wasm/api/types/unityengine/light#shadowresolution), [`Light.shadowBias`](/wasm/api/types/unityengine/light#shadowbias). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shadownormalbias).
+
+### shadowResolution
+
+shadowResolution picks the shadow map size for this light, from Low to VeryHigh, or FromQualitySettings (minus one) to follow the player's settings. A settings panel can pass the level from a dropdown. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowResolutionPicker : WasmBehaviour
+{
+    public Light sun;
+
+    [ExternallyVisible]
+    public void SetLevel(int level)
+    {
+        sun.shadowResolution = (UnityEngine.Rendering.LightShadowResolution)Mathf.Clamp(level, -1, 3);
+        Debug.Log($"Shadow resolution is now {sun.shadowResolution}");
+    }
+}
+```
+
+Combine with [`Light.shadowCustomResolution`](/wasm/api/types/unityengine/light#shadowcustomresolution), [`Light.shadows`](/wasm/api/types/unityengine/light#shadows). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shadowresolution).
+
+### shadows
+
+shadows picks no shadows, hard shadows or soft shadows. A world performance button runs ToggleShadows to turn realtime shadows off on every listed light for players on slower machines. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowToggle : WasmBehaviour
+{
+    public Light[] lights;
+
+    [WasmSerialized] private bool shadowsOn = true;
+
+    [ExternallyVisible]
+    public void ToggleShadows()
+    {
+        shadowsOn = !shadowsOn;
+        foreach (Light l in lights)
+            l.shadows = shadowsOn ? LightShadows.Soft : LightShadows.None;
+    }
+}
+```
+
+Combine with [`Light.shadowStrength`](/wasm/api/types/unityengine/light#shadowstrength), [`Light.shadowResolution`](/wasm/api/types/unityengine/light#shadowresolution). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shadows).
+
+### shadowStrength
+
+shadowStrength goes from 0 (invisible shadows) to 1 (fully dark shadows). The world fades both the sun and its shadows with slow noise to fake passing clouds. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CloudShadows : WasmBehaviour
+{
+    public Light sun;
+
+    void Update()
+    {
+        float cloud = Mathf.PerlinNoise(Time.time * 0.05f, 3.7f);
+        sun.shadowStrength = Mathf.Lerp(0.3f, 1f, cloud);
+        sun.intensity = Mathf.Lerp(0.6f, 1.2f, cloud);
+    }
+}
+```
+
+Combine with [`Light.shadows`](/wasm/api/types/unityengine/light#shadows), [`Light.intensity`](/wasm/api/types/unityengine/light#intensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shadowstrength).
+
+### shape
+
+`shape` is not bound in the current game build, so the call does nothing and returns a default value. Pick cone, pyramid or box on the Light in the editor instead. To switch shapes at runtime, set up one light per shape and toggle `enabled`, as this example does. Box and pyramid shapes are only drawn by render pipelines that support them. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpotShape : WasmBehaviour
+{
+    public Light boxSpot;
+    public Light coneSpot;
+
+    [ExternallyVisible]
+    public void UseBox()
+    {
+        boxSpot.enabled = true;
+        coneSpot.enabled = false;
+    }
+
+    [ExternallyVisible]
+    public void UseCone()
+    {
+        boxSpot.enabled = false;
+        coneSpot.enabled = true;
+    }
+}
+```
+
+Combine with [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle), [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shape).
+
+### spotAngle
+
+spotAngle is the full cone width of a spot light in degrees. A UI slider calls SetZoom to narrow the beam, and the script raises the intensity so a tight beam looks brighter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ZoomFlashlight : WasmBehaviour
+{
+    public Light beam;
+    public float minAngle = 15f;
+    public float maxAngle = 80f;
+
+    [WasmSerialized] private float zoom = 0.5f;
+
+    [ExternallyVisible]
+    public void SetZoom(float value)
+    {
+        zoom = Mathf.Clamp01(value);
+        beam.spotAngle = Mathf.Lerp(maxAngle, minAngle, zoom);
+        beam.innerSpotAngle = beam.spotAngle * 0.6f;
+        beam.intensity = Mathf.Lerp(1f, 3f, zoom);
+    }
+}
+```
+
+Combine with [`Light.innerSpotAngle`](/wasm/api/types/unityengine/light#innerspotangle), [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [`Slider`](/wasm/api/types/unityengine-ui/slider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/spotangle).
+
+### type
+
+type switches between spot, point and directional behaviour at runtime. The flashlight prop toggles between a long focused beam and a short lantern glow. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlashlightModes : WasmBehaviour
+{
+    public Light beam;
+
+    [WasmSerialized] private bool wide;
+
+    [ExternallyVisible]
+    public void SwitchMode()
+    {
+        wide = !wide;
+        beam.type = wide ? LightType.Point : LightType.Spot;
+        beam.range = wide ? 4f : 15f;
+    }
+}
+```
+
+Combine with [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle), [`Light.range`](/wasm/api/types/unityengine/light#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/type).
+
+### useBoundingSphereOverride
+
+useBoundingSphereOverride switches between the custom culling sphere and the one Unity computes from the light's range. Turn it off again after moving the light far from the stored centre. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightCullReset : WasmBehaviour
+{
+    public Light roomLight;
+
+    [ExternallyVisible]
+    public void UseDefaultBounds()
+    {
+        roomLight.useBoundingSphereOverride = false;
+        Debug.Log($"Custom bounds now {roomLight.useBoundingSphereOverride}");
+    }
+}
+```
+
+Combine with [`Light.boundingSphereOverride`](/wasm/api/types/unityengine/light#boundingsphereoverride), [`Light.range`](/wasm/api/types/unityengine/light#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/useboundingsphereoverride).
+
+### useColorTemperature
+
+useColorTemperature turns the Kelvin based color on or off. The lamp uses its natural temperature normally and switches to a flat RGB color for party mode. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TemperatureSwitch : WasmBehaviour
+{
+    public Light lamp;
+    public Color partyColor = Color.magenta;
+
+    [ExternallyVisible]
+    public void PartyMode(bool party)
+    {
+        lamp.useColorTemperature = !party;
+        lamp.color = party ? partyColor : Color.white;
+    }
+}
+```
+
+Combine with [`Light.colorTemperature`](/wasm/api/types/unityengine/light#colortemperature), [`Light.color`](/wasm/api/types/unityengine/light#color). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/usecolortemperature).
+
+### useShadowMatrixOverride
+
+useShadowMatrixOverride turns the custom shadow matrix on or off. Turn it off to return to the matrix Unity computes from the light. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowMatrixToggle : WasmBehaviour
+{
+    public Light spot;
+
+    [ExternallyVisible]
+    public void ResetShadowMatrix()
+    {
+        spot.useShadowMatrixOverride = false;
+        Debug.Log($"Spot uses override: {spot.useShadowMatrixOverride}");
+    }
+}
+```
+
+Combine with [`Light.shadowMatrixOverride`](/wasm/api/types/unityengine/light#shadowmatrixoverride). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/useshadowmatrixoverride).
+
+### useViewFrustumForShadowCasterCull
+
+useViewFrustumForShadowCasterCull lets the renderer skip shadow casters outside the camera view. Turn it off if tall objects behind the player lose shadows they should cast into view. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowCasterCulling : WasmBehaviour
+{
+    public Light sun;
+
+    void Start()
+    {
+        sun.useViewFrustumForShadowCasterCull = true;
+        Debug.Log($"Frustum shadow culling: {sun.useViewFrustumForShadowCasterCull}");
+    }
+}
+```
+
+Combine with [`Light.shadows`](/wasm/api/types/unityengine/light#shadows), [`Light.layerShadowCullDistances`](/wasm/api/types/unityengine/light#layershadowculldistances). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/useviewfrustumforshadowcastercull).
+
+## Combine with
+
+These are often used together with this type: [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled), [`Networking`](/wasm/api/types/cvr/networking).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

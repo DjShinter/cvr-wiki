@@ -1,0 +1,2254 @@
+---
+title: "Material"
+description: "UnityEngine.Material for ChilloutVR WASM scripts: 68 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A shader plus its property values. Scripts read and set colors, floats, textures and keywords on materials, usually on an instance taken from `Renderer.material` so only one object changes. It has 68 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 67 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.Material](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Recolor a prop with a button** (prop script). An interactable on the prop calls `NextColor`. The script takes an instance of the renderer's material once, caches the property id and sets the color, checking first that the shader has a `_Color` property.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintBucket : WasmBehaviour
+{
+    public Renderer target;
+    public Color[] colors = { Color.white, Color.red, Color.green, Color.blue };
+
+    [WasmSerialized] private int index;
+
+    private Material mat;
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    void Start()
+    {
+        // Instance the material so only this prop changes color.
+        mat = target.material;
+        Apply();
+    }
+
+    [ExternallyVisible]
+    public void NextColor()
+    {
+        index = (index + 1) % colors.Length;
+        Apply();
+    }
+
+    private void Apply()
+    {
+        if (mat.HasColor(ColorId)) mat.SetColor(ColorId, colors[index]);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material) | constructor (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`color`](#color) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ComputeCRC`](#computecrc) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`CopyMatchingPropertiesFromMaterial`](#copymatchingpropertiesfrommaterial) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`CopyPropertiesFromMaterial`](#copypropertiesfrommaterial) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`DisableKeyword`](#disablekeyword) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`doubleSidedGI`](#doublesidedgi) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`enabledKeywords`](#enabledkeywords) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`enableInstancing`](#enableinstancing) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`EnableKeyword`](#enablekeyword) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`FindPass`](#findpass) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetBuffer`](#getbuffer) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetColor`](#getcolor) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetColorArray`](#getcolorarray) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetConstantBuffer`](#getconstantbuffer) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetFloat`](#getfloat) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetFloatArray`](#getfloatarray) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetInt`](#getint) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetInteger`](#getinteger) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMatrix`](#getmatrix) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetMatrixArray`](#getmatrixarray) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPassName`](#getpassname) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetShaderPassEnabled`](#getshaderpassenabled) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTag`](#gettag) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTexture`](#gettexture) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTextureOffset`](#gettextureoffset) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTexturePropertyNameIDs`](#gettexturepropertynameids) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTextureScale`](#gettexturescale) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVector`](#getvector) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVectorArray`](#getvectorarray) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`globalIlluminationFlags`](#globalilluminationflags) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`HasBuffer`](#hasbuffer) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasColor`](#hascolor) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasConstantBuffer`](#hasconstantbuffer) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasFloat`](#hasfloat) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasInt`](#hasint) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasInteger`](#hasinteger) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasMatrix`](#hasmatrix) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasProperty`](#hasproperty) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasTexture`](#hastexture) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasVector`](#hasvector) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`IsKeywordEnabled`](#iskeywordenabled) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Lerp`](#lerp) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`mainTexture`](#maintexture) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`mainTextureOffset`](#maintextureoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`mainTextureScale`](#maintexturescale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`passCount`](#passcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`renderQueue`](#renderqueue) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetBuffer`](#setbuffer) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetColor`](#setcolor) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetColorArray`](#setcolorarray) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetConstantBuffer`](#setconstantbuffer) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetFloat`](#setfloat) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetFloatArray`](#setfloatarray) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetInt`](#setint) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetInteger`](#setinteger) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetKeyword`](#setkeyword) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMatrix`](#setmatrix) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMatrixArray`](#setmatrixarray) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetOverrideTag`](#setoverridetag) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetPass`](#setpass) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetShaderPassEnabled`](#setshaderpassenabled) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTexture`](#settexture) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTextureOffset`](#settextureoffset) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTextureScale`](#settexturescale) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetVector`](#setvector) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetVectorArray`](#setvectorarray) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`shader`](#shader) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### color
+
+`color` is a shortcut for the shader's main color, `_Color` or the property marked `[MainColor]`. The orb turns from green to red as it takes hits. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HealthColor : WasmBehaviour
+{
+    public Renderer orb;
+    public Color healthy = Color.green;
+    public Color hurt = Color.red;
+
+    [WasmSerialized] private float health = 1f;
+
+    private Material mat;
+
+    void Start()
+    {
+        mat = orb.material;
+        mat.color = Color.Lerp(hurt, healthy, health);
+    }
+
+    void OnCollisionEnter(Collision c)
+    {
+        health = Mathf.Max(0f, health - 0.1f);
+        mat.color = Color.Lerp(hurt, healthy, health);
+    }
+}
+```
+
+Combine with [`Material.SetColor`](/wasm/api/types/unityengine/material#setcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/color).
+
+### ComputeCRC
+
+`ComputeCRC` returns a checksum of the material's shader, keywords and property values. Comparing it frame to frame is an easy way to notice that some other script or animation changed the material. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MaterialChangeWatcher : WasmBehaviour
+{
+    public Renderer watched;
+
+    private Material mat;
+    private int lastCrc;
+
+    void Start()
+    {
+        mat = watched.sharedMaterial;
+        lastCrc = mat.ComputeCRC();
+    }
+
+    void Update()
+    {
+        int crc = mat.ComputeCRC();
+        if (crc == lastCrc) return;
+        lastCrc = crc;
+        Debug.Log($"{mat.name} changed (crc {crc})");
+    }
+}
+```
+
+Combine with [`Material.CopyPropertiesFromMaterial`](/wasm/api/types/unityengine/material#copypropertiesfrommaterial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/computecrc).
+
+### CopyMatchingPropertiesFromMaterial
+
+`CopyMatchingPropertiesFromMaterial` copies only the properties that both materials' shaders have in common, so a style switch keeps the prop's colors and textures. The target is a fresh copy of the toon material, and creating materials is world only. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeepColorNewShader : WasmBehaviour
+{
+    public Renderer body;
+    public Material toonLook;
+
+    [ExternallyVisible]
+    public void SwitchToToon()
+    {
+        Material current = body.material;
+        var replacement = new Material(toonLook);
+        // Bring over properties that exist in both shaders, such as _Color and _MainTex.
+        replacement.CopyMatchingPropertiesFromMaterial(current);
+        body.material = replacement;
+    }
+}
+```
+
+Combine with [`Material.CopyPropertiesFromMaterial`](/wasm/api/types/unityengine/material#copypropertiesfrommaterial), [`Renderer.material`](/wasm/api/types/unityengine/renderer#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/copymatchingpropertiesfrommaterial).
+
+### CopyPropertiesFromMaterial
+
+`CopyPropertiesFromMaterial` copies all properties and keywords from another material of the same shader into this one. A prop with several presets loads one into its own instance without swapping the asset. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PresetLoader : WasmBehaviour
+{
+    public Renderer target;
+    public Material[] presets;
+
+    private Material mat;
+
+    void Start()
+    {
+        mat = target.material;
+    }
+
+    [ExternallyVisible]
+    public void LoadPreset(int index)
+    {
+        if (index < 0 || index >= presets.Length) return;
+        // Copies every property and keyword; the shader must be the same.
+        mat.CopyPropertiesFromMaterial(presets[index]);
+    }
+}
+```
+
+Combine with [`Material.CopyMatchingPropertiesFromMaterial`](/wasm/api/types/unityengine/material#copymatchingpropertiesfrommaterial), [`Material.Lerp`](/wasm/api/types/unityengine/material#lerp). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/copypropertiesfrommaterial).
+
+### DisableKeyword
+
+`DisableKeyword` switches off a shader keyword, which selects a different shader variant. With the Standard shader, `_EMISSION` controls the glow. The variant must have been included in the build. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmissionSwitch : WasmBehaviour
+{
+    public Renderer sign;
+
+    private Material mat;
+
+    void Start()
+    {
+        mat = sign.material;
+    }
+
+    [ExternallyVisible]
+    public void LightsOut()
+    {
+        mat.DisableKeyword("_EMISSION");
+    }
+
+    [ExternallyVisible]
+    public void LightsOn()
+    {
+        mat.EnableKeyword("_EMISSION");
+    }
+}
+```
+
+Combine with [`Material.EnableKeyword`](/wasm/api/types/unityengine/material#enablekeyword), [`Material.IsKeywordEnabled`](/wasm/api/types/unityengine/material#iskeywordenabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/disablekeyword).
+
+### doubleSidedGI
+
+`doubleSidedGI` makes global illumination treat both faces of the mesh as surfaces. It only affects realtime GI at runtime, because baked lighting was computed in the editor. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoubleSidedBounce : WasmBehaviour
+{
+    public Renderer[] thinWalls;
+
+    void Start()
+    {
+        // Let light bounce off both faces of single sided wall planes.
+        foreach (Renderer r in thinWalls)
+        {
+            Material mat = r.sharedMaterial;
+            if (!mat.doubleSidedGI) mat.doubleSidedGI = true;
+        }
+    }
+}
+```
+
+Combine with [`Material.globalIlluminationFlags`](/wasm/api/types/unityengine/material#globalilluminationflags). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/doublesidedgi).
+
+### enabledKeywords
+
+`enabledKeywords` is the list of local keywords currently on. You can read it to see which variant a material uses, or assign a whole new set. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordDump : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Material mat = target.sharedMaterial;
+        LocalKeyword[] keywords = mat.enabledKeywords;
+        Debug.Log($"{mat.name} has {keywords.Length} keywords on");
+        foreach (LocalKeyword k in keywords)
+            Debug.Log(k.name);
+    }
+
+    [ExternallyVisible]
+    public void ClearKeywords()
+    {
+        target.material.enabledKeywords = new LocalKeyword[0];
+    }
+}
+```
+
+Combine with [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword), [`Material.IsKeywordEnabled`](/wasm/api/types/unityengine/material#iskeywordenabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/enabledkeywords).
+
+### enableInstancing
+
+`enableInstancing` lets Unity draw many objects with the same mesh and material in one instanced call. It only helps if the shader supports instancing. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class InstancingCheck : WasmBehaviour
+{
+    public Renderer[] trees;
+
+    void Start()
+    {
+        int fixedCount = 0;
+        foreach (Renderer r in trees)
+        {
+            Material mat = r.sharedMaterial;
+            if (mat.enableInstancing) continue;
+            mat.enableInstancing = true;
+            fixedCount++;
+        }
+        Debug.Log($"Enabled GPU instancing on {fixedCount} tree materials");
+    }
+}
+```
+
+Combine with [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock), [`Renderer.sharedMaterial`](/wasm/api/types/unityengine/renderer#sharedmaterial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/enableinstancing).
+
+### EnableKeyword
+
+`EnableKeyword` has a string overload and a `LocalKeyword` overload. A `LocalKeyword` is resolved once against the shader, which is cheaper when you toggle often. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class NormalMapToggle : WasmBehaviour
+{
+    public Renderer wall;
+
+    private Material mat;
+    private LocalKeyword normalMap;
+
+    void Start()
+    {
+        mat = wall.material;
+        normalMap = new LocalKeyword(mat.shader, "_NORMALMAP");
+    }
+
+    [ExternallyVisible]
+    public void SetDetail(bool on)
+    {
+        if (on) mat.EnableKeyword(normalMap);
+        else mat.DisableKeyword(normalMap);
+    }
+}
+```
+
+Combine with [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword), [`Material.SetKeyword`](/wasm/api/types/unityengine/material#setkeyword), [`Material.DisableKeyword`](/wasm/api/types/unityengine/material#disablekeyword). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/enablekeyword).
+
+### FindPass
+
+`FindPass` returns the index of a pass by name, or -1 when the shader has none. Checking it first avoids toggling a pass that does not exist. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShadowPassToggle : WasmBehaviour
+{
+    public Renderer target;
+
+    private Material mat;
+
+    void Start()
+    {
+        mat = target.material;
+        int pass = mat.FindPass("ShadowCaster");
+        Debug.Log(pass >= 0 ? $"Shadow pass is pass {pass}" : "Shader has no ShadowCaster pass");
+    }
+
+    [ExternallyVisible]
+    public void SetCastShadows(bool on)
+    {
+        if (mat.FindPass("ShadowCaster") >= 0)
+            mat.SetShaderPassEnabled("ShadowCaster", on);
+    }
+}
+```
+
+Combine with [`Material.SetShaderPassEnabled`](/wasm/api/types/unityengine/material#setshaderpassenabled), [`Material.GetPassName`](/wasm/api/types/unityengine/material#getpassname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/findpass).
+
+### GetBuffer
+
+`GetBuffer` returns the handle of the graphics buffer bound to a material property. Comparing it with `bufferHandle` confirms which buffer the material uses. Graphics buffers can only be created in worlds. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BufferBindingCheck : WasmBehaviour
+{
+    public Renderer particles;
+
+    private GraphicsBuffer points;
+    private Material mat;
+
+    void Start()
+    {
+        mat = particles.material;
+        points = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 256, 12);
+        mat.SetBuffer("_Points", points);
+        GraphicsBufferHandle bound = mat.GetBuffer("_Points");
+        Debug.Log($"Bound buffer matches: {bound.Equals(points.bufferHandle)}");
+    }
+
+    void OnDestroy()
+    {
+        points?.Release();
+    }
+}
+```
+
+Combine with [`Material.SetBuffer`](/wasm/api/types/unityengine/material#setbuffer), [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getbuffer).
+
+### GetColor
+
+`GetColor` reads a color property by id or name. Storing the starting value lets the hover effect put the exact original color back. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoverHighlight : WasmBehaviour
+{
+    public Renderer button;
+    public Color highlight = Color.yellow;
+
+    private Material mat;
+    private Color original;
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    void Start()
+    {
+        mat = button.material;
+        original = mat.GetColor(ColorId);
+    }
+
+    void OnMouseEnter() => mat.SetColor(ColorId, highlight);
+
+    void OnMouseExit() => mat.SetColor(ColorId, original);
+}
+```
+
+Combine with [`Material.SetColor`](/wasm/api/types/unityengine/material#setcolor), [`Shader.PropertyToID`](/wasm/api/types/unityengine/shader#propertytoid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getcolor).
+
+### GetColorArray
+
+`GetColorArray` returns a color array property previously set with `SetColorArray`, or `null` if none was set. Array properties cannot be set in the material inspector, only from code. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaletteReader : WasmBehaviour
+{
+    public Renderer gradientBar;
+
+    void Start()
+    {
+        Material mat = gradientBar.sharedMaterial;
+        Color[] stops = mat.GetColorArray("_Stops");
+        if (stops == null)
+        {
+            Debug.Log("No color array set yet");
+            return;
+        }
+        for (int i = 0; i < stops.Length; i++)
+            Debug.Log($"Stop {i}: {stops[i]}");
+    }
+}
+```
+
+Combine with [`Material.SetColorArray`](/wasm/api/types/unityengine/material#setcolorarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getcolorarray).
+
+### GetConstantBuffer
+
+`GetConstantBuffer` returns the handle of the buffer bound to a named constant buffer in the shader. This is advanced shader work and needs world only graphics buffers. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ConstantBufferCheck : WasmBehaviour
+{
+    public Renderer target;
+
+    private GraphicsBuffer settings;
+
+    void Start()
+    {
+        Material mat = target.material;
+        settings = new GraphicsBuffer(GraphicsBuffer.Target.Constant, 4, 16);
+        mat.SetConstantBuffer("WorldSettings", settings, 0, 64);
+        GraphicsBufferHandle handle = mat.GetConstantBuffer("WorldSettings");
+        Debug.Log($"Constant buffer bound: {handle.Equals(settings.bufferHandle)}");
+    }
+
+    void OnDestroy()
+    {
+        settings?.Release();
+    }
+}
+```
+
+Combine with [`Material.SetConstantBuffer`](/wasm/api/types/unityengine/material#setconstantbuffer), [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getconstantbuffer).
+
+### GetFloat
+
+`GetFloat` reads a float or range property. The floor remembers its authored smoothness so it can return to it after a rain effect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WetSurface : WasmBehaviour
+{
+    public Renderer floor;
+    public float wetGloss = 0.95f;
+
+    private Material mat;
+    private float dryGloss;
+    private static readonly int GlossId = Shader.PropertyToID("_Glossiness");
+
+    void Start()
+    {
+        mat = floor.material;
+        dryGloss = mat.GetFloat(GlossId);
+    }
+
+    [ExternallyVisible]
+    public void SetWet(bool wet)
+    {
+        mat.SetFloat(GlossId, wet ? wetGloss : dryGloss);
+    }
+}
+```
+
+Combine with [`Material.SetFloat`](/wasm/api/types/unityengine/material#setfloat), [`Material.HasFloat`](/wasm/api/types/unityengine/material#hasfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getfloat).
+
+### GetFloatArray
+
+`GetFloatArray` returns a float array property set from code, or `null` before one has been set. Here it reads back the bands an equalizer script wrote. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EqualizerDebug : WasmBehaviour
+{
+    public Renderer bars;
+
+    [ExternallyVisible]
+    public void LogBands()
+    {
+        float[] bands = bars.sharedMaterial.GetFloatArray("_Bands");
+        if (bands == null) return;
+        float peak = 0f;
+        foreach (float b in bands) peak = Mathf.Max(peak, b);
+        Debug.Log($"{bands.Length} bands, peak {peak:F2}");
+    }
+}
+```
+
+Combine with [`Material.SetFloatArray`](/wasm/api/types/unityengine/material#setfloatarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getfloatarray).
+
+### GetInt
+
+`GetInt` reads a property as an integer. Unity stores it as a float, so for real integer properties declared as `Integer` in the shader prefer `GetInteger`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CullModeReader : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Material mat = target.sharedMaterial;
+        if (!mat.HasProperty("_Cull")) return;
+        int cull = mat.GetInt("_Cull");
+        Debug.Log(cull == 0 ? "Double sided" : "Single sided");
+    }
+}
+```
+
+Combine with [`Material.GetInteger`](/wasm/api/types/unityengine/material#getinteger), [`Material.HasProperty`](/wasm/api/types/unityengine/material#hasproperty). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getint).
+
+### GetInteger
+
+`GetInteger` reads a true integer property, declared with the `Integer` type in the shader. The flipbook steps through 16 frames on each press. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FrameCounterDisplay : WasmBehaviour
+{
+    public Renderer flipbook;
+
+    private Material mat;
+    private static readonly int FrameId = Shader.PropertyToID("_Frame");
+
+    void Start()
+    {
+        mat = flipbook.material;
+    }
+
+    [ExternallyVisible]
+    public void NextFrame()
+    {
+        if (!mat.HasInteger(FrameId)) return;
+        int frame = mat.GetInteger(FrameId);
+        mat.SetInteger(FrameId, (frame + 1) % 16);
+    }
+}
+```
+
+Combine with [`Material.SetInteger`](/wasm/api/types/unityengine/material#setinteger), [`Material.HasInteger`](/wasm/api/types/unityengine/material#hasinteger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getinteger).
+
+### GetMatrix
+
+`GetMatrix` reads a matrix property, which can only be set from code. Here it reads back the projection a decal script stored earlier. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProjectorMatrixReader : WasmBehaviour
+{
+    public Renderer decal;
+
+    void Start()
+    {
+        Matrix4x4 proj = decal.sharedMaterial.GetMatrix("_ProjectorMatrix");
+        Vector3 origin = proj.MultiplyPoint(Vector3.zero);
+        Debug.Log($"Projector maps the origin to {origin}");
+    }
+}
+```
+
+Combine with [`Material.SetMatrix`](/wasm/api/types/unityengine/material#setmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getmatrix).
+
+### GetMatrixArray
+
+`GetMatrixArray` returns a matrix array property or `null` if none has been set. The array length stays fixed at the size it had when first set. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class InstanceMatrixCount : WasmBehaviour
+{
+    public Renderer crowd;
+
+    void Start()
+    {
+        Matrix4x4[] transforms = crowd.sharedMaterial.GetMatrixArray("_Instances");
+        int count = transforms == null ? 0 : transforms.Length;
+        Debug.Log($"{count} instance matrices on the material");
+    }
+}
+```
+
+Combine with [`Material.SetMatrixArray`](/wasm/api/types/unityengine/material#setmatrixarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getmatrixarray).
+
+### GetPassName
+
+`GetPassName` returns the name of a pass by index, looping up to `passCount`. It is handy for learning which passes a third party shader has before you toggle one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PassLister : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Material mat = target.sharedMaterial;
+        for (int i = 0; i < mat.passCount; i++)
+        {
+            string pass = mat.GetPassName(i);
+            Debug.Log($"Pass {i}: {pass} enabled={mat.GetShaderPassEnabled(pass)}");
+        }
+    }
+}
+```
+
+Combine with [`Material.passCount`](/wasm/api/types/unityengine/material#passcount), [`Material.GetShaderPassEnabled`](/wasm/api/types/unityengine/material#getshaderpassenabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getpassname).
+
+### GetShaderPassEnabled
+
+`GetShaderPassEnabled` tells you whether a pass with a given `LightMode` tag is drawn. Many toon shaders put their outline in its own pass, so this toggles the outline on the prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OutlineToggle : WasmBehaviour
+{
+    public Renderer model;
+    public string outlinePass = "Outline";
+
+    private Material mat;
+
+    void Start()
+    {
+        mat = model.material;
+    }
+
+    [ExternallyVisible]
+    public void ToggleOutline()
+    {
+        bool on = mat.GetShaderPassEnabled(outlinePass);
+        mat.SetShaderPassEnabled(outlinePass, !on);
+    }
+}
+```
+
+Combine with [`Material.SetShaderPassEnabled`](/wasm/api/types/unityengine/material#setshaderpassenabled), [`Material.FindPass`](/wasm/api/types/unityengine/material#findpass). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getshaderpassenabled).
+
+### GetTag
+
+`GetTag` reads a SubShader tag such as `RenderType`, optionally searching fallback shaders and returning a default when the tag is missing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TransparencyCheck : WasmBehaviour
+{
+    public Renderer[] parts;
+
+    void Start()
+    {
+        foreach (Renderer r in parts)
+        {
+            Material mat = r.sharedMaterial;
+            string type = mat.GetTag("RenderType", true, "Opaque");
+            if (type == "Transparent")
+                Debug.Log($"{r.gameObject.name} is transparent, queue {mat.renderQueue}");
+        }
+    }
+}
+```
+
+Combine with [`Material.SetOverrideTag`](/wasm/api/types/unityengine/material#setoverridetag), [`Material.renderQueue`](/wasm/api/types/unityengine/material#renderqueue). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/gettag).
+
+### GetTexture
+
+`GetTexture` reads a texture property by id or name. A preview panel on the prop shows whatever texture the main model currently uses. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TextureMirror : WasmBehaviour
+{
+    public Renderer source;
+    public Renderer preview;
+
+    private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+
+    [ExternallyVisible]
+    public void CopyTexture()
+    {
+        Texture tex = source.sharedMaterial.GetTexture(MainTexId);
+        if (tex == null) return;
+        preview.material.SetTexture(MainTexId, tex);
+        Debug.Log($"Showing {tex.name} ({tex.width}x{tex.height})");
+    }
+}
+```
+
+Combine with [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture), [`Texture`](/wasm/api/types/unityengine/texture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/gettexture).
+
+### GetTextureOffset
+
+`GetTextureOffset` reads the offset half of a texture's tiling and offset. It returns the value a scrolling script last wrote. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScrollPosition : WasmBehaviour
+{
+    public Renderer belt;
+
+    [ExternallyVisible]
+    public void LogScroll()
+    {
+        Vector2 offset = belt.sharedMaterial.GetTextureOffset("_MainTex");
+        Debug.Log($"Belt texture scrolled to {offset.x:F2}, {offset.y:F2}");
+    }
+}
+```
+
+Combine with [`Material.SetTextureOffset`](/wasm/api/types/unityengine/material#settextureoffset), [`Material.GetTextureScale`](/wasm/api/types/unityengine/material#gettexturescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/gettextureoffset).
+
+### GetTexturePropertyNameIDs
+
+`GetTexturePropertyNameIDs` returns the ids of every texture property the material has. Combined with `GetTexture` it shows which slots are actually filled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TextureSlotReport : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Material mat = target.sharedMaterial;
+        int[] ids = mat.GetTexturePropertyNameIDs();
+        int used = 0;
+        foreach (int id in ids)
+            if (mat.GetTexture(id) != null) used++;
+        Debug.Log($"{mat.name}: {used} of {ids.Length} texture slots filled");
+    }
+}
+```
+
+Combine with [`Material.GetTexture`](/wasm/api/types/unityengine/material#gettexture), [`Material.HasTexture`](/wasm/api/types/unityengine/material#hastexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/gettexturepropertynameids).
+
+### GetTextureScale
+
+`GetTextureScale` reads the tiling of a texture property. The plank stores its authored tiling and multiplies it by its scale so the texture keeps the same density as it grows. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeepTexelDensity : WasmBehaviour
+{
+    public Renderer plank;
+
+    private Material mat;
+    private Vector2 baseTiling;
+
+    void Start()
+    {
+        mat = plank.material;
+        baseTiling = mat.GetTextureScale("_MainTex");
+    }
+
+    void Update()
+    {
+        // Stretch tiling with the X scale so the wood grain does not stretch.
+        float stretch = plank.transform.localScale.x;
+        mat.SetTextureScale("_MainTex", new Vector2(baseTiling.x * stretch, baseTiling.y));
+    }
+}
+```
+
+Combine with [`Material.SetTextureScale`](/wasm/api/types/unityengine/material#settexturescale), [`Material.mainTextureScale`](/wasm/api/types/unityengine/material#maintexturescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/gettexturescale).
+
+### GetVector
+
+`GetVector` reads a four component vector property. The grass prop rotates its wind direction slowly while keeping the strength stored in the other components. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindDirection : WasmBehaviour
+{
+    public Renderer grass;
+    public float turnSpeed = 30f;
+
+    private Material mat;
+    private static readonly int WindId = Shader.PropertyToID("_Wind");
+
+    void Start()
+    {
+        mat = grass.material;
+    }
+
+    void Update()
+    {
+        Vector4 wind = mat.GetVector(WindId);
+        Vector3 dir = Quaternion.Euler(0f, turnSpeed * Time.deltaTime, 0f) * new Vector3(wind.x, 0f, wind.z);
+        mat.SetVector(WindId, new Vector4(dir.x, wind.y, dir.z, wind.w));
+    }
+}
+```
+
+Combine with [`Material.SetVector`](/wasm/api/types/unityengine/material#setvector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getvector).
+
+### GetVectorArray
+
+`GetVectorArray` returns a vector array property or `null` if it was never set. The pond counts ripples whose strength in `w` is still above zero. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RippleCount : WasmBehaviour
+{
+    public Renderer pond;
+
+    [ExternallyVisible]
+    public void LogRipples()
+    {
+        Vector4[] ripples = pond.sharedMaterial.GetVectorArray("_Ripples");
+        if (ripples == null) return;
+        int active = 0;
+        foreach (Vector4 r in ripples)
+            if (r.w > 0f) active++;
+        Debug.Log($"{active} active ripples");
+    }
+}
+```
+
+Combine with [`Material.SetVectorArray`](/wasm/api/types/unityengine/material#setvectorarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/getvectorarray).
+
+### globalIlluminationFlags
+
+`globalIlluminationFlags` decides whether a material's emission contributes to realtime or baked GI. Only realtime GI reacts at runtime. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmissiveGi : WasmBehaviour
+{
+    public Renderer neonSign;
+    public Color glow = new Color(1f, 0.2f, 0.6f);
+
+    void Start()
+    {
+        Material mat = neonSign.material;
+        mat.EnableKeyword("_EMISSION");
+        mat.SetColor("_EmissionColor", glow * 3f);
+        // Let the emission feed realtime global illumination.
+        mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+    }
+}
+```
+
+Combine with [`Material.EnableKeyword`](/wasm/api/types/unityengine/material#enablekeyword), [`Material.doubleSidedGI`](/wasm/api/types/unityengine/material#doublesidedgi). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/globalilluminationflags).
+
+### HasBuffer
+
+`HasBuffer` checks whether the shader declares a buffer property before you allocate one. Graphics buffers are world only, and you should release them when the script goes away. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeBufferBind : WasmBehaviour
+{
+    public Renderer target;
+
+    private GraphicsBuffer heights;
+
+    void Start()
+    {
+        Material mat = target.material;
+        if (!mat.HasBuffer("_Heights"))
+        {
+            Debug.LogWarning("Shader has no _Heights buffer");
+            return;
+        }
+        heights = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 64, sizeof(float));
+        heights.SetData(new float[64]);
+        mat.SetBuffer("_Heights", heights);
+    }
+
+    void OnDestroy() => heights?.Release();
+}
+```
+
+Combine with [`Material.SetBuffer`](/wasm/api/types/unityengine/material#setbuffer), [`GraphicsBuffer.SetData`](/wasm/api/types/unityengine/graphicsbuffer#setdata). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/hasbuffer).
+
+### HasColor
+
+`HasColor` checks for a color property, which helps when parts use different shaders that name their main color differently. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TintAnyShader : WasmBehaviour
+{
+    public Renderer[] parts;
+    public Color tint = new Color(1f, 0.6f, 0.8f);
+
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+    [ExternallyVisible]
+    public void Tint()
+    {
+        foreach (Renderer r in parts)
+        {
+            Material mat = r.material;
+            if (mat.HasColor(BaseColorId)) mat.SetColor(BaseColorId, tint);
+            else if (mat.HasColor(ColorId)) mat.SetColor(ColorId, tint);
+        }
+    }
+}
+```
+
+Combine with [`Material.SetColor`](/wasm/api/types/unityengine/material#setcolor), [`Material.HasProperty`](/wasm/api/types/unityengine/material#hasproperty). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/hascolor).
+
+### HasConstantBuffer
+
+`HasConstantBuffer` reports whether the shader has a constant buffer with that name. Check it before you bind one with `SetConstantBuffer`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ConstantBufferProbe : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Material mat = target.sharedMaterial;
+        bool has = mat.HasConstantBuffer("WorldSettings");
+        Debug.Log(has ? "Shader reads the WorldSettings cbuffer" : "No WorldSettings cbuffer");
+    }
+}
+```
+
+Combine with [`Material.SetConstantBuffer`](/wasm/api/types/unityengine/material#setconstantbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/hasconstantbuffer).
+
+### HasFloat
+
+`HasFloat` checks that the shader has a float or range property, so the fade only runs on materials that support it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FadeIfSupported : WasmBehaviour
+{
+    public Renderer ghost;
+    public float duration = 2f;
+
+    private Material mat;
+    private float started = -1f;
+    private static readonly int AlphaId = Shader.PropertyToID("_Alpha");
+
+    void Start() => mat = ghost.material;
+
+    [ExternallyVisible]
+    public void FadeOut() => started = Time.time;
+
+    void Update()
+    {
+        if (started < 0f || !mat.HasFloat(AlphaId)) return;
+        float t = Mathf.Clamp01((Time.time - started) / duration);
+        mat.SetFloat(AlphaId, 1f - t);
+    }
+}
+```
+
+Combine with [`Material.SetFloat`](/wasm/api/types/unityengine/material#setfloat), [`Material.GetFloat`](/wasm/api/types/unityengine/material#getfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/hasfloat).
+
+### HasInt
+
+`HasInt` checks for a property stored the legacy way, as a float read through `GetInt`. For properties declared as `Integer` use `HasInteger`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LegacyIntCheck : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        Material mat = target.sharedMaterial;
+        // Legacy int properties are floats internally; HasInt matches those.
+        if (mat.HasInt("_ZWrite"))
+            Debug.Log($"ZWrite = {mat.GetInt("_ZWrite")}");
+    }
+}
+```
+
+Combine with [`Material.HasInteger`](/wasm/api/types/unityengine/material#hasinteger), [`Material.GetInt`](/wasm/api/types/unityengine/material#getint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/hasint).
+
+### HasInteger
+
+`HasInteger` checks for a property declared with the `Integer` type in the shader. A screen prop switches its display mode through it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ModeSelector : WasmBehaviour
+{
+    public Renderer screen;
+
+    private Material mat;
+    private static readonly int ModeId = Shader.PropertyToID("_Mode");
+
+    void Start() => mat = screen.material;
+
+    [ExternallyVisible]
+    public void SetMode(int mode)
+    {
+        if (!mat.HasInteger(ModeId))
+        {
+            Debug.LogWarning("Shader has no integer _Mode property");
+            return;
+        }
+        mat.SetInteger(ModeId, mode);
+    }
+}
+```
+
+Combine with [`Material.SetInteger`](/wasm/api/types/unityengine/material#setinteger), [`Material.GetInteger`](/wasm/api/types/unityengine/material#getinteger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/hasinteger).
+
+### HasMatrix
+
+`HasMatrix` checks whether the material has a matrix property. Matrix properties do not show in the inspector, so a check avoids writing values the shader never reads. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MatrixSupportCheck : WasmBehaviour
+{
+    public Renderer decal;
+    public Transform projector;
+
+    private Material mat;
+
+    void Start() => mat = decal.material;
+
+    void LateUpdate()
+    {
+        if (!mat.HasMatrix("_ProjectorMatrix")) return;
+        mat.SetMatrix("_ProjectorMatrix", projector.worldToLocalMatrix);
+    }
+}
+```
+
+Combine with [`Material.SetMatrix`](/wasm/api/types/unityengine/material#setmatrix), [`Transform.worldToLocalMatrix`](/wasm/api/types/unityengine/transform#worldtolocalmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/hasmatrix).
+
+### HasProperty
+
+`HasProperty` checks for a property of any type by name or id. Running it at start warns you when a part uses a shader that your color scripts will not be able to drive. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShaderCompatibility : WasmBehaviour
+{
+    public Renderer[] parts;
+    public string[] required = { "_Color", "_MainTex", "_EmissionColor" };
+
+    void Start()
+    {
+        foreach (Renderer r in parts)
+        {
+            Material mat = r.sharedMaterial;
+            foreach (string prop in required)
+            {
+                if (!mat.HasProperty(prop))
+                    Debug.LogWarning($"{r.gameObject.name} ({mat.shader.name}) lacks {prop}");
+            }
+        }
+    }
+}
+```
+
+Combine with [`Material.HasColor`](/wasm/api/types/unityengine/material#hascolor), [`Shader.FindPropertyIndex`](/wasm/api/types/unityengine/shader#findpropertyindex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/hasproperty).
+
+### HasTexture
+
+`HasTexture` checks for a texture property before assigning to it. A shirt prop lets players choose a printed decal. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DecalSlot : WasmBehaviour
+{
+    public Renderer shirt;
+    public Texture[] decals;
+
+    private Material mat;
+    private static readonly int DecalId = Shader.PropertyToID("_DecalTex");
+
+    void Start() => mat = shirt.material;
+
+    [ExternallyVisible]
+    public void PickDecal(int index)
+    {
+        if (!mat.HasTexture(DecalId) || index < 0 || index >= decals.Length) return;
+        mat.SetTexture(DecalId, decals[index]);
+    }
+}
+```
+
+Combine with [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture), [`Material.GetTexturePropertyNameIDs`](/wasm/api/types/unityengine/material#gettexturepropertynameids). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/hastexture).
+
+### HasVector
+
+`HasVector` checks for a vector property. The waterfall only sets a scroll speed when its shader can use one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScrollSpeedSetter : WasmBehaviour
+{
+    public Renderer waterfall;
+    public Vector4 speed = new Vector4(0f, -1.5f, 0f, 0f);
+
+    void Start()
+    {
+        Material mat = waterfall.material;
+        if (mat.HasVector("_ScrollSpeed")) mat.SetVector("_ScrollSpeed", speed);
+        else Debug.Log("Shader has no _ScrollSpeed vector");
+    }
+}
+```
+
+Combine with [`Material.SetVector`](/wasm/api/types/unityengine/material#setvector), [`Material.GetVector`](/wasm/api/types/unityengine/material#getvector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/hasvector).
+
+### IsKeywordEnabled
+
+`IsKeywordEnabled` reports whether a keyword is on, by string or by `LocalKeyword`. A single button flips the sign's glow. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeywordStatus : WasmBehaviour
+{
+    public Renderer sign;
+
+    private Material mat;
+
+    void Start() => mat = sign.material;
+
+    [ExternallyVisible]
+    public void ToggleGlow()
+    {
+        if (mat.IsKeywordEnabled("_EMISSION")) mat.DisableKeyword("_EMISSION");
+        else mat.EnableKeyword("_EMISSION");
+    }
+}
+```
+
+Combine with [`Material.EnableKeyword`](/wasm/api/types/unityengine/material#enablekeyword), [`Material.DisableKeyword`](/wasm/api/types/unityengine/material#disablekeyword). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/iskeywordenabled).
+
+### Lerp
+
+`Lerp` blends colors and floats between two materials of the same shader into this one. Textures switch rather than blend. The painting fades between a day and a night look. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DayNightPainting : WasmBehaviour
+{
+    public Renderer painting;
+    public Material day;
+    public Material night;
+    public float cycleSeconds = 60f;
+
+    private Material mat;
+
+    void Start() => mat = painting.material;
+
+    void Update()
+    {
+        float t = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2f / cycleSeconds);
+        mat.Lerp(day, night, t);
+    }
+}
+```
+
+Combine with [`Material.CopyPropertiesFromMaterial`](/wasm/api/types/unityengine/material#copypropertiesfrommaterial), [`Renderer.material`](/wasm/api/types/unityengine/renderer#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/lerp).
+
+### mainTexture
+
+`mainTexture` is a shortcut for the main texture property, `_MainTex` or the one marked `[MainTexture]`. A picture frame prop cycles through its images. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PictureFrame : WasmBehaviour
+{
+    public Renderer frame;
+    public Texture2D[] pictures;
+
+    [WasmSerialized] private int current;
+
+    private Material mat;
+
+    void Start()
+    {
+        mat = frame.material;
+        if (pictures.Length > 0) mat.mainTexture = pictures[current];
+    }
+
+    [ExternallyVisible]
+    public void NextPicture()
+    {
+        current = (current + 1) % pictures.Length;
+        mat.mainTexture = pictures[current];
+    }
+}
+```
+
+Combine with [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture), [`Texture2D`](/wasm/api/types/unityengine/texture2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/maintexture).
+
+### mainTextureOffset
+
+`mainTextureOffset` moves the main texture. Combined with `mainTextureScale` it steps through a sprite sheet to play a small animation on a screen. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpriteSheetFrame : WasmBehaviour
+{
+    public Renderer screen;
+    public int columns = 4;
+    public int rows = 4;
+    public float fps = 8f;
+
+    private Material mat;
+
+    void Start()
+    {
+        mat = screen.material;
+        mat.mainTextureScale = new Vector2(1f / columns, 1f / rows);
+    }
+
+    void Update()
+    {
+        int frame = (int)(Time.time * fps) % (columns * rows);
+        mat.mainTextureOffset = new Vector2((frame % columns) / (float)columns, 1f - (frame / columns + 1) / (float)rows);
+    }
+}
+```
+
+Combine with [`Material.mainTextureScale`](/wasm/api/types/unityengine/material#maintexturescale), [`Material.SetTextureOffset`](/wasm/api/types/unityengine/material#settextureoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/maintextureoffset).
+
+### mainTextureScale
+
+`mainTextureScale` is the tiling of the main texture. Values below 1 zoom in; the offset keeps the zoom centered on the picture. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ZoomPicture : WasmBehaviour
+{
+    public Renderer picture;
+
+    private Material mat;
+
+    void Start() => mat = picture.material;
+
+    [ExternallyVisible]
+    public void SetZoom(float zoom)
+    {
+        zoom = Mathf.Clamp(zoom, 1f, 8f);
+        Vector2 scale = Vector2.one / zoom;
+        mat.mainTextureScale = scale;
+        // Keep the zoom centred.
+        mat.mainTextureOffset = (Vector2.one - scale) * 0.5f;
+    }
+}
+```
+
+Combine with [`Material.mainTextureOffset`](/wasm/api/types/unityengine/material#maintextureoffset), [`Material.SetTextureScale`](/wasm/api/types/unityengine/material#settexturescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/maintexturescale).
+
+### passCount
+
+`passCount` is the number of passes in the material's active SubShader. Heavy toon shaders with many passes cost more to draw, so a quick check helps with performance. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PassCountCheck : WasmBehaviour
+{
+    public Renderer[] parts;
+    public int warnAbove = 4;
+
+    void Start()
+    {
+        foreach (Renderer r in parts)
+        {
+            Material mat = r.sharedMaterial;
+            if (mat.passCount > warnAbove)
+                Debug.LogWarning($"{mat.name} has {mat.passCount} passes, consider a lighter shader");
+        }
+    }
+}
+```
+
+Combine with [`Material.GetPassName`](/wasm/api/types/unityengine/material#getpassname), [`Shader.passCount`](/wasm/api/types/unityengine/shader#passcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/passcount).
+
+### renderQueue
+
+`renderQueue` sets the draw order of a material; transparent materials start at 3000. Placing one material just after another fixes sorting problems between two transparent surfaces. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DrawAfterWater : WasmBehaviour
+{
+    public Renderer bubbles;
+    public Renderer water;
+
+    void Start()
+    {
+        Material waterMat = water.sharedMaterial;
+        // Draw the bubbles right after the water surface.
+        bubbles.material.renderQueue = waterMat.renderQueue + 1;
+    }
+}
+```
+
+Combine with [`Renderer.rendererPriority`](/wasm/api/types/unityengine/renderer#rendererpriority), [`Shader.renderQueue`](/wasm/api/types/unityengine/shader#renderqueue). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/renderqueue).
+
+### SetBuffer
+
+`SetBuffer` binds a `GraphicsBuffer` or `ComputeBuffer` to a `StructuredBuffer` in the shader. The world fills it with orbiting points each frame. Buffers are world only. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OrbitPoints : WasmBehaviour
+{
+    public Renderer cloud;
+    public int count = 128;
+
+    private GraphicsBuffer points;
+    private Vector3[] data;
+
+    void Start()
+    {
+        data = new Vector3[count];
+        points = new GraphicsBuffer(GraphicsBuffer.Target.Structured, count, 12);
+        cloud.material.SetBuffer("_Points", points);
+    }
+
+    void Update()
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float a = Time.time + i * 0.05f;
+            data[i] = new Vector3(Mathf.Cos(a), i * 0.01f, Mathf.Sin(a));
+        }
+        points.SetData(data);
+    }
+
+    void OnDestroy() => points?.Release();
+}
+```
+
+Combine with [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer), [`Material.HasBuffer`](/wasm/api/types/unityengine/material#hasbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setbuffer).
+
+### SetColor
+
+`SetColor` writes a color property by id or name. Cache the id with `Shader.PropertyToID`. The serialized flag keeps the team after the prop's state is restored. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeamColor : WasmBehaviour
+{
+    public Renderer jersey;
+    public Color red = new Color(0.9f, 0.1f, 0.1f);
+    public Color blue = new Color(0.1f, 0.3f, 0.9f);
+
+    [WasmSerialized] private bool isBlue;
+
+    private Material mat;
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    void Start()
+    {
+        mat = jersey.material;
+        mat.SetColor(ColorId, isBlue ? blue : red);
+    }
+
+    [ExternallyVisible]
+    public void SwitchTeam()
+    {
+        isBlue = !isBlue;
+        mat.SetColor(ColorId, isBlue ? blue : red);
+    }
+}
+```
+
+Combine with [`Shader.PropertyToID`](/wasm/api/types/unityengine/shader#propertytoid), [`MaterialPropertyBlock.SetColor`](/wasm/api/types/unityengine/materialpropertyblock#setcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setcolor).
+
+### SetColorArray
+
+`SetColorArray` fills a color array property from a list or array. The first call sets the array length, so size it for the largest data you plan to send. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GradientStops : WasmBehaviour
+{
+    public Renderer bar;
+    public Gradient gradient;
+
+    private readonly List<Color> stops = new List<Color>();
+
+    void Start()
+    {
+        for (int i = 0; i < 8; i++)
+            stops.Add(gradient.Evaluate(i / 7f));
+        // The first call fixes the array size; later calls cannot grow it.
+        bar.material.SetColorArray("_Stops", stops);
+    }
+}
+```
+
+Combine with [`Material.GetColorArray`](/wasm/api/types/unityengine/material#getcolorarray), [`Gradient`](/wasm/api/types/unityengine/gradient). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setcolorarray).
+
+### SetConstantBuffer
+
+`SetConstantBuffer` binds a range of a buffer to a named `cbuffer` in the shader, so many values can be updated with one upload. The offset and size are in bytes. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WorldSettingsCbuffer : WasmBehaviour
+{
+    public Renderer[] targets;
+
+    private GraphicsBuffer settings;
+
+    void Start()
+    {
+        settings = new GraphicsBuffer(GraphicsBuffer.Target.Constant, 1, 16);
+        settings.SetData(new[] { new Vector4(1f, 0.5f, 0.25f, 0f) });
+        foreach (Renderer r in targets)
+        {
+            Material mat = r.material;
+            if (mat.HasConstantBuffer("WorldSettings"))
+                mat.SetConstantBuffer("WorldSettings", settings, 0, 16);
+        }
+    }
+
+    void OnDestroy() => settings?.Release();
+}
+```
+
+Combine with [`Material.HasConstantBuffer`](/wasm/api/types/unityengine/material#hasconstantbuffer), [`GraphicsBuffer`](/wasm/api/types/unityengine/graphicsbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setconstantbuffer).
+
+### SetFloat
+
+`SetFloat` writes a float or range property. A meter fills while something stays inside its trigger, and a button drains it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChargeMeter : WasmBehaviour
+{
+    public Renderer meter;
+    public float chargeSeconds = 5f;
+
+    private Material mat;
+    private float charge;
+    private static readonly int FillId = Shader.PropertyToID("_Fill");
+
+    void Start() => mat = meter.material;
+
+    void OnTriggerStay(Collider other)
+    {
+        charge = Mathf.Min(1f, charge + Time.deltaTime / chargeSeconds);
+        mat.SetFloat(FillId, charge);
+    }
+
+    [ExternallyVisible]
+    public void Drain()
+    {
+        charge = 0f;
+        mat.SetFloat(FillId, 0f);
+    }
+}
+```
+
+Combine with [`Material.GetFloat`](/wasm/api/types/unityengine/material#getfloat), [`MaterialPropertyBlock.SetFloat`](/wasm/api/types/unityengine/materialpropertyblock#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setfloat).
+
+### SetFloatArray
+
+`SetFloatArray` uploads a float array to the shader. The array keeps the length of the first call, so this prop always sends the same 16 values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LevelBars : WasmBehaviour
+{
+    public Renderer bars;
+    public float[] levels = new float[16];
+
+    private Material mat;
+
+    void Start()
+    {
+        mat = bars.material;
+        mat.SetFloatArray("_Bands", levels);
+    }
+
+    void Update()
+    {
+        for (int i = 0; i < levels.Length; i++)
+            levels[i] = Mathf.PerlinNoise(Time.time * 2f, i * 0.37f);
+        mat.SetFloatArray("_Bands", levels);
+    }
+}
+```
+
+Combine with [`Material.GetFloatArray`](/wasm/api/types/unityengine/material#getfloatarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setfloatarray).
+
+### SetInt
+
+`SetInt` writes a legacy int property, which Unity stores as a float. It is the common way to change render state properties such as `_Cull` that shaders expose. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoubleSidedToggle : WasmBehaviour
+{
+    public Renderer leaf;
+
+    [ExternallyVisible]
+    public void SetDoubleSided(bool on)
+    {
+        Material mat = leaf.material;
+        // Many shaders expose _Cull as a legacy int property: 0 off, 2 back.
+        if (mat.HasInt("_Cull")) mat.SetInt("_Cull", on ? 0 : 2);
+    }
+}
+```
+
+Combine with [`Material.SetInteger`](/wasm/api/types/unityengine/material#setinteger), [`Material.HasInt`](/wasm/api/types/unityengine/material#hasint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setint).
+
+### SetInteger
+
+`SetInteger` writes a property declared as `Integer` in the shader. The die shader picks which face texture to draw from the value. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DiceFace : WasmBehaviour
+{
+    public Renderer die;
+
+    private Material mat;
+    private static readonly int FaceId = Shader.PropertyToID("_Face");
+
+    void Start() => mat = die.material;
+
+    [ExternallyVisible]
+    public void Roll()
+    {
+        int face = UnityEngine.Random.Range(1, 7);
+        mat.SetInteger(FaceId, face);
+        Debug.Log($"Rolled {face}");
+    }
+}
+```
+
+Combine with [`Material.GetInteger`](/wasm/api/types/unityengine/material#getinteger), [`Random.Range`](/wasm/api/types/unityengine/random#range). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setinteger).
+
+### SetKeyword
+
+`SetKeyword` turns a `LocalKeyword` on or off from a bool, so you do not need separate enable and disable branches. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordFromState : WasmBehaviour
+{
+    public Renderer lamp;
+
+    [WasmSerialized] private bool glowing;
+
+    private Material mat;
+    private LocalKeyword emission;
+
+    void Start()
+    {
+        mat = lamp.material;
+        emission = new LocalKeyword(mat.shader, "_EMISSION");
+        mat.SetKeyword(emission, glowing);
+    }
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        glowing = !glowing;
+        mat.SetKeyword(emission, glowing);
+    }
+}
+```
+
+Combine with [`LocalKeyword`](/wasm/api/types/unityengine-rendering/localkeyword), [`Material.EnableKeyword`](/wasm/api/types/unityengine/material#enablekeyword). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setkeyword).
+
+### SetMatrix
+
+`SetMatrix` sends a 4x4 matrix to the shader. Passing a transform's `worldToLocalMatrix` lets the shader project a texture from that object. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlashlightCookie : WasmBehaviour
+{
+    public Renderer wall;
+    public Transform flashlight;
+
+    private Material mat;
+    private static readonly int LightMatrixId = Shader.PropertyToID("_LightMatrix");
+
+    void Start() => mat = wall.material;
+
+    void LateUpdate()
+    {
+        // The shader projects a cookie texture from the flashlight's point of view.
+        mat.SetMatrix(LightMatrixId, flashlight.worldToLocalMatrix);
+    }
+}
+```
+
+Combine with [`Material.GetMatrix`](/wasm/api/types/unityengine/material#getmatrix), [`Transform.worldToLocalMatrix`](/wasm/api/types/unityengine/transform#worldtolocalmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setmatrix).
+
+### SetMatrixArray
+
+`SetMatrixArray` uploads several matrices at once. The floor shader projects a circle from each spotlight transform. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MultiProjector : WasmBehaviour
+{
+    public Renderer floor;
+    public Transform[] spotlights;
+
+    private Matrix4x4[] matrices;
+    private Material mat;
+
+    void Start()
+    {
+        mat = floor.material;
+        matrices = new Matrix4x4[spotlights.Length];
+    }
+
+    void LateUpdate()
+    {
+        for (int i = 0; i < spotlights.Length; i++)
+            matrices[i] = spotlights[i].worldToLocalMatrix;
+        mat.SetMatrixArray("_Spots", matrices);
+    }
+}
+```
+
+Combine with [`Material.SetMatrix`](/wasm/api/types/unityengine/material#setmatrix), [`Material.GetMatrixArray`](/wasm/api/types/unityengine/material#getmatrixarray). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setmatrixarray).
+
+### SetOverrideTag
+
+`SetOverrideTag` changes a SubShader tag on this material, here `RenderType`, which replacement shaders and depth effects read. It goes together with a matching `renderQueue`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MakeTransparent : WasmBehaviour
+{
+    public Renderer glass;
+
+    [ExternallyVisible]
+    public void Frost(float alpha)
+    {
+        Material mat = glass.material;
+        mat.SetOverrideTag("RenderType", "Transparent");
+        mat.renderQueue = 3000;
+        Color c = mat.color;
+        c.a = alpha;
+        mat.color = c;
+    }
+}
+```
+
+Combine with [`Material.GetTag`](/wasm/api/types/unityengine/material#gettag), [`Material.renderQueue`](/wasm/api/types/unityengine/material#renderqueue). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setoverridetag).
+
+### SetPass
+
+`SetPass` activates a pass for immediate mode drawing and returns false when the pass cannot render on this machine. Immediate drawing is barely reachable from scripts, so its main use is this kind of check. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PassActivationCheck : WasmBehaviour
+{
+    public Material overlay;
+
+    void Start()
+    {
+        // SetPass activates a pass for immediate drawing; false means it cannot render.
+        for (int i = 0; i < overlay.passCount; i++)
+        {
+            bool ok = overlay.SetPass(i);
+            Debug.Log($"Pass {i} ({overlay.GetPassName(i)}): {(ok ? "usable" : "not usable")}");
+        }
+    }
+}
+```
+
+Combine with [`Material.passCount`](/wasm/api/types/unityengine/material#passcount), [`Shader.isSupported`](/wasm/api/types/unityengine/shader#issupported). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setpass).
+
+### SetShaderPassEnabled
+
+`SetShaderPassEnabled` turns a pass on or off by its `LightMode` tag on this material. It works for passes like outlines or `ShadowCaster`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HideOutline : WasmBehaviour
+{
+    public Renderer[] models;
+
+    [WasmSerialized] private bool outlines = true;
+
+    [ExternallyVisible]
+    public void ToggleOutlines()
+    {
+        outlines = !outlines;
+        foreach (Renderer r in models)
+            r.material.SetShaderPassEnabled("Outline", outlines);
+    }
+}
+```
+
+Combine with [`Material.GetShaderPassEnabled`](/wasm/api/types/unityengine/material#getshaderpassenabled), [`Material.FindPass`](/wasm/api/types/unityengine/material#findpass). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setshaderpassenabled).
+
+### SetTexture
+
+`SetTexture` assigns any texture to a property; the `RenderTextureSubElement` overload picks the color, depth or stencil part of a render texture. Creating the render texture is world only. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SecurityMonitor : WasmBehaviour
+{
+    public Camera securityCam;
+    public Renderer monitor;
+    public Renderer depthView;
+
+    private RenderTexture feed;
+
+    void Start()
+    {
+        feed = new RenderTexture(512, 512, 24);
+        securityCam.targetTexture = feed;
+        monitor.material.SetTexture("_MainTex", feed);
+        // Second overload: show the depth part of the same render texture.
+        depthView.material.SetTexture("_MainTex", feed, RenderTextureSubElement.Depth);
+    }
+
+    void OnDestroy()
+    {
+        securityCam.targetTexture = null;
+        feed.Release();
+    }
+}
+```
+
+Combine with [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Camera.targetTexture`](/wasm/api/types/unityengine/camera#targettexture), [`Material.GetTexture`](/wasm/api/types/unityengine/material#gettexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/settexture).
+
+### SetTextureOffset
+
+`SetTextureOffset` shifts where a texture starts sampling. Scrolling it every frame makes a belt or a river look like it moves, without touching the mesh. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ConveyorBelt : WasmBehaviour
+{
+    public Renderer belt;
+    public float speed = 0.5f;
+
+    private Material mat;
+    private Vector2 offset;
+
+    void Start() => mat = belt.material;
+
+    void Update()
+    {
+        offset.y = (offset.y + speed * Time.deltaTime) % 1f;
+        mat.SetTextureOffset("_MainTex", offset);
+    }
+}
+```
+
+Combine with [`Material.GetTextureOffset`](/wasm/api/types/unityengine/material#gettextureoffset), [`Material.mainTextureOffset`](/wasm/api/types/unityengine/material#maintextureoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/settextureoffset).
+
+### SetTextureScale
+
+`SetTextureScale` sets how many times a texture repeats across the mesh. A slider calls `SetTiling` to change the tile size. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AdjustableTiling : WasmBehaviour
+{
+    public Renderer floorTiles;
+
+    private Material mat;
+
+    void Start() => mat = floorTiles.material;
+
+    [ExternallyVisible]
+    public void SetTiling(float tiles)
+    {
+        tiles = Mathf.Clamp(tiles, 1f, 32f);
+        mat.SetTextureScale("_MainTex", new Vector2(tiles, tiles));
+    }
+}
+```
+
+Combine with [`Material.GetTextureScale`](/wasm/api/types/unityengine/material#gettexturescale), [`Material.mainTextureScale`](/wasm/api/types/unityengine/material#maintexturescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/settexturescale).
+
+### SetVector
+
+`SetVector` sends four floats at once. The shield packs the impact point and the impact time so its shader can draw a ripple spreading from the hit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShockwaveOrigin : WasmBehaviour
+{
+    public Renderer shield;
+
+    private Material mat;
+    private static readonly int HitId = Shader.PropertyToID("_HitPoint");
+
+    void Start() => mat = shield.material;
+
+    void OnCollisionEnter(Collision c)
+    {
+        Vector3 p = c.GetContact(0).point;
+        // xyz: impact point, w: time of impact for the shader's ripple.
+        mat.SetVector(HitId, new Vector4(p.x, p.y, p.z, Time.time));
+    }
+}
+```
+
+Combine with [`Material.GetVector`](/wasm/api/types/unityengine/material#getvector), [`Collision.GetContact`](/wasm/api/types/unityengine/collision#getcontact). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setvector).
+
+### SetVectorArray
+
+`SetVectorArray` uploads an array of vectors. The pond keeps a ring of eight ripples and records a new one whenever something enters the water trigger. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PondRipples : WasmBehaviour
+{
+    public Renderer pond;
+
+    private readonly Vector4[] ripples = new Vector4[8];
+    private Material mat;
+    private int next;
+
+    void Start()
+    {
+        mat = pond.material;
+        mat.SetVectorArray("_Ripples", ripples);
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        Vector3 p = other.transform.position;
+        ripples[next] = new Vector4(p.x, p.z, Time.time, 1f);
+        next = (next + 1) % ripples.Length;
+        mat.SetVectorArray("_Ripples", ripples);
+    }
+}
+```
+
+Combine with [`Material.GetVectorArray`](/wasm/api/types/unityengine/material#getvectorarray), [`Material.SetVector`](/wasm/api/types/unityengine/material#setvector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/setvectorarray).
+
+### shader
+
+`shader` reads or replaces the shader of a material. There is no `Shader.Find` in scripts, so take the shader from a material you assign in the inspector. Properties with matching names keep their values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnlitMode : WasmBehaviour
+{
+    public Renderer[] parts;
+    public Material unlitTemplate;
+
+    private Shader[] originals;
+
+    void Start()
+    {
+        originals = new Shader[parts.Length];
+        for (int i = 0; i < parts.Length; i++)
+            originals[i] = parts[i].sharedMaterial.shader;
+    }
+
+    [ExternallyVisible]
+    public void SetUnlit(bool unlit)
+    {
+        for (int i = 0; i < parts.Length; i++)
+            parts[i].material.shader = unlit ? unlitTemplate.shader : originals[i];
+    }
+}
+```
+
+Combine with [`Shader`](/wasm/api/types/unityengine/shader), [`Material.CopyMatchingPropertiesFromMaterial`](/wasm/api/types/unityengine/material#copymatchingpropertiesfrommaterial). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/material/shader).
+
+## Combine with
+
+These are often used together with this type: [`Renderer`](/wasm/api/types/unityengine/renderer), [`Shader`](/wasm/api/types/unityengine/shader), [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock), [`Texture2D`](/wasm/api/types/unityengine/texture2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

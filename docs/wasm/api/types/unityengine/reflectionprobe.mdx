@@ -1,0 +1,975 @@
+---
+title: "ReflectionProbe"
+description: "UnityEngine.ReflectionProbe for ChilloutVR WASM scripts: 33 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Captures surroundings into a cubemap for reflections. Worlds can re-render a realtime probe on demand; props can only read and tweak its settings. It has 33 bound members and works in worlds and props. Of these, 3 members are world-only, so props and avatars get a stub that does nothing. In avatars, 30 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.ReflectionProbe](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Refresh reflections after the lights change** (world script). Realtime probes set to `ViaScripting` only render when told to, which is much cheaper than every frame. `RenderProbe` returns an id to poll with `IsFinishedRendering`.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class MirrorBallProbe : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    private int renderId = -1;
+
+    void Start()
+    {
+        probe.mode = ReflectionProbeMode.Realtime;
+        probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+        probe.intensity = 1.2f;
+    }
+
+    [ExternallyVisible]
+    public void OnLightsChanged()
+    {
+        renderId = probe.RenderProbe();
+    }
+
+    void Update()
+    {
+        if (renderId >= 0 && probe.IsFinishedRendering(renderId))
+        {
+            Debug.Log($"Probe updated at {probe.resolution}px");
+            renderId = -1;
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`backgroundColor`](#backgroundcolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bakedTexture`](#bakedtexture) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`BlendCubemap`](#blendcubemap) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only and own or other content |
+| [`blendDistance`](#blenddistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bounds`](#bounds) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`boxProjection`](#boxprojection) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`center`](#center) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`clearFlags`](#clearflags) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`cullingMask`](#cullingmask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`customBakedTexture`](#custombakedtexture) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`defaultTexture`](#defaulttexture) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`defaultTextureHDRDecodeValues`](#defaulttexturehdrdecodevalues) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`farClipPlane`](#farclipplane) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`hdr`](#hdr) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`importance`](#importance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`intensity`](#intensity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`IsFinishedRendering`](#isfinishedrendering) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`maxBakedCubemapResolution`](#maxbakedcubemapresolution) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`minBakedCubemapResolution`](#minbakedcubemapresolution) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`mode`](#mode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`nearClipPlane`](#nearclipplane) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`realtimeTexture`](#realtimetexture) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`refreshMode`](#refreshmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`renderDynamicObjects`](#renderdynamicobjects) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RenderProbe`](#renderprobe) | method (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`Reset`](#reset) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`resolution`](#resolution) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shadowDistance`](#shadowdistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`size`](#size) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`texture`](#texture) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`textureHDRDecodeValues`](#texturehdrdecodevalues) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`timeSlicingMode`](#timeslicingmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`UpdateCachedState`](#updatecachedstate) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+
+## Member examples
+
+### backgroundColor
+
+`backgroundColor` fills empty parts of the reflection when clear flags are SolidColor, so a space station's windows reflect dark space instead of the skybox. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class VoidReflection : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Color spaceColor = new Color(0.02f, 0.02f, 0.06f);
+
+    void Start()
+    {
+        probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
+        probe.backgroundColor = spaceColor;
+        probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.clearFlags`](/wasm/api/types/unityengine/reflectionprobe#clearflags), [`ReflectionProbe.RenderProbe`](/wasm/api/types/unityengine/reflectionprobe#renderprobe). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/backgroundcolor).
+
+### bakedTexture
+
+`bakedTexture` is the cubemap baked in the editor. Showing it on a preview sphere material is a quick way to check what the probe captured. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class BakedPreview : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Renderer previewBall;
+
+    void Start()
+    {
+        Texture baked = probe.bakedTexture;
+        if (baked != null) previewBall.material.SetTexture("_Cube", baked);
+    }
+}
+```
+
+Combine with [`ReflectionProbe.texture`](/wasm/api/types/unityengine/reflectionprobe#texture), [`ReflectionProbe.customBakedTexture`](/wasm/api/types/unityengine/reflectionprobe#custombakedtexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/bakedtexture).
+
+### BlendCubemap
+
+The static `BlendCubemap` mixes two cubemaps into a cube render texture. Feeding the result to a custom probe fades the reflections from day to night with the sky. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only and own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class DayNightReflections : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Texture dayCube;
+    public Texture nightCube;
+    public RenderTexture blended;
+    [Range(0f, 1f)] public float night;
+
+    void Update()
+    {
+        ReflectionProbe.BlendCubemap(dayCube, nightCube, night, blended);
+        probe.mode = ReflectionProbeMode.Custom;
+        probe.customBakedTexture = blended;
+    }
+}
+```
+
+Combine with [`ReflectionProbe.customBakedTexture`](/wasm/api/types/unityengine/reflectionprobe#custombakedtexture), [`RenderTexture`](/wasm/api/types/unityengine/rendertexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/blendcubemap).
+
+### blendDistance
+
+`blendDistance` is how far outside its box the probe fades into its neighbours, which hides hard seams in reflections between rooms. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SoftProbeEdge : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public float blend = 2f;
+
+    void Start()
+    {
+        probe.blendDistance = blend;
+        Debug.Log($"{probe.name} blends over {probe.blendDistance} m");
+    }
+}
+```
+
+Combine with [`ReflectionProbe.size`](/wasm/api/types/unityengine/reflectionprobe#size), [`ReflectionProbe.importance`](/wasm/api/types/unityengine/reflectionprobe#importance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/blenddistance).
+
+### bounds
+
+`bounds` is the probe's box in world space. A transparent marker cube is placed and scaled to match it so builders can see the probe's reach. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ProbeGizmoBox : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Transform marker;
+
+    void Start()
+    {
+        Bounds b = probe.bounds;
+        marker.position = b.center;
+        marker.localScale = b.size;
+    }
+}
+```
+
+Combine with [`ReflectionProbe.size`](/wasm/api/types/unityengine/reflectionprobe#size), [`ReflectionProbe.center`](/wasm/api/types/unityengine/reflectionprobe#center). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/bounds).
+
+### boxProjection
+
+Box projection maps reflections onto the probe's box, so a shiny floor in a small room shows the walls in the right place. The box should match the room. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class BoxProjectedRoom : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Vector3 roomSize = new Vector3(8f, 3f, 6f);
+
+    void Start()
+    {
+        probe.boxProjection = true;
+        probe.size = roomSize;
+        probe.center = Vector3.zero;
+    }
+}
+```
+
+Combine with [`ReflectionProbe.size`](/wasm/api/types/unityengine/reflectionprobe#size), [`ReflectionProbe.center`](/wasm/api/types/unityengine/reflectionprobe#center). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/boxprojection).
+
+### center
+
+`center` is the box offset in the probe's local space. Converting a world point lets the capture point stay at eye height while the box covers the whole room. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ShiftProbeBox : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Transform roomCentre;
+
+    void Start()
+    {
+        probe.center = probe.transform.InverseTransformPoint(roomCentre.position);
+    }
+}
+```
+
+Combine with [`ReflectionProbe.size`](/wasm/api/types/unityengine/reflectionprobe#size), [`ReflectionProbe.boxProjection`](/wasm/api/types/unityengine/reflectionprobe#boxprojection). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/center).
+
+### clearFlags
+
+`clearFlags` decides whether empty space in the capture shows the skybox or `backgroundColor`. Indoor probes usually look better with a solid color. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SkyOrColor : WasmBehaviour
+{
+    public ReflectionProbe probe;
+
+    [ExternallyVisible]
+    public void UseSky(bool sky)
+    {
+        probe.clearFlags = sky ? ReflectionProbeClearFlags.Skybox : ReflectionProbeClearFlags.SolidColor;
+        probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.backgroundColor`](/wasm/api/types/unityengine/reflectionprobe#backgroundcolor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/clearflags).
+
+### cullingMask
+
+`cullingMask` picks which layers appear in the reflection. Leaving out layers with moving props keeps a rarely refreshed probe from freezing them in place. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SkipPlayersLayer : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public LayerMask reflected;
+
+    void Start()
+    {
+        probe.cullingMask = reflected;
+        probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.renderDynamicObjects`](/wasm/api/types/unityengine/reflectionprobe#renderdynamicobjects), [`LayerMask`](/wasm/api/types/unityengine/layermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/cullingmask).
+
+### customBakedTexture
+
+In Custom mode the probe uses `customBakedTexture` as its cubemap. Cycling through pre-made cubemaps changes the mood without rendering anything. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SwapReflectionSet : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Texture[] cubes;
+    private int index;
+
+    [ExternallyVisible]
+    public void Next()
+    {
+        index = (index + 1) % cubes.Length;
+        probe.mode = ReflectionProbeMode.Custom;
+        probe.customBakedTexture = cubes[index];
+    }
+}
+```
+
+Combine with [`ReflectionProbe.mode`](/wasm/api/types/unityengine/reflectionprobe#mode), [`Cubemap`](/wasm/api/types/unityengine/cubemap). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/custombakedtexture).
+
+### defaultTexture
+
+The static `defaultTexture` is the cubemap Unity uses where no probe applies, usually the skybox reflection. It is a good fallback for a material that samples a cube directly. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class FallbackReflection : WasmBehaviour
+{
+    public Renderer mirrorBall;
+
+    void Start()
+    {
+        mirrorBall.material.SetTexture("_Cube", ReflectionProbe.defaultTexture);
+    }
+}
+```
+
+Combine with [`ReflectionProbe.defaultTextureHDRDecodeValues`](/wasm/api/types/unityengine/reflectionprobe#defaulttexturehdrdecodevalues), [`Material.SetTexture`](/wasm/api/types/unityengine/material#settexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/defaulttexture).
+
+### defaultTextureHDRDecodeValues
+
+HDR cubemaps are stored encoded. A custom shader that samples `defaultTexture` also needs these decode values to show the right brightness. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class DefaultHdrDecode : WasmBehaviour
+{
+    public Renderer ball;
+
+    void Start()
+    {
+        Material m = ball.material;
+        m.SetTexture("_Cube", ReflectionProbe.defaultTexture);
+        m.SetVector("_Cube_HDR", ReflectionProbe.defaultTextureHDRDecodeValues);
+    }
+}
+```
+
+Combine with [`ReflectionProbe.defaultTexture`](/wasm/api/types/unityengine/reflectionprobe#defaulttexture), [`ReflectionProbe.textureHDRDecodeValues`](/wasm/api/types/unityengine/reflectionprobe#texturehdrdecodevalues). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/defaulttexturehdrdecodevalues).
+
+### farClipPlane
+
+`farClipPlane` limits how far the probe sees. A short range keeps distant terrain out of an indoor probe and makes each render cheaper. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ShortRangeProbe : WasmBehaviour
+{
+    public ReflectionProbe probe;
+
+    void Start()
+    {
+        probe.nearClipPlane = 0.1f;
+        probe.farClipPlane = 30f;
+        probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.nearClipPlane`](/wasm/api/types/unityengine/reflectionprobe#nearclipplane), [`ReflectionProbe.shadowDistance`](/wasm/api/types/unityengine/reflectionprobe#shadowdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/farclipplane).
+
+### hdr
+
+Turning `hdr` off renders the probe in low dynamic range, which uses less memory and is cheaper on standalone headsets at the cost of bright highlights. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class LdrProbe : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public bool questFriendly = true;
+
+    void Start()
+    {
+        probe.hdr = !questFriendly;
+        probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.resolution`](/wasm/api/types/unityengine/reflectionprobe#resolution). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/hdr).
+
+### importance
+
+Where probe boxes overlap, the one with higher `importance` wins, so the stage keeps its own reflections inside the larger hall probe. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class PriorityProbe : WasmBehaviour
+{
+    public ReflectionProbe stageProbe;
+    public ReflectionProbe hallProbe;
+
+    void Start()
+    {
+        hallProbe.importance = 1;
+        stageProbe.importance = 5;
+    }
+}
+```
+
+Combine with [`ReflectionProbe.blendDistance`](/wasm/api/types/unityengine/reflectionprobe#blenddistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/importance).
+
+### intensity
+
+`intensity` scales the reflection brightness. Tying it to the main light dims reflections when the lights are switched off. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class DimReflections : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Light mainLight;
+
+    void Update()
+    {
+        probe.intensity = Mathf.Lerp(0.2f, 1f, mainLight.intensity);
+    }
+}
+```
+
+Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [`ReflectionProbe.RenderProbe`](/wasm/api/types/unityengine/reflectionprobe#renderprobe). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/intensity).
+
+### IsFinishedRendering
+
+`IsFinishedRendering` takes the id `RenderProbe` returned and is true once every face is done, which matters when time slicing spreads the work over frames. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ProbeReadyFlag : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public GameObject loadingIcon;
+    private int job = -1;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        job = probe.RenderProbe();
+        loadingIcon.SetActive(true);
+    }
+
+    void Update()
+    {
+        if (job < 0 || !probe.IsFinishedRendering(job)) return;
+        loadingIcon.SetActive(false);
+        job = -1;
+    }
+}
+```
+
+Combine with [`ReflectionProbe.RenderProbe`](/wasm/api/types/unityengine/reflectionprobe#renderprobe), [`ReflectionProbe.timeSlicingMode`](/wasm/api/types/unityengine/reflectionprobe#timeslicingmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/isfinishedrendering).
+
+### maxBakedCubemapResolution
+
+The static `maxBakedCubemapResolution` and `minBakedCubemapResolution` are the limits Unity allows, so a requested size can be clamped before use. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ResolutionLimits : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public int wanted = 512;
+
+    void Start()
+    {
+        probe.resolution = Mathf.Clamp(wanted, ReflectionProbe.minBakedCubemapResolution, ReflectionProbe.maxBakedCubemapResolution);
+    }
+}
+```
+
+Combine with [`ReflectionProbe.resolution`](/wasm/api/types/unityengine/reflectionprobe#resolution), [`ReflectionProbe.minBakedCubemapResolution`](/wasm/api/types/unityengine/reflectionprobe#minbakedcubemapresolution). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/maxbakedcubemapresolution).
+
+### minBakedCubemapResolution
+
+`minBakedCubemapResolution` is the smallest cubemap face size a probe may use. Log both limits when building a quality menu. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ResolutionLog : WasmBehaviour
+{
+    void Start()
+    {
+        Debug.Log($"Probe resolution range {ReflectionProbe.minBakedCubemapResolution} to {ReflectionProbe.maxBakedCubemapResolution}");
+    }
+}
+```
+
+Combine with [`ReflectionProbe.maxBakedCubemapResolution`](/wasm/api/types/unityengine/reflectionprobe#maxbakedcubemapresolution), [`ReflectionProbe.resolution`](/wasm/api/types/unityengine/reflectionprobe#resolution). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/minbakedcubemapresolution).
+
+### mode
+
+`mode` switches between Baked, Realtime and Custom. A graphics option lets players turn realtime reflections off on weaker hardware. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class RealtimeToggle : WasmBehaviour
+{
+    public ReflectionProbe probe;
+
+    [ExternallyVisible]
+    public void SetRealtime(bool on)
+    {
+        probe.mode = on ? ReflectionProbeMode.Realtime : ReflectionProbeMode.Baked;
+        if (on) probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.refreshMode`](/wasm/api/types/unityengine/reflectionprobe#refreshmode), [`ReflectionProbe.customBakedTexture`](/wasm/api/types/unityengine/reflectionprobe#custombakedtexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/mode).
+
+### nearClipPlane
+
+`nearClipPlane` hides geometry right next to the capture point, such as the shiny statue the probe sits inside. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SkipNearby : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public float skip = 0.5f;
+
+    void Start()
+    {
+        probe.nearClipPlane = skip;
+    }
+}
+```
+
+Combine with [`ReflectionProbe.farClipPlane`](/wasm/api/types/unityengine/reflectionprobe#farclipplane). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/nearclipplane).
+
+### realtimeTexture
+
+`realtimeTexture` lets a realtime probe render into a cube RenderTexture you own, so another material can sample the same reflection. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class OwnProbeTarget : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public RenderTexture cubeTarget;
+    public Renderer screen;
+
+    void Start()
+    {
+        probe.realtimeTexture = cubeTarget;
+        screen.material.SetTexture("_Cube", cubeTarget);
+        probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.RenderProbe`](/wasm/api/types/unityengine/reflectionprobe#renderprobe), [`RenderTexture`](/wasm/api/types/unityengine/rendertexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/realtimetexture).
+
+### refreshMode
+
+EveryFrame keeps a disco ball's reflections live while the show runs; ViaScripting stops updates until `RenderProbe` is called. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class EveryFrameMirror : WasmBehaviour
+{
+    public ReflectionProbe probe;
+
+    [ExternallyVisible]
+    public void SetLive(bool live)
+    {
+        probe.refreshMode = live ? ReflectionProbeRefreshMode.EveryFrame : ReflectionProbeRefreshMode.ViaScripting;
+    }
+}
+```
+
+Combine with [`ReflectionProbe.timeSlicingMode`](/wasm/api/types/unityengine/reflectionprobe#timeslicingmode), [`ReflectionProbe.RenderProbe`](/wasm/api/types/unityengine/reflectionprobe#renderprobe). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/refreshmode).
+
+### renderDynamicObjects
+
+With `renderDynamicObjects` off the probe only captures static geometry, so players walking past do not end up frozen in the reflection. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class StaticOnly : WasmBehaviour
+{
+    public ReflectionProbe probe;
+
+    void Start()
+    {
+        probe.renderDynamicObjects = false;
+        probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.cullingMask`](/wasm/api/types/unityengine/reflectionprobe#cullingmask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/renderdynamicobjects).
+
+### RenderProbe
+
+With ViaScripting refresh the probe only renders when asked, so the room's reflections update when the door opens instead of every frame. An overload renders into your own RenderTexture. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class RefreshOnDoor : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Animator door;
+
+    void Start()
+    {
+        probe.mode = ReflectionProbeMode.Realtime;
+        probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+    }
+
+    [ExternallyVisible]
+    public void ToggleDoor()
+    {
+        door.SetBool("Open", !door.GetBool("Open"));
+        probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.refreshMode`](/wasm/api/types/unityengine/reflectionprobe#refreshmode), [`ReflectionProbe.IsFinishedRendering`](/wasm/api/types/unityengine/reflectionprobe#isfinishedrendering). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/renderprobe).
+
+### Reset
+
+`Reset` puts every probe setting back to Unity's defaults, which is handy after experimenting with values from a debug panel. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ProbeDefaults : WasmBehaviour
+{
+    public ReflectionProbe probe;
+
+    [ExternallyVisible]
+    public void RestoreDefaults()
+    {
+        probe.Reset();
+        Debug.Log($"Probe reset: size {probe.size}, intensity {probe.intensity}");
+    }
+}
+```
+
+Combine with [`ReflectionProbe.size`](/wasm/api/types/unityengine/reflectionprobe#size), [`ReflectionProbe.intensity`](/wasm/api/types/unityengine/reflectionprobe#intensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/reset).
+
+### resolution
+
+`resolution` is the size of each cube face in pixels. Lower values render faster and are fine for rough surfaces. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class QualityProbe : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public int low = 64;
+    public int high = 256;
+
+    [ExternallyVisible]
+    public void SetHighQuality(bool on)
+    {
+        probe.resolution = on ? high : low;
+        probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.hdr`](/wasm/api/types/unityengine/reflectionprobe#hdr), [`ReflectionProbe.maxBakedCubemapResolution`](/wasm/api/types/unityengine/reflectionprobe#maxbakedcubemapresolution). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/resolution).
+
+### shadowDistance
+
+`shadowDistance` is how far shadows are drawn in the probe's capture. Zero skips shadows, which makes realtime probes much cheaper. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class NoProbeShadows : WasmBehaviour
+{
+    public ReflectionProbe probe;
+
+    void Start()
+    {
+        probe.shadowDistance = 0f;
+        probe.RenderProbe();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.farClipPlane`](/wasm/api/types/unityengine/reflectionprobe#farclipplane). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/shadowdistance).
+
+### size
+
+`size` is the probe box in local units. Matching it to a scaled room box keeps box projection lined up with the walls. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ResizeWithRoom : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Transform room;
+
+    void Start()
+    {
+        probe.size = room.localScale;
+        probe.boxProjection = true;
+    }
+}
+```
+
+Combine with [`ReflectionProbe.center`](/wasm/api/types/unityengine/reflectionprobe#center), [`ReflectionProbe.bounds`](/wasm/api/types/unityengine/reflectionprobe#bounds). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/size).
+
+### texture
+
+`texture` is whatever the probe currently uses: the baked, custom or realtime cubemap depending on mode. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ProbeTextureInfo : WasmBehaviour
+{
+    public ReflectionProbe probe;
+
+    [ExternallyVisible]
+    public void Report()
+    {
+        Texture current = probe.texture;
+        Debug.Log(current != null ? $"{probe.name} uses {current.name}, {current.width}px" : "No texture yet");
+    }
+}
+```
+
+Combine with [`ReflectionProbe.bakedTexture`](/wasm/api/types/unityengine/reflectionprobe#bakedtexture), [`ReflectionProbe.realtimeTexture`](/wasm/api/types/unityengine/reflectionprobe#realtimetexture). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/texture).
+
+### textureHDRDecodeValues
+
+These values decode the probe's HDR cubemap. Pass them along with the texture when a custom shader samples the probe directly. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ProbeHdrDecode : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Renderer ball;
+
+    void Start()
+    {
+        ball.material.SetTexture("_Cube", probe.texture);
+        ball.material.SetVector("_Cube_HDR", probe.textureHDRDecodeValues);
+    }
+}
+```
+
+Combine with [`ReflectionProbe.texture`](/wasm/api/types/unityengine/reflectionprobe#texture), [`ReflectionProbe.defaultTextureHDRDecodeValues`](/wasm/api/types/unityengine/reflectionprobe#defaulttexturehdrdecodevalues). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/texturehdrdecodevalues).
+
+### timeSlicingMode
+
+IndividualFaces spreads a realtime update over several frames, one face at a time, which avoids frame spikes in a world with a live probe. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SlicedRefresh : WasmBehaviour
+{
+    public ReflectionProbe probe;
+
+    void Start()
+    {
+        probe.refreshMode = ReflectionProbeRefreshMode.EveryFrame;
+        probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
+    }
+}
+```
+
+Combine with [`ReflectionProbe.refreshMode`](/wasm/api/types/unityengine/reflectionprobe#refreshmode), [`ReflectionProbe.IsFinishedRendering`](/wasm/api/types/unityengine/reflectionprobe#isfinishedrendering). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/timeslicingmode).
+
+### UpdateCachedState
+
+The static `UpdateCachedState` refreshes Unity's cached probe positions and bounds so renderers pick the right probe after one moves, here a probe riding with an elevator. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ProbeMoved : WasmBehaviour
+{
+    public ReflectionProbe probe;
+    public Transform elevator;
+
+    void Update()
+    {
+        probe.transform.position = elevator.position;
+        ReflectionProbe.UpdateCachedState();
+    }
+}
+```
+
+Combine with [`ReflectionProbe.center`](/wasm/api/types/unityengine/reflectionprobe#center), [`ReflectionProbe.bounds`](/wasm/api/types/unityengine/reflectionprobe#bounds). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/reflectionprobe/updatecachedstate).
+
+## Combine with
+
+These are often used together with this type: [`RenderSettings`](/wasm/api/types/unityengine/rendersettings), [`Light`](/wasm/api/types/unityengine/light).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

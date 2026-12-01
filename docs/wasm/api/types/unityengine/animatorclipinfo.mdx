@@ -1,0 +1,115 @@
+---
+title: "AnimatorClipInfo"
+description: "UnityEngine.AnimatorClipInfo for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Which clip an Animator layer is playing and how much it contributes to the blend. Get the array from `Animator.GetCurrentAnimatorClipInfo`. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AnimatorClipInfo](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorclipinfo) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Show the playing clip on a debug panel** (prop script). Lists each clip on the base layer with its blend weight, which is handy for checking blend trees on a dancing prop. Calling this every frame costs a host call, so move it to a slower timer for production.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClipReadout : WasmBehaviour
+{
+    public Animator dancer;
+    public TextMeshPro panel;
+
+    void Update()
+    {
+        AnimatorClipInfo[] clips = dancer.GetCurrentAnimatorClipInfo(0);
+        string text = "";
+        foreach (AnimatorClipInfo info in clips)
+        {
+            if (info.clip == null) continue;
+            text += info.clip.name + "  " + (info.weight * 100f).ToString("F0") + "%\n";
+        }
+        panel.text = text;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`clip`](#clip) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`weight`](#weight) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### clip
+
+`clip` is the AnimationClip playing in the current state. A cheer plays when the main clip changes to Victory. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClipEventSound : WasmBehaviour
+{
+    public Animator animator;
+    public AudioSource voice;
+    public AudioClip cheer;
+    private string last;
+
+    void Update()
+    {
+        AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
+        if (clips.Length == 0 || clips[0].clip.name == last) return;
+        last = clips[0].clip.name;
+        if (last == "Victory") voice.PlayOneShot(cheer);
+    }
+}
+```
+
+Combine with [`AnimatorClipInfo.weight`](/wasm/api/types/unityengine/animatorclipinfo#weight), [`AudioSource.PlayOneShot`](/wasm/api/types/unityengine/audiosource#playoneshot). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorclipinfo/clip).
+
+### weight
+
+`weight` is the clip's share of the blend. In a blend tree, the label shows whichever clip dominates. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class DominantClip : WasmBehaviour
+{
+    public Animator animator;
+    public TMP_Text label;
+
+    void Update()
+    {
+        AnimatorClipInfo best = default;
+        foreach (AnimatorClipInfo info in animator.GetCurrentAnimatorClipInfo(0))
+            if (info.weight > best.weight) best = info;
+        if (best.clip != null) label.text = best.clip.name;
+    }
+}
+```
+
+Combine with [`AnimatorClipInfo.clip`](/wasm/api/types/unityengine/animatorclipinfo#clip), [`Animator.GetCurrentAnimatorClipInfo`](/wasm/api/types/unityengine/animator#getcurrentanimatorclipinfo). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorclipinfo/weight).
+
+## Combine with
+
+These are often used together with this type: [`Animator.GetCurrentAnimatorClipInfo`](/wasm/api/types/unityengine/animator#getcurrentanimatorclipinfo), [`AnimationClip`](/wasm/api/types/unityengine/animationclip), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

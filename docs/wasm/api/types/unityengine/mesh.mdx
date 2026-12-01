@@ -1,0 +1,2681 @@
+---
+title: "Mesh"
+description: "UnityEngine.Mesh for ChilloutVR WASM scripts: 77 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Geometry data: vertices, triangles, normals, UVs, colors, submeshes and blend shapes. World scripts can build meshes from nothing with new Mesh(), and prop scripts can read and edit meshes that belong to their own content, such as the per object copy from MeshFilter.mesh. It has 77 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 76 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.Mesh](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Build a rippling water plane in a world** (world script). The script creates a grid mesh at startup, assigns it to a MeshFilter, and moves the vertices every frame to make waves. Creating a mesh is a world feature, so put this on a world object with a MeshFilter and a MeshRenderer that uses a water material.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WaterPlane : WasmBehaviour
+{
+    public MeshFilter filter;
+    public int size = 32;
+    public float spacing = 0.5f;
+    private Mesh mesh;
+    private Vector3[] verts;
+
+    void Start()
+    {
+        mesh = new Mesh();
+        mesh.MarkDynamic();
+        verts = new Vector3[size * size];
+        int[] tris = new int[(size - 1) * (size - 1) * 6];
+        for (int z = 0, t = 0; z < size; z++)
+            for (int x = 0; x < size; x++)
+            {
+                verts[z * size + x] = new Vector3(x * spacing, 0f, z * spacing);
+                if (x == size - 1 || z == size - 1) continue;
+                int i = z * size + x;
+                tris[t++] = i; tris[t++] = i + size; tris[t++] = i + 1;
+                tris[t++] = i + 1; tris[t++] = i + size; tris[t++] = i + size + 1;
+            }
+        mesh.vertices = verts;
+        mesh.triangles = tris;
+        filter.sharedMesh = mesh;
+    }
+    void Update()
+    {
+        for (int i = 0; i < verts.Length; i++)
+            verts[i].y = Mathf.Sin(Time.time * 2f + verts[i].x + verts[i].z * 0.7f) * 0.1f;
+        mesh.vertices = verts;
+        mesh.RecalculateNormals();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh) | constructor | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`AddBlendShapeFrame`](#addblendshapeframe) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`bindposeCount`](#bindposecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`bindposes`](#bindposes) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`blendShapeCount`](#blendshapecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`boneWeights`](#boneweights) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bounds`](#bounds) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Clear`](#clear) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ClearBlendShapes`](#clearblendshapes) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`colors`](#colors) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`colors32`](#colors32) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`CombineMeshes`](#combinemeshes) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetBaseVertex`](#getbasevertex) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetBlendShapeBufferRange`](#getblendshapebufferrange) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetBlendShapeFrameCount`](#getblendshapeframecount) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetBlendShapeFrameVertices`](#getblendshapeframevertices) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetBlendShapeFrameWeight`](#getblendshapeframeweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetBlendShapeIndex`](#getblendshapeindex) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetBlendShapeName`](#getblendshapename) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetIndexCount`](#getindexcount) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetIndexStart`](#getindexstart) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetIndices`](#getindices) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetSubMesh`](#getsubmesh) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTopology`](#gettopology) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetTriangles`](#gettriangles) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetUVDistributionMetric`](#getuvdistributionmetric) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVertexAttribute`](#getvertexattribute) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVertexAttributeDimension`](#getvertexattributedimension) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVertexAttributeFormat`](#getvertexattributeformat) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVertexAttributeOffset`](#getvertexattributeoffset) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVertexAttributes`](#getvertexattributes) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVertexAttributeStream`](#getvertexattributestream) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetVertexBufferStride`](#getvertexbufferstride) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasVertexAttribute`](#hasvertexattribute) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`indexBufferTarget`](#indexbuffertarget) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`indexFormat`](#indexformat) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`isReadable`](#isreadable) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`MarkDynamic`](#markdynamic) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`MarkModified`](#markmodified) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`normals`](#normals) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Optimize`](#optimize) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`OptimizeIndexBuffers`](#optimizeindexbuffers) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`OptimizeReorderVertexBuffer`](#optimizereordervertexbuffer) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`RecalculateBounds`](#recalculatebounds) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`RecalculateNormals`](#recalculatenormals) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`RecalculateTangents`](#recalculatetangents) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`RecalculateUVDistributionMetric`](#recalculateuvdistributionmetric) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`RecalculateUVDistributionMetrics`](#recalculateuvdistributionmetrics) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetColors`](#setcolors) | method (12 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetIndexBufferParams`](#setindexbufferparams) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetIndices`](#setindices) | method (10 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetNormals`](#setnormals) | method (6 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSubMesh`](#setsubmesh) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSubMeshes`](#setsubmeshes) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTangents`](#settangents) | method (6 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTriangles`](#settriangles) | method (12 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetUVs`](#setuvs) | method (18 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetVertexBufferParams`](#setvertexbufferparams) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetVertices`](#setvertices) | method (6 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`skinWeightBufferLayout`](#skinweightbufferlayout) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`subMeshCount`](#submeshcount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`tangents`](#tangents) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`triangles`](#triangles) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`UploadMeshData`](#uploadmeshdata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`uv`](#uv) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`uv2`](#uv2) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`uv3`](#uv3) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`uv4`](#uv4) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`uv5`](#uv5) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`uv6`](#uv6) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`uv7`](#uv7) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`uv8`](#uv8) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`vertexAttributeCount`](#vertexattributecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`vertexBufferCount`](#vertexbuffercount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`vertexBufferTarget`](#vertexbuffertarget) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`vertexCount`](#vertexcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`vertices`](#vertices) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddBlendShapeFrame
+
+AddBlendShapeFrame adds a target shape made of per vertex offsets. The script copies a source mesh, adds a Bulge shape that pushes every vertex outward, and drives it at half strength on a SkinnedMeshRenderer. The source mesh needs Read/Write enabled. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BulgeShape : WasmBehaviour
+{
+    public MeshFilter filter;
+    public SkinnedMeshRenderer skinned;
+
+    void Start()
+    {
+        Mesh mesh = new Mesh();
+        mesh.CombineMeshes(new[] { new CombineInstance { mesh = filter.sharedMesh, transform = Matrix4x4.identity } });
+        Vector3[] baseVerts = mesh.vertices;
+        Vector3[] delta = new Vector3[baseVerts.Length];
+        for (int i = 0; i < delta.Length; i++)
+            delta[i] = baseVerts[i].normalized * 0.2f;
+        mesh.AddBlendShapeFrame("Bulge", 100f, delta, null, null);
+        skinned.sharedMesh = mesh;
+        skinned.SetBlendShapeWeight(mesh.GetBlendShapeIndex("Bulge"), 50f);
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.SetBlendShapeWeight`](/wasm/api/types/unityengine/skinnedmeshrenderer#setblendshapeweight), [`Mesh.GetBlendShapeIndex`](/wasm/api/types/unityengine/mesh#getblendshapeindex), [`Mesh.ClearBlendShapes`](/wasm/api/types/unityengine/mesh#clearblendshapes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/addblendshapeframe).
+
+### bindposeCount
+
+bindposeCount returns how many bind pose matrices the mesh has without copying the array. It should equal the renderer's bone count, so the script uses it as a cheap sanity check on a skinned prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkinInfo : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+    public TMP_Text label;
+
+    void Start()
+    {
+        Mesh mesh = skinned.sharedMesh;
+        int bones = skinned.bones.Length;
+        label.text = mesh.bindposeCount == bones
+            ? $"{bones} bones, bind poses match"
+            : $"Warning: {mesh.bindposeCount} bind poses for {bones} bones";
+    }
+}
+```
+
+Combine with [`Mesh.bindposes`](/wasm/api/types/unityengine/mesh#bindposes), [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/bindposecount).
+
+### bindposes
+
+bindposes are the inverse bone matrices at bind time, one per bone, in the same order as SkinnedMeshRenderer.bones. The script builds a two bone flag in a world: moving or animating the tip transform bends the cloth edge with it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkinnedFlag : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+    public Transform pole;
+    public Transform tip;
+
+    void Start()
+    {
+        Mesh mesh = new Mesh();
+        mesh.vertices = new[] { new Vector3(0, 0, 0), new Vector3(0, 1, 0), new Vector3(1, 1, 0), new Vector3(1, 0, 0) };
+        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
+        var w0 = new BoneWeight { boneIndex0 = 0, weight0 = 1f };
+        var w1 = new BoneWeight { boneIndex0 = 1, weight0 = 1f };
+        mesh.boneWeights = new[] { w0, w0, w1, w1 };
+        Matrix4x4 root = skinned.transform.localToWorldMatrix;
+        mesh.bindposes = new[] { pole.worldToLocalMatrix * root, tip.worldToLocalMatrix * root };
+        mesh.RecalculateNormals();
+        skinned.bones = new[] { pole, tip };
+        skinned.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights), [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones), [`Mesh.bindposeCount`](/wasm/api/types/unityengine/mesh#bindposecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/bindposes).
+
+### blendShapeCount
+
+blendShapeCount is the number of blend shapes on the mesh, and shape indices run from 0 to that count minus one. Wire Randomize to an interactable to give a face prop a random expression on each press. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RandomExpression : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+
+    [ExternallyVisible]
+    public void Randomize()
+    {
+        int count = skinned.sharedMesh.blendShapeCount;
+        for (int i = 0; i < count; i++)
+            skinned.SetBlendShapeWeight(i, 0f);
+        if (count == 0) return;
+        skinned.SetBlendShapeWeight(UnityEngine.Random.Range(0, count), 100f);
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.SetBlendShapeWeight`](/wasm/api/types/unityengine/skinnedmeshrenderer#setblendshapeweight), [`Mesh.GetBlendShapeName`](/wasm/api/types/unityengine/mesh#getblendshapename). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/blendshapecount).
+
+### boneWeights
+
+boneWeights returns up to four bone influences per vertex. The script audits a skinned prop for vertices whose weights do not add up to one, which usually shows up as stretching. The mesh needs Read/Write enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeightAudit : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+
+    void Start()
+    {
+        BoneWeight[] weights = skinned.sharedMesh.boneWeights;
+        int unweighted = 0;
+        int multi = 0;
+        foreach (BoneWeight w in weights)
+        {
+            float sum = w.weight0 + w.weight1 + w.weight2 + w.weight3;
+            if (sum < 0.99f) unweighted++;
+            if (w.weight1 > 0f) multi++;
+        }
+        Debug.Log($"{weights.Length} vertices, {unweighted} not fully weighted, {multi} use more than one bone");
+    }
+}
+```
+
+Combine with [`BoneWeight`](/wasm/api/types/unityengine/boneweight), [`Mesh.bindposes`](/wasm/api/types/unityengine/mesh#bindposes), [`Mesh.skinWeightBufferLayout`](/wasm/api/types/unityengine/mesh#skinweightbufferlayout). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/boneweights).
+
+### bounds
+
+bounds is the mesh's box in local space. The script uses the bottom of that box to drop a prop so its lowest point rests exactly on the surface below it, whatever its pivot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SitOnFloor : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Bounds b = filter.sharedMesh.bounds;
+        Vector3 bottom = new Vector3(b.center.x, b.min.y, b.center.z);
+        Vector3 offset = filter.transform.TransformVector(bottom);
+        if (Physics.Raycast(filter.transform.position + Vector3.up, Vector3.down, out RaycastHit hit, 10f))
+            filter.transform.position = hit.point - offset;
+    }
+}
+```
+
+Combine with [`Mesh.RecalculateBounds`](/wasm/api/types/unityengine/mesh#recalculatebounds), [`Renderer.bounds`](/wasm/api/types/unityengine/renderer#bounds), [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/bounds).
+
+### Clear
+
+Clear empties the vertex and index data so you can fill the mesh again with a different vertex count. Without it, assigning fewer vertices than the old triangles reference throws an error. Wire MakeBig to a button to rebuild the tile larger. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RebuildableTile : WasmBehaviour
+{
+    public MeshFilter filter;
+    private Mesh mesh;
+
+    void Start()
+    {
+        mesh = new Mesh();
+        filter.sharedMesh = mesh;
+        Build(1f);
+    }
+
+    [ExternallyVisible]
+    public void MakeBig() { Build(3f); }
+
+    private void Build(float s)
+    {
+        mesh.Clear();
+        mesh.vertices = new[] { new Vector3(0, 0, 0), new Vector3(0, 0, s), new Vector3(s, 0, s), new Vector3(s, 0, 0) };
+        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+    }
+}
+```
+
+Combine with [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Mesh.triangles`](/wasm/api/types/unityengine/mesh#triangles), [`Mesh.RecalculateBounds`](/wasm/api/types/unityengine/mesh#recalculatebounds). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/clear).
+
+### ClearBlendShapes
+
+ClearBlendShapes removes every blend shape from the mesh, which also drops the cost of evaluating them. Only do this on a mesh that belongs to your prop, because a shared asset changes for every object that uses it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StripBlendShapes : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+    public TMP_Text label;
+
+    [ExternallyVisible]
+    public void Strip()
+    {
+        Mesh mesh = skinned.sharedMesh;
+        int before = mesh.blendShapeCount;
+        mesh.ClearBlendShapes();
+        label.text = $"Removed {before} blend shapes";
+    }
+}
+```
+
+Combine with [`Mesh.blendShapeCount`](/wasm/api/types/unityengine/mesh#blendshapecount), [`Mesh.AddBlendShapeFrame`](/wasm/api/types/unityengine/mesh#addblendshapeframe). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/clearblendshapes).
+
+### colors
+
+colors holds one Color per vertex. The script lets a brush trigger collider paint a canvas prop by coloring nearby vertices, so denser meshes give finer strokes. The material needs a shader that shows vertex colors. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintOnTouch : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color paint = Color.red;
+    public float radius = 0.1f;
+
+    private Mesh mesh;
+    private Vector3[] verts;
+    private Color[] colors;
+
+    void Start()
+    {
+        mesh = filter.mesh;
+        verts = mesh.vertices;
+        colors = new Color[verts.Length];
+        for (int i = 0; i < colors.Length; i++) colors[i] = Color.white;
+        mesh.colors = colors;
+    }
+
+    void OnTriggerStay(Collider brush)
+    {
+        Vector3 local = filter.transform.InverseTransformPoint(brush.transform.position);
+        for (int i = 0; i < verts.Length; i++)
+            if ((verts[i] - local).sqrMagnitude < radius * radius) colors[i] = paint;
+        mesh.colors = colors;
+    }
+}
+```
+
+Combine with [`Mesh.colors32`](/wasm/api/types/unityengine/mesh#colors32), [`Mesh.SetColors`](/wasm/api/types/unityengine/mesh#setcolors), [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/colors).
+
+### colors32
+
+colors32 stores vertex colors as four bytes each, which is smaller and faster to set than colors. The script recolors a flag prop for everyone when someone picks a team; loopback makes the sender's own copy update too. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeamColorSync : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color32[] teamColors = { new Color32(220, 40, 40, 255), new Color32(40, 90, 220, 255) };
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
+    [ExternallyVisible]
+    public void PickTeam(int team)
+    {
+        Networking.SendMessage(new byte[] { (byte)team }, null, SendType.Reliable, true);
+    }
+
+    private void OnMessage(Player sender, System.Span<byte> msg)
+    {
+        Mesh mesh = filter.mesh;
+        var c = new Color32[mesh.vertexCount];
+        for (int i = 0; i < c.Length; i++) c[i] = teamColors[msg[0] % teamColors.Length];
+        mesh.colors32 = c;
+    }
+}
+```
+
+Combine with [`Mesh.colors`](/wasm/api/types/unityengine/mesh#colors), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/colors32).
+
+### CombineMeshes
+
+CombineMeshes bakes many meshes into one so a cluster of world decorations draws with fewer calls. Each CombineInstance takes a mesh and a matrix that places it relative to the target. The parts are hidden after merging, and all of them should share one material when mergeSubMeshes is true. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class MergeDecorations : WasmBehaviour
+{
+    public MeshFilter target;
+    public MeshFilter[] parts;
+
+    void Start()
+    {
+        var combine = new CombineInstance[parts.Length];
+        Matrix4x4 toLocal = target.transform.worldToLocalMatrix;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            combine[i].mesh = parts[i].sharedMesh;
+            combine[i].transform = toLocal * parts[i].transform.localToWorldMatrix;
+            parts[i].gameObject.SetActive(false);
+        }
+        Mesh merged = new Mesh();
+        merged.indexFormat = IndexFormat.UInt32;
+        merged.CombineMeshes(combine, true, true);
+        target.sharedMesh = merged;
+    }
+}
+```
+
+Combine with [`CombineInstance`](/wasm/api/types/unityengine/combineinstance), [`Mesh.indexFormat`](/wasm/api/types/unityengine/mesh#indexformat), [`Transform.localToWorldMatrix`](/wasm/api/types/unityengine/transform#localtoworldmatrix). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/combinemeshes).
+
+### GetBaseVertex
+
+GetBaseVertex returns the offset added to every index of a submesh. It is usually 0, but meshes made by CombineMeshes or SetIndices with a baseVertex can use it. The script lists the index layout of each submesh on a debug label. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SubMeshReport : WasmBehaviour
+{
+    public MeshFilter filter;
+    public TMP_Text label;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        string text = "";
+        for (int i = 0; i < mesh.subMeshCount; i++)
+            text += $"Submesh {i}: start {mesh.GetIndexStart(i)}, count {mesh.GetIndexCount(i)}, base vertex {mesh.GetBaseVertex(i)}\n";
+        label.text = text;
+    }
+}
+```
+
+Combine with [`Mesh.GetIndexStart`](/wasm/api/types/unityengine/mesh#getindexstart), [`Mesh.GetIndexCount`](/wasm/api/types/unityengine/mesh#getindexcount), [`Mesh.subMeshCount`](/wasm/api/types/unityengine/mesh#submeshcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getbasevertex).
+
+### GetBlendShapeBufferRange
+
+GetBlendShapeBufferRange returns where a blend shape's deltas sit in the GPU blend shape buffer. The struct has no readable fields in the WASM module, so in practice this is only useful as a quick existence check; use GetBlendShapeFrameVertices to read the actual deltas. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlendShapeRangeCheck : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+    public string shapeName = "Smile";
+
+    void Start()
+    {
+        Mesh mesh = skinned.sharedMesh;
+        int index = mesh.GetBlendShapeIndex(shapeName);
+        if (index < 0)
+        {
+            Debug.Log($"{shapeName} not found");
+            return;
+        }
+        BlendShapeBufferRange range = mesh.GetBlendShapeBufferRange(index);
+        Debug.Log($"{shapeName} has GPU buffer range data: {range}");
+    }
+}
+```
+
+Combine with [`Mesh.GetBlendShapeIndex`](/wasm/api/types/unityengine/mesh#getblendshapeindex), [`Mesh.GetBlendShapeFrameVertices`](/wasm/api/types/unityengine/mesh#getblendshapeframevertices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getblendshapebufferrange).
+
+### GetBlendShapeFrameCount
+
+Most blend shapes have one frame at weight 100, but in between shapes can have several frames that Unity blends between. GetBlendShapeFrameCount tells you how many to loop over before reading each frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlendShapeFrames : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+
+    void Start()
+    {
+        Mesh mesh = skinned.sharedMesh;
+        for (int s = 0; s < mesh.blendShapeCount; s++)
+        {
+            int frames = mesh.GetBlendShapeFrameCount(s);
+            string weights = "";
+            for (int f = 0; f < frames; f++)
+                weights += mesh.GetBlendShapeFrameWeight(s, f) + " ";
+            Debug.Log($"{mesh.GetBlendShapeName(s)}: {frames} frames at {weights}");
+        }
+    }
+}
+```
+
+Combine with [`Mesh.GetBlendShapeFrameWeight`](/wasm/api/types/unityengine/mesh#getblendshapeframeweight), [`Mesh.GetBlendShapeName`](/wasm/api/types/unityengine/mesh#getblendshapename), [`Mesh.blendShapeCount`](/wasm/api/types/unityengine/mesh#blendshapecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getblendshapeframecount).
+
+### GetBlendShapeFrameVertices
+
+GetBlendShapeFrameVertices fills arrays you provide with the per vertex offsets of one blend shape frame. The arrays must be vertexCount long; pass null for normals or tangents you do not need. The script measures how far a shape moves the mesh. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlendShapeExtent : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+    public string shapeName = "Inflate";
+
+    void Start()
+    {
+        Mesh mesh = skinned.sharedMesh;
+        int shape = mesh.GetBlendShapeIndex(shapeName);
+        if (shape < 0) return;
+        var deltas = new Vector3[mesh.vertexCount];
+        mesh.GetBlendShapeFrameVertices(shape, 0, deltas, null, null);
+        float max = 0f;
+        for (int i = 0; i < deltas.Length; i++)
+            max = Mathf.Max(max, deltas[i].magnitude);
+        Debug.Log($"{shapeName} moves vertices up to {max:F3} units");
+    }
+}
+```
+
+Combine with [`Mesh.GetBlendShapeIndex`](/wasm/api/types/unityengine/mesh#getblendshapeindex), [`Mesh.vertexCount`](/wasm/api/types/unityengine/mesh#vertexcount), [`Mesh.AddBlendShapeFrame`](/wasm/api/types/unityengine/mesh#addblendshapeframe). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getblendshapeframevertices).
+
+### GetBlendShapeFrameWeight
+
+GetBlendShapeFrameWeight returns the weight at which a frame is fully applied. Reading the last frame's weight means the sweep reaches the full shape even on meshes exported with a weight other than 100. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlendShapeSweep : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+    public string shapeName = "Open";
+    public float speed = 1f;
+
+    private int shape = -1;
+    private float fullWeight = 100f;
+
+    void Start()
+    {
+        Mesh mesh = skinned.sharedMesh;
+        shape = mesh.GetBlendShapeIndex(shapeName);
+        if (shape >= 0)
+            fullWeight = mesh.GetBlendShapeFrameWeight(shape, mesh.GetBlendShapeFrameCount(shape) - 1);
+    }
+
+    void Update()
+    {
+        if (shape < 0) return;
+        skinned.SetBlendShapeWeight(shape, Mathf.PingPong(Time.time * speed, 1f) * fullWeight);
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.SetBlendShapeWeight`](/wasm/api/types/unityengine/skinnedmeshrenderer#setblendshapeweight), [`Mesh.GetBlendShapeFrameCount`](/wasm/api/types/unityengine/mesh#getblendshapeframecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getblendshapeframeweight).
+
+### GetBlendShapeIndex
+
+GetBlendShapeIndex looks up a blend shape by name and returns minus one when it is missing. Look it up once in Start and keep the index. The script makes a mascot prop blink at random intervals. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlinkProp : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+
+    private int blink;
+    private float nextBlink;
+
+    void Start()
+    {
+        blink = skinned.sharedMesh.GetBlendShapeIndex("Blink");
+        nextBlink = Time.time + 3f;
+    }
+
+    void Update()
+    {
+        if (blink < 0) return;
+        float t = Time.time - nextBlink;
+        if (t > 0.2f) nextBlink = Time.time + UnityEngine.Random.Range(2f, 6f);
+        float w = t > 0f && t < 0.2f ? Mathf.Sin(t / 0.2f * Mathf.PI) * 100f : 0f;
+        skinned.SetBlendShapeWeight(blink, w);
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.SetBlendShapeWeight`](/wasm/api/types/unityengine/skinnedmeshrenderer#setblendshapeweight), [`Mesh.GetBlendShapeName`](/wasm/api/types/unityengine/mesh#getblendshapename). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getblendshapeindex).
+
+### GetBlendShapeName
+
+GetBlendShapeName returns the name of the shape at an index. The script fills a label with every shape on the prop's mesh, which helps when you need the exact names for GetBlendShapeIndex. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlendShapeList : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+    public TMP_Text label;
+
+    void Start()
+    {
+        Mesh mesh = skinned.sharedMesh;
+        string text = $"{mesh.blendShapeCount} blend shapes\n";
+        for (int i = 0; i < mesh.blendShapeCount; i++)
+            text += $"{i}: {mesh.GetBlendShapeName(i)}\n";
+        label.text = text;
+    }
+}
+```
+
+Combine with [`Mesh.blendShapeCount`](/wasm/api/types/unityengine/mesh#blendshapecount), [`Mesh.GetBlendShapeIndex`](/wasm/api/types/unityengine/mesh#getblendshapeindex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getblendshapename).
+
+### GetIndexCount
+
+GetIndexCount reads how many indices a submesh has without copying the index array, so it works even when the mesh is not readable. Dividing by three gives triangles. The script totals the triangle count across a prop's parts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TriangleCounter : WasmBehaviour
+{
+    public MeshFilter[] filters;
+    public TMP_Text label;
+
+    void Start()
+    {
+        long total = 0;
+        foreach (MeshFilter f in filters)
+        {
+            Mesh mesh = f.sharedMesh;
+            if (mesh == null) continue;
+            for (int s = 0; s < mesh.subMeshCount; s++)
+                if (mesh.GetTopology(s) == MeshTopology.Triangles)
+                    total += mesh.GetIndexCount(s) / 3;
+        }
+        label.text = $"{total} triangles";
+    }
+}
+```
+
+Combine with [`Mesh.GetTopology`](/wasm/api/types/unityengine/mesh#gettopology), [`Mesh.subMeshCount`](/wasm/api/types/unityengine/mesh#submeshcount), [`Mesh.GetIndexStart`](/wasm/api/types/unityengine/mesh#getindexstart). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getindexcount).
+
+### GetIndexStart
+
+GetIndexStart gives the position of a submesh's first index in the shared index buffer. Together with GetIndexCount it tells you which slice of the full triangle list belongs to each material slot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SubMeshOffsets : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        int[] all = mesh.triangles;
+        for (int s = 0; s < mesh.subMeshCount; s++)
+        {
+            uint start = mesh.GetIndexStart(s);
+            uint count = mesh.GetIndexCount(s);
+            Debug.Log($"Submesh {s} uses indices {start} to {start + count} of {all.Length}");
+        }
+    }
+}
+```
+
+Combine with [`Mesh.GetIndexCount`](/wasm/api/types/unityengine/mesh#getindexcount), [`Mesh.triangles`](/wasm/api/types/unityengine/mesh#triangles), [`Mesh.GetBaseVertex`](/wasm/api/types/unityengine/mesh#getbasevertex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getindexstart).
+
+### GetIndices
+
+GetIndices returns the index list of one submesh whatever its topology. Check GetTopology first so you know how to read it. The script outlines the first 50 triangles with a LineRenderer placed on the same object; the mesh needs Read/Write enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WireframeLines : WasmBehaviour
+{
+    public MeshFilter source;
+    public LineRenderer line;
+
+    void Start()
+    {
+        Mesh mesh = source.sharedMesh;
+        if (mesh.GetTopology(0) != MeshTopology.Triangles) return;
+        int[] idx = mesh.GetIndices(0);
+        Vector3[] verts = mesh.vertices;
+        int tris = Mathf.Min(idx.Length / 3, 50);
+        line.useWorldSpace = false;
+        line.positionCount = tris * 4;
+        for (int t = 0; t < tris; t++)
+            for (int k = 0; k < 4; k++)
+                line.SetPosition(t * 4 + k, verts[idx[t * 3 + k % 3]]);
+    }
+}
+```
+
+Combine with [`Mesh.GetTopology`](/wasm/api/types/unityengine/mesh#gettopology), [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`LineRenderer.SetPosition`](/wasm/api/types/unityengine/linerenderer#setposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getindices).
+
+### GetSubMesh
+
+GetSubMesh returns the descriptor Unity keeps for a submesh. Its fields are not readable from WASM, so use it to copy a descriptor back with SetSubMesh, and use GetIndexStart, GetIndexCount and GetTopology to read the values. The script copies only the first material slot of a mesh into a new one. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SplitFirstSubMesh : WasmBehaviour
+{
+    public MeshFilter source;
+    public MeshFilter target;
+
+    void Start()
+    {
+        Mesh src = source.sharedMesh;
+        Mesh copy = new Mesh();
+        copy.vertices = src.vertices;
+        copy.subMeshCount = 1;
+        copy.SetTriangles(src.GetTriangles(0), 0);
+        SubMeshDescriptor desc = copy.GetSubMesh(0);
+        copy.SetSubMesh(0, desc, MeshUpdateFlags.Default);
+        copy.RecalculateNormals();
+        target.sharedMesh = copy;
+    }
+}
+```
+
+Combine with [`Mesh.SetSubMesh`](/wasm/api/types/unityengine/mesh#setsubmesh), [`Mesh.GetTriangles`](/wasm/api/types/unityengine/mesh#gettriangles), [`Mesh.GetIndexCount`](/wasm/api/types/unityengine/mesh#getindexcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getsubmesh).
+
+### GetTopology
+
+GetTopology tells you whether a submesh is triangles, quads, lines or points. Physics only works with triangle meshes, so the script assigns the mesh to a MeshCollider only when every submesh is made of triangles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TopologyCheck : WasmBehaviour
+{
+    public MeshFilter filter;
+    public MeshCollider meshCollider;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        for (int s = 0; s < mesh.subMeshCount; s++)
+        {
+            if (mesh.GetTopology(s) != MeshTopology.Triangles)
+            {
+                Debug.Log($"Submesh {s} is {mesh.GetTopology(s)}, skipping collider");
+                return;
+            }
+        }
+        meshCollider.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollider#sharedmesh), [`Mesh.GetIndices`](/wasm/api/types/unityengine/mesh#getindices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/gettopology).
+
+### GetTriangles
+
+GetTriangles returns the triangle list of one submesh. Swapping two indices of each triangle reverses its winding, which turns a sphere prop inside out so you can stand in it. The mesh needs Read/Write enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlipFaces : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    [ExternallyVisible]
+    public void FlipInsideOut()
+    {
+        Mesh mesh = filter.mesh;
+        for (int s = 0; s < mesh.subMeshCount; s++)
+        {
+            int[] tris = mesh.GetTriangles(s);
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                int tmp = tris[i];
+                tris[i] = tris[i + 1];
+                tris[i + 1] = tmp;
+            }
+            mesh.SetTriangles(tris, s);
+        }
+        mesh.RecalculateNormals();
+    }
+}
+```
+
+Combine with [`Mesh.SetTriangles`](/wasm/api/types/unityengine/mesh#settriangles), [`MeshFilter.mesh`](/wasm/api/types/unityengine/meshfilter#mesh), [`Mesh.RecalculateNormals`](/wasm/api/types/unityengine/mesh#recalculatenormals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/gettriangles).
+
+### GetUVDistributionMetric
+
+GetUVDistributionMetric returns the average ratio between world area and UV area that texture mipmap streaming uses. A value of zero means it was never calculated, so the script recalculates it on the prop's own copy first. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TexelDensityReport : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        float metric = mesh.GetUVDistributionMetric(0);
+        if (metric <= 0f)
+        {
+            mesh = filter.mesh;
+            mesh.RecalculateUVDistributionMetric(0, 1e-9f);
+            metric = mesh.GetUVDistributionMetric(0);
+        }
+        Debug.Log($"UV0 distribution metric: {metric}");
+    }
+}
+```
+
+Combine with [`Mesh.RecalculateUVDistributionMetric`](/wasm/api/types/unityengine/mesh#recalculateuvdistributionmetric), [`Mesh.uv`](/wasm/api/types/unityengine/mesh#uv). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getuvdistributionmetric).
+
+### GetVertexAttribute
+
+GetVertexAttribute returns the descriptor at one position of the vertex layout. The descriptor's fields are not readable from WASM, so to inspect a specific attribute ask the mesh directly with GetVertexAttributeFormat or GetVertexAttributeDimension. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class LayoutDump : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        for (int i = 0; i < mesh.vertexAttributeCount; i++)
+        {
+            VertexAttributeDescriptor d = mesh.GetVertexAttribute(i);
+            Debug.Log($"Attribute {i}: {d}");
+        }
+        Debug.Log($"Stride of stream 0: {mesh.GetVertexBufferStride(0)} bytes");
+    }
+}
+```
+
+Combine with [`Mesh.vertexAttributeCount`](/wasm/api/types/unityengine/mesh#vertexattributecount), [`Mesh.GetVertexAttributeFormat`](/wasm/api/types/unityengine/mesh#getvertexattributeformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getvertexattribute).
+
+### GetVertexAttributeDimension
+
+GetVertexAttributeDimension returns how many components an attribute has, for example 2 for normal UVs or 4 for UVs that carry extra shader data. Check HasVertexAttribute first, because missing attributes return 0. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ColorChannelCheck : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        if (!mesh.HasVertexAttribute(VertexAttribute.TexCoord0))
+        {
+            Debug.Log("Mesh has no UVs");
+            return;
+        }
+        int dims = mesh.GetVertexAttributeDimension(VertexAttribute.TexCoord0);
+        Debug.Log(dims > 2 ? $"UV0 stores {dims} components, extra data is packed in it" : "UV0 is a plain 2D UV");
+    }
+}
+```
+
+Combine with [`Mesh.HasVertexAttribute`](/wasm/api/types/unityengine/mesh#hasvertexattribute), [`Mesh.SetUVs`](/wasm/api/types/unityengine/mesh#setuvs). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getvertexattributedimension).
+
+### GetVertexAttributeFormat
+
+GetVertexAttributeFormat reports the storage type of an attribute, such as Float32 or Float16. Meshes imported with vertex compression store some attributes at half precision, which matters if your script deforms them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class CompressionCheck : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        VertexAttributeFormat pos = mesh.GetVertexAttributeFormat(VertexAttribute.Position);
+        VertexAttributeFormat uv = mesh.GetVertexAttributeFormat(VertexAttribute.TexCoord0);
+        if (pos != VertexAttributeFormat.Float32)
+            Debug.Log($"Positions are compressed as {pos}, vertex edits lose precision");
+        Debug.Log($"Position {pos}, UV {uv}");
+    }
+}
+```
+
+Combine with [`Mesh.GetVertexAttributeDimension`](/wasm/api/types/unityengine/mesh#getvertexattributedimension), [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getvertexattributeformat).
+
+### GetVertexAttributeOffset
+
+GetVertexAttributeOffset returns the byte offset of an attribute inside one vertex in its stream. This is mainly diagnostic in a WASM script, for example to confirm the layout a custom shader expects. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class AttributeOffsets : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        VertexAttribute[] check = { VertexAttribute.Position, VertexAttribute.Normal, VertexAttribute.TexCoord0 };
+        foreach (VertexAttribute a in check)
+        {
+            if (!mesh.HasVertexAttribute(a)) continue;
+            int stream = mesh.GetVertexAttributeStream(a);
+            int offset = mesh.GetVertexAttributeOffset(a);
+            Debug.Log($"{a}: stream {stream}, byte offset {offset} of {mesh.GetVertexBufferStride(stream)}");
+        }
+    }
+}
+```
+
+Combine with [`Mesh.GetVertexAttributeStream`](/wasm/api/types/unityengine/mesh#getvertexattributestream), [`Mesh.GetVertexBufferStride`](/wasm/api/types/unityengine/mesh#getvertexbufferstride). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getvertexattributeoffset).
+
+### GetVertexAttributes
+
+GetVertexAttributes returns the whole vertex layout as an array, and a second overload fills an array you pass in and returns the count. Passing the layout to SetVertexBufferParams gives a new mesh the same attributes and formats as the source. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class CopyLayout : WasmBehaviour
+{
+    public MeshFilter source;
+    public MeshFilter target;
+
+    void Start()
+    {
+        Mesh src = source.sharedMesh;
+        VertexAttributeDescriptor[] layout = src.GetVertexAttributes();
+        Debug.Log($"Source uses {layout.Length} attributes");
+
+        Mesh copy = new Mesh();
+        copy.SetVertexBufferParams(src.vertexCount, layout);
+        copy.vertices = src.vertices;
+        copy.normals = src.normals;
+        copy.triangles = src.triangles;
+        target.sharedMesh = copy;
+    }
+}
+```
+
+Combine with [`Mesh.SetVertexBufferParams`](/wasm/api/types/unityengine/mesh#setvertexbufferparams), [`Mesh.vertexAttributeCount`](/wasm/api/types/unityengine/mesh#vertexattributecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getvertexattributes).
+
+### GetVertexAttributeStream
+
+GetVertexAttributeStream returns which vertex buffer holds an attribute. Most meshes use one stream, while skinned meshes often keep blend weights in a separate one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class StreamCheck : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        if (mesh.vertexBufferCount == 1)
+        {
+            Debug.Log("Single interleaved vertex stream");
+            return;
+        }
+        for (int a = 0; a <= (int)VertexAttribute.BlendIndices; a++)
+        {
+            var attr = (VertexAttribute)a;
+            if (mesh.HasVertexAttribute(attr))
+                Debug.Log($"{attr} is in stream {mesh.GetVertexAttributeStream(attr)}");
+        }
+    }
+}
+```
+
+Combine with [`Mesh.vertexBufferCount`](/wasm/api/types/unityengine/mesh#vertexbuffercount), [`Mesh.GetVertexAttributeOffset`](/wasm/api/types/unityengine/mesh#getvertexattributeoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getvertexattributestream).
+
+### GetVertexBufferStride
+
+GetVertexBufferStride returns the size in bytes of one vertex in a stream. Multiplying by vertexCount for every stream gives a quick estimate of the GPU memory a prop's meshes use. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MemoryEstimate : WasmBehaviour
+{
+    public MeshFilter[] filters;
+    public TMP_Text label;
+
+    void Start()
+    {
+        long bytes = 0;
+        foreach (MeshFilter f in filters)
+        {
+            Mesh m = f.sharedMesh;
+            for (int s = 0; s < m.vertexBufferCount; s++)
+                bytes += (long)m.GetVertexBufferStride(s) * m.vertexCount;
+        }
+        label.text = $"Vertex data: {bytes / 1024f:F1} KB";
+    }
+}
+```
+
+Combine with [`Mesh.vertexBufferCount`](/wasm/api/types/unityengine/mesh#vertexbuffercount), [`Mesh.vertexCount`](/wasm/api/types/unityengine/mesh#vertexcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/getvertexbufferstride).
+
+### HasVertexAttribute
+
+HasVertexAttribute tells you whether the mesh stores an attribute at all. Here it decides whether to tint existing vertex colors or start from white, since reading colors on a mesh without them returns an empty array. The material must use a shader that shows vertex colors. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class VertexColorTint : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color tint = Color.cyan;
+
+    void Start()
+    {
+        Mesh mesh = filter.mesh;
+        Color[] colors;
+        if (mesh.HasVertexAttribute(VertexAttribute.Color))
+            colors = mesh.colors;
+        else
+        {
+            colors = new Color[mesh.vertexCount];
+            for (int i = 0; i < colors.Length; i++) colors[i] = Color.white;
+        }
+        for (int i = 0; i < colors.Length; i++) colors[i] *= tint;
+        mesh.colors = colors;
+    }
+}
+```
+
+Combine with [`Mesh.colors`](/wasm/api/types/unityengine/mesh#colors), [`Mesh.GetVertexAttributeDimension`](/wasm/api/types/unityengine/mesh#getvertexattributedimension). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/hasvertexattribute).
+
+### indexBufferTarget
+
+indexBufferTarget sets extra usage flags for the mesh's index buffer, such as Raw for shaders that read it as a byte address buffer. GraphicsBuffer itself is not usable from WASM, so this only matters for shaders that sample the mesh buffers. Set it before filling the mesh. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class IndexBufferFlags : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = new Mesh();
+        mesh.indexBufferTarget |= GraphicsBuffer.Target.Raw;
+        mesh.vertices = new[] { Vector3.zero, Vector3.up, Vector3.right };
+        mesh.triangles = new[] { 0, 1, 2 };
+        filter.sharedMesh = mesh;
+        Debug.Log($"Index buffer target: {mesh.indexBufferTarget}");
+    }
+}
+```
+
+Combine with [`Mesh.vertexBufferTarget`](/wasm/api/types/unityengine/mesh#vertexbuffertarget), [`Mesh.indexFormat`](/wasm/api/types/unityengine/mesh#indexformat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/indexbuffertarget).
+
+### indexFormat
+
+indexFormat chooses 16 or 32 bit indices. The default UInt16 only addresses 65535 vertices, so a 300 by 300 terrain needs UInt32 set before the vertices are assigned. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class LargeTerrain : WasmBehaviour
+{
+    public MeshFilter filter;
+    public int res = 300;
+
+    void Start()
+    {
+        var verts = new Vector3[res * res];
+        var tris = new int[(res - 1) * (res - 1) * 6];
+        for (int z = 0, t = 0; z < res; z++)
+            for (int x = 0; x < res; x++)
+            {
+                verts[z * res + x] = new Vector3(x, Mathf.PerlinNoise(x * 0.02f, z * 0.02f) * 20f, z);
+                if (x == res - 1 || z == res - 1) continue;
+                int i = z * res + x;
+                tris[t++] = i; tris[t++] = i + res; tris[t++] = i + 1;
+                tris[t++] = i + 1; tris[t++] = i + res; tris[t++] = i + res + 1;
+            }
+        Mesh mesh = new Mesh();
+        mesh.indexFormat = verts.Length > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+        mesh.vertices = verts;
+        mesh.triangles = tris;
+        mesh.RecalculateNormals();
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.SetIndexBufferParams`](/wasm/api/types/unityengine/mesh#setindexbufferparams), [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/indexformat).
+
+### isReadable
+
+isReadable is false when the mesh's CPU data is not available, either because Read/Write is off in the import settings or because UploadMeshData freed it. Check it before reading vertices so the script fails with a clear message. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeDeform : WasmBehaviour
+{
+    public MeshFilter filter;
+    public float scale = 1.2f;
+
+    [ExternallyVisible]
+    public void Inflate()
+    {
+        Mesh mesh = filter.mesh;
+        if (!mesh.isReadable)
+        {
+            Debug.LogWarning("Enable Read/Write on this mesh's import settings");
+            return;
+        }
+        Vector3[] v = mesh.vertices;
+        for (int i = 0; i < v.Length; i++) v[i] *= scale;
+        mesh.vertices = v;
+        mesh.RecalculateBounds();
+    }
+}
+```
+
+Combine with [`Mesh.UploadMeshData`](/wasm/api/types/unityengine/mesh#uploadmeshdata), [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/isreadable).
+
+### MarkDynamic
+
+MarkDynamic tells Unity the mesh will be rewritten often, so it keeps the buffers in memory that is cheaper to update. Call it once before the first upload. The script draws a line that trails behind a moving object every frame. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DynamicRibbon : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Transform follow;
+    private Mesh mesh;
+    private Vector3[] verts = new Vector3[64];
+
+    void Start()
+    {
+        mesh = new Mesh();
+        mesh.MarkDynamic();
+        int[] idx = new int[verts.Length];
+        for (int i = 0; i < idx.Length; i++) idx[i] = i;
+        mesh.vertices = verts;
+        mesh.SetIndices(idx, MeshTopology.LineStrip, 0);
+        filter.sharedMesh = mesh;
+    }
+
+    void Update()
+    {
+        for (int i = verts.Length - 1; i > 0; i--) verts[i] = verts[i - 1];
+        verts[0] = filter.transform.InverseTransformPoint(follow.position);
+        mesh.vertices = verts;
+        mesh.RecalculateBounds();
+    }
+}
+```
+
+Combine with [`Mesh.SetIndices`](/wasm/api/types/unityengine/mesh#setindices), [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Mesh.RecalculateBounds`](/wasm/api/types/unityengine/mesh#recalculatebounds). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/markdynamic).
+
+### MarkModified
+
+MarkModified tells renderers and colliders that use the mesh that its data changed, which matters when an update was done with flags that skip that notification. The script squashes a prop and hands the result to its MeshCollider so physics matches. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NotifyAfterEdit : WasmBehaviour
+{
+    public MeshFilter filter;
+    public MeshCollider meshCollider;
+
+    [ExternallyVisible]
+    public void Squash()
+    {
+        Mesh mesh = filter.mesh;
+        Vector3[] v = mesh.vertices;
+        for (int i = 0; i < v.Length; i++) v[i].y *= 0.5f;
+        mesh.vertices = v;
+        mesh.RecalculateBounds();
+        mesh.MarkModified();
+        meshCollider.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollider#sharedmesh), [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/markmodified).
+
+### normals
+
+normals holds one direction per vertex for lighting. Pushing vertices along their normals makes a prop breathe or pulse evenly over its whole surface. Read the arrays once in Start rather than every frame, since each read copies them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Extrude : WasmBehaviour
+{
+    public MeshFilter filter;
+    public float distance = 0.02f;
+
+    private Mesh mesh;
+    private Vector3[] baseVerts;
+    private Vector3[] normals;
+    private Vector3[] work;
+
+    void Start()
+    {
+        mesh = filter.mesh;
+        baseVerts = mesh.vertices;
+        normals = mesh.normals;
+        work = new Vector3[baseVerts.Length];
+    }
+
+    void Update()
+    {
+        float d = (Mathf.Sin(Time.time * 4f) * 0.5f + 0.5f) * distance;
+        for (int i = 0; i < work.Length; i++) work[i] = baseVerts[i] + normals[i] * d;
+        mesh.vertices = work;
+    }
+}
+```
+
+Combine with [`Mesh.RecalculateNormals`](/wasm/api/types/unityengine/mesh#recalculatenormals), [`Mesh.SetNormals`](/wasm/api/types/unityengine/mesh#setnormals), [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/normals).
+
+### Optimize
+
+Optimize reorders vertices and indices for better GPU cache use. It is slow, so run it once after you finish building a mesh, never every frame. The script makes a lumpy rock from a sphere and optimizes the result. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OptimizedRock : WasmBehaviour
+{
+    public MeshFilter filter;
+    public int rings = 12;
+
+    void Start()
+    {
+        Mesh mesh = new Mesh();
+        mesh.CombineMeshes(new[] { new CombineInstance { mesh = filter.sharedMesh, transform = Matrix4x4.identity } });
+        Vector3[] v = mesh.vertices;
+        for (int i = 0; i < v.Length; i++)
+            v[i] *= 1f + Mathf.PerlinNoise(v[i].x * 3f + 7f, v[i].z * 3f) * 0.3f;
+        mesh.vertices = v;
+        mesh.RecalculateNormals();
+        mesh.Optimize();
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.OptimizeIndexBuffers`](/wasm/api/types/unityengine/mesh#optimizeindexbuffers), [`Mesh.OptimizeReorderVertexBuffer`](/wasm/api/types/unityengine/mesh#optimizereordervertexbuffer), [`Mesh.CombineMeshes`](/wasm/api/types/unityengine/mesh#combinemeshes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/optimize).
+
+### OptimizeIndexBuffers
+
+OptimizeIndexBuffers reorders only the triangle lists for the vertex cache and leaves vertex order alone, so vertex indices you keep for later edits stay valid. The script generates a Perlin noise terrain chunk for a world. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TerrainChunk : WasmBehaviour
+{
+    public MeshFilter filter;
+    public int res = 48;
+
+    void Start()
+    {
+        var verts = new Vector3[res * res];
+        var tris = new int[(res - 1) * (res - 1) * 6];
+        for (int z = 0, t = 0; z < res; z++)
+            for (int x = 0; x < res; x++)
+            {
+                verts[z * res + x] = new Vector3(x, Mathf.PerlinNoise(x * 0.08f, z * 0.08f) * 6f, z);
+                if (x == res - 1 || z == res - 1) continue;
+                int i = z * res + x;
+                tris[t++] = i; tris[t++] = i + res; tris[t++] = i + 1;
+                tris[t++] = i + 1; tris[t++] = i + res; tris[t++] = i + res + 1;
+            }
+        Mesh mesh = new Mesh();
+        mesh.vertices = verts;
+        mesh.triangles = tris;
+        mesh.OptimizeIndexBuffers();
+        mesh.RecalculateNormals();
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.Optimize`](/wasm/api/types/unityengine/mesh#optimize), [`Mesh.triangles`](/wasm/api/types/unityengine/mesh#triangles), [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollider#sharedmesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/optimizeindexbuffers).
+
+### OptimizeReorderVertexBuffer
+
+OptimizeReorderVertexBuffer sorts vertices into the order the triangles use them, which improves memory fetches. Run it after OptimizeIndexBuffers. Vertex indices change, so do not use it on a mesh whose vertices you address by index later. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReorderedCopy : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh src = filter.sharedMesh;
+        Mesh mesh = new Mesh();
+        mesh.vertices = src.vertices;
+        mesh.normals = src.normals;
+        mesh.uv = src.uv;
+        mesh.triangles = src.triangles;
+        mesh.OptimizeIndexBuffers();
+        mesh.OptimizeReorderVertexBuffer();
+        filter.sharedMesh = mesh;
+        Debug.Log($"Reordered {mesh.vertexCount} vertices");
+    }
+}
+```
+
+Combine with [`Mesh.OptimizeIndexBuffers`](/wasm/api/types/unityengine/mesh#optimizeindexbuffers), [`Mesh.Optimize`](/wasm/api/types/unityengine/mesh#optimize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/optimizereordervertexbuffer).
+
+### RecalculateBounds
+
+RecalculateBounds fits the bounding box to the current vertices. Without correct bounds, a stretched prop gets culled when its old box leaves the view. The script skips the automatic bounds update in SetVertices and recalculates once explicitly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class StretchProp : WasmBehaviour
+{
+    public MeshFilter filter;
+    public float stretch = 2f;
+
+    private Mesh mesh;
+    private Vector3[] baseVerts;
+    private Vector3[] work;
+
+    void Start()
+    {
+        mesh = filter.mesh;
+        baseVerts = mesh.vertices;
+        work = new Vector3[baseVerts.Length];
+    }
+
+    void Update()
+    {
+        float s = 1f + Mathf.PingPong(Time.time, 1f) * (stretch - 1f);
+        for (int i = 0; i < work.Length; i++)
+            work[i] = new Vector3(baseVerts[i].x, baseVerts[i].y * s, baseVerts[i].z);
+        mesh.SetVertices(work, 0, work.Length, MeshUpdateFlags.DontRecalculateBounds);
+        mesh.RecalculateBounds();
+    }
+}
+```
+
+Combine with [`Mesh.bounds`](/wasm/api/types/unityengine/mesh#bounds), [`Mesh.SetVertices`](/wasm/api/types/unityengine/mesh#setvertices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/recalculatebounds).
+
+### RecalculateNormals
+
+After you move vertices, RecalculateNormals rebuilds the lighting normals so the shape shades correctly. The script dents a can prop toward its centre where something hits it. The mesh needs Read/Write enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DentOnHit : WasmBehaviour
+{
+    public MeshFilter filter;
+    public float radius = 0.15f;
+
+    void OnCollisionEnter(Collision c)
+    {
+        Mesh mesh = filter.mesh;
+        Vector3 local = filter.transform.InverseTransformPoint(c.GetContact(0).point);
+        Vector3[] v = mesh.vertices;
+        for (int i = 0; i < v.Length; i++)
+        {
+            float d = Vector3.Distance(v[i], local);
+            if (d < radius) v[i] = Vector3.Lerp(v[i], Vector3.zero, (1f - d / radius) * 0.2f);
+        }
+        mesh.vertices = v;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+    }
+}
+```
+
+Combine with [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Collision.GetContact`](/wasm/api/types/unityengine/collision#getcontact), [`Mesh.RecalculateTangents`](/wasm/api/types/unityengine/mesh#recalculatetangents). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/recalculatenormals).
+
+### RecalculateTangents
+
+Tangents orient normal maps. After a deformation, recalculate normals first and then RecalculateTangents, which needs normals and UVs, or the normal map lighting looks wrong. The script twists a pillar prop around its vertical axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NormalMappedDeform : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    [ExternallyVisible]
+    public void Twist()
+    {
+        Mesh mesh = filter.mesh;
+        Vector3[] v = mesh.vertices;
+        for (int i = 0; i < v.Length; i++)
+        {
+            Quaternion q = Quaternion.Euler(0f, v[i].y * 90f, 0f);
+            v[i] = q * v[i];
+        }
+        mesh.vertices = v;
+        mesh.RecalculateNormals();
+        mesh.RecalculateTangents();
+        mesh.RecalculateBounds();
+    }
+}
+```
+
+Combine with [`Mesh.RecalculateNormals`](/wasm/api/types/unityengine/mesh#recalculatenormals), [`Mesh.tangents`](/wasm/api/types/unityengine/mesh#tangents). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/recalculatetangents).
+
+### RecalculateUVDistributionMetric
+
+RecalculateUVDistributionMetric computes the texel density metric for one UV channel. Generated meshes start without it, which makes texture mipmap streaming pick poor mip levels for them. The second argument ignores triangles with a UV area below that threshold. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GeneratedQuadMetric : WasmBehaviour
+{
+    public MeshFilter filter;
+    public float width = 4f;
+
+    void Start()
+    {
+        Mesh mesh = new Mesh();
+        mesh.vertices = new[] { new Vector3(0, 0, 0), new Vector3(0, 1, 0), new Vector3(width, 1, 0), new Vector3(width, 0, 0) };
+        mesh.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+        mesh.RecalculateNormals();
+        mesh.RecalculateUVDistributionMetric(0, 1e-9f);
+        Debug.Log($"UV0 metric {mesh.GetUVDistributionMetric(0)}");
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.GetUVDistributionMetric`](/wasm/api/types/unityengine/mesh#getuvdistributionmetric), [`Mesh.RecalculateUVDistributionMetrics`](/wasm/api/types/unityengine/mesh#recalculateuvdistributionmetrics). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/recalculateuvdistributionmetric).
+
+### RecalculateUVDistributionMetrics
+
+RecalculateUVDistributionMetrics computes the metric for every UV channel at once. The script builds a wavy banner strip for a world and finishes it with the metrics so mipmap streaming treats it like an imported mesh. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BannerMesh : WasmBehaviour
+{
+    public MeshFilter filter;
+    public int segments = 16;
+
+    void Start()
+    {
+        var verts = new Vector3[(segments + 1) * 2];
+        var uvs = new Vector2[verts.Length];
+        var tris = new int[segments * 6];
+        for (int i = 0; i <= segments; i++)
+        {
+            float u = i / (float)segments;
+            verts[i * 2] = new Vector3(u * 5f, 0f, Mathf.Sin(u * 6f) * 0.3f);
+            verts[i * 2 + 1] = verts[i * 2] + Vector3.up;
+            uvs[i * 2] = new Vector2(u, 0f);
+            uvs[i * 2 + 1] = new Vector2(u, 1f);
+            if (i == segments) break;
+            int b = i * 2, t = i * 6;
+            tris[t] = b; tris[t + 1] = b + 1; tris[t + 2] = b + 2;
+            tris[t + 3] = b + 2; tris[t + 4] = b + 1; tris[t + 5] = b + 3;
+        }
+        Mesh mesh = new Mesh();
+        mesh.vertices = verts; mesh.uv = uvs; mesh.triangles = tris;
+        mesh.RecalculateNormals();
+        mesh.RecalculateUVDistributionMetrics(1e-9f);
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.RecalculateUVDistributionMetric`](/wasm/api/types/unityengine/mesh#recalculateuvdistributionmetric), [`Mesh.uv`](/wasm/api/types/unityengine/mesh#uv). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/recalculateuvdistributionmetrics).
+
+### SetColors
+
+SetColors assigns vertex colors from a list or array of Color or Color32, without allocating a new array each call. The script paints a vertical gradient on a prop using its bounds. Use a material whose shader shows vertex colors. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeightGradient : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Color bottom = Color.blue;
+    public Color top = Color.yellow;
+
+    void Start()
+    {
+        Mesh mesh = filter.mesh;
+        Vector3[] verts = mesh.vertices;
+        Bounds b = mesh.bounds;
+        var colors = new List<Color>(verts.Length);
+        foreach (Vector3 v in verts)
+            colors.Add(Color.Lerp(bottom, top, Mathf.InverseLerp(b.min.y, b.max.y, v.y)));
+        mesh.SetColors(colors);
+    }
+}
+```
+
+Combine with [`Mesh.colors`](/wasm/api/types/unityengine/mesh#colors), [`Mesh.bounds`](/wasm/api/types/unityengine/mesh#bounds), [`Mesh.colors32`](/wasm/api/types/unityengine/mesh#colors32). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/setcolors).
+
+### SetIndexBufferParams
+
+SetIndexBufferParams sizes the index buffer and picks 16 or 32 bit indices before you fill it. A mesh with more than 65535 vertices needs UInt32. The script fills a world with a star field drawn as points, which needs a shader that renders point topology. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class BigPointCloud : WasmBehaviour
+{
+    public MeshFilter filter;
+    public int count = 100000;
+
+    void Start()
+    {
+        var verts = new Vector3[count];
+        var idx = new int[count];
+        for (int i = 0; i < count; i++)
+        {
+            verts[i] = UnityEngine.Random.insideUnitSphere * 20f;
+            idx[i] = i;
+        }
+        Mesh mesh = new Mesh();
+        mesh.vertices = verts;
+        mesh.SetIndexBufferParams(count, IndexFormat.UInt32);
+        mesh.SetIndices(idx, MeshTopology.Points, 0);
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.indexFormat`](/wasm/api/types/unityengine/mesh#indexformat), [`Mesh.SetIndices`](/wasm/api/types/unityengine/mesh#setindices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/setindexbufferparams).
+
+### SetIndices
+
+SetIndices sets the index list of a submesh with an explicit topology, which lets you draw lines or points instead of triangles. The script draws a floor grid for a world build area as one line mesh. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GridLines : WasmBehaviour
+{
+    public MeshFilter filter;
+    public int lines = 21;
+    public float size = 10f;
+
+    void Start()
+    {
+        var verts = new Vector3[lines * 4];
+        var idx = new int[verts.Length];
+        for (int i = 0; i < lines; i++)
+        {
+            float p = i / (float)(lines - 1) * size - size * 0.5f;
+            verts[i * 4] = new Vector3(p, 0f, -size * 0.5f);
+            verts[i * 4 + 1] = new Vector3(p, 0f, size * 0.5f);
+            verts[i * 4 + 2] = new Vector3(-size * 0.5f, 0f, p);
+            verts[i * 4 + 3] = new Vector3(size * 0.5f, 0f, p);
+        }
+        for (int i = 0; i < idx.Length; i++) idx[i] = i;
+        Mesh mesh = new Mesh();
+        mesh.vertices = verts;
+        mesh.SetIndices(idx, MeshTopology.Lines, 0);
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.GetTopology`](/wasm/api/types/unityengine/mesh#gettopology), [`Mesh.SetIndexBufferParams`](/wasm/api/types/unityengine/mesh#setindexbufferparams), [`Mesh.SetTriangles`](/wasm/api/types/unityengine/mesh#settriangles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/setindices).
+
+### SetNormals
+
+SetNormals assigns normals from a list or array, so you can give a mesh exact normals instead of calling RecalculateNormals. The script builds a flat hexagon tile for a board game world, with every normal pointing up. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlatShadedHex : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        var verts = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var tris = new List<int>();
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * 60f * Mathf.Deg2Rad, b = (i + 1) * 60f * Mathf.Deg2Rad;
+            verts.Add(Vector3.zero);
+            verts.Add(new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b)));
+            verts.Add(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)));
+            for (int k = 0; k < 3; k++) { normals.Add(Vector3.up); tris.Add(i * 3 + k); }
+        }
+        Mesh mesh = new Mesh();
+        mesh.SetVertices(verts);
+        mesh.SetNormals(normals);
+        mesh.SetTriangles(tris, 0);
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.SetVertices`](/wasm/api/types/unityengine/mesh#setvertices), [`Mesh.SetTriangles`](/wasm/api/types/unityengine/mesh#settriangles), [`Mesh.normals`](/wasm/api/types/unityengine/mesh#normals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/setnormals).
+
+### SetSubMesh
+
+SetSubMesh writes a submesh descriptor. SubMeshDescriptor has no settable fields from WASM, so the practical use is writing back a descriptor you got from GetSubMesh, here with flags that skip a bounds update. The script builds a sign with a different material on each side. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class TwoMaterialQuad : WasmBehaviour
+{
+    public MeshFilter filter;
+    public MeshRenderer meshRenderer;
+    public Material front;
+    public Material back;
+
+    void Start()
+    {
+        Mesh mesh = new Mesh();
+        mesh.vertices = new[] { new Vector3(0, 0, 0), new Vector3(0, 1, 0), new Vector3(1, 1, 0), new Vector3(1, 0, 0) };
+        mesh.subMeshCount = 2;
+        mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+        mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 1);
+        SubMeshDescriptor backDesc = mesh.GetSubMesh(1);
+        mesh.SetSubMesh(1, backDesc, MeshUpdateFlags.DontRecalculateBounds);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        filter.sharedMesh = mesh;
+        meshRenderer.sharedMaterials = new[] { front, back };
+    }
+}
+```
+
+Combine with [`Mesh.GetSubMesh`](/wasm/api/types/unityengine/mesh#getsubmesh), [`Mesh.subMeshCount`](/wasm/api/types/unityengine/mesh#submeshcount), [`Renderer.sharedMaterials`](/wasm/api/types/unityengine/renderer#sharedmaterials). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/setsubmesh).
+
+### SetSubMeshes
+
+SetSubMeshes writes several submesh descriptors in one call. Because descriptors can only come from GetSubMesh in WASM, the script copies all of a source mesh's descriptors onto a rebuilt copy so the material slots match the original. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class CopySubMeshLayout : WasmBehaviour
+{
+    public MeshFilter source;
+    public MeshFilter target;
+
+    void Start()
+    {
+        Mesh src = source.sharedMesh;
+        Mesh copy = new Mesh();
+        copy.vertices = src.vertices;
+        copy.normals = src.normals;
+        copy.uv = src.uv;
+        copy.SetIndexBufferParams(src.triangles.Length, IndexFormat.UInt32);
+        var descs = new SubMeshDescriptor[src.subMeshCount];
+        for (int i = 0; i < descs.Length; i++) descs[i] = src.GetSubMesh(i);
+        copy.subMeshCount = descs.Length;
+        for (int i = 0; i < descs.Length; i++) copy.SetTriangles(src.GetTriangles(i), i);
+        copy.SetSubMeshes(descs, MeshUpdateFlags.Default);
+        target.sharedMesh = copy;
+    }
+}
+```
+
+Combine with [`Mesh.GetSubMesh`](/wasm/api/types/unityengine/mesh#getsubmesh), [`Mesh.SetSubMesh`](/wasm/api/types/unityengine/mesh#setsubmesh), [`Mesh.subMeshCount`](/wasm/api/types/unityengine/mesh#submeshcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/setsubmeshes).
+
+### SetTangents
+
+SetTangents assigns tangents directly, with w set to 1 or minus 1 for the bitangent direction. For a flat floor tile the tangent is simply the U direction, so there is no need to call RecalculateTangents. A normal mapped material then lights correctly. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TangentQuad : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = new Mesh();
+        mesh.vertices = new[] { new Vector3(0, 0, 0), new Vector3(0, 0, 2), new Vector3(2, 0, 2), new Vector3(2, 0, 0) };
+        mesh.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+        mesh.SetNormals(new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up });
+        var t = new Vector4(1f, 0f, 0f, -1f);
+        mesh.SetTangents(new[] { t, t, t, t });
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.RecalculateTangents`](/wasm/api/types/unityengine/mesh#recalculatetangents), [`Mesh.tangents`](/wasm/api/types/unityengine/mesh#tangents), [`Mesh.SetNormals`](/wasm/api/types/unityengine/mesh#setnormals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/settangents).
+
+### SetTriangles
+
+SetTriangles replaces the triangles of a submesh, and the overload with start and length uses only part of an array. The script toggles between the full prop and its first half of triangles, which works as a simple cutaway effect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HideHalf : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    private int[] original;
+    private bool hidden;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        Mesh mesh = filter.mesh;
+        if (original == null) original = mesh.GetTriangles(0);
+        hidden = !hidden;
+        if (!hidden)
+        {
+            mesh.SetTriangles(original, 0);
+            return;
+        }
+        int keep = original.Length / 6 * 3;
+        mesh.SetTriangles(original, 0, keep, 0, true, 0);
+    }
+}
+```
+
+Combine with [`Mesh.GetTriangles`](/wasm/api/types/unityengine/mesh#gettriangles), [`Mesh.triangles`](/wasm/api/types/unityengine/mesh#triangles), [`MeshFilter.mesh`](/wasm/api/types/unityengine/meshfilter#mesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/settriangles).
+
+### SetUVs
+
+SetUVs writes any UV channel with 2, 3 or 4 components, which is how you pass custom per vertex data to a shader. The script stores a sway weight that grows with height and a random phase in channel 2 of a plant prop, for a wind shader to read. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindWeights : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.mesh;
+        Vector3[] v = mesh.vertices;
+        Bounds b = mesh.bounds;
+        var data = new List<Vector4>(v.Length);
+        foreach (Vector3 p in v)
+        {
+            float sway = Mathf.InverseLerp(b.min.y, b.max.y, p.y);
+            data.Add(new Vector4(sway, UnityEngine.Random.value, 0f, 0f));
+        }
+        mesh.SetUVs(2, data);
+    }
+}
+```
+
+Combine with [`Mesh.uv3`](/wasm/api/types/unityengine/mesh#uv3), [`Mesh.GetVertexAttributeDimension`](/wasm/api/types/unityengine/mesh#getvertexattributedimension). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/setuvs).
+
+### SetVertexBufferParams
+
+SetVertexBufferParams sets the vertex count and the attribute layout in one step. VertexAttributeDescriptor cannot be configured from WASM, so take the layout from an existing mesh with GetVertexAttributes. The script makes a quad that matches a template mesh's layout. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class ReserveLayout : WasmBehaviour
+{
+    public MeshFilter template;
+    public MeshFilter target;
+    public int vertexCount = 4;
+
+    void Start()
+    {
+        VertexAttributeDescriptor[] layout = template.sharedMesh.GetVertexAttributes();
+        Mesh mesh = new Mesh();
+        mesh.SetVertexBufferParams(vertexCount, layout);
+        mesh.SetVertices(new[] { new Vector3(0, 0, 0), new Vector3(0, 1, 0), new Vector3(1, 1, 0), new Vector3(1, 0, 0) });
+        mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+        mesh.RecalculateNormals();
+        target.sharedMesh = mesh;
+        Debug.Log($"New mesh has {mesh.vertexAttributeCount} attributes");
+    }
+}
+```
+
+Combine with [`Mesh.GetVertexAttributes`](/wasm/api/types/unityengine/mesh#getvertexattributes), [`Mesh.SetVertices`](/wasm/api/types/unityengine/mesh#setvertices). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/setvertexbufferparams).
+
+### SetVertices
+
+SetVertices takes a List or array of positions, and the list overload is handy when you do not know the vertex count up front. The script builds a pipe segment for a world. Set the vertices before the triangles that reference them. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ProceduralTube : WasmBehaviour
+{
+    public MeshFilter filter;
+    public int sides = 12;
+    public float radius = 0.2f;
+    public float length = 3f;
+
+    void Start()
+    {
+        var verts = new List<Vector3>();
+        var tris = new List<int>();
+        for (int i = 0; i <= sides; i++)
+        {
+            float a = i / (float)sides * Mathf.PI * 2f;
+            Vector3 ring = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * radius;
+            verts.Add(ring);
+            verts.Add(ring + Vector3.forward * length);
+            if (i == sides) break;
+            int b = i * 2;
+            tris.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 });
+        }
+        Mesh mesh = new Mesh();
+        mesh.SetVertices(verts);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals();
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.SetTriangles`](/wasm/api/types/unityengine/mesh#settriangles), [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Mesh.RecalculateNormals`](/wasm/api/types/unityengine/mesh#recalculatenormals). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/setvertices).
+
+### skinWeightBufferLayout
+
+skinWeightBufferLayout reports how many bone influences per vertex the mesh stores. It is read only and helps you decide whether boneWeights (four bones) describes the mesh fully. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkinLayout : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+
+    void Start()
+    {
+        Mesh mesh = skinned.sharedMesh;
+        SkinWeights layout = mesh.skinWeightBufferLayout;
+        if (layout == SkinWeights.None)
+            Debug.Log("Mesh has no skin weights");
+        else if (layout == SkinWeights.Unlimited)
+            Debug.Log("Mesh uses more than four bones per vertex");
+        else
+            Debug.Log($"Skin layout: {layout}");
+    }
+}
+```
+
+Combine with [`Mesh.boneWeights`](/wasm/api/types/unityengine/mesh#boneweights), [`SkinnedMeshRenderer.quality`](/wasm/api/types/unityengine/skinnedmeshrenderer#quality). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/skinweightbufferlayout).
+
+### subMeshCount
+
+subMeshCount is the number of material slots in a mesh. Each submesh draws with the material at the same index. Setting it on your own mesh resizes the list before you call SetTriangles for each slot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MaterialSlotCheck : WasmBehaviour
+{
+    public MeshFilter filter;
+    public MeshRenderer meshRenderer;
+
+    void Start()
+    {
+        int slots = filter.sharedMesh.subMeshCount;
+        int mats = meshRenderer.sharedMaterials.Length;
+        if (mats != slots)
+            Debug.LogWarning($"{name}: {slots} submeshes but {mats} materials");
+    }
+}
+```
+
+Combine with [`Mesh.SetTriangles`](/wasm/api/types/unityengine/mesh#settriangles), [`Renderer.sharedMaterials`](/wasm/api/types/unityengine/renderer#sharedmaterials), [`Mesh.GetSubMesh`](/wasm/api/types/unityengine/mesh#getsubmesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/submeshcount).
+
+### tangents
+
+tangents holds a Vector4 per vertex, where w gives the bitangent sign. An empty array means the mesh has none, so the script generates them before a normal mapped material is used on the prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TangentCheck : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.mesh;
+        Vector4[] t = mesh.tangents;
+        if (t.Length == 0)
+        {
+            mesh.RecalculateTangents();
+            Debug.Log("Generated tangents for normal mapping");
+            return;
+        }
+        int mirrored = 0;
+        foreach (Vector4 v in t) if (v.w < 0f) mirrored++;
+        Debug.Log($"{t.Length} tangents, {mirrored} on mirrored UVs");
+    }
+}
+```
+
+Combine with [`Mesh.RecalculateTangents`](/wasm/api/types/unityengine/mesh#recalculatetangents), [`Mesh.SetTangents`](/wasm/api/types/unityengine/mesh#settangents). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/tangents).
+
+### triangles
+
+triangles is the index list of every submesh joined together, three indices per triangle. The script gives each triangle its own vertices and pushes it away from the centre, which makes a prop look like it bursts apart. Large meshes may need IndexFormat.UInt32. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShatterPreview : WasmBehaviour
+{
+    public MeshFilter filter;
+    public float spread = 0.3f;
+
+    [ExternallyVisible]
+    public void Explode()
+    {
+        Mesh mesh = filter.mesh;
+        Vector3[] v = mesh.vertices;
+        int[] tris = mesh.triangles;
+        var outV = new Vector3[tris.Length];
+        var outT = new int[tris.Length];
+        for (int i = 0; i < tris.Length; i += 3)
+        {
+            Vector3 c = (v[tris[i]] + v[tris[i + 1]] + v[tris[i + 2]]) / 3f;
+            for (int k = 0; k < 3; k++)
+            {
+                outV[i + k] = v[tris[i + k]] + c.normalized * spread;
+                outT[i + k] = i + k;
+            }
+        }
+        mesh.Clear();
+        mesh.vertices = outV;
+        mesh.triangles = outT;
+        mesh.RecalculateNormals();
+    }
+}
+```
+
+Combine with [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Mesh.Clear`](/wasm/api/types/unityengine/mesh#clear), [`Mesh.GetTriangles`](/wasm/api/types/unityengine/mesh#gettriangles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/triangles).
+
+### UploadMeshData
+
+UploadMeshData sends pending changes to the GPU now, and passing true frees the CPU copy so the mesh becomes unreadable. Do it last, after a MeshCollider has used the data, since you can no longer read or edit the mesh afterwards. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StaticPlatform : WasmBehaviour
+{
+    public MeshFilter filter;
+    public MeshCollider meshCollider;
+    public float width = 6f;
+
+    void Start()
+    {
+        Mesh mesh = new Mesh();
+        float w = width * 0.5f;
+        mesh.vertices = new[] { new Vector3(-w, 0, -w), new Vector3(-w, 0, w), new Vector3(w, 0, w), new Vector3(w, 0, -w) };
+        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+        mesh.RecalculateNormals();
+        meshCollider.sharedMesh = mesh;
+        filter.sharedMesh = mesh;
+        mesh.UploadMeshData(true);
+    }
+}
+```
+
+Combine with [`Mesh.isReadable`](/wasm/api/types/unityengine/mesh#isreadable), [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollider#sharedmesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/uploadmeshdata).
+
+### uv
+
+uv is the main texture coordinate channel. Shifting it scrolls the texture across the mesh, which suits a news ticker prop. A material with wrap mode Repeat keeps the texture tiling; for big meshes a material offset is cheaper. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScrollingScreen : WasmBehaviour
+{
+    public MeshFilter filter;
+    public Vector2 speed = new Vector2(0.1f, 0f);
+
+    private Mesh mesh;
+    private Vector2[] baseUv;
+    private Vector2[] work;
+
+    void Start()
+    {
+        mesh = filter.mesh;
+        baseUv = mesh.uv;
+        work = new Vector2[baseUv.Length];
+    }
+
+    void Update()
+    {
+        Vector2 offset = speed * Time.time;
+        for (int i = 0; i < work.Length; i++) work[i] = baseUv[i] + offset;
+        mesh.uv = work;
+    }
+}
+```
+
+Combine with [`Mesh.SetUVs`](/wasm/api/types/unityengine/mesh#setuvs), [`Material.mainTextureOffset`](/wasm/api/types/unityengine/material#maintextureoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/uv).
+
+### uv2
+
+uv2 is the second UV channel, which Unity uses for lightmap coordinates. When the source has none, the script falls back to the main UVs so a shader that samples the second channel still has data. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightmapUvCopy : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh src = filter.sharedMesh;
+        Mesh mesh = new Mesh();
+        mesh.vertices = src.vertices;
+        mesh.normals = src.normals;
+        mesh.uv = src.uv;
+        mesh.uv2 = src.uv2.Length == src.vertexCount ? src.uv2 : src.uv;
+        mesh.triangles = src.triangles;
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.uv`](/wasm/api/types/unityengine/mesh#uv), [`Renderer.lightmapScaleOffset`](/wasm/api/types/unityengine/renderer#lightmapscaleoffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/uv2).
+
+### uv3
+
+uv3 is the third UV channel (TEXCOORD2 in a shader) and is free for custom data. The script fills it with random values per vertex so a sparkle shader on a crystal prop can vary its flicker per point. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PerVertexSeed : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.mesh;
+        int n = mesh.vertexCount;
+        var seeds = new Vector2[n];
+        for (int i = 0; i < n; i++)
+            seeds[i] = new Vector2(UnityEngine.Random.value, UnityEngine.Random.value);
+        mesh.uv3 = seeds;
+        Debug.Log($"Wrote {n} random seeds into UV2 for the sparkle shader");
+    }
+}
+```
+
+Combine with [`Mesh.SetUVs`](/wasm/api/types/unityengine/mesh#setuvs), [`Mesh.uv4`](/wasm/api/types/unityengine/mesh#uv4). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/uv3).
+
+### uv4
+
+uv4 is the fourth UV channel (TEXCOORD3). The script copies a terrain mesh and stores normalized height in it, so a world shader can blend grass, rock and snow without recomputing height per pixel. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TerrainHeightData : WasmBehaviour
+{
+    public MeshFilter filter;
+    public float maxHeight = 20f;
+
+    void Start()
+    {
+        Mesh mesh = new Mesh();
+        mesh.CombineMeshes(new[] { new CombineInstance { mesh = filter.sharedMesh, transform = Matrix4x4.identity } });
+        Vector3[] v = mesh.vertices;
+        var data = new Vector2[v.Length];
+        for (int i = 0; i < v.Length; i++)
+            data[i] = new Vector2(Mathf.Clamp01(v[i].y / maxHeight), 0f);
+        mesh.uv4 = data;
+        filter.sharedMesh = mesh;
+    }
+}
+```
+
+Combine with [`Mesh.uv3`](/wasm/api/types/unityengine/mesh#uv3), [`Mesh.CombineMeshes`](/wasm/api/types/unityengine/mesh#combinemeshes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/uv4).
+
+### uv5
+
+uv5 is the fifth UV channel (TEXCOORD4). Each uv property returns an empty array when the channel is unused, so their lengths show which channels a mesh carries. The script prints all eight for a prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class UvChannelReport : WasmBehaviour
+{
+    public MeshFilter filter;
+    public TMP_Text label;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        label.text = $"uv {mesh.uv.Length}, uv2 {mesh.uv2.Length}, uv3 {mesh.uv3.Length}, uv4 {mesh.uv4.Length}\n" +
+                     $"uv5 {mesh.uv5.Length}, uv6 {mesh.uv6.Length}, uv7 {mesh.uv7.Length}, uv8 {mesh.uv8.Length}";
+    }
+}
+```
+
+Combine with [`Mesh.HasVertexAttribute`](/wasm/api/types/unityengine/mesh#hasvertexattribute), [`Mesh.uv6`](/wasm/api/types/unityengine/mesh#uv6). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/uv5).
+
+### uv6
+
+uv6 is the sixth UV channel (TEXCOORD5). The script stores the prop's horizontal centre in every vertex so a shader can rotate or sway the whole object around its pivot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PivotData : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.mesh;
+        Vector3[] v = mesh.vertices;
+        Vector3 c = mesh.bounds.center;
+        var pivots = new Vector2[v.Length];
+        for (int i = 0; i < v.Length; i++)
+            pivots[i] = new Vector2(c.x, c.z);
+        mesh.uv6 = pivots;
+    }
+}
+```
+
+Combine with [`Mesh.uv5`](/wasm/api/types/unityengine/mesh#uv5), [`Mesh.bounds`](/wasm/api/types/unityengine/mesh#bounds). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/uv6).
+
+### uv7
+
+uv7 is the seventh UV channel (TEXCOORD6). The script stores each vertex's distance from the centre, from 0 to 1, which a dissolve shader can use to burn the prop away from the middle outward. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DistanceToCenter : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.mesh;
+        Vector3[] v = mesh.vertices;
+        float max = mesh.bounds.size.magnitude * 0.5f;
+        var dist = new Vector2[v.Length];
+        for (int i = 0; i < v.Length; i++)
+            dist[i] = new Vector2(v[i].magnitude / max, 0f);
+        mesh.uv7 = dist;
+    }
+}
+```
+
+Combine with [`Mesh.uv8`](/wasm/api/types/unityengine/mesh#uv8), [`Mesh.SetUVs`](/wasm/api/types/unityengine/mesh#setuvs). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/uv7).
+
+### uv8
+
+uv8 is the last UV channel (TEXCOORD7). Exporters sometimes leave unused channels behind. Assigning an empty array removes the channel from the prop's mesh copy, which shrinks each vertex. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ClearUv8 : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = filter.mesh;
+        if (mesh.uv8.Length > 0)
+        {
+            mesh.uv8 = new Vector2[0];
+            Debug.Log("Removed unused UV channel 8 to save vertex memory");
+        }
+    }
+}
+```
+
+Combine with [`Mesh.uv7`](/wasm/api/types/unityengine/mesh#uv7), [`Mesh.GetVertexBufferStride`](/wasm/api/types/unityengine/mesh#getvertexbufferstride). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/uv8).
+
+### vertexAttributeCount
+
+vertexAttributeCount returns how many attributes, such as position, normal and UV0, the vertex layout contains. Use it as the loop bound for GetVertexAttribute. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class AttributeCount : WasmBehaviour
+{
+    public MeshFilter filter;
+    public TMP_Text label;
+
+    void Start()
+    {
+        Mesh mesh = filter.sharedMesh;
+        int count = mesh.vertexAttributeCount;
+        label.text = $"{count} vertex attributes, {mesh.GetVertexBufferStride(0)} bytes per vertex";
+    }
+}
+```
+
+Combine with [`Mesh.GetVertexAttribute`](/wasm/api/types/unityengine/mesh#getvertexattribute), [`Mesh.GetVertexAttributes`](/wasm/api/types/unityengine/mesh#getvertexattributes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/vertexattributecount).
+
+### vertexBufferCount
+
+vertexBufferCount is the number of vertex streams the mesh uses. Loop up to it when you query GetVertexBufferStride for each stream. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BufferCount : WasmBehaviour
+{
+    public SkinnedMeshRenderer skinned;
+
+    void Start()
+    {
+        Mesh mesh = skinned.sharedMesh;
+        int streams = mesh.vertexBufferCount;
+        for (int s = 0; s < streams; s++)
+            Debug.Log($"Stream {s}: {mesh.GetVertexBufferStride(s)} bytes per vertex");
+    }
+}
+```
+
+Combine with [`Mesh.GetVertexBufferStride`](/wasm/api/types/unityengine/mesh#getvertexbufferstride), [`Mesh.GetVertexAttributeStream`](/wasm/api/types/unityengine/mesh#getvertexattributestream). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/vertexbuffercount).
+
+### vertexBufferTarget
+
+vertexBufferTarget adds usage flags to the vertex buffers, for example Raw so a shader can read vertex data as a byte address buffer. WASM scripts cannot use GraphicsBuffer directly, so this only helps shaders that read the buffers themselves. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VertexBufferFlags : WasmBehaviour
+{
+    public MeshFilter filter;
+
+    void Start()
+    {
+        Mesh mesh = new Mesh();
+        mesh.vertexBufferTarget |= GraphicsBuffer.Target.Raw;
+        mesh.vertices = new[] { Vector3.zero, Vector3.up, Vector3.right };
+        mesh.triangles = new[] { 0, 1, 2 };
+        filter.sharedMesh = mesh;
+        Debug.Log($"Vertex buffer target: {mesh.vertexBufferTarget}");
+    }
+}
+```
+
+Combine with [`Mesh.indexBufferTarget`](/wasm/api/types/unityengine/mesh#indexbuffertarget), [`Mesh.SetVertexBufferParams`](/wasm/api/types/unityengine/mesh#setvertexbufferparams). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/vertexbuffertarget).
+
+### vertexCount
+
+vertexCount returns the number of vertices without copying them, so it works on meshes that are not readable. The script adds up a prop's parts against a vertex budget. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PolyBudget : WasmBehaviour
+{
+    public MeshFilter[] parts;
+    public int budget = 20000;
+
+    void Start()
+    {
+        int total = 0;
+        foreach (MeshFilter f in parts)
+            if (f.sharedMesh != null) total += f.sharedMesh.vertexCount;
+        if (total > budget)
+            Debug.LogWarning($"Prop uses {total} vertices, budget is {budget}");
+    }
+}
+```
+
+Combine with [`Mesh.vertices`](/wasm/api/types/unityengine/mesh#vertices), [`Mesh.GetIndexCount`](/wasm/api/types/unityengine/mesh#getindexcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/vertexcount).
+
+### vertices
+
+vertices returns a copy of all positions, and assigning an array writes them back. Keep the original array from Start and write into a reused buffer to avoid garbage every frame. The script melts an ice cream prop into a puddle; the mesh needs Read/Write enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MeltDown : WasmBehaviour
+{
+    public MeshFilter filter;
+    public float speed = 0.2f;
+
+    private Mesh mesh;
+    private Vector3[] baseVerts;
+    private Vector3[] work;
+    private float melt;
+
+    void Start()
+    {
+        mesh = filter.mesh;
+        baseVerts = mesh.vertices;
+        work = new Vector3[baseVerts.Length];
+    }
+
+    void Update()
+    {
+        melt = Mathf.Min(1f, melt + Time.deltaTime * speed);
+        float floor = mesh.bounds.min.y;
+        for (int i = 0; i < work.Length; i++)
+        {
+            Vector3 v = baseVerts[i];
+            float y = Mathf.Lerp(v.y, floor, melt * melt);
+            work[i] = new Vector3(v.x * (1f + melt * 0.5f), y, v.z * (1f + melt * 0.5f));
+        }
+        mesh.vertices = work;
+        mesh.RecalculateNormals();
+    }
+}
+```
+
+Combine with [`Mesh.SetVertices`](/wasm/api/types/unityengine/mesh#setvertices), [`Mesh.RecalculateNormals`](/wasm/api/types/unityengine/mesh#recalculatenormals), [`MeshFilter.mesh`](/wasm/api/types/unityengine/meshfilter#mesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mesh/vertices).
+
+## Combine with
+
+These are often used together with this type: [`MeshFilter`](/wasm/api/types/unityengine/meshfilter), [`MeshRenderer`](/wasm/api/types/unityengine/meshrenderer), [`MeshCollider`](/wasm/api/types/unityengine/meshcollider), [`SkinnedMeshRenderer`](/wasm/api/types/unityengine/skinnedmeshrenderer).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

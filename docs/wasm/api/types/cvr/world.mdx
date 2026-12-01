@@ -1,0 +1,143 @@
+---
+title: "World"
+description: "CVR.World for ChilloutVR WASM scripts: 3 bound members, usable in worlds only."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: A handle to the loaded world with its name and content ID. World scripts only, and every member throws `NotImplementedException` in the current game build. It has 3 bound members and works in worlds only.
+
+<ApiAvailability world="fails" prop="noop" avatar="noop" />
+
+## Example
+
+**Read the world name with a fallback** (world script). Tries to show the world's name and ID on a banner and falls back to a plain greeting, which is what happens in the current game build.
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WorldBanner : WasmBehaviour
+{
+    public TMP_Text banner;
+
+    void Start()
+    {
+        try
+        {
+            World world = World.GetCurrentWorld();
+            banner.text = world.Name + "\n" + world.ContentId;
+        }
+        catch (System.NotImplementedException)
+        {
+            banner.text = "Welcome";
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`ContentId`](#contentid) | property (read) | <ApiAvailability world="fails" prop="noop" avatar="noop" note="Bound, but the current game build throws NotImplementedException on every call." compact /> | none |
+| [`GetCurrentWorld`](#getcurrentworld) | static method | <ApiAvailability world="fails" prop="noop" avatar="noop" note="Bound, but the current game build throws NotImplementedException on every call." compact /> | none |
+| [`Name`](#name) | property (read) | <ApiAvailability world="fails" prop="noop" avatar="noop" note="Bound, but the current game build throws NotImplementedException on every call." compact /> | none |
+
+## Member examples
+
+### ContentId
+
+`ContentId` is the world's content ID. It throws `NotImplementedException` in the current game build; file storage is already per world, so a fixed key works in the meantime. (world script)
+
+<ApiAvailability world="fails" prop="noop" avatar="noop" access="none" note="Bound, but the current game build throws NotImplementedException on every call." />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SaveKey : WasmBehaviour
+{
+    string key = "save-default";
+
+    void Start()
+    {
+        try { key = "save-" + World.GetCurrentWorld().ContentId; }
+        catch (System.NotImplementedException) { }
+        Debug.Log("Using save key " + key);
+    }
+}
+```
+
+Combine with [`World.GetCurrentWorld`](/wasm/api/types/cvr/world#getcurrentworld), [`FileStorage.WriteFile`](/wasm/api/types/cvr/filestorage#writefile).
+
+### GetCurrentWorld
+
+`World.GetCurrentWorld()` is meant to return a handle to the loaded world, but throws `NotImplementedException` in the current game build. Catch it so the rest of `Start` still runs. (world script)
+
+<ApiAvailability world="fails" prop="noop" avatar="noop" access="none" note="Bound, but the current game build throws NotImplementedException on every call." />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WorldInfo : WasmBehaviour
+{
+    void Start()
+    {
+        try
+        {
+            World world = World.GetCurrentWorld();
+            Debug.Log("World handle acquired: " + (world != null));
+        }
+        catch (System.NotImplementedException)
+        {
+            Debug.Log("World.GetCurrentWorld is not implemented in this game build");
+        }
+    }
+}
+```
+
+Combine with [`World.Name`](/wasm/api/types/cvr/world#name), [`World.ContentId`](/wasm/api/types/cvr/world#contentid).
+
+### Name
+
+`Name` is the world's published name. It throws `NotImplementedException` in the current game build, so keep a fallback string in the inspector. (world script)
+
+<ApiAvailability world="fails" prop="noop" avatar="noop" access="none" note="Bound, but the current game build throws NotImplementedException on every call." />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WorldTitle : WasmBehaviour
+{
+    public TMP_Text title;
+    public string fallbackName = "My World";
+
+    void Start()
+    {
+        string name = fallbackName;
+        try { name = World.GetCurrentWorld().Name; }
+        catch (System.NotImplementedException) { }
+        title.text = name;
+    }
+}
+```
+
+Combine with [`World.GetCurrentWorld`](/wasm/api/types/cvr/world#getcurrentworld), [`World.ContentId`](/wasm/api/types/cvr/world#contentid).
+
+## Combine with
+
+These are often used together with this type: [`WorldSettings`](/wasm/api/types/cvr/worldsettings), [`WorldPermissions`](/wasm/api/types/cvr/worldpermissions).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

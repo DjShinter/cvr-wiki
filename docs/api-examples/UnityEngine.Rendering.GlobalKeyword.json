@@ -1,0 +1,41 @@
+{
+  "type": "UnityEngine.Rendering.GlobalKeyword",
+  "summary": "A handle to a global shader keyword, created once with `GlobalKeyword.Create(name)` and toggled with a CommandBuffer.",
+  "example": {
+    "title": "Toggle a global rain keyword",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class RainKeyword : WasmBehaviour\n{\n    public Camera cam;\n    private GlobalKeyword wet;\n    private CommandBuffer cmd;\n\n    void Start()\n    {\n        wet = GlobalKeyword.Create(\"_WORLD_WET\");\n        cmd = new CommandBuffer();\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        Debug.Log($\"Keyword {wet.name} ready\");\n    }\n\n    [ExternallyVisible]\n    public void SetRain(bool raining)\n    {\n        cmd.Clear();\n        cmd.SetKeyword(in wet, raining);\n    }\n}\n",
+    "explanation": "Every world shader that declares `_WORLD_WET` switches to its wet variant when the command buffer sets the keyword before opaques render."
+  },
+  "combine": [
+    "UnityEngine.Rendering.CommandBuffer.SetKeyword",
+    "UnityEngine.Rendering.LocalKeyword"
+  ],
+  "members": {
+    "Create": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class NightKeyword : WasmBehaviour\n{\n    public Camera cam;\n\n\n    void Start()\n    {\n        GlobalKeyword night = GlobalKeyword.Create(\"_WORLD_NIGHT\");\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.SetKeyword(in night, true);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
+      "explanation": "Create registers a global shader keyword by name and returns it. A command buffer then enables it for the world's shaders.",
+      "combine": [
+        "UnityEngine.Rendering.CommandBuffer.SetKeyword",
+        "UnityEngine.Rendering.CommandBuffer"
+      ]
+    },
+    "ToString": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordLog : WasmBehaviour\n{\n    public Camera cam;\n\n\n    void Start()\n    {\n        GlobalKeyword fog = new GlobalKeyword(\"_WORLD_FOG\");\n        Debug.Log(\"Using keyword \" + fog.ToString());\n    }\n}\n",
+      "explanation": "ToString returns the keyword's name, handy in log messages.",
+      "combine": [
+        "UnityEngine.Rendering.GlobalKeyword.name"
+      ]
+    },
+    "name": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeywordName : WasmBehaviour\n{\n    public Camera cam;\n\n\n    void Start()\n    {\n        GlobalKeyword wet = GlobalKeyword.Create(\"_WORLD_WET\");\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.SetKeyword(in wet, false);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n        Debug.Log(wet.name + \" starts off\");\n    }\n}\n",
+      "explanation": "name is the keyword string the shader declares. Logging it confirms which keyword the command buffer toggles.",
+      "combine": [
+        "UnityEngine.Rendering.GlobalKeyword.Create"
+      ]
+    }
+  }
+}

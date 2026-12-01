@@ -1,0 +1,72 @@
+---
+title: "Animator Parameters"
+description: "Every animator parameter the ChilloutVR game build reads or writes on an avatar Animator: the 25 core parameters, how they reach other players, the # local prefix, and the scripting view."
+tags: [avatars, animator, parameters, runtime]
+source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
+---
+
+TL;DR: `AvatarDefinitions.CoreParameter` lists 25 names the game drives on your avatar's Animator. Declare one with the matching name and type and the game writes it for you; scripts, OSC and the AAS menu cannot. Remote values come from the player's movement packet or are computed on each client. Everything else syncs through [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
+
+## Core parameters
+
+All 25 core parameters are read-only for every external setter (see [Parameter Setters](/avatars/parameter-setters/)). The game writes them through typed properties on `AvatarAnimatorManager`.
+
+| Name | Type | Reaches remote players through | Notes |
+| --- | --- | --- | --- |
+| `MovementX` | `float` | movement packet | Strafe input. On the local player it is input times the sprint multiplier, divided by the world sprint multiplier, so walking stays below `1.0` and sprinting reaches `1.0`. |
+| `MovementY` | `float` | movement packet | Forward input, same scaling. |
+| `Grounded` | `bool` | movement flag | True while grounded, swimming, sitting or paused. |
+| `Crouching` | `bool` | movement flag | Crouch state. |
+| `Prone` | `bool` | movement flag | Prone state. |
+| `Flying` | `bool` | movement flag | True while flying or using zero-gravity controls. |
+| `Sitting` | `bool` | movement flag | True while in a seat. |
+| `Swimming` | `bool` | movement flag | True while the controller uses the swimming animation. |
+| `GestureLeft` | `float` | movement packet | Left hand gesture, see [Hand Gestures](/avatars/hand-gestures/). |
+| `GestureRight` | `float` | movement packet | Right hand gesture. |
+| `GestureLeftIdx` | `int` | computed | `Mathf.RoundToInt(GestureLeft)`, written whenever `GestureLeft` is written. |
+| `GestureRightIdx` | `int` | computed | Same for the right hand. |
+| `Toggle` | `int` | movement packet (byte) | Selected toggle state, `0` to `7`. |
+| `Emote` | `int` | movement packet (byte) | `0` is none, `1` to `8` play `Emote1` to `Emote8`. On the local player it returns to `0` after 0.1 s. |
+| `CancelEmote` | `bool` | movement flag | Set when an emote should stop. Remote avatars also set it whenever the player moves. |
+| `AFK` | `bool` | movement flag | True when VR AFK detection is on and the headset is off, or when the AFK toggle is used. |
+| `IsLocal` | `bool` | computed | `true` on the local avatar, `false` on every remote copy. |
+| `IsFriend` | `bool` | computed | Whether the viewer is friends with the wearer. Always `false` on the local avatar. |
+| `DistanceTo` | `float` | computed | Distance from the local player to this avatar in metres. `0` on the local avatar. |
+| `VisemeIdx` | `int` | computed | Current viseme `0` to `14`, from the receiver's own lip sync. |
+| `VisemeLoudness` | `float` | computed | Viseme loudness. In viseme lip sync mode it is `1 - peak` while the viseme is `0` (silence), so invert it if you want a "talking" curve. In single-blendshape and jaw-bone modes it is the raw weight. |
+| `VelocityX` | `float` | computed | World-space X velocity: controller velocity on the local avatar, network root velocity on remote avatars. |
+| `VelocityY` | `float` | computed | World-space Y (vertical) velocity. |
+| `VelocityZ` | `float` | computed | World-space Z velocity. |
+| `IsAnimatorEnabled` | `bool` | computed | Set `true` when a remote avatar loads and `false` while the game culls the remote avatar (out of view, distance or rank culling). The local avatar never writes it, so give it a default of `true`. |
+
+### What changed
+
+`Swimming`, `AFK` and `IsAnimatorEnabled` are now core parameters. In earlier game builds `Swimming` and `AFK` were writable, local-only parameters; they are now read-only and reach remote players through the movement flags. `IsAnimatorEnabled` is new.
+
+## How core values reach other players
+
+The local player's movement packet carries `MovementX`, `MovementY`, `GestureLeft` and `GestureRight` as floats, `Emote` and `Toggle` as bytes, and `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` and `AFK` as flag bits. Each remote client writes those into its copy of your avatar every frame.
+
+The rest (`GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z`, `IsAnimatorEnabled`) are computed by each receiver from its own state.
+
+During a combat death animation, remote avatars stop applying `Grounded` and `Emote` from the packet until the animation finishes.
+
+## Local-only `#` prefix
+
+Any parameter whose name starts with `#` is local:
+
+```csharp
+public static bool IsLocalParameter(string name) => name.StartsWith("#");
+```
+
+Local parameters and every `Trigger` parameter never sync and use none of the AAS budget. Use `#` names for menu state, debug toggles or anything that should stay on your client.
+
+## Everything else: AAS sync
+
+Any other parameter that is not local, not a trigger, not core and not controlled by an animation curve is synced through Advanced Avatar Settings, but only if Advanced Avatar Settings are enabled on the `CVRAvatar` (`avatarUsesAdvancedSettings`) and the parameter fits in the 3200-bit budget. See [AAS Bookkeeping](/avatars/aas-bookkeeping/).
+
+## Scripting view
+
+Lua exposes a read-only subset as `Player.Core` (see [PlayerAPI](/lua/api/player-api#core-parameters)): `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` and `AFK`.
+
+`IsLocal`, `IsFriend`, `IsAnimatorEnabled` and `VelocityX/Y/Z` are not in `Player.Core`. Read them from the avatar with `Avatar.GetParameterAsBool` or `GetParameterAsFloat` if the avatar declares them.

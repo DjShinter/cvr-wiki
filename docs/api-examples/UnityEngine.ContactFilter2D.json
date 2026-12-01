@@ -1,0 +1,125 @@
+{
+  "type": "UnityEngine.ContactFilter2D",
+  "summary": "Settings that filter 2D physics query results by layer, depth, normal angle and triggers. Pass it to `Collider2D.Cast`, `GetContacts`, `IsTouching` and similar.",
+  "example": {
+    "title": "Grounded check that ignores walls",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Grounded2D : WasmBehaviour\n{\n    public Collider2D feet;\n    public LayerMask groundLayers;\n    public bool isGrounded;\n    private ContactFilter2D groundFilter;\n    private ContactPoint2D[] contacts = new ContactPoint2D[8];\n\n    void Start()\n    {\n        groundFilter = new ContactFilter2D();\n        groundFilter.SetLayerMask(groundLayers);\n        groundFilter.SetNormalAngle(45f, 135f);\n        groundFilter.useTriggers = false;\n    }\n\n    void FixedUpdate()\n    {\n        isGrounded = feet.GetContacts(groundFilter, contacts) > 0;\n    }\n}\n",
+    "explanation": "Counts only contacts on ground layers whose normal points mostly up (45 to 135 degrees), so touching a wall does not count as standing on something."
+  },
+  "combine": [
+    "UnityEngine.Collider2D.GetContacts",
+    "UnityEngine.ContactPoint2D",
+    "UnityEngine.LayerMask"
+  ],
+  "members": {
+    "NoFilter": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TouchCounter : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n\n    void FixedUpdate()\n    {\n        ContactFilter2D all = new ContactFilter2D();\n        all.ClearLayerMask();\n        all.ClearDepth();\n        all.ClearNormalAngle();\n        int n = body.GetContacts(all, hits);\n        if (n > 0) Debug.Log(\"Touching \" + n + \" contacts\");\n    }\n}\n",
+      "explanation": "`NoFilter` is not bound in the current game build, so the call does nothing and returns a default value. Build an open filter yourself instead: a new `ContactFilter2D` with its layer mask, depth and normal angle cleared accepts every contact that is not a trigger, which is a quick way to count what is touching a collider.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.ClearLayerMask",
+        "UnityEngine.Collider2D.GetContacts"
+      ]
+    },
+    "ClearDepth": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AllDepths : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    void Start()\n    {\n        filter.SetDepth(-1f, 1f);\n    }\n\n    [ExternallyVisible]\n    public void IncludeAllDepths()\n    {\n        filter.ClearDepth();\n        Debug.Log(\"Depth filtering \" + filter.useDepth);\n    }\n}\n",
+      "explanation": "`ClearDepth` stops filtering by Z depth, so colliders on every layer of a 2D scene count again.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.SetDepth",
+        "UnityEngine.ContactFilter2D.IsFilteringDepth"
+      ]
+    },
+    "ClearLayerMask": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AnyLayerContacts : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    [ExternallyVisible]\n    public void IgnoreLayers()\n    {\n        filter.ClearLayerMask();\n        int n = body.GetContacts(filter, hits);\n        Debug.Log(n + \" contacts on any layer\");\n    }\n}\n",
+      "explanation": "`ClearLayerMask` turns off layer filtering on the filter.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.SetLayerMask",
+        "UnityEngine.ContactFilter2D.IsFilteringLayerMask"
+      ]
+    },
+    "ClearNormalAngle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AnyAngleContacts : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    [ExternallyVisible]\n    public void CountAllSides()\n    {\n        filter.ClearNormalAngle();\n        Debug.Log(body.GetContacts(filter, hits) + \" contacts from any side\");\n    }\n}\n",
+      "explanation": "`ClearNormalAngle` removes the normal angle limit, so walls and ceilings count as well as floors.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.SetNormalAngle",
+        "UnityEngine.ContactFilter2D.IsFilteringNormalAngle"
+      ]
+    },
+    "IsFilteringDepth": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DepthCheck : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    void OnCollisionEnter2D(Collision2D hit)\n    {\n        if (filter.IsFilteringDepth(hit.gameObject)) return;\n        Debug.Log(hit.gameObject.name + \" is in the play depth\");\n    }\n}\n",
+      "explanation": "`IsFilteringDepth` returns true when the object's Z depth is outside the filter's range, which means it would be filtered out.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.SetDepth",
+        "UnityEngine.Collision2D"
+      ]
+    },
+    "IsFilteringLayerMask": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerCheck : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    public LayerMask enemies;\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    void Start()\n    {\n        filter.SetLayerMask(enemies);\n    }\n\n    void OnCollisionEnter2D(Collision2D hit)\n    {\n        if (!filter.IsFilteringLayerMask(hit.gameObject)) Debug.Log(\"Enemy hit: \" + hit.gameObject.name);\n    }\n}\n",
+      "explanation": "`IsFilteringLayerMask` returns true when the object's layer is not in the mask. A false result means it passes the filter.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.SetLayerMask",
+        "UnityEngine.LayerMask"
+      ]
+    },
+    "IsFilteringNormalAngle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FloorTest : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    void Start()\n    {\n        filter.SetNormalAngle(45f, 135f);\n    }\n\n    void OnCollisionEnter2D(Collision2D hit)\n    {\n        Vector2 n = hit.GetContact(0).normal;\n        if (!filter.IsFilteringNormalAngle(n)) Debug.Log(\"Landed on a floor\");\n    }\n}\n",
+      "explanation": "`IsFilteringNormalAngle` takes an angle or a normal vector and returns true when it is outside the allowed range. Here it tells floors from walls.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.SetNormalAngle",
+        "UnityEngine.ContactPoint2D.normal"
+      ]
+    },
+    "IsFilteringTrigger": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TriggerCheck : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    void Start()\n    {\n        filter.useTriggers = false;\n    }\n\n    void OnTriggerEnter2D(Collider2D other)\n    {\n        if (filter.IsFilteringTrigger(other)) Debug.Log(other.name + \" is a trigger and would be ignored\");\n    }\n}\n",
+      "explanation": "`IsFilteringTrigger` returns true when the collider is a trigger and the filter has `useTriggers` off.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.ClearLayerMask",
+        "UnityEngine.Collider2D.isTrigger"
+      ]
+    },
+    "SetDepth": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForegroundOnly : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    void FixedUpdate()\n    {\n        filter.SetDepth(-0.5f, 0.5f);\n        int n = body.GetContacts(filter, hits);\n        Debug.Log(n + \" foreground contacts\");\n    }\n}\n",
+      "explanation": "`SetDepth` only accepts colliders whose Z position is in the range, useful for layered 2D scenes where background props should not count.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.ClearDepth",
+        "UnityEngine.ContactFilter2D.IsFilteringDepth"
+      ]
+    },
+    "SetLayerMask": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CoinPickup2D : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    public LayerMask coins;\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    void FixedUpdate()\n    {\n        filter.SetLayerMask(coins);\n        filter.useTriggers = true;\n        int n = body.GetContacts(filter, hits);\n        if (n > 0) Debug.Log(\"Touching \" + n + \" coins\");\n    }\n}\n",
+      "explanation": "`SetLayerMask` limits the filter to the given layers and turns layer filtering on.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.ClearLayerMask",
+        "UnityEngine.LayerMask"
+      ]
+    },
+    "SetNormalAngle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WallSlide2D : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    public bool onWall;\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    void FixedUpdate()\n    {\n        filter.SetNormalAngle(-20f, 20f);\n        onWall = body.GetContacts(filter, hits) > 0;\n    }\n}\n",
+      "explanation": "`SetNormalAngle` keeps only contacts whose normal angle in degrees is in the range. Normals pointing right (around 0 degrees) mean a wall on the left.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.ClearNormalAngle",
+        "UnityEngine.ContactFilter2D.IsFilteringNormalAngle"
+      ]
+    },
+    "isFiltering": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FilterState : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    private ContactFilter2D filter = new ContactFilter2D();\n\n    void Start()\n    {\n        filter.SetLayerMask(LayerMask.GetMask(\"Default\"));\n        Debug.Log(\"Filter active: \" + filter.isFiltering);\n    }\n}\n",
+      "explanation": "`isFiltering` is true when any filtering option is set on the filter.",
+      "combine": [
+        "UnityEngine.ContactFilter2D.ClearLayerMask",
+        "UnityEngine.ContactFilter2D.SetLayerMask"
+      ]
+    }
+  }
+}

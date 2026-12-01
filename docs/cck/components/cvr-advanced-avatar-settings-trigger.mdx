@@ -1,0 +1,71 @@
+---
+title: "CVR Advanced Avatar Settings Trigger"
+description: "Trigger volume on the local avatar that changes advanced avatar settings parameters when a CVR Pointer enters, stays, or exits."
+source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
+---
+
+TL;DR: Put this on your avatar to change an advanced avatar settings parameter when a [CVR Pointer](cvr-pointer) touches the area. It supports one simple override or lists of enter, exit and stay tasks.
+
+<Badge text="Whitelisted: Local avatar" variant="success" />
+
+The Add Component menu lists it as "CVR Advanced Avatar Trigger". Each GameObject can have only one (`[DisallowMultipleComponent]`).
+
+## How the game runs it
+
+The game class extends `CVRTrigger`. In `Start` it calls `TriggerToContact.Create`, which disables the trigger component and adds a `ContactReceiver` (local only, cyan gizmo) to the same GameObject.
+
+If the GameObject has a collider, the receiver takes that collider's shape. The game then disables the collider unless another component appears to use it. With no collider, the receiver is a box defined by `areaOffset` and `areaSize`.
+
+`isLocalInteractable` and `isNetworkInteractable` map to the receiver's `allowSelf` and `allowOthers`, and `allowedTypes` become the receiver's collision tags.
+
+The area moves with the bone or GameObject it is parented to.
+
+## Fields
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Box size used when there is no collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Box offset from the GameObject. |
+| `settingName` | `string` | | Parameter changed in simple mode. |
+| `settingValue` | `float` | `0` | Value set in simple mode. |
+| `useAdvancedTrigger` | `bool` | `false` | Off: a single enter task overrides `settingName` with `settingValue`. On: the task lists below run. |
+| `isLocalInteractable` | `bool` | `true` | Your own pointers can fire it. |
+| `isNetworkInteractable` | `bool` | `true` | Other players' pointers can fire it. |
+| `allowParticleInteraction` | `bool` | `false` | Particle systems that carry a `CVRPointer` can fire it. |
+| `allowedPointer` | `List<CVRPointer>` | empty | Specific pointers that may fire it. |
+| `allowedTypes` | `string[]` | empty | Allowed `CVRPointer.type` strings. |
+| `enterTasks` / `exitTasks` | task list | empty | Run when a pointer enters or leaves (advanced mode). |
+| `stayTasks` | stay task list | empty | Run every frame while a pointer is inside (advanced mode). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Axis that `SetFromPosition` samples: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
+
+The game-side `CVRTrigger` and task classes also have a `settingIndex`. The game resolves it at runtime, and the CCK doesn't serialize it.
+
+## Enter and exit tasks
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `settingName` | | Target parameter. |
+| `settingValue` | `0` | Value used by `updateMethod`. |
+| `delay` | `0` | Seconds to wait before the task runs. |
+| `holdTime` | `0` | Seconds the pointer must stay inside before the task runs. |
+| `updateMethod` | `Override` | `Override` (1) sets the value. `Add` (2) and `Subtract` (3) change it by `settingValue`. `Toggle` (4) sets `settingValue` when the parameter is `0`, otherwise sets `0`. `SetFromPointer` (5) uses the pointer's value. |
+
+## Stay tasks
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `settingName` | | Target parameter. |
+| `minValue` / `maxValue` | `0` / `1` | Output range for `SetFromPosition`. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) maps the pointer's position along `sampleDirection` to `minValue`..`maxValue`. `Add` (2) and `Subtract` (3) change the value by `minValue` per second. `SetFromDistance` (4) uses the pointer's proximity to the receiver. `SetFromPointer` (5) uses the pointer's value. |
+
+:::note
+In the game, `Add` and `Subtract` stay tasks scale `minValue` by `Time.deltaTime`, not `maxValue`. Set the per-second rate in `minValue`.
+:::
+
+## Related
+
+See [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) and [CVR Spawnable Trigger](cvr-spawnable-trigger).
+
+## Source
+
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` and `NAK.Contacts.TriggerToContact`, all in `Assembly-CSharp.dll`.

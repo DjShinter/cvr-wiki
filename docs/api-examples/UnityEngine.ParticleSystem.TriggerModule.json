@@ -1,0 +1,118 @@
+{
+  "type": "UnityEngine.ParticleSystem.TriggerModule",
+  "summary": "Reacts when particles enter, exit or stay inside a list of colliders, and can kill them there. Get it from `particleSystem.trigger` and handle `OnParticleTrigger`.",
+  "example": {
+    "title": "Rain that stops under a roof",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RoofShelter : WasmBehaviour\n{\n    public ParticleSystem rain;\n    public Collider roofVolume;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule trigger = rain.trigger;\n        trigger.enabled = true;\n        if (trigger.colliderCount == 0) trigger.AddCollider(roofVolume);\n        trigger.inside = ParticleSystemOverlapAction.Kill;\n        trigger.enter = ParticleSystemOverlapAction.Callback;\n        trigger.radiusScale = 1f;\n    }\n\n    void OnParticleTrigger()\n    {\n        Debug.Log(\"Rain reached the roof\");\n    }\n}\n",
+    "explanation": "Raindrops that enter the roof volume fire `OnParticleTrigger` and particles inside it are killed, so nobody gets wet under the shelter."
+  },
+  "combine": [
+    "UnityEngine.ParticlePhysicsExtensions",
+    "UnityEngine.ParticleSystem.CollisionModule"
+  ],
+  "members": {
+    "AddCollider": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CampfireZone : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Collider fireZone;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        m.enabled = true;\n        m.AddCollider(fireZone);\n        m.inside = ParticleSystemOverlapAction.Kill;\n    }\n}\n",
+      "explanation": "Adds a collider the particles are tested against. Here snow that drifts into a campfire volume melts away.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.inside",
+        "UnityEngine.ParticleSystem.TriggerModule.colliderCount"
+      ]
+    },
+    "GetCollider": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ListTriggers : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        for (int i = 0; i < m.colliderCount; i++)\n        {\n            Component c = m.GetCollider(i);\n            Debug.Log($\"Trigger {i}: {(c != null ? c.name : \"empty\")}\");\n        }\n    }\n}\n",
+      "explanation": "Returns the collider in a slot, which may be empty. The result is a Component because both Collider and Collider2D are accepted.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.colliderCount",
+        "UnityEngine.ParticleSystem.TriggerModule.SetCollider"
+      ]
+    },
+    "RemoveCollider": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorOpen : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Collider doorway;\n\n    [ExternallyVisible]\n    public void Open()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        m.RemoveCollider(doorway);\n    }\n}\n",
+      "explanation": "Removes a collider by reference or index, here letting fog flow through a doorway once it opens.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.AddCollider"
+      ]
+    },
+    "SetCollider": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MoveZone : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Collider[] zones;\n    public int active;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        m.enabled = true;\n        if (m.colliderCount == 0) m.AddCollider(zones[active]);\n        else m.SetCollider(0, zones[active]);\n    }\n}\n",
+      "explanation": "Replaces the collider in a slot, so one trigger slot can be pointed at whichever zone is active.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.AddCollider",
+        "UnityEngine.ParticleSystem.TriggerModule.GetCollider"
+      ]
+    },
+    "colliderCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing TMPro;\nusing WasmScripting;\n\npublic partial class TriggerCount : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public TMP_Text label;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        label.text = $\"{m.colliderCount} trigger zones\";\n    }\n}\n",
+      "explanation": "How many collider slots the module has. Loop up to it with `GetCollider`.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.GetCollider"
+      ]
+    },
+    "colliderQueryMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WhichZone : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Collider zone;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        m.AddCollider(zone);\n        m.enter = ParticleSystemOverlapAction.Callback;\n        m.colliderQueryMode = ParticleSystemColliderQueryMode.One;\n    }\n}\n",
+      "explanation": "Controls whether trigger callbacks record which collider a particle touched. `One` or `All` costs a little more but tells you the zone, `Disabled` is cheapest.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.enter"
+      ]
+    },
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RainSwitch : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Collider roof;\n    public bool covered;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        m.enabled = covered;\n        if (covered && m.colliderCount == 0) m.AddCollider(roof);\n    }\n}\n",
+      "explanation": "Turns the trigger module on or off. Here rain is only blocked by the roof while a cover is deployed.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.AddCollider",
+        "UnityEngine.ParticleSystem.TriggerModule.inside"
+      ]
+    },
+    "enter": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SparkCounter : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Collider bucket;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        m.enabled = true;\n        m.AddCollider(bucket);\n        m.enter = ParticleSystemOverlapAction.Callback;\n    }\n\n    void OnParticleTrigger()\n    {\n        Debug.Log(\"A spark landed in the bucket\");\n    }\n}\n",
+      "explanation": "Chooses what happens the frame a particle enters a collider. With `Callback` the system calls `OnParticleTrigger` on scripts on the same object.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.exit"
+      ]
+    },
+    "exit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LeaveTheFog : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Collider fogBank;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        m.AddCollider(fogBank);\n        m.exit = ParticleSystemOverlapAction.Kill;\n    }\n}\n",
+      "explanation": "Chooses what happens when a particle leaves a collider. Killing on exit keeps fog particles inside their volume.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.enter",
+        "UnityEngine.ParticleSystem.TriggerModule.outside"
+      ]
+    },
+    "inside": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaterSurface : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Collider waterVolume;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        m.AddCollider(waterVolume);\n        m.inside = ParticleSystemOverlapAction.Kill;\n        m.outside = ParticleSystemOverlapAction.Ignore;\n    }\n}\n",
+      "explanation": "Chooses what happens every frame a particle is inside a collider. Killing inside a water volume stops bubbles or rain from going below the surface.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.outside",
+        "UnityEngine.ParticleSystem.TriggerModule.radiusScale"
+      ]
+    },
+    "outside": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class KeepInRoom : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Collider room;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        m.AddCollider(room);\n        m.outside = ParticleSystemOverlapAction.Kill;\n    }\n}\n",
+      "explanation": "Chooses what happens to particles outside every collider, here killing dust that drifts out of the room volume.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.inside"
+      ]
+    },
+    "radiusScale": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LooseTrigger : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.TriggerModule m = ps.trigger;\n        m.radiusScale = 2f;\n    }\n}\n",
+      "explanation": "Scales the particle radius used for trigger tests. A larger value makes particles register a little before they visibly touch the zone.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TriggerModule.inside"
+      ]
+    }
+  }
+}

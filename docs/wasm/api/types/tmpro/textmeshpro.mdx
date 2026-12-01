@@ -1,0 +1,785 @@
+---
+title: "TextMeshPro"
+description: "TMPro.TextMeshPro for ChilloutVR WASM scripts: 20 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: The TextMeshPro text component for 3D space, drawn by a MeshRenderer without a canvas. Use it for name tags, signs and floating labels on props and in worlds. It has 20 bound members and works in worlds and props. In avatars, 20 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [TMPro.TextMeshPro](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**3D name tag that shows the instance owner** (prop script). A TextMeshPro label in 3D space (no canvas) on a prop. Pressing the interactable writes the instance owner's name onto it. Wire the interactable action to `ShowOwner`, which must be public and carry `[ExternallyVisible]`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class OwnerNameTag : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "Press to show owner";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        chime.Play();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`autoSizeTextContainer`](#autosizetextcontainer) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ClearMesh`](#clearmesh) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`ForceMeshUpdate`](#forcemeshupdate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetTextInfo`](#gettextinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`maskType`](#masktype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`mesh`](#mesh) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`meshFilter`](#meshfilter) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`renderer`](#renderer) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetAllDirty`](#setalldirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetLayoutDirty`](#setlayoutdirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMask`](#setmask) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMaterialDirty`](#setmaterialdirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetVerticesDirty`](#setverticesdirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sortingLayerID`](#sortinglayerid) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sortingOrder`](#sortingorder) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`transform`](#transform) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`UpdateFontAsset`](#updatefontasset) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`UpdateGeometry`](#updategeometry) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`UpdateMeshPadding`](#updatemeshpadding) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`UpdateVertexData`](#updatevertexdata) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### autoSizeTextContainer
+
+With `autoSizeTextContainer` on, the text container grows with the name, so long usernames never wrap on the tag. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagFit : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.autoSizeTextContainer = true;
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+    }
+}
+```
+
+Combine with [`TMP_Text.enableWordWrapping`](/wasm/api/types/tmpro/tmp-text#enablewordwrapping). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### ClearMesh
+
+`ClearMesh` removes the rendered geometry without clearing `text`; pass true to upload the empty mesh right away. A second method on another button blanks the tag. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class BlankTag : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    [ExternallyVisible]
+    public void Blank() => nameTag.ClearMesh(true);
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        chime.Play();
+    }
+}
+```
+
+Combine with [`TextMeshPro.SetVerticesDirty`](/wasm/api/types/tmpro/textmeshpro#setverticesdirty). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### ForceMeshUpdate
+
+`ForceMeshUpdate` rebuilds the mesh now, so measurements such as `GetRenderedValues` see the new name in the same frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagWidth : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.ForceMeshUpdate(false, false);
+        Debug.Log("Width " + nameTag.GetRenderedValues(true).x);
+    }
+}
+```
+
+Combine with [`TMP_Text.GetRenderedValues`](/wasm/api/types/tmpro/tmp-text#getrenderedvalues), [`TextMeshPro.mesh`](/wasm/api/types/tmpro/textmeshpro#mesh). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### GetTextInfo
+
+`GetTextInfo` lays out a string without showing it. If the owner's name would wrap onto a second line, the tag shortens it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class ShortName : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        string name = Networking.GetInstanceOwner().GetUsername();
+        TMP_TextInfo info = nameTag.GetTextInfo(name);
+        nameTag.text = info.lineCount > 1 ? name.Substring(0, 10) + "..." : name;
+    }
+}
+```
+
+Combine with [`TMP_TextInfo`](/wasm/api/types/tmpro/tmp-textinfo), [`TMP_Text.isTextTruncated`](/wasm/api/types/tmpro/tmp-text#istexttruncated). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### maskType
+
+`maskType` is the current shader mask mode, `MaskOff`, `MaskHard` or `MaskSoft`. Start with it off so the full name is visible. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagMaskOff : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.maskType = MaskingTypes.MaskOff;
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+    }
+}
+```
+
+Combine with [`TextMeshPro.SetMask`](/wasm/api/types/tmpro/textmeshpro#setmask). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### mesh
+
+`mesh` is the generated text mesh. Its bounds after `ForceMeshUpdate` let a back plate behind the tag grow with the name. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagBounds : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    public Transform backPlate;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.ForceMeshUpdate(false, false);
+        backPlate.localScale = new Vector3(nameTag.mesh.bounds.size.x + 0.05f, 0.1f, 1f);
+    }
+}
+```
+
+Combine with [`TextMeshPro.ForceMeshUpdate`](/wasm/api/types/tmpro/textmeshpro#forcemeshupdate), [`Mesh.bounds`](/wasm/api/types/unityengine/mesh#bounds). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### meshFilter
+
+`meshFilter` is the MeshFilter holding the generated text mesh. Reading its mesh after a rebuild gives the tag's size in local space. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagMeshInfo : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.ForceMeshUpdate(false, false);
+        Debug.Log("Mesh size " + nameTag.meshFilter.sharedMesh.bounds.size);
+    }
+}
+```
+
+Combine with [`TextMeshPro.mesh`](/wasm/api/types/tmpro/textmeshpro#mesh), [`MeshFilter`](/wasm/api/types/unityengine/meshfilter). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### renderer
+
+`renderer` is the MeshRenderer that draws the text. Disabling it hides the tag without deactivating the GameObject or clearing the text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class HideTag : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.renderer.enabled = false;
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.renderer.enabled = true;
+    }
+}
+```
+
+Combine with [`Renderer.enabled`](/wasm/api/types/unityengine/renderer#enabled), [`TextMeshPro.meshFilter`](/wasm/api/types/tmpro/textmeshpro#meshfilter). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### SetAllDirty
+
+`SetAllDirty` marks layout, vertices and material for rebuilding at the end of the frame after several changes at once. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagColor : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.color = Color.yellow;
+        nameTag.SetAllDirty();
+    }
+}
+```
+
+Combine with [`TextMeshPro.SetVerticesDirty`](/wasm/api/types/tmpro/textmeshpro#setverticesdirty), [`TMP_Text.color`](/wasm/api/types/tmpro/tmp-text#color). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### SetLayoutDirty
+
+`SetLayoutDirty` requests a layout pass, which recalculates the container size when `autoSizeTextContainer` is on. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagResize : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.autoSizeTextContainer = true;
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.SetLayoutDirty();
+    }
+}
+```
+
+Combine with [`TextMeshPro.autoSizeTextContainer`](/wasm/api/types/tmpro/textmeshpro#autosizetextcontainer). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### SetMask
+
+`SetMask` applies TMP's own shader mask in the label's local space, given as center x, center y, half width and half height, with optional softness. Use it to reveal only part of a 3D label. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagReveal : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.SetMask(MaskingTypes.MaskSoft, new Vector4(0f, 0f, 1f, 0.3f), 0.1f, 0.1f);
+    }
+}
+```
+
+Combine with [`TextMeshPro.maskType`](/wasm/api/types/tmpro/textmeshpro#masktype). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### SetMaterialDirty
+
+`SetMaterialDirty` makes the label pick up a material change, here a thicker face on the tag's own material instance. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagGlow : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.fontMaterial.SetFloat("_FaceDilate", 0.2f);
+        nameTag.SetMaterialDirty();
+    }
+}
+```
+
+Combine with [`TMP_Text.fontMaterial`](/wasm/api/types/tmpro/tmp-text#fontmaterial). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### SetVerticesDirty
+
+`SetVerticesDirty` regenerates vertices at the end of the frame. The pulse in `Update` changes the size every frame and marks the vertices dirty. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagPulse : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    void Update()
+    {
+        nameTag.fontSize = 4f + Mathf.Sin(Time.time * 3f) * 0.2f;
+        nameTag.SetVerticesDirty();
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+    }
+}
+```
+
+Combine with [`TextMeshPro.UpdateVertexData`](/wasm/api/types/tmpro/textmeshpro#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### sortingLayerID
+
+`sortingLayerID` picks the sorting layer by ID. Combine it with `sortingOrder` to control how the tag overlaps other transparent renderers. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagLayer : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.sortingLayerID = SortingLayer.NameToID("Default");
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+    }
+}
+```
+
+Combine with [`TextMeshPro.sortingOrder`](/wasm/api/types/tmpro/textmeshpro#sortingorder). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### sortingOrder
+
+`sortingOrder` sets the draw order inside the sorting layer, so the tag renders above other transparent parts of the prop such as glass. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagOnTop : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.sortingOrder = 10;
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+    }
+}
+```
+
+Combine with [`TextMeshPro.sortingLayerID`](/wasm/api/types/tmpro/textmeshpro#sortinglayerid), [`Renderer.sortingOrder`](/wasm/api/types/unityengine/renderer#sortingorder). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### transform
+
+`transform` is the label's Transform. `Update` turns the tag to face the local player's view every frame, a billboard for name tags. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class FaceCamera : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    void Update()
+    {
+        Vector3 head = LocalPlayer.PlayerObject.GetViewPoint().GetPointPosition();
+        nameTag.transform.rotation = Quaternion.LookRotation(nameTag.transform.position - head);
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+    }
+}
+```
+
+Combine with [`Transform.LookAt`](/wasm/api/types/unityengine/transform#lookat), [`LocalPlayer`](/wasm/api/types/cvr/localplayer). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### UpdateFontAsset
+
+`UpdateFontAsset` reloads the font and its material after `font` changes, so the owner's name shows in the fancy font. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagFont : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    public TMP_FontAsset fancyFont;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.font = fancyFont;
+        nameTag.UpdateFontAsset();
+    }
+}
+```
+
+Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### UpdateGeometry
+
+`UpdateGeometry` uploads a mesh for one material index. It matters only when you edit the text mesh yourself; otherwise TMP does this for you. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagGeometry : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.ForceMeshUpdate(false, false);
+        nameTag.UpdateGeometry(nameTag.mesh, 0);
+    }
+}
+```
+
+Combine with [`TextMeshPro.mesh`](/wasm/api/types/tmpro/textmeshpro#mesh), [`TextMeshPro.UpdateVertexData`](/wasm/api/types/tmpro/textmeshpro#updatevertexdata). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### UpdateMeshPadding
+
+`UpdateMeshPadding` recalculates glyph padding after you add an outline at runtime, so the thick outline is not cut off. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagOutline : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.outlineWidth = 0.3f;
+        nameTag.UpdateMeshPadding();
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+    }
+}
+```
+
+Combine with [`TMP_Text.outlineWidth`](/wasm/api/types/tmpro/tmp-text#outlinewidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+### UpdateVertexData
+
+`UpdateVertexData` pushes vertex colors you edited in `textInfo` to the mesh. Here the first letter of the name turns red. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+using CVR;
+
+public partial class TagFirstLetter : WasmBehaviour
+{
+    public TextMeshPro nameTag;
+    public AudioSource chime;
+
+    void Start()
+    {
+        nameTag.text = "?";
+    }
+
+    // Wire an interactable or a Button's onClick to this method.
+    [ExternallyVisible]
+    public void ShowOwner()
+    {
+        nameTag.text = Networking.GetInstanceOwner().GetUsername();
+        nameTag.ForceMeshUpdate(false, false);
+        var c = nameTag.textInfo.characterInfo[0];
+        Color32[] colors = nameTag.textInfo.meshInfo[c.materialReferenceIndex].colors32;
+        for (int v = 0; v < 4; v++) colors[c.vertexIndex + v] = new Color32(255, 80, 80, 255);
+        nameTag.UpdateVertexData(TMP_VertexDataUpdateFlags.All);
+    }
+}
+```
+
+Combine with [`TMP_Text.textInfo`](/wasm/api/types/tmpro/tmp-text#textinfo), [`TMP_CharacterInfo`](/wasm/api/types/tmpro/tmp-characterinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TextMeshPro.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_Text`](/wasm/api/types/tmpro/tmp-text), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`Networking`](/wasm/api/types/cvr/networking), [`Player`](/wasm/api/types/cvr/player).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,208 @@
+{
+  "type": "Unity.AI.Navigation.NavMeshSurface",
+  "summary": "The AI Navigation component that bakes a NavMesh for one agent type from the geometry around it. In ChilloutVR worlds you can rebake it at runtime after moving furniture or opening areas; building and adding data are world only.",
+  "example": {
+    "title": "Rebake after rearranging furniture",
+    "target": "world",
+    "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class FurnitureRebake : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public NavMeshAgent[] pets;\n    private bool dirty;\n\n    [ExternallyVisible]\n    public void OnFurnitureDropped()\n    {\n        dirty = true;\n    }\n\n    void LateUpdate()\n    {\n        if (!dirty) return;\n        dirty = false;\n\n        surface.collectObjects = CollectObjects.Children;\n        surface.BuildNavMesh();\n        foreach (NavMeshAgent pet in pets)\n            if (pet.isOnNavMesh) pet.SetDestination(pet.destination);\n    }\n}\n",
+    "explanation": "Marks the NavMesh dirty when a piece of furniture is dropped and rebakes once at the end of the frame, then gives each pet its destination again so it repaths. Put the furniture under the surface's object so `CollectObjects.Children` picks it up."
+  },
+  "combine": [
+    "Unity.AI.Navigation.NavMeshModifier",
+    "UnityEngine.AI.NavMeshAgent.SetDestination",
+    "UnityEngine.AI.NavMeshData"
+  ],
+  "members": {
+    "AddData": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class ToggleNavArea : WasmBehaviour\n{\n    public NavMeshSurface bridgeSurface;\n    public GameObject bridge;\n\n    [ExternallyVisible]\n    public void SetBridge(bool open)\n    {\n        bridge.SetActive(open);\n        if (open) bridgeSurface.AddData();\n        else bridgeSurface.RemoveData();\n    }\n}\n",
+      "explanation": "`AddData` registers the surface's baked NavMesh with the navigation system and `RemoveData` takes it out again, so agents can only path over the bridge while it is lowered.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.RemoveData",
+        "UnityEngine.AI.NavMeshAgent"
+      ]
+    },
+    "BuildNavMesh": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RuntimeBake : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public NavMeshAgent pet;\n\n    void Start()\n    {\n        surface.BuildNavMesh();\n        if (pet.isOnNavMesh) pet.SetDestination(transform.position);\n    }\n}\n",
+      "explanation": "`BuildNavMesh` bakes the surface synchronously from the current geometry, which suits a procedurally built arena. It can stall a frame on large areas.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.UpdateNavMesh",
+        "UnityEngine.AI.NavMeshAgent.SetDestination"
+      ]
+    },
+    "GetBuildSettings": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class AgentSizeLog : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        NavMeshBuildSettings s = surface.GetBuildSettings();\n        Debug.Log($\"Agent radius {s.agentRadius}, height {s.agentHeight}, climb {s.agentClimb}, slope {s.agentSlope}\");\n    }\n}\n",
+      "explanation": "`GetBuildSettings` returns the agent size and bake settings the surface uses, which helps when tuning doorways for a pet NPC.",
+      "combine": [
+        "UnityEngine.AI.NavMeshBuildSettings",
+        "Unity.AI.Navigation.NavMeshSurface.agentTypeID"
+      ]
+    },
+    "RemoveData": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class ClosedForCleaning : WasmBehaviour\n{\n    public NavMeshSurface floor;\n    public GameObject wetFloorSign;\n\n    [ExternallyVisible]\n    public void Close()\n    {\n        floor.RemoveData();\n        wetFloorSign.SetActive(true);\n    }\n}\n",
+      "explanation": "`RemoveData` unregisters the surface, so NPCs stop walking there until `AddData` is called again.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.AddData"
+      ]
+    },
+    "UpdateNavMesh": {
+      "target": "world",
+      "code": "using TMPro;\nusing Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class AsyncRebake : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public TMP_Text status;\n    private AsyncOperation job;\n\n    [ExternallyVisible]\n    public void Rebake()\n    {\n        if (job == null || job.isDone) job = surface.UpdateNavMesh(surface.navMeshData);\n    }\n\n    void Update()\n    {\n        if (job != null) status.text = job.isDone ? \"Ready\" : $\"Baking {job.progress:P0}\";\n    }\n}\n",
+      "explanation": "`UpdateNavMesh` rebakes the existing data over several frames and returns an AsyncOperation to poll, so moving walls do not freeze the world.",
+      "combine": [
+        "UnityEngine.AsyncOperation",
+        "Unity.AI.Navigation.NavMeshSurface.navMeshData"
+      ]
+    },
+    "activeSurfaces": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RebakeAll : WasmBehaviour\n{\n    [ExternallyVisible]\n    public void RebakeEverything()\n    {\n        foreach (NavMeshSurface s in NavMeshSurface.activeSurfaces)\n            s.BuildNavMesh();\n        Debug.Log($\"Rebaked {NavMeshSurface.activeSurfaces.Count} surfaces\");\n    }\n}\n",
+      "explanation": "The static `activeSurfaces` lists every enabled surface in the scene, so one button can rebake them all after a layout change.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.BuildNavMesh"
+      ]
+    },
+    "agentTypeID": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class MatchAgentType : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public NavMeshAgent npc;\n\n    void Start()\n    {\n        if (npc.agentTypeID != surface.agentTypeID)\n            Debug.LogWarning($\"{npc.name} cannot use {surface.name}: agent types differ\");\n    }\n}\n",
+      "explanation": "`agentTypeID` is the agent type the surface was baked for. An agent of another type ignores this NavMesh, which is a common cause of NPCs standing still.",
+      "combine": [
+        "UnityEngine.AI.NavMeshAgent.agentTypeID",
+        "Unity.AI.Navigation.NavMeshSurface.GetBuildSettings"
+      ]
+    },
+    "buildHeightMesh": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class AccurateStairs : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        surface.buildHeightMesh = true;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "A height mesh stores the real floor height, so agents walking down stairs stay on the steps instead of floating along the slope.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.BuildNavMesh"
+      ]
+    },
+    "center": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class FollowArenaBox : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public Transform arena;\n\n    [ExternallyVisible]\n    public void BakeAroundArena()\n    {\n        surface.collectObjects = CollectObjects.Volume;\n        surface.center = surface.transform.InverseTransformPoint(arena.position);\n        surface.size = new Vector3(20f, 4f, 20f);\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "With Volume collection only geometry inside the box at `center` and `size` is baked. The box is moved to the current arena before baking.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.size",
+        "Unity.AI.Navigation.NavMeshSurface.collectObjects"
+      ]
+    },
+    "collectObjects": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class ChildrenOnly : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        surface.collectObjects = CollectObjects.Children;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`collectObjects` chooses what geometry is baked: everything, a volume, only children of the surface, or objects with a NavMeshModifier.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.layerMask",
+        "Unity.AI.Navigation.NavMeshModifier"
+      ]
+    },
+    "defaultArea": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class MudArea : WasmBehaviour\n{\n    public NavMeshSurface mudSurface;\n    public int mudArea = 3;\n\n    void Start()\n    {\n        mudSurface.defaultArea = mudArea;\n        mudSurface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`defaultArea` is the area type baked surfaces get. Marking a swamp as a costly area makes agents walk around it when they can.",
+      "combine": [
+        "UnityEngine.AI.NavMeshAgent.SetAreaCost",
+        "Unity.AI.Navigation.NavMeshModifier"
+      ]
+    },
+    "ignoreNavMeshAgent": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class IgnoreAgents : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        surface.ignoreNavMeshAgent = true;\n        surface.ignoreNavMeshObstacle = false;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "With `ignoreNavMeshAgent` on, the agents' own colliders are left out of the bake so NPCs do not carve holes where they stand.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.ignoreNavMeshObstacle"
+      ]
+    },
+    "ignoreNavMeshObstacle": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BakeObstacles : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    [ExternallyVisible]\n    public void BakeWithCrates()\n    {\n        surface.ignoreNavMeshObstacle = false;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "When `ignoreNavMeshObstacle` is off, objects with a NavMeshObstacle are baked in as static geometry instead of only carving at runtime.",
+      "combine": [
+        "UnityEngine.AI.NavMeshObstacle",
+        "Unity.AI.Navigation.NavMeshSurface.ignoreNavMeshAgent"
+      ]
+    },
+    "layerMask": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class WalkableLayers : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public LayerMask walkable;\n\n    void Start()\n    {\n        surface.layerMask = walkable;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`layerMask` limits which layers are baked, so decorative props on another layer do not block paths.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.collectObjects",
+        "UnityEngine.LayerMask"
+      ]
+    },
+    "minRegionArea": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DropSpecks : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        surface.minRegionArea = 4f;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "Regions smaller than `minRegionArea` are removed after baking, which clears tiny walkable patches on tabletops and shelves.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.voxelSize"
+      ]
+    },
+    "navMeshData": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class SwapLayouts : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public NavMeshData dayLayout;\n    public NavMeshData nightLayout;\n\n    [ExternallyVisible]\n    public void SetNight(bool night)\n    {\n        surface.RemoveData();\n        surface.navMeshData = night ? nightLayout : dayLayout;\n        surface.AddData();\n    }\n}\n",
+      "explanation": "`navMeshData` is the baked data the surface registers. Swapping between two baked layouts changes where NPCs can walk without rebaking.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.AddData",
+        "UnityEngine.AI.NavMeshData"
+      ]
+    },
+    "overrideTileSize": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class SmallTiles : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        surface.overrideTileSize = true;\n        surface.tileSize = 64;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "With `overrideTileSize` on, `tileSize` is used instead of the default. Smaller tiles make partial updates after a wall moves cheaper.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.tileSize",
+        "Unity.AI.Navigation.NavMeshSurface.UpdateNavMesh"
+      ]
+    },
+    "overrideVoxelSize": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class FineVoxels : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        surface.overrideVoxelSize = true;\n        surface.voxelSize = 0.05f;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`overrideVoxelSize` makes the bake use `voxelSize` rather than one derived from the agent radius, for narrow gaps between furniture.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.voxelSize"
+      ]
+    },
+    "size": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class GrowPlayArea : WasmBehaviour\n{\n    public NavMeshSurface surface;\n    public float growth = 5f;\n\n    [ExternallyVisible]\n    public void Expand()\n    {\n        surface.collectObjects = CollectObjects.Volume;\n        surface.size += new Vector3(growth, 0f, growth);\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "`size` is the volume box used with Volume collection. Each press grows the walkable play area and rebakes.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.center",
+        "Unity.AI.Navigation.NavMeshSurface.collectObjects"
+      ]
+    },
+    "tileSize": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class TileSizeLog : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        Debug.Log(surface.overrideTileSize ? $\"Custom tile size {surface.tileSize} voxels\" : \"Default tile size\");\n    }\n}\n",
+      "explanation": "`tileSize` is measured in voxels and only applies when `overrideTileSize` is on.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.overrideTileSize"
+      ]
+    },
+    "useGeometry": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BakeFromColliders : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;\n        surface.BuildNavMesh();\n    }\n}\n",
+      "explanation": "Baking from physics colliders instead of render meshes ignores decorative detail and matches what players actually collide with.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.BuildNavMesh",
+        "Unity.AI.Navigation.NavMeshSurface.layerMask"
+      ]
+    },
+    "voxelSize": {
+      "target": "world",
+      "code": "using Unity.AI.Navigation;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class VoxelLog : WasmBehaviour\n{\n    public NavMeshSurface surface;\n\n    void Start()\n    {\n        Debug.Log($\"Voxel size {surface.voxelSize} m, overridden {surface.overrideVoxelSize}\");\n    }\n}\n",
+      "explanation": "`voxelSize` is the bake resolution in metres. Smaller voxels give more precise edges but bake slower.",
+      "combine": [
+        "Unity.AI.Navigation.NavMeshSurface.overrideVoxelSize",
+        "Unity.AI.Navigation.NavMeshSurface.minRegionArea"
+      ]
+    }
+  }
+}

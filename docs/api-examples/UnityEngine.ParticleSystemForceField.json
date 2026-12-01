@@ -1,0 +1,178 @@
+{
+  "type": "UnityEngine.ParticleSystemForceField",
+  "summary": "A force volume that pushes, pulls or spins particles from systems whose external forces module lists it. Scripts can change its shape, gravity and rotation.",
+  "example": {
+    "title": "A gravity well that pulses",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GravityWell : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n    public float strength = 2f;\n\n    void Start()\n    {\n        field.shape = ParticleSystemForceFieldShape.Sphere;\n        field.endRange = 5f;\n        field.rotationSpeed = new ParticleSystem.MinMaxCurve(1.5f);\n    }\n\n    void Update()\n    {\n        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 2f);\n        field.gravity = new ParticleSystem.MinMaxCurve(strength * pulse);\n        field.drag = new ParticleSystem.MinMaxCurve(0.2f);\n    }\n}\n",
+    "explanation": "A spherical field of five metres pulls particles in with a pulsing `gravity` and swirls them with `rotationSpeed`. Particle systems need their external forces module enabled to feel it."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.ExternalForcesModule",
+    "UnityEngine.ParticleSystem.MinMaxCurve"
+  ],
+  "members": {
+    "directionX": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DirectionalXField : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n    public float push = 3f;\n\n    [ExternallyVisible]\n    public void SetActive(bool on)\n    {\n        field.directionX = new ParticleSystem.MinMaxCurve(on ? push : 0f);\n    }\n}\n",
+      "explanation": "`directionX` is a constant push along the field's local X axis applied to particles inside its range, here a sideways blast that a switch turns on and off. Receiving particle systems need External Forces enabled.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.endRange",
+        "UnityEngine.ParticleSystem.ExternalForcesModule"
+      ]
+    },
+    "directionY": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DirectionalYField : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n    public float push = 3f;\n\n    [ExternallyVisible]\n    public void SetActive(bool on)\n    {\n        field.directionY = new ParticleSystem.MinMaxCurve(on ? push : 0f);\n    }\n}\n",
+      "explanation": "`directionY` is a constant push along the field's local Y axis applied to particles inside its range, here a upward blast that a switch turns on and off. Receiving particle systems need External Forces enabled.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.endRange",
+        "UnityEngine.ParticleSystem.ExternalForcesModule"
+      ]
+    },
+    "directionZ": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DirectionalZField : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n    public float push = 3f;\n\n    [ExternallyVisible]\n    public void SetActive(bool on)\n    {\n        field.directionZ = new ParticleSystem.MinMaxCurve(on ? push : 0f);\n    }\n}\n",
+      "explanation": "`directionZ` is a constant push along the field's local Z axis applied to particles inside its range, here a forward blast that a switch turns on and off. Receiving particle systems need External Forces enabled.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.endRange",
+        "UnityEngine.ParticleSystem.ExternalForcesModule"
+      ]
+    },
+    "drag": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThickAirField : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n\n    [ExternallyVisible]\n    public void SetThickness(float t)\n    {\n        field.drag = new ParticleSystem.MinMaxCurve(Mathf.Lerp(0f, 5f, t));\n        field.multiplyDragByParticleSize = true;\n    }\n}\n",
+      "explanation": "`drag` slows particles inside the field, like moving through syrup. A slider thickens the air in a fog bank.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.multiplyDragByParticleSize",
+        "UnityEngine.ParticleSystemForceField.multiplyDragByParticleVelocity"
+      ]
+    },
+    "endRange": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrowingField : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n    private float r;\n\n    void Update()\n    {\n        r = Mathf.PingPong(Time.time, 4f) + 1f;\n        field.endRange = r;\n    }\n}\n",
+      "explanation": "`endRange` is the outer radius of the field's shape; particles beyond it are not affected. The range breathes between one and five metres.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.startRange",
+        "UnityEngine.ParticleSystemForceField.shape"
+      ]
+    },
+    "gravity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MagnetField : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n    public float strength = 4f;\n\n    [ExternallyVisible]\n    public void SetPolarity(bool attract)\n    {\n        field.gravity = new ParticleSystem.MinMaxCurve(attract ? strength : -strength);\n    }\n}\n",
+      "explanation": "`gravity` pulls particles toward the field's focus point, or pushes them away with a negative value. A switch flips a magnet toy between attract and repel.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.gravityFocus",
+        "UnityEngine.ParticleSystem.MinMaxCurve"
+      ]
+    },
+    "gravityFocus": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RingFocus : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n\n    void Start()\n    {\n        field.shape = ParticleSystemForceFieldShape.Sphere;\n        field.gravity = new ParticleSystem.MinMaxCurve(2f);\n        field.gravityFocus = 0.7f;\n    }\n}\n",
+      "explanation": "`gravityFocus` moves the point gravity pulls toward from the center (0) to the outer edge (1). At 0.7 particles gather in a shell rather than a ball.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.gravity",
+        "UnityEngine.ParticleSystemForceField.endRange"
+      ]
+    },
+    "length": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CylinderBeam : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n    public Transform target;\n\n    void Update()\n    {\n        field.shape = ParticleSystemForceFieldShape.Cylinder;\n        field.length = Vector3.Distance(field.transform.position, target.position);\n    }\n}\n",
+      "explanation": "`length` is the length of a cylinder or box field along its Y axis. A tractor beam's field stretches to reach whatever it is aimed at.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.shape",
+        "UnityEngine.ParticleSystemForceField.directionY"
+      ]
+    },
+    "multiplyDragByParticleSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeDrag : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n\n    void Start()\n    {\n        field.drag = new ParticleSystem.MinMaxCurve(1.5f);\n        field.multiplyDragByParticleSize = true;\n    }\n}\n",
+      "explanation": "With `multiplyDragByParticleSize` on, big particles are slowed more than small ones, so large leaves drift down while small dust keeps flying.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.drag",
+        "UnityEngine.ParticleSystemForceField.multiplyDragByParticleVelocity"
+      ]
+    },
+    "multiplyDragByParticleVelocity": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VelocityDrag : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n\n    void Start()\n    {\n        field.drag = new ParticleSystem.MinMaxCurve(0.5f);\n        field.multiplyDragByParticleVelocity = true;\n    }\n}\n",
+      "explanation": "With `multiplyDragByParticleVelocity` on, drag grows with particle speed, which feels like air resistance: fast sparks are braked hard, slow ones barely.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.drag",
+        "UnityEngine.ParticleSystemForceField.multiplyDragByParticleSize"
+      ]
+    },
+    "rotationAttraction": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VortexPull : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n\n    void Start()\n    {\n        field.rotationSpeed = new ParticleSystem.MinMaxCurve(3f);\n        field.rotationAttraction = new ParticleSystem.MinMaxCurve(0.8f);\n    }\n}\n",
+      "explanation": "`rotationAttraction` is how strongly particles are dragged into the vortex motion set by `rotationSpeed`. High values lock them into a tight whirlpool.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.rotationSpeed",
+        "UnityEngine.ParticleSystemForceField.rotationRandomness"
+      ]
+    },
+    "rotationRandomness": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WobblyVortex : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n\n    void Start()\n    {\n        field.rotationSpeed = new ParticleSystem.MinMaxCurve(2f);\n        field.rotationRandomness = new Vector2(0.3f, 0.3f);\n    }\n}\n",
+      "explanation": "`rotationRandomness` tilts the vortex axis randomly per particle on two axes, so a tornado looks messy instead of perfectly round.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.rotationSpeed",
+        "UnityEngine.ParticleSystemForceField.rotationAttraction"
+      ]
+    },
+    "rotationSpeed": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DrainSwirl : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n\n    [ExternallyVisible]\n    public void Unplug()\n    {\n        field.rotationSpeed = new ParticleSystem.MinMaxCurve(5f);\n        field.gravity = new ParticleSystem.MinMaxCurve(1f);\n    }\n}\n",
+      "explanation": "`rotationSpeed` spins particles around the field's Y axis. Pulling the plug on a bathtub prop swirls the bubbles around the drain while gravity sucks them in.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.rotationAttraction",
+        "UnityEngine.ParticleSystemForceField.gravity"
+      ]
+    },
+    "shape": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShapeSwitcher : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n\n    [ExternallyVisible]\n    public void UseBox(bool box)\n    {\n        field.shape = box ? ParticleSystemForceFieldShape.Box : ParticleSystemForceFieldShape.Sphere;\n        Debug.Log(\"Field shape \" + field.shape);\n    }\n}\n",
+      "explanation": "`shape` picks the volume of the field: sphere, hemisphere, cylinder or box. Its size comes from `endRange` and, for cylinders and boxes, `length`.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.endRange",
+        "UnityEngine.ParticleSystemForceField.length"
+      ]
+    },
+    "startRange": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HollowField : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n\n    void Start()\n    {\n        field.shape = ParticleSystemForceFieldShape.Sphere;\n        field.startRange = 1f;\n        field.endRange = 3f;\n    }\n}\n",
+      "explanation": "`startRange` is the inner radius; particles closer than it are not affected. Together with `endRange` it makes a hollow shell, leaving a calm zone in the middle.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.endRange",
+        "UnityEngine.ParticleSystemForceField.shape"
+      ]
+    },
+    "vectorField": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindTunnelField : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n    public Texture3D windMap;\n\n    void Start()\n    {\n        field.shape = ParticleSystemForceFieldShape.Box;\n        field.vectorField = windMap;\n        field.vectorFieldSpeed = new ParticleSystem.MinMaxCurve(1.5f);\n    }\n}\n",
+      "explanation": "`vectorField` is a 3D texture whose colors are force directions across the box. Assign a baked wind map to make smoke follow complex flow.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.vectorFieldSpeed",
+        "UnityEngine.ParticleSystemForceField.vectorFieldAttraction"
+      ]
+    },
+    "vectorFieldAttraction": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StickyFlow : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n    public Texture3D flow;\n\n    void Start()\n    {\n        field.vectorField = flow;\n        field.vectorFieldAttraction = new ParticleSystem.MinMaxCurve(0.9f);\n    }\n}\n",
+      "explanation": "`vectorFieldAttraction` is how closely particles match the vector field's velocity. Near one, they follow the flow exactly instead of being nudged.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.vectorField",
+        "UnityEngine.ParticleSystemForceField.vectorFieldSpeed"
+      ]
+    },
+    "vectorFieldSpeed": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlowSpeed : WasmBehaviour\n{\n    public ParticleSystemForceField field;\n    public Texture3D flow;\n\n    [ExternallyVisible]\n    public void SetFlow(float v)\n    {\n        field.vectorField = flow;\n        field.vectorFieldSpeed = new ParticleSystem.MinMaxCurve(v * 4f);\n    }\n}\n",
+      "explanation": "`vectorFieldSpeed` scales the vector field's force. A slider speeds up the flow in a wind tunnel exhibit.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField.vectorField",
+        "UnityEngine.ParticleSystem.MinMaxCurve"
+      ]
+    }
+  }
+}

@@ -1,0 +1,640 @@
+---
+title: "ParticleSystem.TextureSheetAnimationModule"
+description: "UnityEngine.ParticleSystem.TextureSheetAnimationModule for ChilloutVR WASM scripts: 21 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Animates particles through the tiles of a texture sheet or a list of sprites. Get it from `particleSystem.textureSheetAnimation`. It has 21 bound members and works in worlds and props. In avatars, 21 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.TextureSheetAnimationModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Switch an emoji sheet row** (prop script). Buttons call `ShowRow` with a row index, so the particles show one row of a 4 by 4 emoji sheet. The random frame value picks a different emoji from that row for each particle.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EmojiRow : WasmBehaviour
+{
+    public ParticleSystem emojis;
+
+    [ExternallyVisible]
+    public void ShowRow(int row)
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = emojis.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.numTilesX = 4;
+        sheet.numTilesY = 4;
+        sheet.animation = ParticleSystemAnimationType.SingleRow;
+        sheet.rowMode = ParticleSystemAnimationRowMode.Custom;
+        sheet.rowIndex = Mathf.Clamp(row, 0, 3);
+        sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f, 1f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddSprite`](#addsprite) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`animation`](#animation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`cycleCount`](#cyclecount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fps`](#fps) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`frameOverTime`](#frameovertime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`frameOverTimeMultiplier`](#frameovertimemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetSprite`](#getsprite) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`mode`](#mode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`numTilesX`](#numtilesx) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`numTilesY`](#numtilesy) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`RemoveSprite`](#removesprite) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rowIndex`](#rowindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rowMode`](#rowmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetSprite`](#setsprite) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`speedRange`](#speedrange) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`spriteCount`](#spritecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startFrame`](#startframe) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startFrameMultiplier`](#startframemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`timeMode`](#timemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`uvChannelMask`](#uvchannelmask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### AddSprite
+
+AddSprite appends a sprite to the module when its mode is Sprites, so a flipbook can be built from loose sprites instead of a grid texture. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpriteFlipbook : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Sprite[] frames;
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.mode = ParticleSystemAnimationMode.Sprites;
+        foreach (Sprite s in frames) sheet.AddSprite(s);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.mode`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#mode), [`ParticleSystem.TextureSheetAnimationModule.spriteCount`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#spritecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### animation
+
+animation chooses between playing every tile of the grid (WholeSheet) or only one row (SingleRow). An explosion uses all sixteen tiles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WholeSheet : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.numTilesX = 4;
+        sheet.numTilesY = 4;
+        sheet.animation = ParticleSystemAnimationType.WholeSheet;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.rowMode`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#rowmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### cycleCount
+
+cycleCount is how many times the animation loops over a particle's lifetime. Three cycles make a long lived flame flicker faster. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LoopingFire : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.cycleCount = 3;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.frameOverTime`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#frameovertime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+enabled turns the module on or off. A quality toggle shows a static first frame when animation is switched off. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SheetToggle : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    [ExternallyVisible]
+    public void SetAnimated(bool animated)
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.enabled = animated;
+    }
+}
+```
+
+Combine with [`ParticleSystem.textureSheetAnimation`](/wasm/api/types/unityengine/particlesystem#texturesheetanimation), [`ParticleSystemRenderer`](/wasm/api/types/unityengine/particlesystemrenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### fps
+
+fps sets a fixed playback rate when timeMode is FPS, so frames advance at the same speed no matter how long a particle lives. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FpsFlames : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.timeMode = ParticleSystemAnimationTimeMode.FPS;
+        sheet.fps = 24f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.timeMode`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#timemode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### frameOverTime
+
+frameOverTime maps lifetime to frame, from 0 to 1 across the sheet. A falling curve plays a smoke puff backwards to make it suck in. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReverseSheet : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        AnimationCurve back = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+        sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, back);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`AnimationCurve.Linear`](/wasm/api/types/unityengine/animationcurve#linear). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### frameOverTimeMultiplier
+
+frameOverTimeMultiplier scales the frameOverTime curve, so 0.5 stops the animation half way through the sheet. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HalfSheet : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.frameOverTimeMultiplier = 0.5f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.frameOverTime`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#frameovertime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### GetSprite
+
+GetSprite returns the sprite at an index in Sprites mode. The script lists the flipbook frames, which helps check their order. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpriteList : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        for (int i = 0; i < sheet.spriteCount; i++)
+            Debug.Log("Frame " + i + ": " + sheet.GetSprite(i).name);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.spriteCount`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#spritecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### mode
+
+mode picks Grid, which slices the material texture into tiles, or Sprites, which uses a sprite list. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GridMode : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.mode = ParticleSystemAnimationMode.Grid;
+        sheet.numTilesX = 8;
+        sheet.numTilesY = 8;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.AddSprite`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#addsprite). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### numTilesX
+
+numTilesX is the number of tile columns in the grid texture. It must match how the artist laid out the sheet. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WideSheet : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public int columns = 8;
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.numTilesX = columns;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.numTilesY`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#numtilesy). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### numTilesY
+
+numTilesY is the number of tile rows. With SingleRow animation each row can hold a different variant. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TallSheet : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public int rows = 4;
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.numTilesY = rows;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.rowIndex`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#rowindex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### RemoveSprite
+
+RemoveSprite deletes a sprite from the list. The button shortens a spell effect's flipbook by its last frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DropLastFrame : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    [ExternallyVisible]
+    public void Shorten()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        if (sheet.spriteCount > 1) sheet.RemoveSprite(sheet.spriteCount - 1);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.AddSprite`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#addsprite). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rowIndex
+
+rowIndex selects the row to play when rowMode is Custom. A reaction button bursts five particles from the chosen emoji row. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PickEmoji : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    [ExternallyVisible]
+    public void React(int row)
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.animation = ParticleSystemAnimationType.SingleRow;
+        sheet.rowMode = ParticleSystemAnimationRowMode.Custom;
+        sheet.rowIndex = row;
+        ps.Emit(5);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.rowMode`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#rowmode), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rowMode
+
+rowMode decides which row each particle plays in SingleRow animation: random, a custom index, or one row per mesh. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RandomRows : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.animation = ParticleSystemAnimationType.SingleRow;
+        sheet.rowMode = ParticleSystemAnimationRowMode.Random;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.rowIndex`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#rowindex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### SetSprite
+
+SetSprite replaces the sprite at an index. A world season switch swaps the first falling leaf sprite for an autumn one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SeasonLeaves : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Sprite autumnLeaf;
+
+    [ExternallyVisible]
+    public void Autumn()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.mode = ParticleSystemAnimationMode.Sprites;
+        if (sheet.spriteCount > 0) sheet.SetSprite(0, autumnLeaf);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.GetSprite`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#getsprite). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### speedRange
+
+speedRange maps particle speed to frames when timeMode is Speed. Fast sparks show the end of the sheet and slow ones the start. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FastSparks : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.timeMode = ParticleSystemAnimationTimeMode.Speed;
+        sheet.speedRange = new Vector2(0f, 5f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.timeMode`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#timemode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### spriteCount
+
+spriteCount is the number of sprites in Sprites mode. Use it to loop over GetSprite. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FrameCount : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        Debug.Log(ps.name + " flipbook has " + sheet.spriteCount + " sprites");
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.GetSprite`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#getsprite). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startFrame
+
+startFrame is the frame each particle starts on, here random across sixteen tiles so a fire does not pulse in sync. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RandomStart : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 15f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.startFrameMultiplier`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#startframemultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startFrameMultiplier
+
+startFrameMultiplier scales the startFrame value, a quick way to skip the first frames of every particle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FrameOffset : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.startFrameMultiplier = 4f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.startFrame`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#startframe). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### timeMode
+
+timeMode chooses whether frames follow the particle's lifetime, its speed, or a fixed FPS. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LifetimeMode : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+    }
+}
+```
+
+Combine with [`ParticleSystem.TextureSheetAnimationModule.fps`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#fps), [`ParticleSystem.TextureSheetAnimationModule.speedRange`](/wasm/api/types/unityengine/particlesystem-texturesheetanimationmodule#speedrange). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### uvChannelMask
+
+uvChannelMask limits which UV channels the flipbook drives. Leave other channels free when a mesh particle shader uses UV1 for something else. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UvMask : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+
+    void Start()
+    {
+        ParticleSystem.TextureSheetAnimationModule sheet = ps.textureSheetAnimation;
+        sheet.enabled = true;
+        sheet.uvChannelMask = UnityEngine.Rendering.UVChannelFlags.UV0;
+    }
+}
+```
+
+Combine with [`ParticleSystem.textureSheetAnimation`](/wasm/api/types/unityengine/particlesystem#texturesheetanimation), [`ParticleSystemRenderer`](/wasm/api/types/unityengine/particlesystemrenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`ParticleSystemRenderer`](/wasm/api/types/unityengine/particlesystemrenderer).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

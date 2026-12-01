@@ -1,0 +1,52 @@
+{
+  "type": "UnityEngine.AI.NavMeshQueryFilter",
+  "summary": "Filters NavMesh queries by agent type and area mask and can override area costs for a single query. Pass it to the `NavMesh.CalculatePath`, `Raycast` or `SamplePosition` overloads that take a filter.",
+  "example": {
+    "title": "Path that avoids water when possible",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DryPathFinder : WasmBehaviour\n{\n    public NavMeshAgent courier;\n    public Transform target;\n    public float waterCost = 20f;\n\n    [ExternallyVisible]\n    public void Deliver()\n    {\n        int water = NavMesh.GetAreaFromName(\"Water\");\n        NavMeshQueryFilter filter = new NavMeshQueryFilter();\n        filter.agentTypeID = courier.agentTypeID;\n        filter.areaMask = NavMesh.AllAreas;\n        if (water >= 0) filter.SetAreaCost(water, waterCost);\n\n        NavMeshPath path = new NavMeshPath();\n        if (NavMesh.CalculatePath(courier.transform.position, target.position, filter, path))\n            courier.SetPath(path);\n        Debug.Log(\"Water cost in this query: \" + (water >= 0 ? filter.GetAreaCost(water) : 0f));\n    }\n}\n",
+    "explanation": "Builds a filter for the courier's agent type that makes a custom Water area twenty times more expensive, computes the path with it and hands it to the agent. Define a Water area in the Navigation settings and mark it with a modifier."
+  },
+  "combine": [
+    "UnityEngine.AI.NavMesh.CalculatePath",
+    "UnityEngine.AI.NavMeshPath",
+    "UnityEngine.AI.NavMeshAgent.SetPath"
+  ],
+  "members": {
+    "GetAreaCost": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class CostReadout : WasmBehaviour\n{\n    public NavMeshAgent pet;\n\n    void Start()\n    {\n        NavMeshQueryFilter filter = new NavMeshQueryFilter();\n        filter.agentTypeID = pet.agentTypeID;\n        filter.areaMask = NavMesh.AllAreas;\n        int grass = NavMesh.GetAreaFromName(\"Grass\");\n        if (grass >= 0) Debug.Log(\"Grass costs \" + filter.GetAreaCost(grass) + \" in this filter\");\n    }\n}\n",
+      "explanation": "GetAreaCost reads the cost multiplier of an area in this filter. A new filter starts with each area's cost from the navigation settings.",
+      "combine": [
+        "UnityEngine.AI.NavMeshQueryFilter.SetAreaCost"
+      ]
+    },
+    "SetAreaCost": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class AvoidMud : WasmBehaviour\n{\n    public NavMeshAgent pet;\n    public Transform goal;\n\n    [ExternallyVisible]\n    public void Walk()\n    {\n        NavMeshQueryFilter filter = new NavMeshQueryFilter();\n        filter.agentTypeID = pet.agentTypeID;\n        filter.areaMask = NavMesh.AllAreas;\n        int mud = NavMesh.GetAreaFromName(\"Mud\");\n        if (mud >= 0) filter.SetAreaCost(mud, 10f);\n        NavMeshPath path = new NavMeshPath();\n        if (NavMesh.CalculatePath(pet.transform.position, goal.position, filter, path)) pet.SetPath(path);\n    }\n}\n",
+      "explanation": "SetAreaCost makes an area more or less attractive for this one query only, without touching the agent's own costs. The pet walks around mud when it can.",
+      "combine": [
+        "UnityEngine.AI.NavMeshQueryFilter.GetAreaCost",
+        "UnityEngine.AI.NavMesh.CalculatePath"
+      ]
+    },
+    "agentTypeID": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class AgentSizedPath : WasmBehaviour\n{\n    public NavMeshAgent bigNpc;\n    public Transform goal;\n\n    [ExternallyVisible]\n    public void CanReach()\n    {\n        NavMeshQueryFilter filter = new NavMeshQueryFilter();\n        filter.agentTypeID = bigNpc.agentTypeID;\n        filter.areaMask = NavMesh.AllAreas;\n        NavMeshPath path = new NavMeshPath();\n        bool ok = NavMesh.CalculatePath(bigNpc.transform.position, goal.position, filter, path);\n        Debug.Log(ok && path.status == NavMeshPathStatus.PathComplete ? \"Reachable\" : \"Too narrow for this agent\");\n    }\n}\n",
+      "explanation": "agentTypeID picks which agent type's NavMesh the query uses. Copying it from a large agent checks whether that agent fits through.",
+      "combine": [
+        "UnityEngine.AI.NavMeshQueryFilter.areaMask",
+        "UnityEngine.AI.NavMeshAgent.agentTypeID"
+      ]
+    },
+    "areaMask": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RoadsOnly : WasmBehaviour\n{\n    public NavMeshAgent car;\n    public Transform goal;\n\n    [ExternallyVisible]\n    public void Drive()\n    {\n        NavMeshQueryFilter filter = new NavMeshQueryFilter();\n        filter.agentTypeID = car.agentTypeID;\n        filter.areaMask = 1 << NavMesh.GetAreaFromName(\"Road\");\n        NavMeshPath path = new NavMeshPath();\n        if (NavMesh.CalculatePath(car.transform.position, goal.position, filter, path)) car.SetPath(path);\n    }\n}\n",
+      "explanation": "areaMask is a bit mask of NavMesh areas the query may use. Allowing only the Road area keeps the car on the street.",
+      "combine": [
+        "UnityEngine.AI.NavMeshQueryFilter.agentTypeID",
+        "UnityEngine.AI.NavMesh.GetAreaFromName"
+      ]
+    }
+  }
+}

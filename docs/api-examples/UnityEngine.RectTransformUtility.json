@@ -1,0 +1,96 @@
+{
+  "type": "UnityEngine.RectTransformUtility",
+  "summary": "Static helpers that convert between screen, world and RectTransform local space, and test whether a point lies inside a UI rect.",
+  "example": {
+    "title": "Place a marker on a world space map",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MapMarker : WasmBehaviour\n{\n    public RectTransform map;\n    public RectTransform marker;\n    public Camera viewCamera;\n    public Transform target;\n\n    void LateUpdate()\n    {\n        Vector2 screen = RectTransformUtility.WorldToScreenPoint(viewCamera, target.position);\n        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(map, screen, viewCamera, out Vector2 local))\n            marker.anchoredPosition = local;\n        marker.gameObject.SetActive(RectTransformUtility.RectangleContainsScreenPoint(map, screen, viewCamera));\n    }\n}\n",
+    "explanation": "The target is projected to the screen of a world camera, converted into the map local space and the marker is moved there. The marker hides when the point falls outside the map rect."
+  },
+  "combine": [
+    "UnityEngine.RectTransform",
+    "UnityEngine.Camera.WorldToScreenPoint"
+  ],
+  "members": {
+    "CalculateRelativeRectTransformBounds": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ContentSize : WasmBehaviour\n{\n    public RectTransform panel;\n    public Camera cam;\n    public RectTransform content;\n\n    void Start()\n    {\n        Bounds b = RectTransformUtility.CalculateRelativeRectTransformBounds(panel, content);\n        Debug.Log(\"Content size relative to panel: \" + b.size);\n    }\n}\n",
+      "explanation": "CalculateRelativeRectTransformBounds measures a RectTransform and its children in another transform's space. A scroll list checks how big its content really is.",
+      "combine": [
+        "UnityEngine.Bounds"
+      ]
+    },
+    "FlipLayoutAxes": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RotateMenu : WasmBehaviour\n{\n    public RectTransform panel;\n    public Camera cam;\n\n\n    [ExternallyVisible]\n    public void Rotate()\n    {\n        RectTransformUtility.FlipLayoutAxes(panel, false, true);\n    }\n}\n",
+      "explanation": "FlipLayoutAxes swaps x and y of a RectTransform's anchors, size and pivot, optionally for all children. A menu turns from a row into a column.",
+      "combine": [
+        "UnityEngine.RectTransformUtility.FlipLayoutOnAxis"
+      ]
+    },
+    "FlipLayoutOnAxis": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MirrorMenu : WasmBehaviour\n{\n    public RectTransform panel;\n    public Camera cam;\n\n\n    [ExternallyVisible]\n    public void Mirror()\n    {\n        RectTransformUtility.FlipLayoutOnAxis(panel, 0, true, true);\n    }\n}\n",
+      "explanation": "FlipLayoutOnAxis mirrors anchors and pivots on one axis (0 is x). A left handed option mirrors a wrist menu.",
+      "combine": [
+        "UnityEngine.RectTransformUtility.FlipLayoutAxes"
+      ]
+    },
+    "PixelAdjustPoint": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CrispMarker : WasmBehaviour\n{\n    public RectTransform panel;\n    public Camera cam;\n    public Canvas canvas;\n    public RectTransform marker;\n\n    void LateUpdate()\n    {\n        marker.anchoredPosition = RectTransformUtility.PixelAdjustPoint(marker.anchoredPosition, marker, canvas);\n    }\n}\n",
+      "explanation": "PixelAdjustPoint snaps a point to the pixel grid when the canvas has Pixel Perfect enabled, keeping a crosshair crisp.",
+      "combine": [
+        "UnityEngine.RectTransformUtility.PixelAdjustRect"
+      ]
+    },
+    "PixelAdjustRect": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CrispRect : WasmBehaviour\n{\n    public RectTransform panel;\n    public Camera cam;\n    public Canvas canvas;\n\n    void Start()\n    {\n        Rect r = RectTransformUtility.PixelAdjustRect(panel, canvas);\n        Debug.Log(\"Pixel aligned panel rect \" + r);\n    }\n}\n",
+      "explanation": "PixelAdjustRect returns the RectTransform's rect snapped to pixels on a pixel perfect canvas.",
+      "combine": [
+        "UnityEngine.RectTransformUtility.PixelAdjustPoint"
+      ]
+    },
+    "RectangleContainsScreenPoint": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoverHighlight : WasmBehaviour\n{\n    public RectTransform panel;\n    public Camera cam;\n    public Transform pointer;\n    public UnityEngine.UI.Image highlight;\n\n    void LateUpdate()\n    {\n        Vector2 screen = cam.WorldToScreenPoint(pointer.position);\n        highlight.enabled = RectTransformUtility.RectangleContainsScreenPoint(panel, screen, cam);\n    }\n}\n",
+      "explanation": "RectangleContainsScreenPoint tests whether a screen point lies inside a RectTransform as seen by a camera. A world panel lights up while a pointer is over it.",
+      "combine": [
+        "UnityEngine.Camera.WorldToScreenPoint"
+      ]
+    },
+    "ScreenPointToLocalPointInRectangle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClickPosition : WasmBehaviour\n{\n    public RectTransform panel;\n    public Camera cam;\n    public Transform pointer;\n    public RectTransform dot;\n\n    void LateUpdate()\n    {\n        Vector2 screen = cam.WorldToScreenPoint(pointer.position);\n        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(panel, screen, cam, out Vector2 local))\n            dot.anchoredPosition = local;\n    }\n}\n",
+      "explanation": "ScreenPointToLocalPointInRectangle turns a screen point into the panel's local coordinates. A dot follows the pointer on a drawing board.",
+      "combine": [
+        "UnityEngine.RectTransform.anchoredPosition"
+      ]
+    },
+    "ScreenPointToRay": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScreenRay : WasmBehaviour\n{\n    public RectTransform panel;\n    public Camera cam;\n    public Vector2 screenPoint = new Vector2(100f, 100f);\n\n    void Update()\n    {\n        Ray ray = RectTransformUtility.ScreenPointToRay(cam, screenPoint);\n        if (Physics.Raycast(ray, out RaycastHit hit, 50f)) Debug.Log(\"Screen point hits \" + hit.collider.name);\n    }\n}\n",
+      "explanation": "ScreenPointToRay makes a ray from a camera through a screen point, falling back to a forward ray when the camera is null.",
+      "combine": [
+        "UnityEngine.Physics.Raycast"
+      ]
+    },
+    "ScreenPointToWorldPointInRectangle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StickyNote : WasmBehaviour\n{\n    public RectTransform panel;\n    public Camera cam;\n    public Transform pointer;\n    public Transform note;\n\n    void LateUpdate()\n    {\n        Vector2 screen = cam.WorldToScreenPoint(pointer.position);\n        if (RectTransformUtility.ScreenPointToWorldPointInRectangle(panel, screen, cam, out Vector3 world))\n            note.position = world;\n    }\n}\n",
+      "explanation": "ScreenPointToWorldPointInRectangle projects a screen point onto the panel's plane in world space. A sticky note slides along a world space board.",
+      "combine": [
+        "UnityEngine.RectTransformUtility.ScreenPointToLocalPointInRectangle"
+      ]
+    },
+    "WorldToScreenPoint": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OffscreenArrow : WasmBehaviour\n{\n    public RectTransform panel;\n    public Camera cam;\n    public Transform target;\n    public GameObject arrow;\n\n    void LateUpdate()\n    {\n        Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, target.position);\n        arrow.SetActive(!RectTransformUtility.RectangleContainsScreenPoint(panel, screen, cam));\n    }\n}\n",
+      "explanation": "WorldToScreenPoint converts a world position to screen coordinates for a camera. An arrow shows when the target is outside the minimap panel.",
+      "combine": [
+        "UnityEngine.RectTransformUtility.RectangleContainsScreenPoint"
+      ]
+    }
+  }
+}

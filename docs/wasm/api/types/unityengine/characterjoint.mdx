@@ -1,0 +1,323 @@
+---
+title: "CharacterJoint"
+description: "UnityEngine.CharacterJoint for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A ball and socket joint with twist and swing limits, made for ragdoll limbs. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.CharacterJoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Loosen a ragdoll after a hit** (prop script). Widens the swing limit and removes the limit spring on every limb joint so a training dummy prop goes floppy, and restores the stiff values on demand. Limits are structs, so copy, change and assign them back.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FloppyRagdoll : WasmBehaviour
+{
+    public CharacterJoint[] limbs;
+    public float stiffSwing = 20f;
+    public float floppySwing = 70f;
+
+    [ExternallyVisible]
+    public void SetFloppy(bool floppy)
+    {
+        float swing = floppy ? floppySwing : stiffSwing;
+        foreach (CharacterJoint joint in limbs)
+        {
+            SoftJointLimit limit = joint.swing1Limit;
+            limit.limit = swing;
+            joint.swing1Limit = limit;
+
+            SoftJointLimitSpring spring = joint.swingLimitSpring;
+            spring.spring = floppy ? 0f : 50f;
+            joint.swingLimitSpring = spring;
+            joint.enableProjection = true;
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`enableProjection`](#enableprojection) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`highTwistLimit`](#hightwistlimit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`lowTwistLimit`](#lowtwistlimit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`projectionAngle`](#projectionangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`projectionDistance`](#projectiondistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`swing1Limit`](#swing1limit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`swing2Limit`](#swing2limit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`swingAxis`](#swingaxis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`swingLimitSpring`](#swinglimitspring) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`twistLimitSpring`](#twistlimitspring) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### enableProjection
+
+`enableProjection` snaps the joint back when it drifts too far, which stops ragdoll limbs from stretching apart after a hard hit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoStretchRagdoll : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    void Start()
+    {
+        joint.enableProjection = true;
+        joint.projectionDistance = 0.05f;
+        joint.projectionAngle = 10f;
+    }
+}
+```
+
+Combine with [`CharacterJoint.projectionDistance`](/wasm/api/types/unityengine/characterjoint#projectiondistance), [`CharacterJoint.projectionAngle`](/wasm/api/types/unityengine/characterjoint#projectionangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint/enableprojection).
+
+### highTwistLimit
+
+`highTwistLimit` is the upper twist angle around the joint axis. Limits are structs, so copy, change and assign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ElbowTwist : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    void Start()
+    {
+        SoftJointLimit high = joint.highTwistLimit;
+        high.limit = 60f;
+        joint.highTwistLimit = high;
+    }
+}
+```
+
+Combine with [`CharacterJoint.lowTwistLimit`](/wasm/api/types/unityengine/characterjoint#lowtwistlimit), [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint/hightwistlimit).
+
+### lowTwistLimit
+
+`lowTwistLimit` is the lower twist angle, usually negative, with an optional bounce. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WristTwist : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    void Start()
+    {
+        SoftJointLimit low = joint.lowTwistLimit;
+        low.limit = -45f;
+        low.bounciness = 0.1f;
+        joint.lowTwistLimit = low;
+    }
+}
+```
+
+Combine with [`CharacterJoint.highTwistLimit`](/wasm/api/types/unityengine/characterjoint#hightwistlimit), [`CharacterJoint.twistLimitSpring`](/wasm/api/types/unityengine/characterjoint#twistlimitspring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint/lowtwistlimit).
+
+### projectionAngle
+
+`projectionAngle` is how far in degrees the joint may twist past its limits before projection corrects it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AngleProjection : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    void Start()
+    {
+        joint.enableProjection = true;
+        joint.projectionAngle = 5f;
+    }
+}
+```
+
+Combine with [`CharacterJoint.enableProjection`](/wasm/api/types/unityengine/characterjoint#enableprojection), [`CharacterJoint.projectionDistance`](/wasm/api/types/unityengine/characterjoint#projectiondistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint/projectionangle).
+
+### projectionDistance
+
+`projectionDistance` is how far in metres the joint may separate before projection snaps it back. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DistanceProjection : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    void Start()
+    {
+        joint.enableProjection = true;
+        joint.projectionDistance = 0.02f;
+    }
+}
+```
+
+Combine with [`CharacterJoint.enableProjection`](/wasm/api/types/unityengine/characterjoint#enableprojection), [`CharacterJoint.projectionAngle`](/wasm/api/types/unityengine/characterjoint#projectionangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint/projectiondistance).
+
+### swing1Limit
+
+`swing1Limit` is the swing range around the swing axis. A loose mode widens a puppet's shoulder. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShoulderSwing : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    [ExternallyVisible]
+    public void SetLoose(bool loose)
+    {
+        SoftJointLimit s = joint.swing1Limit;
+        s.limit = loose ? 90f : 30f;
+        joint.swing1Limit = s;
+    }
+}
+```
+
+Combine with [`CharacterJoint.swing2Limit`](/wasm/api/types/unityengine/characterjoint#swing2limit), [`CharacterJoint.swingAxis`](/wasm/api/types/unityengine/characterjoint#swingaxis). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint/swing1limit).
+
+### swing2Limit
+
+`swing2Limit` is the swing range around the axis perpendicular to both the main and swing axes, here kept narrow so a knee bends mostly one way. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SecondSwing : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    void Start()
+    {
+        SoftJointLimit s = joint.swing2Limit;
+        s.limit = 20f;
+        joint.swing2Limit = s;
+    }
+}
+```
+
+Combine with [`CharacterJoint.swing1Limit`](/wasm/api/types/unityengine/characterjoint#swing1limit), [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint/swing2limit).
+
+### swingAxis
+
+`swingAxis` is the local axis that `swing1Limit` applies around. A tail swings side to side around X. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TailSwing : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    void Start()
+    {
+        joint.swingAxis = Vector3.right;
+    }
+}
+```
+
+Combine with [`CharacterJoint.swing1Limit`](/wasm/api/types/unityengine/characterjoint#swing1limit), [`Joint.axis`](/wasm/api/types/unityengine/joint#axis). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint/swingaxis).
+
+### swingLimitSpring
+
+`swingLimitSpring` makes the swing limits soft: past the limit, a spring pulls the limb back instead of a hard stop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpringySwing : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    void Start()
+    {
+        SoftJointLimitSpring spring = joint.swingLimitSpring;
+        spring.spring = 80f;
+        spring.damper = 5f;
+        joint.swingLimitSpring = spring;
+    }
+}
+```
+
+Combine with [`CharacterJoint.twistLimitSpring`](/wasm/api/types/unityengine/characterjoint#twistlimitspring), [`SoftJointLimitSpring`](/wasm/api/types/unityengine/softjointlimitspring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint/swinglimitspring).
+
+### twistLimitSpring
+
+`twistLimitSpring` softens the twist limits with a spring and damper, for a rubbery toy feel. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftTwist : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    void Start()
+    {
+        SoftJointLimitSpring spring = joint.twistLimitSpring;
+        spring.spring = 50f;
+        spring.damper = 2f;
+        joint.twistLimitSpring = spring;
+    }
+}
+```
+
+Combine with [`CharacterJoint.swingLimitSpring`](/wasm/api/types/unityengine/characterjoint#swinglimitspring), [`CharacterJoint.lowTwistLimit`](/wasm/api/types/unityengine/characterjoint#lowtwistlimit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/characterjoint/twistlimitspring).
+
+## Combine with
+
+These are often used together with this type: [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit), [`Joint`](/wasm/api/types/unityengine/joint), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,565 @@
+---
+title: "Collider"
+description: "UnityEngine.Collider for ChilloutVR WASM scripts: 16 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The base class of every 3D collider. Use it to switch triggers and collision on and off, read bounds, find the nearest surface point and tune per collider layer overrides on your prop or world. It has 16 bound members and works in worlds and props. In avatars, 16 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Collider](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Toggle a sliding door's blocker with a button** (prop script). A button on the prop calls Toggle, which turns the blocking collider into a trigger so players and objects can pass while the door mesh is hidden. Drag the door collider and its renderer object into the inspector fields.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorBlocker : WasmBehaviour
+{
+    public Collider blocker;
+    public GameObject doorVisual;
+
+    [WasmSerialized] private bool open;
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        open = !open;
+        blocker.isTrigger = open;
+        doorVisual.SetActive(!open);
+        Debug.Log($"Door is now {(open ? "open" : "closed")}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`attachedArticulationBody`](#attachedarticulationbody) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`attachedRigidbody`](#attachedrigidbody) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`bounds`](#bounds) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ClosestPoint`](#closestpoint) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ClosestPointOnBounds`](#closestpointonbounds) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`contactOffset`](#contactoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`excludeLayers`](#excludelayers) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`hasModifiableContacts`](#hasmodifiablecontacts) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`includeLayers`](#includelayers) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`isTrigger`](#istrigger) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`layerOverridePriority`](#layeroverridepriority) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`material`](#material) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`providesContacts`](#providescontacts) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`Raycast`](#raycast) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`sharedMaterial`](#sharedmaterial) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### attachedArticulationBody
+
+attachedArticulationBody returns the ArticulationBody the collider belongs to, or null. This world machine uses it to wake the whole robot arm when something touches one of its segments. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ArmTouchWake : WasmBehaviour
+{
+    public Collider[] segments;
+
+    void Start()
+    {
+        foreach (Collider c in segments)
+        {
+            if (c.attachedArticulationBody == null)
+                Debug.LogWarning($"{c.gameObject.name} is not part of the arm");
+        }
+    }
+
+    void OnCollisionEnter(Collision collision)
+    {
+        foreach (Collider c in segments)
+        {
+            ArticulationBody body = c.attachedArticulationBody;
+            if (body != null && body.IsSleeping()) body.WakeUp();
+        }
+    }
+}
+```
+
+Combine with [`ArticulationBody`](/wasm/api/types/unityengine/articulationbody), [`Collider.attachedRigidbody`](/wasm/api/types/unityengine/collider#attachedrigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/attachedarticulationbody).
+
+### attachedRigidbody
+
+attachedRigidbody returns the Rigidbody a collider is part of, which is how a trigger finds the body to push. This prop fan blows every non kinematic body that enters its trigger. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FanZone : WasmBehaviour
+{
+    public float strength = 12f;
+
+    void OnTriggerStay(Collider other)
+    {
+        Rigidbody body = other.attachedRigidbody;
+        if (body == null || body.isKinematic) return;
+        body.AddForce(transform.forward * strength, ForceMode.Acceleration);
+    }
+}
+```
+
+Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce), [`Rigidbody.isKinematic`](/wasm/api/types/unityengine/rigidbody#iskinematic), [`Collider.isTrigger`](/wasm/api/types/unityengine/collider#istrigger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/attachedrigidbody).
+
+### bounds
+
+bounds is the collider's world space axis aligned box. A storage crate prop compares each ball's position with the min and max corners of the crate's bounds to count it as stored. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CrateCounter : WasmBehaviour
+{
+    public Collider crateVolume;
+    public Transform[] balls;
+
+    [ExternallyVisible]
+    public void CountStored()
+    {
+        Bounds box = crateVolume.bounds;
+        int stored = 0;
+        foreach (Transform ball in balls)
+        {
+            Vector3 p = ball.position;
+            if (p.x >= box.min.x && p.y >= box.min.y && p.z >= box.min.z &&
+                p.x <= box.max.x && p.y <= box.max.y && p.z <= box.max.z) stored++;
+        }
+        Debug.Log($"{stored} of {balls.Length} balls are in the crate ({box.size.x:F1} m wide)");
+    }
+}
+```
+
+[Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/bounds).
+
+### ClosestPoint
+
+ClosestPoint returns the point on the collider surface nearest to a world position, which gives an exact distance to irregular shapes. This prop measures how close the local player is to a hazard and raises a warning light inside one meter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class HazardProximity : WasmBehaviour
+{
+    public Collider hazard;
+    public GameObject warningLight;
+    public float warnDistance = 1f;
+
+    void Update()
+    {
+        Player me = LocalPlayer.PlayerObject;
+        if (me == null) return;
+        Vector3 playerPos = me.GetGameObject().transform.position;
+        Vector3 nearest = hazard.ClosestPoint(playerPos);
+        bool close = Vector3.Distance(nearest, playerPos) < warnDistance;
+        if (warningLight.activeSelf != close) warningLight.SetActive(close);
+    }
+}
+```
+
+Combine with [`Collider.ClosestPointOnBounds`](/wasm/api/types/unityengine/collider#closestpointonbounds), [`Player.GetGameObject`](/wasm/api/types/cvr/player#getgameobject). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/closestpoint).
+
+### ClosestPointOnBounds
+
+ClosestPointOnBounds clamps a position to the collider's axis aligned box, which is cheaper than ClosestPoint and good enough for fading ambience. This world fades a waterfall sound by how far the local player is from the waterfall's bounding box. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class WaterfallAmbience : WasmBehaviour
+{
+    public Collider waterfallVolume;
+    public AudioSource roar;
+    public float fadeDistance = 15f;
+
+    void Update()
+    {
+        Player me = LocalPlayer.PlayerObject;
+        if (me == null) return;
+        Vector3 pos = me.GetGameObject().transform.position;
+        float d = Vector3.Distance(waterfallVolume.ClosestPointOnBounds(pos), pos);
+        roar.volume = Mathf.Clamp01(1f - d / fadeDistance);
+    }
+}
+```
+
+Combine with [`Collider.ClosestPoint`](/wasm/api/types/unityengine/collider#closestpoint), [`Collider.bounds`](/wasm/api/types/unityengine/collider#bounds), [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volume). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/closestpointonbounds).
+
+### contactOffset
+
+contactOffset is the distance at which the solver starts generating contacts. Thin, fast pieces such as cards or coins jitter less with a smaller value, so this prop shrinks it on all of its piece colliders. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThinPieceSetup : WasmBehaviour
+{
+    public Collider[] cards;
+    public float offset = 0.002f;
+
+    void Start()
+    {
+        foreach (Collider card in cards)
+        {
+            float before = card.contactOffset;
+            card.contactOffset = Mathf.Max(0.0001f, offset);
+            Debug.Log($"{card.gameObject.name}: {before} to {card.contactOffset}");
+        }
+    }
+}
+```
+
+Combine with [`Physics.defaultContactOffset`](/wasm/api/types/unityengine/physics#defaultcontactoffset), [`Rigidbody.collisionDetectionMode`](/wasm/api/types/unityengine/rigidbody#collisiondetectionmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/contactoffset).
+
+### enabled
+
+Setting enabled to false removes the collider from physics without hiding the object. This world opens a gate for everyone: the instance owner flips the collider and broadcasts the state so all clients match. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class SharedGate : WasmBehaviour
+{
+    public Collider gateCollider;
+
+    void Start() { Networking.OnReceiveMessage += OnMessage; }
+    void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+    [ExternallyVisible]
+    public void ToggleGate()
+    {
+        if (Networking.GetInstanceOwner() != LocalPlayer.PlayerObject) return;
+        gateCollider.enabled = !gateCollider.enabled;
+        using var w = new BufferWriter(1);
+        w.Write(gateCollider.enabled);
+        Networking.SendMessage(w, null, SendType.Reliable);
+    }
+
+    private void OnMessage(Player sender, Span<byte> data)
+    {
+        if (sender != Networking.GetInstanceOwner()) return;
+        var r = new BufferReader(data);
+        r.Read(out bool on);
+        gateCollider.enabled = on;
+    }
+}
+```
+
+Combine with [`Collider.isTrigger`](/wasm/api/types/unityengine/collider#istrigger), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/enabled).
+
+### excludeLayers
+
+excludeLayers lists layers this collider ignores on top of the project collision matrix. A ghost mode button makes a prop block pass through players by excluding the player layers while the prop still rests on the floor. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class GhostBlock : WasmBehaviour
+{
+    public Collider block;
+
+    [ExternallyVisible]
+    public void SetGhost(bool ghost)
+    {
+        int playerLayers = (1 << CVRLayers.PlayerLocal) | (1 << CVRLayers.PlayerNetwork);
+        LayerMask mask = block.excludeLayers;
+        mask.value = ghost ? (mask.value | playerLayers) : (mask.value & ~playerLayers);
+        block.excludeLayers = mask;
+    }
+}
+```
+
+Combine with [`Collider.includeLayers`](/wasm/api/types/unityengine/collider#includelayers), [`LayerMask`](/wasm/api/types/unityengine/layermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/excludelayers).
+
+### hasModifiableContacts
+
+hasModifiableContacts flags a collider for Unity's contact modification callbacks. Those callbacks are not part of the bound scripting surface, so in a ChilloutVR script the flag is only worth reading back or turning off to skip the extra cost. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ContactFlagAudit : WasmBehaviour
+{
+    public Collider[] worldColliders;
+
+    void Start()
+    {
+        int cleared = 0;
+        foreach (Collider c in worldColliders)
+        {
+            if (!c.hasModifiableContacts) continue;
+            c.hasModifiableContacts = false;
+            cleared++;
+        }
+        Debug.Log($"Cleared modifiable contacts on {cleared} colliders");
+    }
+}
+```
+
+Combine with [`Collider.providesContacts`](/wasm/api/types/unityengine/collider#providescontacts), [`Collider.enabled`](/wasm/api/types/unityengine/collider#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/hasmodifiablecontacts).
+
+### includeLayers
+
+includeLayers forces collisions with layers that the collision matrix would otherwise skip. This prop shield also collides with the PassPlayer layer, so it can stop objects that normally go through barriers. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class ShieldLayers : WasmBehaviour
+{
+    public Collider shield;
+
+    void Start()
+    {
+        LayerMask mask = shield.includeLayers;
+        mask.value |= 1 << CVRLayers.PassPlayer;
+        shield.includeLayers = mask;
+        shield.layerOverridePriority = 10;
+        Debug.Log($"Shield include mask: {shield.includeLayers.value}");
+    }
+}
+```
+
+Combine with [`Collider.excludeLayers`](/wasm/api/types/unityengine/collider#excludelayers), [`Collider.layerOverridePriority`](/wasm/api/types/unityengine/collider#layeroverridepriority). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/includelayers).
+
+### isTrigger
+
+isTrigger turns a solid collider into a volume that reports players instead of blocking them. This finish line prop makes its collider a trigger at start and logs who crosses it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class FinishLine : WasmBehaviour
+{
+    public Collider line;
+
+    void Start()
+    {
+        line.isTrigger = true;
+    }
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        Debug.Log($"{player.GetUsername()} crossed the finish line at {Time.time:F2}");
+    }
+}
+```
+
+Combine with [`Collider.enabled`](/wasm/api/types/unityengine/collider#enabled), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/istrigger).
+
+### layerOverridePriority
+
+When two colliders disagree about including or excluding each other, the one with the higher layerOverridePriority wins. This prop sets a high priority on its bumper so its exclude list always applies. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class BumperPriority : WasmBehaviour
+{
+    public Collider bumper;
+    public int priority = 100;
+
+    void Start()
+    {
+        LayerMask mask = bumper.excludeLayers;
+        mask.value |= 1 << CVRLayers.PlayerNetwork;
+        bumper.excludeLayers = mask;
+        bumper.layerOverridePriority = priority;
+        Debug.Log($"Bumper override priority is {bumper.layerOverridePriority}");
+    }
+}
+```
+
+Combine with [`Collider.includeLayers`](/wasm/api/types/unityengine/collider#includelayers), [`Collider.excludeLayers`](/wasm/api/types/unityengine/collider#excludelayers). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/layeroverridepriority).
+
+### material
+
+`material` sets the physic material of this collider alone. The friction values on a physic material are not bound in the current game build, so make a low friction ice material in the editor, put it on a disabled template collider and copy it over when a player steps on the world's puddle. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class FreezingPuddle : WasmBehaviour
+{
+    public Collider puddle;
+    public Collider iceTemplate;
+    public Renderer puddleRenderer;
+    public Color iceColor = new Color(0.7f, 0.9f, 1f);
+    private bool frozen;
+
+    void OnPlayerCollisionEnter(Player player)
+    {
+        if (frozen) return;
+        frozen = true;
+        puddle.material = iceTemplate.sharedMaterial;
+        puddleRenderer.material.color = iceColor;
+        Debug.Log($"{player.GetUsername()} froze the puddle");
+    }
+}
+```
+
+Combine with [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sharedmaterial), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/material).
+
+### providesContacts
+
+providesContacts makes Unity report contact pairs for the collider even when no collision callback needs them. Normal OnCollisionEnter already gets contacts, so this script reads the flag and switches it off on decoration colliders to save work. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DecorationContacts : WasmBehaviour
+{
+    public Collider[] decorations;
+
+    void Start()
+    {
+        foreach (Collider c in decorations)
+        {
+            if (c.providesContacts)
+            {
+                Debug.Log($"{c.gameObject.name} provided contacts, turning off");
+                c.providesContacts = false;
+            }
+        }
+    }
+}
+```
+
+Combine with [`Collider.hasModifiableContacts`](/wasm/api/types/unityengine/collider#hasmodifiablecontacts), [`Collision.contactCount`](/wasm/api/types/unityengine/collision#contactcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/providescontacts).
+
+### Raycast
+
+Collider.Raycast tests a ray against this one collider only and ignores everything else in the scene. A laser pointer prop uses it to find where it hits its own target board and moves a marker there. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TargetBoardPointer : WasmBehaviour
+{
+    public Transform muzzle;
+    public Collider targetBoard;
+    public Transform hitMarker;
+
+    void Update()
+    {
+        Ray ray = new Ray(muzzle.position, muzzle.forward);
+        RaycastHit hit;
+        if (targetBoard.Raycast(ray, out hit, 20f))
+        {
+            hitMarker.gameObject.SetActive(true);
+            hitMarker.position = hit.point;
+        }
+        else
+        {
+            hitMarker.gameObject.SetActive(false);
+        }
+    }
+}
+```
+
+Combine with [`RaycastHit.point`](/wasm/api/types/unityengine/raycasthit#point), [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/raycast).
+
+### sharedMaterial
+
+sharedMaterial swaps the physic material asset without making a copy. Physic material fields and the physic material type itself cannot be used from scripts in the current game build, so the bouncy and dead materials sit on two disabled template colliders assigned in the inspector, and the ball prop copies one of them from a button. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BallBounceMode : WasmBehaviour
+{
+    public Collider ball;
+    public Collider bouncyTemplate;
+    public Collider deadTemplate;
+    private bool bouncy;
+
+    [ExternallyVisible]
+    public void ToggleBounce()
+    {
+        bouncy = !bouncy;
+        ball.sharedMaterial = bouncy ? bouncyTemplate.sharedMaterial : deadTemplate.sharedMaterial;
+        Debug.Log(bouncy ? "Ball is bouncy" : "Ball is dead");
+    }
+}
+```
+
+Combine with [`Collider.material`](/wasm/api/types/unityengine/collider#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/sharedmaterial).
+
+## Combine with
+
+These are often used together with this type: [`BoxCollider`](/wasm/api/types/unityengine/boxcollider), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`Physics`](/wasm/api/types/unityengine/physics), [`Player`](/wasm/api/types/cvr/player).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

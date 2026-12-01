@@ -1,0 +1,44 @@
+{
+  "type": "UnityEngine.HumanBone",
+  "summary": "Maps one bone of a model's hierarchy to a Unity humanoid bone name, with its muscle limits. Read the array from `Avatar.humanDescription.human`.",
+  "example": {
+    "title": "List the humanoid mapping of a rig",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RigMappingBoard : WasmBehaviour\n{\n    public Animator puppet;\n    public TextMeshPro board;\n\n    void Start()\n    {\n        Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n\n        HumanBone[] bones = rig.humanDescription.human;\n        string text = bones.Length + \" mapped bones\\n\";\n        for (int i = 0; i < Mathf.Min(bones.Length, 12); i++)\n            text += bones[i].humanName + \" -> \" + bones[i].boneName + \"\\n\";\n        board.text = text;\n    }\n}\n",
+    "explanation": "Shows the first dozen humanoid bone mappings of a puppet's rig on a board, which helps when a model's bones were named unusually."
+  },
+  "combine": [
+    "UnityEngine.HumanDescription",
+    "UnityEngine.HumanLimit",
+    "UnityEngine.Avatar"
+  ],
+  "members": {
+    "limit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MuscleLimits : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        UnityEngine.Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        foreach (HumanBone b in rig.humanDescription.human)\n        {\n            HumanLimit l = b.limit;\n            if (!l.useDefaultValues) Debug.Log(b.humanName + \" custom range \" + l.min + \" to \" + l.max);\n        }\n    }\n}\n",
+      "explanation": "`limit` holds the bone's muscle range. When `useDefaultValues` is false, the rig has custom limits.",
+      "combine": [
+        "UnityEngine.HumanLimit",
+        "UnityEngine.HumanBone.humanName"
+      ]
+    },
+    "boneName": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FindMappedBone : WasmBehaviour\n{\n    public Animator puppet;\n    public TMP_Text label;\n\n    void Start()\n    {\n        UnityEngine.Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        foreach (HumanBone b in rig.humanDescription.human)\n            if (b.humanName == \"Head\") label.text = \"Head is \" + b.boneName;\n    }\n}\n",
+      "explanation": "`boneName` is the model's transform name mapped to a humanoid bone.",
+      "combine": [
+        "UnityEngine.HumanBone.humanName",
+        "UnityEngine.Animator.GetBoneTransform"
+      ]
+    },
+    "humanName": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MappedCount : WasmBehaviour\n{\n    public Animator puppet;\n\n    void Start()\n    {\n        UnityEngine.Avatar rig = puppet.avatar;\n        if (rig == null || !rig.isHuman) return;\n        int fingers = 0;\n        foreach (HumanBone b in rig.humanDescription.human)\n            if (b.humanName.Contains(\"Proximal\") || b.humanName.Contains(\"Distal\")) fingers++;\n        Debug.Log(fingers > 0 ? \"Rig has finger bones\" : \"No fingers mapped\");\n    }\n}\n",
+      "explanation": "`humanName` is the Unity humanoid bone name, such as Head or Left Index Proximal. Searching it tells whether fingers are mapped.",
+      "combine": [
+        "UnityEngine.HumanBone.boneName",
+        "UnityEngine.HumanBodyBones"
+      ]
+    }
+  }
+}

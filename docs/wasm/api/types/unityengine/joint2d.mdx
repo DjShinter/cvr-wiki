@@ -1,0 +1,330 @@
+---
+title: "Joint2D"
+description: "UnityEngine.Joint2D for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The base class of every 2D joint, with the connected body, break thresholds and the reaction force and torque the joint applies. World content only, like all 2D physics. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Joint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Weight sensor on a 2D crane** (world script). Shows the pulling force on a crane's hook joint and lets the joint disable itself when the load goes over the limit, instead of being destroyed.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CraneScale : WasmBehaviour
+{
+    public Joint2D hook;
+    public TextMeshPro readout;
+    public float maxLoad = 200f;
+
+    void Start()
+    {
+        hook.breakForce = maxLoad;
+        hook.breakAction = JointBreakAction2D.Disable;
+    }
+
+    void FixedUpdate()
+    {
+        if (!hook.enabled)
+        {
+            readout.text = "Overloaded!";
+            return;
+        }
+        Vector2 force = hook.GetReactionForce(Time.fixedDeltaTime);
+        readout.text = force.magnitude.ToString("F0") + " N";
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`attachedRigidbody`](#attachedrigidbody) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`breakAction`](#breakaction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`breakForce`](#breakforce) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`breakTorque`](#breaktorque) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`connectedBody`](#connectedbody) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`enableCollision`](#enablecollision) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetReactionForce`](#getreactionforce) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetReactionTorque`](#getreactiontorque) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`reactionForce`](#reactionforce) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`reactionTorque`](#reactiontorque) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### attachedRigidbody
+
+The Rigidbody2D on the same object as the joint, here making a hanging sign float a little. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OwnerBody : WasmBehaviour
+{
+    public Joint2D joint;
+
+    void Start()
+    {
+        Rigidbody2D body = joint.attachedRigidbody;
+        body.gravityScale = 0.5f;
+    }
+}
+```
+
+Combine with [`Joint2D.connectedBody`](/wasm/api/types/unityengine/joint2d#connectedbody), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d/attachedrigidbody).
+
+### breakAction
+
+What happens when a 2D joint breaks. Disable keeps the component so a repair button can turn it back on, unlike Destroy. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DisableOnBreak : WasmBehaviour
+{
+    public Joint2D joint;
+
+    void Start()
+    {
+        joint.breakForce = 80f;
+        joint.breakAction = JointBreakAction2D.Disable;
+    }
+
+    [ExternallyVisible]
+    public void Repair()
+    {
+        joint.enabled = true;
+    }
+}
+```
+
+Combine with [`Joint2D.breakForce`](/wasm/api/types/unityengine/joint2d#breakforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d/breakaction).
+
+### breakForce
+
+The force that breaks the joint. `OnJointBreak2D` tells you which joint broke. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FragileRope : WasmBehaviour
+{
+    public Joint2D joint;
+
+    void Start()
+    {
+        joint.breakForce = 50f;
+    }
+
+    void OnJointBreak2D(Joint2D broken)
+    {
+        Debug.Log($"{broken.name} snapped");
+    }
+}
+```
+
+Combine with [`Joint2D.breakAction`](/wasm/api/types/unityengine/joint2d#breakaction), [`Joint2D.GetReactionForce`](/wasm/api/types/unityengine/joint2d#getreactionforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d/breakforce).
+
+### breakTorque
+
+The torque that breaks the joint. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TwistOff : WasmBehaviour
+{
+    public Joint2D joint;
+
+    void Start()
+    {
+        joint.breakTorque = 20f;
+    }
+}
+```
+
+Combine with [`Joint2D.breakForce`](/wasm/api/types/unityengine/joint2d#breakforce), [`Joint2D.GetReactionTorque`](/wasm/api/types/unityengine/joint2d#getreactiontorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d/breaktorque).
+
+### connectedBody
+
+The other Rigidbody2D, or null to attach to a fixed point in the world. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Tether : WasmBehaviour
+{
+    public Joint2D joint;
+    public Rigidbody2D anchorBody;
+
+    [ExternallyVisible]
+    public void Attach()
+    {
+        joint.connectedBody = anchorBody;
+    }
+
+    [ExternallyVisible]
+    public void Detach()
+    {
+        joint.connectedBody = null;
+    }
+}
+```
+
+Combine with [`Joint2D.attachedRigidbody`](/wasm/api/types/unityengine/joint2d#attachedrigidbody), [`Joint2D.enableCollision`](/wasm/api/types/unityengine/joint2d#enablecollision). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d/connectedbody).
+
+### enableCollision
+
+Lets the two connected bodies collide with each other. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinkedPieces : WasmBehaviour
+{
+    public Joint2D joint;
+
+    void Start()
+    {
+        joint.enableCollision = true;
+    }
+}
+```
+
+Combine with [`Joint2D.connectedBody`](/wasm/api/types/unityengine/joint2d#connectedbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d/enablecollision).
+
+### GetReactionForce
+
+The force the joint applied in the last step, computed for the time step you pass. Coloring a chain link by it shows where the strain is. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChainStrain : WasmBehaviour
+{
+    public Joint2D joint;
+    public SpriteRenderer link;
+
+    void FixedUpdate()
+    {
+        float f = joint.GetReactionForce(Time.fixedDeltaTime).magnitude;
+        link.color = Color.Lerp(Color.white, Color.red, f / 100f);
+    }
+}
+```
+
+Combine with [`Joint2D.reactionForce`](/wasm/api/types/unityengine/joint2d#reactionforce), [`Joint2D.breakForce`](/wasm/api/types/unityengine/joint2d#breakforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d/getreactionforce).
+
+### GetReactionTorque
+
+The torque the joint applied in the last step for a given time step. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WheelTorque : WasmBehaviour
+{
+    public Joint2D joint;
+
+    void FixedUpdate()
+    {
+        float t = joint.GetReactionTorque(Time.fixedDeltaTime);
+        if (Mathf.Abs(t) > 50f) Debug.Log($"High torque {t:F0}");
+    }
+}
+```
+
+Combine with [`Joint2D.reactionTorque`](/wasm/api/types/unityengine/joint2d#reactiontorque), [`Joint2D.breakTorque`](/wasm/api/types/unityengine/joint2d#breaktorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d/getreactiontorque).
+
+### reactionForce
+
+The reaction force for the last fixed time step, the same as `GetReactionForce(Time.fixedDeltaTime)`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ForceLabel : WasmBehaviour
+{
+    public Joint2D joint;
+    public TMP_Text label;
+
+    void FixedUpdate()
+    {
+        label.text = $"{joint.reactionForce.magnitude:F0} N";
+    }
+}
+```
+
+Combine with [`Joint2D.GetReactionForce`](/wasm/api/types/unityengine/joint2d#getreactionforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d/reactionforce).
+
+### reactionTorque
+
+The reaction torque for the last fixed time step. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TorqueLabel : WasmBehaviour
+{
+    public Joint2D joint;
+    public TMP_Text label;
+
+    void FixedUpdate()
+    {
+        label.text = $"{joint.reactionTorque:F1} Nm";
+    }
+}
+```
+
+Combine with [`Joint2D.GetReactionTorque`](/wasm/api/types/unityengine/joint2d#getreactiontorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/joint2d/reactiontorque).
+
+## Combine with
+
+These are often used together with this type: [`DistanceJoint2D`](/wasm/api/types/unityengine/distancejoint2d), [`HingeJoint2D`](/wasm/api/types/unityengine/hingejoint2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

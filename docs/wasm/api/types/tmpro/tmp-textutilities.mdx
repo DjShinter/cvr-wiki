@@ -1,0 +1,675 @@
+---
+title: "TMP_TextUtilities"
+description: "TMPro.TMP_TextUtilities for ChilloutVR WASM scripts: 20 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: Static helpers for hit testing TextMeshPro text: find the character, word, line or link nearest to a screen position, plus a few string and hash utilities. It has 20 bound members and works in worlds and props. In avatars, 20 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_TextUtilities](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Reading pen that shows the word it points at** (prop script). Projects the pen tip into the player's view and asks `FindNearestWord` which word of the page it sits over, then shows that word on a tooltip. Put the tip transform at the end of the pen model.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReadingPen : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    public TextMeshPro tooltip;
+
+    void Update()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int wordIndex = TMP_TextUtilities.FindNearestWord(page, screen, cam);
+        if (wordIndex < 0)
+        {
+            tooltip.text = "";
+            return;
+        }
+        tooltip.text = page.textInfo.wordInfo[wordIndex].GetWord();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`DistanceToLine`](#distancetoline) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`FindIntersectingCharacter`](#findintersectingcharacter) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindIntersectingLine`](#findintersectingline) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindIntersectingLink`](#findintersectinglink) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindIntersectingWord`](#findintersectingword) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindNearestCharacter`](#findnearestcharacter) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindNearestCharacterOnLine`](#findnearestcharacteronline) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindNearestLine`](#findnearestline) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindNearestLink`](#findnearestlink) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`FindNearestWord`](#findnearestword) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetCursorIndexFromPosition`](#getcursorindexfromposition) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetHashCode`](#gethashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetSimpleHashCode`](#getsimplehashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetSimpleHashCodeLowercase`](#getsimplehashcodelowercase) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`HexToInt`](#hextoint) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsIntersectingRectTransform`](#isintersectingrecttransform) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ScreenPointToWorldPointInRectangle`](#screenpointtoworldpointinrectangle) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`StringHexToInt`](#stringhextoint) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ToLowerFast`](#tolowerfast) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ToUpperFast`](#toupperfast) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### DistanceToLine
+
+`DistanceToLine` returns how far a point is from the segment between two points. A buzz wire game plays a sound when the hand comes within five centimetres of the cable. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CableProximity : WasmBehaviour
+{
+    public Transform cableStart;
+    public Transform cableEnd;
+    public Transform hand;
+    public AudioSource buzz;
+
+    void Update()
+    {
+        float d = TMP_TextUtilities.DistanceToLine(cableStart.position, cableEnd.position, hand.position);
+        if (d < 0.05f && !buzz.isPlaying) buzz.Play();
+    }
+}
+```
+
+Combine with [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### FindIntersectingCharacter
+
+`FindIntersectingCharacter` returns the index of the character directly under a screen position, or -1. The pen reads out the single letter it points at. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LetterPicker : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    public TextMeshPro readout;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int index = TMP_TextUtilities.FindIntersectingCharacter(page, screen, cam, true);
+        readout.text = index < 0 ? "" : "Letter: " + page.textInfo.characterInfo[index].character;
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.FindNearestCharacter`](/wasm/api/types/tmpro/tmp-textutilities#findnearestcharacter), [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#characterinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### FindIntersectingLine
+
+`FindIntersectingLine` returns the line under a screen position or -1, which drives a reading guide that shows while the pen is over the text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LineHighlighter : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    public Transform highlight;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int line = TMP_TextUtilities.FindIntersectingLine(page, screen, cam);
+        highlight.gameObject.SetActive(line >= 0);
+        if (line >= 0) Debug.Log("Reading line " + (line + 1) + " of " + page.textInfo.lineCount);
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.FindNearestLine`](/wasm/api/types/tmpro/tmp-textutilities#findnearestline), [`TMP_TextInfo.lineInfo`](/wasm/api/types/tmpro/tmp-textinfo#lineinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### FindIntersectingLink
+
+`FindIntersectingLink` finds a `<link>` tag under the pen. Its id from `GetLinkID` lets a world info board jump to another topic when tapped. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinkTapper : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    public AudioSource click;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int link = TMP_TextUtilities.FindIntersectingLink(page, screen, cam);
+        if (link < 0) return;
+        click.Play();
+        Debug.Log("Opened topic " + page.textInfo.linkInfo[link].GetLinkID());
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.FindNearestLink`](/wasm/api/types/tmpro/tmp-textutilities#findnearestlink), [`TMP_LinkInfo.GetLinkID`](/wasm/api/types/tmpro/tmp-linkinfo#getlinkid). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### FindIntersectingWord
+
+`FindIntersectingWord` returns the word under the pen or -1; `wordInfo[i].GetWord()` turns that index into the actual word for a dictionary prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WordDefiner : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    public TextMeshPro definition;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int word = TMP_TextUtilities.FindIntersectingWord(page, screen, cam);
+        definition.text = word < 0 ? "" : "Look up: " + page.textInfo.wordInfo[word].GetWord();
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.FindNearestWord`](/wasm/api/types/tmpro/tmp-textutilities#findnearestword), [`TMP_WordInfo.GetWord`](/wasm/api/types/tmpro/tmp-wordinfo#getword). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### FindNearestCharacter
+
+`FindNearestCharacter` always returns the closest visible character even when the pen is between letters, which suits placing a caret marker on a whiteboard text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CaretPlacer : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    public Transform caret;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int index = TMP_TextUtilities.FindNearestCharacter(page, screen, cam, true);
+        if (index < 0) return;
+        TMP_CharacterInfo info = page.textInfo.characterInfo[index];
+        caret.position = page.transform.TransformPoint(info.bottomLeft);
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.FindIntersectingCharacter`](/wasm/api/types/tmpro/tmp-textutilities#findintersectingcharacter), [`TMP_CharacterInfo`](/wasm/api/types/tmpro/tmp-characterinfo). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### FindNearestCharacterOnLine
+
+`FindNearestCharacterOnLine` limits the search to one line, so a single line input display can report the column the pen is closest to. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LineCursor : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    public int line = 0;
+    public TextMeshPro readout;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int index = TMP_TextUtilities.FindNearestCharacterOnLine(page, screen, line, cam, true);
+        readout.text = "Column " + (index - page.textInfo.lineInfo[line].firstCharacterIndex);
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.FindNearestCharacter`](/wasm/api/types/tmpro/tmp-textutilities#findnearestcharacter). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### FindNearestLine
+
+`FindNearestLine` returns the line closest to the pen even above or below the text block, good for selecting a row from a list sign. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NearestLine : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    public TextMeshPro readout;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int line = TMP_TextUtilities.FindNearestLine(page, screen, cam);
+        readout.text = line < 0 ? "" : "Nearest line " + (line + 1);
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.FindIntersectingLine`](/wasm/api/types/tmpro/tmp-textutilities#findintersectingline), [`TMP_TextInfo.lineCount`](/wasm/api/types/tmpro/tmp-textinfo#linecount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### FindNearestLink
+
+`FindNearestLink` picks the link closest to the pen, so small link words are easy to hit in VR. The tooltip shows the link's text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NearestLink : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    public TextMeshPro tooltip;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int link = TMP_TextUtilities.FindNearestLink(page, screen, cam);
+        tooltip.text = link < 0 ? "" : page.textInfo.linkInfo[link].GetLinkText();
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.FindIntersectingLink`](/wasm/api/types/tmpro/tmp-textutilities#findintersectinglink), [`TMP_LinkInfo.GetLinkText`](/wasm/api/types/tmpro/tmp-linkinfo#getlinktext). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### FindNearestWord
+
+`FindNearestWord` returns the closest word index; logging only when it changes shows reading progress through a page. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WordCounter : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    private int lastWord = -1;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int word = TMP_TextUtilities.FindNearestWord(page, screen, cam);
+        if (word == lastWord) return;
+        lastWord = word;
+        Debug.Log($"Word {word + 1} of {page.textInfo.wordCount}");
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.FindIntersectingWord`](/wasm/api/types/tmpro/tmp-textutilities#findintersectingword), [`TMP_TextInfo.wordCount`](/wasm/api/types/tmpro/tmp-textinfo#wordcount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### GetCursorIndexFromPosition
+
+`GetCursorIndexFromPosition` returns the caret index nearest the pen; the overload with `out CaretPosition` also tells you whether it is on the left or right side, as a text editor prop needs. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class InsertPoint : WasmBehaviour
+{
+    public TextMeshPro page;
+    public Transform penTip;
+    public TextMeshPro readout;
+
+    [ExternallyVisible]
+    public void Probe()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(penTip.position);
+        int index = TMP_TextUtilities.GetCursorIndexFromPosition(page, screen, cam, out CaretPosition side);
+        readout.text = $"Insert at {index}, {side} of the character";
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.FindNearestCharacter`](/wasm/api/types/tmpro/tmp-textutilities#findnearestcharacter). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### GetHashCode
+
+`GetHashCode` is TextMeshPro's case insensitive string hash. It matches the hashes TMP uses internally for tag names, which you can compare against `TMP_Style.hashCode`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StyleHash : WasmBehaviour
+{
+    public string tagName = "Alert";
+
+    void Start()
+    {
+        int hash = TMP_TextUtilities.GetHashCode(tagName);
+        Debug.Log($"Hash of {tagName}: {hash}");
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.GetSimpleHashCode`](/wasm/api/types/tmpro/tmp-textutilities#getsimplehashcode), [`TMP_Style.hashCode`](/wasm/api/types/tmpro/tmp-style#hashcode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### GetSimpleHashCode
+
+`GetSimpleHashCode` computes the same hash that style sheets index their styles by, so `GetStyle(int)` can find a style without passing the name string each time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StyleLookup : WasmBehaviour
+{
+    public TextMeshPro label;
+    public string styleName = "Title";
+
+    [ExternallyVisible]
+    public void ApplyByHash()
+    {
+        int hash = TMP_TextUtilities.GetSimpleHashCode(styleName);
+        TMP_Style style = label.styleSheet.GetStyle(hash);
+        if (style != null) label.textStyle = style;
+    }
+}
+```
+
+Combine with [`TMP_StyleSheet.GetStyle`](/wasm/api/types/tmpro/tmp-stylesheet#getstyle), [`TMP_Style.hashCode`](/wasm/api/types/tmpro/tmp-style#hashcode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### GetSimpleHashCodeLowercase
+
+`GetSimpleHashCodeLowercase` hashes a string as if it were lower case, giving a cheap case insensitive compare for typed terminal commands. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CaseFreeKeys : WasmBehaviour
+{
+    public string command = "OPEN";
+    public TextMeshPro screen;
+
+    [ExternallyVisible]
+    public void Run()
+    {
+        uint key = TMP_TextUtilities.GetSimpleHashCodeLowercase(command);
+        screen.text = key == TMP_TextUtilities.GetSimpleHashCodeLowercase("open") ? "Door opening" : "Unknown command";
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.GetSimpleHashCode`](/wasm/api/types/tmpro/tmp-textutilities#getsimplehashcode), [`TMP_TextUtilities.ToLowerFast`](/wasm/api/types/tmpro/tmp-textutilities#tolowerfast). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### HexToInt
+
+`HexToInt` converts a single hex character to its value. A hex keypad on a puzzle door shows the value of each pressed key. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HexDigit : WasmBehaviour
+{
+    public TextMeshPro display;
+
+    [ExternallyVisible]
+    public void ShowDigit(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return;
+        int value = TMP_TextUtilities.HexToInt(key[0]);
+        display.text = $"{key[0]} = {value}";
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.StringHexToInt`](/wasm/api/types/tmpro/tmp-textutilities#stringhextoint), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### IsIntersectingRectTransform
+
+`IsIntersectingRectTransform` tests a screen position against a RectTransform's rectangle, here to highlight a world space panel while a pointer is over it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PanelHover : WasmBehaviour
+{
+    public RectTransform panel;
+    public Transform pointer;
+    public UnityEngine.UI.Graphic background;
+
+    void Update()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        bool over = TMP_TextUtilities.IsIntersectingRectTransform(panel, cam.WorldToScreenPoint(pointer.position), cam);
+        background.color = over ? Color.yellow : Color.white;
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.ScreenPointToWorldPointInRectangle`](/wasm/api/types/tmpro/tmp-textutilities#screenpointtoworldpointinrectangle), [`Graphic.color`](/wasm/api/types/unityengine-ui/graphic#color). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### ScreenPointToWorldPointInRectangle
+
+`ScreenPointToWorldPointInRectangle` projects a screen point onto the plane of a RectTransform and returns the world position, here sticking a note on the board where the pen points as seen from the camera. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class StickyNote : WasmBehaviour
+{
+    public RectTransform board;
+    public Transform note;
+    public Transform pen;
+
+    [ExternallyVisible]
+    public void Stick()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector2 screen = cam.WorldToScreenPoint(pen.position);
+        if (TMP_TextUtilities.ScreenPointToWorldPointInRectangle(board, screen, cam, out Vector3 world))
+            note.position = world;
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.IsIntersectingRectTransform`](/wasm/api/types/tmpro/tmp-textutilities#isintersectingrecttransform), [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#worldtoscreenpoint). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### StringHexToInt
+
+`StringHexToInt` parses a hex string such as `FF8800` into an integer. Splitting the bytes gives a color for a paint swatch typed into a world keypad. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HexColorInput : WasmBehaviour
+{
+    public TextMeshPro swatch;
+
+    [ExternallyVisible]
+    public void SetHex(string hex)
+    {
+        int v = TMP_TextUtilities.StringHexToInt(hex);
+        Color32 c = new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, 255);
+        swatch.color = c;
+        swatch.text = "#" + hex;
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.HexToInt`](/wasm/api/types/tmpro/tmp-textutilities#hextoint). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### ToLowerFast
+
+`ToLowerFast` lowercases a single ASCII character without culture rules. The sign switches to a whispered lower case version of its text. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LowerCaseSign : WasmBehaviour
+{
+    public TextMeshPro sign;
+
+    [ExternallyVisible]
+    public void Whisper()
+    {
+        char[] chars = sign.text.ToCharArray();
+        for (int i = 0; i < chars.Length; i++) chars[i] = TMP_TextUtilities.ToLowerFast(chars[i]);
+        sign.text = new string(chars);
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.ToUpperFast`](/wasm/api/types/tmpro/tmp-textutilities#toupperfast), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+### ToUpperFast
+
+`ToUpperFast` uppercases a single ASCII character. Applied over the text it turns a sign into a shouted version with an exclamation mark. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShoutSign : WasmBehaviour
+{
+    public TextMeshPro sign;
+
+    [ExternallyVisible]
+    public void Shout()
+    {
+        char[] chars = sign.text.ToCharArray();
+        for (int i = 0; i < chars.Length; i++) chars[i] = TMP_TextUtilities.ToUpperFast(chars[i]);
+        sign.text = new string(chars) + "!";
+    }
+}
+```
+
+Combine with [`TMP_TextUtilities.ToLowerFast`](/wasm/api/types/tmpro/tmp-textutilities#tolowerfast), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextUtilities.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_WordInfo`](/wasm/api/types/tmpro/tmp-wordinfo), [`Camera.WorldToScreenPoint`](/wasm/api/types/unityengine/camera#worldtoscreenpoint), [`TMP_TextUtilities.FindIntersectingWord`](/wasm/api/types/tmpro/tmp-textutilities#findintersectingword).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

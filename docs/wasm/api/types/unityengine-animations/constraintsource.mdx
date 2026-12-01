@@ -1,0 +1,135 @@
+---
+title: "ConstraintSource"
+description: "UnityEngine.Animations.ConstraintSource for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Animations"]
+---
+
+TL;DR: One weighted source transform of a Unity constraint. Create one, set `sourceTransform` and `weight`, and pass it to `AddSource`, `SetSource` or `SetSources`; read them back with `GetSource`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Animations.ConstraintSource](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/constraintsource) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Hand a sword between two hands** (prop script). Adds both hands as sources of a parent constraint and blends their weights so the held object glides from one hand to the other when `Swap` is called. `GetSource` returns a copy, so write it back with `SetSource`.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class HandSwap : WasmBehaviour
+{
+    public ParentConstraint grip;
+    public Transform leftHand;
+    public Transform rightHand;
+    public float blendSpeed = 4f;
+    private bool useRight = true;
+
+    void Start()
+    {
+        ConstraintSource left = new ConstraintSource();
+        left.sourceTransform = leftHand;
+        ConstraintSource right = new ConstraintSource();
+        right.sourceTransform = rightHand;
+        grip.AddSource(left);
+        grip.AddSource(right);
+        grip.constraintActive = true;
+    }
+
+    [ExternallyVisible]
+    public void Swap() { useRight = !useRight; }
+
+    void Update()
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            ConstraintSource s = grip.GetSource(i);
+            float target = (i == 1) == useRight ? 1f : 0f;
+            s.weight = Mathf.MoveTowards(s.weight, target, blendSpeed * Time.deltaTime);
+            grip.SetSource(i, s);
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/constraintsource) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sourceTransform`](#sourcetransform) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+| [`weight`](#weight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### sourceTransform
+
+`sourceTransform` is the transform a source follows. Pointing source 0 at the next holder passes a floating orb around a circle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class HandOffTarget : WasmBehaviour
+{
+    public PositionConstraint follower;
+    public Transform[] holders;
+    private int current;
+
+    [ExternallyVisible]
+    public void PassOn()
+    {
+        current = (current + 1) % holders.Length;
+        ConstraintSource s = follower.GetSource(0);
+        s.sourceTransform = holders[current];
+        follower.SetSource(0, s);
+    }
+}
+```
+
+Combine with [`PositionConstraint.SetSource`](/wasm/api/types/unityengine-animations/positionconstraint#setsource), [`ConstraintSource.weight`](/wasm/api/types/unityengine-animations/constraintsource#weight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/constraintsource/sourcetransform).
+
+### weight
+
+`weight` is a source's share of the result. Shifting weight between two anchors moves the ball between the team sides. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class TugOfWar : WasmBehaviour
+{
+    public PositionConstraint ball;
+    [Range(0f, 1f)] public float teamA = 0.5f;
+
+    void Update()
+    {
+        ConstraintSource a = ball.GetSource(0);
+        ConstraintSource b = ball.GetSource(1);
+        a.weight = teamA;
+        b.weight = 1f - teamA;
+        ball.SetSource(0, a);
+        ball.SetSource(1, b);
+    }
+}
+```
+
+Combine with [`ConstraintSource.sourceTransform`](/wasm/api/types/unityengine-animations/constraintsource#sourcetransform), [`PositionConstraint`](/wasm/api/types/unityengine-animations/positionconstraint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/constraintsource/weight).
+
+## Combine with
+
+These are often used together with this type: [`ParentConstraint.AddSource`](/wasm/api/types/unityengine-animations/parentconstraint#addsource), [`ParentConstraint.SetSource`](/wasm/api/types/unityengine-animations/parentconstraint#setsource), [`AimConstraint`](/wasm/api/types/unityengine-animations/aimconstraint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

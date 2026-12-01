@@ -1,0 +1,121 @@
+---
+title: "UIBehaviour"
+description: "UnityEngine.EventSystems.UIBehaviour for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.EventSystems"]
+---
+
+TL;DR: The base class of every uGUI component (graphics, layout, raycasters, selectables). `IsActive` tells you whether the component is enabled and its object active in the hierarchy. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.EventSystems.UIBehaviour](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/eventsystems/uibehaviour) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Only count visible badges** (prop script). Counts the badge images that are really showing, skipping any that were destroyed or whose object or component is turned off. Call `Refresh` after unlocking a badge.
+
+```csharp
+using TMPro;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BadgeCounter : WasmBehaviour
+{
+    public Image[] badges;
+    public TextMeshProUGUI counter;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        int shown = 0;
+        foreach (Image badge in badges)
+        {
+            UIBehaviour ui = badge;
+            if (ui == null || ui.IsDestroyed()) continue;
+            if (ui.IsActive()) shown++;
+        }
+        counter.text = shown + " / " + badges.Length + " badges";
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`IsActive`](#isactive) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`IsDestroyed`](#isdestroyed) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### IsActive
+
+True when the UI component is enabled and its object is active in the hierarchy. Any UI component such as a Toggle or Image can be treated as a UIBehaviour. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class VisibleToggles : WasmBehaviour
+{
+    public Toggle[] toggles;
+    public TMP_Text label;
+
+    [ExternallyVisible]
+    public void Count()
+    {
+        int active = 0;
+        foreach (UIBehaviour t in toggles) if (t.IsActive()) active++;
+        label.text = $"{active} options available";
+    }
+}
+```
+
+Combine with [`UIBehaviour.IsDestroyed`](/wasm/api/types/unityengine-eventsystems/uibehaviour#isdestroyed), [`Toggle`](/wasm/api/types/unityengine-ui/toggle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/eventsystems/uibehaviour/isactive).
+
+### IsDestroyed
+
+True once the component has been destroyed, so a script holding references to UI it doesn't own can skip ones that are gone. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SafeRefresh : WasmBehaviour
+{
+    public Image[] icons;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        foreach (UIBehaviour icon in icons)
+        {
+            if (icon == null || icon.IsDestroyed()) continue;
+            ((Image)icon).color = Color.white;
+        }
+    }
+}
+```
+
+Combine with [`UIBehaviour.IsActive`](/wasm/api/types/unityengine-eventsystems/uibehaviour#isactive), [`Image`](/wasm/api/types/unityengine-ui/image). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/eventsystems/uibehaviour/isdestroyed).
+
+## Combine with
+
+These are often used together with this type: [`Image`](/wasm/api/types/unityengine-ui/image), [`Graphic`](/wasm/api/types/unityengine-ui/graphic), [`BaseRaycaster`](/wasm/api/types/unityengine-eventsystems/baseraycaster).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

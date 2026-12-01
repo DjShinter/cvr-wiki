@@ -1,0 +1,609 @@
+---
+title: "WheelCollider"
+description: "UnityEngine.WheelCollider for ChilloutVR WASM scripts: 21 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A physics wheel with suspension and tire friction for vehicles. Scripts apply motor and brake torque, steer, and read the wheel pose for the visual mesh. It has 21 bound members and works in worlds and props. In avatars, 21 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.WheelCollider](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Drive a go kart wheel** (world script). Each wheel of a world kart takes motor or brake torque from the input, and `GetWorldPose` keeps the visible wheel mesh on the simulated position. Replace the sine steering with real input from CVRInput.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KartWheel : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public Transform visual;
+    public float maxTorque = 300f;
+    public float maxSteer = 25f;
+    public bool steers;
+
+    [ExternallyVisible]
+    public void SetInput(float throttle)
+    {
+        wheel.motorTorque = throttle * maxTorque;
+        wheel.brakeTorque = throttle < -0.1f ? maxTorque : 0f;
+    }
+
+    void Update()
+    {
+        if (steers) wheel.steerAngle = Mathf.Sin(Time.time) * maxSteer;
+        wheel.GetWorldPose(out Vector3 pos, out Quaternion rot);
+        visual.SetPositionAndRotation(pos, rot);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`brakeTorque`](#braketorque) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`center`](#center) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ConfigureVehicleSubsteps`](#configurevehiclesubsteps) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`forceAppPointDistance`](#forceapppointdistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`forwardFriction`](#forwardfriction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetGroundHit`](#getgroundhit) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetWorldPose`](#getworldpose) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isGrounded`](#isgrounded) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`mass`](#mass) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`motorTorque`](#motortorque) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`radius`](#radius) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ResetSprungMasses`](#resetsprungmasses) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`rotationSpeed`](#rotationspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rpm`](#rpm) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`sidewaysFriction`](#sidewaysfriction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sprungMass`](#sprungmass) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`steerAngle`](#steerangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`suspensionDistance`](#suspensiondistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`suspensionExpansionLimited`](#suspensionexpansionlimited) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`suspensionSpring`](#suspensionspring) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wheelDampingRate`](#wheeldampingrate) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### brakeTorque
+
+brakeTorque is the braking torque on the wheel in newton meters. A handbrake lever on the kart sets it on the rear wheels. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HandBrake : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public float brakeStrength = 1500f;
+
+    [ExternallyVisible]
+    public void SetHandbrake(bool pulled)
+    {
+        wheel.brakeTorque = pulled ? brakeStrength : 0f;
+    }
+}
+```
+
+Combine with [`WheelCollider.motorTorque`](/wasm/api/types/unityengine/wheelcollider#motortorque), [`WheelCollider.rpm`](/wasm/api/types/unityengine/wheelcollider#rpm). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/braketorque).
+
+### center
+
+center is the wheel's center in the local space of the collider's object. Raising it lowers the car body, so a slider sets the ride height. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RideHeight : WasmBehaviour
+{
+    public WheelCollider wheel;
+
+    [ExternallyVisible]
+    public void SetRideHeight(float height)
+    {
+        wheel.center = new Vector3(0f, Mathf.Lerp(-0.1f, 0.2f, height), 0f);
+    }
+}
+```
+
+Combine with [`WheelCollider.suspensionDistance`](/wasm/api/types/unityengine/wheelcollider#suspensiondistance), [`WheelCollider.radius`](/wasm/api/types/unityengine/wheelcollider#radius). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/center).
+
+### ConfigureVehicleSubsteps
+
+ConfigureVehicleSubsteps sets how many physics sub steps the vehicle's wheels use below and above a speed threshold. More sub steps below 5 m/s make a slow kart less jittery. It applies to every wheel on the same Rigidbody, so calling it on one wheel is enough. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KartSubsteps : WasmBehaviour
+{
+    public WheelCollider wheel;
+
+    void Start()
+    {
+        wheel.ConfigureVehicleSubsteps(5f, 12, 15);
+    }
+}
+```
+
+Combine with [`WheelCollider.motorTorque`](/wasm/api/types/unityengine/wheelcollider#motortorque), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/configurevehiclesubsteps).
+
+### forceAppPointDistance
+
+forceAppPointDistance is where the tire forces are applied, measured from the wheel's resting point. Moving it up towards the center of mass makes the car less likely to roll in turns. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AntiRollPoint : WasmBehaviour
+{
+    public WheelCollider wheel;
+
+    void Start()
+    {
+        wheel.forceAppPointDistance = 0.1f;
+    }
+}
+```
+
+Combine with [`WheelCollider.center`](/wasm/api/types/unityengine/wheelcollider#center), [`Rigidbody.centerOfMass`](/wasm/api/types/unityengine/rigidbody#centerofmass). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/forceapppointdistance).
+
+### forwardFriction
+
+forwardFriction describes the tire grip in the rolling direction. It is a struct, so copy it, change stiffness and assign it back; low stiffness makes the wheels spin on ice. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class IcyRoad : WasmBehaviour
+{
+    public WheelCollider wheel;
+
+    [ExternallyVisible]
+    public void SetIce(bool onIce)
+    {
+        WheelFrictionCurve f = wheel.forwardFriction;
+        f.stiffness = onIce ? 0.3f : 1f;
+        wheel.forwardFriction = f;
+    }
+}
+```
+
+Combine with [`WheelCollider.sidewaysFriction`](/wasm/api/types/unityengine/wheelcollider#sidewaysfriction), [`WheelFrictionCurve`](/wasm/api/types/unityengine/wheelfrictioncurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/forwardfriction).
+
+### GetGroundHit
+
+GetGroundHit returns false when the wheel is in the air, otherwise it fills a WheelHit with the contact point, collider and slip values. The tire screech gets louder the more the wheel slides. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkidMarks : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public AudioSource screech;
+    public float slipThreshold = 0.4f;
+
+    void Update()
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit)) { screech.volume = 0f; return; }
+        float slip = Mathf.Abs(hit.sidewaysSlip) + Mathf.Abs(hit.forwardSlip);
+        screech.volume = Mathf.InverseLerp(slipThreshold, 1f, slip);
+    }
+}
+```
+
+Combine with [`WheelCollider.isGrounded`](/wasm/api/types/unityengine/wheelcollider#isgrounded), [`WheelHit`](/wasm/api/types/unityengine/wheelhit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/getgroundhit).
+
+### GetWorldPose
+
+GetWorldPose gives the position and rotation the wheel mesh should have, including suspension travel, steering and spin. Copy it to the visible wheel every frame because the WheelCollider itself has no mesh. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WheelVisualSync : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public Transform visual;
+
+    void Update()
+    {
+        wheel.GetWorldPose(out Vector3 pos, out Quaternion rot);
+        visual.SetPositionAndRotation(pos, rot);
+    }
+}
+```
+
+Combine with [`WheelCollider.steerAngle`](/wasm/api/types/unityengine/wheelcollider#steerangle), [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/transform#setpositionandrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/getworldpose).
+
+### isGrounded
+
+isGrounded is true while the wheel touches something. A stunt kart counts how long it has been in the air and shows it on a label. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AirTimeCounter : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public TMPro.TMP_Text label;
+    private float airTime;
+
+    void Update()
+    {
+        if (wheel.isGrounded) airTime = 0f;
+        else airTime += Time.deltaTime;
+        label.text = airTime > 0.3f ? $"Air {airTime:F1}s" : "";
+    }
+}
+```
+
+Combine with [`WheelCollider.GetGroundHit`](/wasm/api/types/unityengine/wheelcollider#getgroundhit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/isgrounded).
+
+### mass
+
+mass is the wheel's own mass in kilograms, which affects how quickly it spins up and how it reacts to bumps. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeavyWheels : WasmBehaviour
+{
+    public WheelCollider wheel;
+
+    [ExternallyVisible]
+    public void SetHeavy(bool heavy)
+    {
+        wheel.mass = heavy ? 40f : 20f;
+    }
+}
+```
+
+Combine with [`WheelCollider.wheelDampingRate`](/wasm/api/types/unityengine/wheelcollider#wheeldampingrate), [`WheelCollider.motorTorque`](/wasm/api/types/unityengine/wheelcollider#motortorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/mass).
+
+### motorTorque
+
+motorTorque drives the wheel; negative values reverse. A throttle input from -1 to 1 scales the kart's maximum torque. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThrottlePedal : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public float maxTorque = 400f;
+
+    [ExternallyVisible]
+    public void SetThrottle(float throttle)
+    {
+        wheel.motorTorque = Mathf.Clamp(throttle, -1f, 1f) * maxTorque;
+    }
+}
+```
+
+Combine with [`WheelCollider.brakeTorque`](/wasm/api/types/unityengine/wheelcollider#braketorque), [`WheelCollider.rpm`](/wasm/api/types/unityengine/wheelcollider#rpm). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/motortorque).
+
+### radius
+
+radius is the wheel size in meters. The monster wheel kit enlarges the collider and scales the wheel mesh to match. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BigWheelKit : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public Transform visual;
+
+    [ExternallyVisible]
+    public void SetBig(bool big)
+    {
+        wheel.radius = big ? 0.6f : 0.35f;
+        visual.localScale = Vector3.one * (wheel.radius / 0.35f);
+    }
+}
+```
+
+Combine with [`WheelCollider.center`](/wasm/api/types/unityengine/wheelcollider#center), [`WheelCollider.GetWorldPose`](/wasm/api/types/unityengine/wheelcollider#getworldpose). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/radius).
+
+### ResetSprungMasses
+
+ResetSprungMasses recomputes how much of the car's mass rests on each wheel. Call it after changing the Rigidbody mass or center of mass, here when cargo is loaded. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CargoSuspension : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public Rigidbody body;
+
+    [ExternallyVisible]
+    public void LoadCargo()
+    {
+        body.mass += 50f;
+        wheel.ResetSprungMasses();
+    }
+}
+```
+
+Combine with [`WheelCollider.sprungMass`](/wasm/api/types/unityengine/wheelcollider#sprungmass), [`Rigidbody.mass`](/wasm/api/types/unityengine/rigidbody#mass). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/resetsprungmasses).
+
+### rotationSpeed
+
+rotationSpeed is the wheel's spin in degrees per second, and it can also be set to spin a wheel directly. The tire hum pitch follows it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WheelSpinSound : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public AudioSource tireHum;
+
+    void Update()
+    {
+        float degPerSec = Mathf.Abs(wheel.rotationSpeed);
+        tireHum.pitch = Mathf.Lerp(0.6f, 2f, degPerSec / 3000f);
+    }
+}
+```
+
+Combine with [`WheelCollider.rpm`](/wasm/api/types/unityengine/wheelcollider#rpm). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/rotationspeed).
+
+### rpm
+
+rpm is the read only rotation speed in revolutions per minute. With the radius it converts to ground speed for a dashboard. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Speedometer : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public TMPro.TMP_Text label;
+
+    void Update()
+    {
+        float speed = wheel.rpm * 2f * Mathf.PI * wheel.radius / 60f;
+        label.text = $"{speed * 3.6f:F0} km/h";
+    }
+}
+```
+
+Combine with [`WheelCollider.radius`](/wasm/api/types/unityengine/wheelcollider#radius), [`WheelCollider.rotationSpeed`](/wasm/api/types/unityengine/wheelcollider#rotationspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/rpm).
+
+### sidewaysFriction
+
+sidewaysFriction is the grip against sliding sideways. Lowering its stiffness on the rear wheels lets the kart drift. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DriftMode : WasmBehaviour
+{
+    public WheelCollider wheel;
+
+    [ExternallyVisible]
+    public void SetDrift(bool drift)
+    {
+        WheelFrictionCurve f = wheel.sidewaysFriction;
+        f.stiffness = drift ? 0.5f : 1.5f;
+        wheel.sidewaysFriction = f;
+    }
+}
+```
+
+Combine with [`WheelCollider.forwardFriction`](/wasm/api/types/unityengine/wheelcollider#forwardfriction), [`WheelCollider.GetGroundHit`](/wasm/api/types/unityengine/wheelcollider#getgroundhit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/sidewaysfriction).
+
+### sprungMass
+
+sprungMass is the part of the vehicle's mass this wheel carries. A garage display shows how the weight is spread over the wheels. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LoadIndicator : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public TMPro.TMP_Text label;
+
+    void Update()
+    {
+        label.text = $"{wheel.name}: {wheel.sprungMass:F0} kg";
+    }
+}
+```
+
+Combine with [`WheelCollider.ResetSprungMasses`](/wasm/api/types/unityengine/wheelcollider#resetsprungmasses). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/sprungmass).
+
+### steerAngle
+
+steerAngle turns the wheel around its up axis in degrees. A grabbable steering wheel in the kart sets the front wheel angle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SteeringWheelLink : WasmBehaviour
+{
+    public WheelCollider wheel;
+    public Transform steeringWheel;
+    public float maxSteer = 30f;
+
+    void Update()
+    {
+        float turn = Mathf.DeltaAngle(0f, steeringWheel.localEulerAngles.z) / 180f;
+        wheel.steerAngle = Mathf.Clamp(turn * maxSteer * 2f, -maxSteer, maxSteer);
+    }
+}
+```
+
+Combine with [`WheelCollider.GetWorldPose`](/wasm/api/types/unityengine/wheelcollider#getworldpose), [`WheelCollider.motorTorque`](/wasm/api/types/unityengine/wheelcollider#motortorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/steerangle).
+
+### suspensionDistance
+
+suspensionDistance is the maximum travel of the suspension in meters. Offroad mode gives the wheels more room to soak up bumps. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OffroadMode : WasmBehaviour
+{
+    public WheelCollider wheel;
+
+    [ExternallyVisible]
+    public void SetOffroad(bool offroad)
+    {
+        wheel.suspensionDistance = offroad ? 0.4f : 0.15f;
+    }
+}
+```
+
+Combine with [`WheelCollider.suspensionSpring`](/wasm/api/types/unityengine/wheelcollider#suspensionspring), [`WheelCollider.center`](/wasm/api/types/unityengine/wheelcollider#center). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/suspensiondistance).
+
+### suspensionExpansionLimited
+
+suspensionExpansionLimited stops the suspension from extending faster than the wheel can follow, which reduces the bounce when a light kart lands from a jump. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoBounceLanding : WasmBehaviour
+{
+    public WheelCollider wheel;
+
+    void Start()
+    {
+        wheel.suspensionExpansionLimited = true;
+    }
+}
+```
+
+Combine with [`WheelCollider.suspensionSpring`](/wasm/api/types/unityengine/wheelcollider#suspensionspring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/suspensionexpansionlimited).
+
+### suspensionSpring
+
+suspensionSpring holds spring, damper and target position of the suspension. Copy it, change the values and assign it back; a stiffer spring makes the car sit flatter in corners. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SportSuspension : WasmBehaviour
+{
+    public WheelCollider wheel;
+
+    [ExternallyVisible]
+    public void SetSport(bool sport)
+    {
+        JointSpring s = wheel.suspensionSpring;
+        s.spring = sport ? 70000f : 35000f;
+        s.damper = sport ? 6000f : 4500f;
+        s.targetPosition = 0.5f;
+        wheel.suspensionSpring = s;
+    }
+}
+```
+
+Combine with [`WheelCollider.suspensionDistance`](/wasm/api/types/unityengine/wheelcollider#suspensiondistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/suspensionspring).
+
+### wheelDampingRate
+
+wheelDampingRate slows the wheel's spin when no torque is applied. A low value lets the kart coast further after releasing the throttle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CoastingWheel : WasmBehaviour
+{
+    public WheelCollider wheel;
+
+    [ExternallyVisible]
+    public void SetCoast(bool coast)
+    {
+        wheel.wheelDampingRate = coast ? 0.05f : 1f;
+    }
+}
+```
+
+Combine with [`WheelCollider.mass`](/wasm/api/types/unityengine/wheelcollider#mass), [`WheelCollider.brakeTorque`](/wasm/api/types/unityengine/wheelcollider#braketorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelcollider/wheeldampingrate).
+
+## Combine with
+
+These are often used together with this type: [`WheelHit`](/wasm/api/types/unityengine/wheelhit), [`WheelFrictionCurve`](/wasm/api/types/unityengine/wheelfrictioncurve).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

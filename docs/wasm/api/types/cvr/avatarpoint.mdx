@@ -1,0 +1,328 @@
+---
+title: "AvatarPoint"
+description: "CVR.AvatarPoint for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: A tracked point on a player's avatar, returned by `Player.GetViewPoint()` (eyes) and `Player.GetVoicePoint()` (mouth). Read its position, rotation and axes in world, local or player relative space. It has 10 bound members and works in worlds and props.
+
+<ApiAvailability world="works" prop="works" avatar="works" />
+
+## Example
+
+**Make a prop face the spawner's view** (prop script). Keeps a sign or screen on a prop turned toward the eyes of the player who spawned it.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FaceViewer : WasmBehaviour
+{
+    void Update()
+    {
+        AvatarPoint eyes = Prop.GetCurrentProp().GetSpawner().GetViewPoint();
+        Vector3 toEyes = eyes.GetPointPosition() - transform.position;
+        if (toEyes.sqrMagnitude < 0.0001f) return;
+        transform.rotation = Quaternion.LookRotation(-toEyes, eyes.GetPointUp());
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetLocalPointPosition`](#getlocalpointposition) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetLocalPointRotation`](#getlocalpointrotation) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPointForward`](#getpointforward) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPointPosition`](#getpointposition) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPointRight`](#getpointright) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPointRotation`](#getpointrotation) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPointTransform`](#getpointtransform) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPointUp`](#getpointup) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetRelativePointPosition`](#getrelativepointposition) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetRelativePointRotation`](#getrelativepointrotation) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+
+## Member examples
+
+### GetLocalPointPosition
+
+`GetLocalPointPosition()` is the point's position relative to its parent transform. Useful for debugging where an avatar's view point sits. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class EyeHeightReadout : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Update()
+    {
+        AvatarPoint view = LocalPlayer.PlayerObject.GetViewPoint();
+        Vector3 local = view.GetLocalPointPosition();
+        label.text = "Eye offset " + local.ToString("F2");
+    }
+}
+```
+
+Combine with [`AvatarPoint.GetRelativePointPosition`](/wasm/api/types/cvr/avatarpoint#getrelativepointposition), [`AvatarPoint.GetPointPosition`](/wasm/api/types/cvr/avatarpoint#getpointposition).
+
+### GetLocalPointRotation
+
+`GetLocalPointRotation()` is the point's rotation relative to its parent. This logs it once a second while you tune an avatar or check rigs. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeadTiltLogger : WasmBehaviour
+{
+    float nextLog;
+
+    void Update()
+    {
+        if (Time.time < nextLog) return;
+        nextLog = Time.time + 1f;
+        Quaternion local = LocalPlayer.PlayerObject.GetViewPoint().GetLocalPointRotation();
+        Debug.Log("View point local euler " + local.eulerAngles.ToString("F0"));
+    }
+}
+```
+
+Combine with [`AvatarPoint.GetRelativePointRotation`](/wasm/api/types/cvr/avatarpoint#getrelativepointrotation).
+
+### GetPointForward
+
+`GetPointForward()` is the direction the point faces in world space. The menu appears in front of the player at eye height, flattened so it stays upright. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FloatingMenu : WasmBehaviour
+{
+    public float distance = 0.6f;
+
+    [ExternallyVisible]
+    public void Summon()
+    {
+        AvatarPoint view = LocalPlayer.PlayerObject.GetViewPoint();
+        Vector3 forward = view.GetPointForward();
+        forward.y = 0f;
+        transform.position = view.GetPointPosition() + forward.normalized * distance;
+        transform.rotation = Quaternion.LookRotation(forward);
+    }
+}
+```
+
+Combine with [`AvatarPoint.GetPointPosition`](/wasm/api/types/cvr/avatarpoint#getpointposition), [`AvatarPoint.GetPointRight`](/wasm/api/types/cvr/avatarpoint#getpointright).
+
+### GetPointPosition
+
+`GetPointPosition()` is the point's position in world space. The prop plays louder the closer its spawner's mouth is. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Speaker : WasmBehaviour
+{
+    public AudioSource source;
+
+    void Update()
+    {
+        Vector3 mouth = Prop.GetCurrentProp().GetSpawner().GetVoicePoint().GetPointPosition();
+        float d = Vector3.Distance(mouth, transform.position);
+        source.volume = Mathf.Clamp01(1f - d / 3f);
+    }
+}
+```
+
+Combine with [`Player.GetVoicePoint`](/wasm/api/types/cvr/player#getvoicepoint), [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volume).
+
+### GetPointRight
+
+`GetPointRight()` is the point's right direction in world space. The pet floats beside its spawner's head, offset to the right and slightly down. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShoulderPet : WasmBehaviour
+{
+    public float side = 0.25f;
+
+    void Update()
+    {
+        AvatarPoint view = Prop.GetCurrentProp().GetSpawner().GetViewPoint();
+        Vector3 target = view.GetPointPosition() + view.GetPointRight() * side - view.GetPointUp() * 0.2f;
+        transform.position = Vector3.Lerp(transform.position, target, 6f * Time.deltaTime);
+    }
+}
+```
+
+Combine with [`AvatarPoint.GetPointUp`](/wasm/api/types/cvr/avatarpoint#getpointup), [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner).
+
+### GetPointRotation
+
+`GetPointRotation()` is the point's world rotation. Multiplying it by `Vector3.forward` gives a gaze ray, used here to put a cursor where the local player looks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GazePicker : WasmBehaviour
+{
+    public float maxDistance = 10f;
+
+    void Update()
+    {
+        AvatarPoint view = LocalPlayer.PlayerObject.GetViewPoint();
+        Vector3 dir = view.GetPointRotation() * Vector3.forward;
+        if (Physics.Raycast(view.GetPointPosition(), dir, out RaycastHit hit, maxDistance))
+            transform.position = hit.point;
+    }
+}
+```
+
+Combine with [`AvatarPoint.GetPointForward`](/wasm/api/types/cvr/avatarpoint#getpointforward), [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast).
+
+### GetPointTransform
+
+`GetPointTransform()` returns the transform behind the point, so you can read position and rotation together. The lamp follows its spawner's eyes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeadLamp : WasmBehaviour
+{
+    public Light lamp;
+
+    void LateUpdate()
+    {
+        Player owner = Prop.GetCurrentProp().GetSpawner();
+        Transform eyes = owner.GetViewPoint().GetPointTransform();
+        lamp.transform.SetPositionAndRotation(eyes.position + eyes.forward * 0.1f, eyes.rotation);
+    }
+}
+```
+
+Combine with [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint), [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/transform#setpositionandrotation).
+
+### GetPointUp
+
+`GetPointUp()` is the point's up direction in world space, which tilts with the head. A halo stays above the spawner's head and leans with it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Halo : WasmBehaviour
+{
+    public float height = 0.25f;
+
+    void LateUpdate()
+    {
+        AvatarPoint view = Prop.GetCurrentProp().GetSpawner().GetViewPoint();
+        Vector3 up = view.GetPointUp();
+        transform.position = view.GetPointPosition() + up * height;
+        transform.rotation = Quaternion.FromToRotation(Vector3.up, up);
+    }
+}
+```
+
+Combine with [`AvatarPoint.GetPointRight`](/wasm/api/types/cvr/avatarpoint#getpointright), [`AvatarPoint.GetPointPosition`](/wasm/api/types/cvr/avatarpoint#getpointposition).
+
+### GetRelativePointPosition
+
+`GetRelativePointPosition()` gives the point relative to the player's root, so its height above the feet does not depend on where the player stands. Comparing eye height with avatar height detects crouching. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class CrouchDetector : WasmBehaviour
+{
+    public float crouchRatio = 0.6f;
+    bool crouched;
+
+    void Update()
+    {
+        Player me = LocalPlayer.PlayerObject;
+        float eyeY = me.GetViewPoint().GetRelativePointPosition().y;
+        bool now = eyeY < me.GetCurrentHeight() * crouchRatio;
+        if (now == crouched) return;
+        crouched = now;
+        Debug.Log(crouched ? "Crouching" : "Standing");
+    }
+}
+```
+
+Combine with [`AvatarPoint.GetLocalPointPosition`](/wasm/api/types/cvr/avatarpoint#getlocalpointposition), [`Player.GetCurrentHeight`](/wasm/api/types/cvr/player#getcurrentheight).
+
+### GetRelativePointRotation
+
+`GetRelativePointRotation()` is the point's rotation relative to the player root, so it ignores which way the player's body faces in the world. Looking straight up triggers fireworks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LookUpGesture : WasmBehaviour
+{
+    public GameObject fireworks;
+
+    void Update()
+    {
+        Quaternion rel = LocalPlayer.PlayerObject.GetViewPoint().GetRelativePointRotation();
+        Vector3 forward = rel * Vector3.forward;
+        fireworks.SetActive(forward.y > 0.8f);
+    }
+}
+```
+
+Combine with [`AvatarPoint.GetLocalPointRotation`](/wasm/api/types/cvr/avatarpoint#getlocalpointrotation), [`AvatarPoint.GetPointRotation`](/wasm/api/types/cvr/avatarpoint#getpointrotation).
+
+## Combine with
+
+These are often used together with this type: [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint), [`Player.GetVoicePoint`](/wasm/api/types/cvr/player#getvoicepoint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

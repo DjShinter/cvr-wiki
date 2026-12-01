@@ -1,0 +1,664 @@
+---
+title: "Graphic"
+description: "UnityEngine.UI.Graphic for ChilloutVR WASM scripts: 22 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Base class of UI visuals (Image, RawImage, Text). It holds color, material and raycast target and can cross fade colors. It has 22 bound members and works in worlds and props. In avatars, 22 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.Graphic](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Flash a UI element** (prop script). `Flash` snaps the graphic to yellow and fades back to white over half a second. `SetClickable` turns off raycasting and dims the element at the same time.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FlashGraphic : WasmBehaviour
+{
+    public Graphic target;
+    public Color flashColor = Color.yellow;
+
+    [ExternallyVisible]
+    public void Flash()
+    {
+        target.CrossFadeColor(flashColor, 0f, true, true);
+        target.CrossFadeColor(Color.white, 0.5f, true, true);
+    }
+
+    [ExternallyVisible]
+    public void SetClickable(bool clickable)
+    {
+        target.raycastTarget = clickable;
+        target.CrossFadeAlpha(clickable ? 1f : 0.4f, 0.2f, true);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`canvas`](#canvas) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`canvasRenderer`](#canvasrenderer) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`color`](#color) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`CrossFadeAlpha`](#crossfadealpha) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`CrossFadeColor`](#crossfadecolor) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`defaultMaterial`](#defaultmaterial) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`depth`](#depth) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPixelAdjustedRect`](#getpixeladjustedrect) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`mainTexture`](#maintexture) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`material`](#material) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`materialForRendering`](#materialforrendering) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`PixelAdjustPoint`](#pixeladjustpoint) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Raycast`](#raycast) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`raycastPadding`](#raycastpadding) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`raycastTarget`](#raycasttarget) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rectTransform`](#recttransform) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`SetAllDirty`](#setalldirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetLayoutDirty`](#setlayoutdirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetMaterialDirty`](#setmaterialdirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetNativeSize`](#setnativesize) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetRaycastDirty`](#setraycastdirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetVerticesDirty`](#setverticesdirty) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### canvas
+
+`canvas` returns the Canvas the graphic renders on, handy to check its render mode or sorting before positioning things in world space. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class CanvasFinder : WasmBehaviour
+{
+    public Graphic label;
+
+    void Start()
+    {
+        Canvas c = label.canvas;
+        if (c == null) return;
+        Debug.Log($"{label.name} draws on {c.name}, render mode {c.renderMode}");
+    }
+}
+```
+
+Combine with [`Canvas`](/wasm/api/types/unityengine/canvas), [`Canvas.renderMode`](/wasm/api/types/unityengine/canvas#rendermode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### canvasRenderer
+
+`canvasRenderer` is the CanvasRenderer that draws the graphic. During a `CrossFadeAlpha` the fade lives there, so its `GetAlpha` shows the current visible alpha. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class AlphaReader : WasmBehaviour
+{
+    public Graphic icon;
+    public TMPro.TMP_Text status;
+
+    void Update()
+    {
+        float a = icon.canvasRenderer.GetAlpha();
+        status.text = a < 0.05f ? "hidden" : $"alpha {a:F2}";
+    }
+}
+```
+
+Combine with [`Graphic.CrossFadeAlpha`](/wasm/api/types/unityengine-ui/graphic#crossfadealpha), [`CanvasRenderer`](/wasm/api/types/unityengine/canvasrenderer). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### color
+
+`color` is the base tint of the graphic. A status dot on a world panel turns green when a service is online. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class StatusLight : WasmBehaviour
+{
+    public Graphic light;
+
+    [ExternallyVisible]
+    public void SetOnline(bool online)
+    {
+        light.color = online ? Color.green : new Color(0.4f, 0.4f, 0.4f, 1f);
+    }
+}
+```
+
+Combine with [`Graphic.CrossFadeColor`](/wasm/api/types/unityengine-ui/graphic#crossfadecolor). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### CrossFadeAlpha
+
+`CrossFadeAlpha` tweens the graphic's alpha over a duration without changing `color`. The hint fades in quickly when a player hovers a button and fades out slowly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FadingHint : WasmBehaviour
+{
+    public Graphic hint;
+
+    void Start() { hint.CrossFadeAlpha(0f, 0f, true); }
+
+    [ExternallyVisible]
+    public void ShowHint()
+    {
+        hint.CrossFadeAlpha(1f, 0.3f, true);
+    }
+
+    [ExternallyVisible]
+    public void HideHint()
+    {
+        hint.CrossFadeAlpha(0f, 1f, true);
+    }
+}
+```
+
+Combine with [`Graphic.CrossFadeColor`](/wasm/api/types/unityengine-ui/graphic#crossfadecolor), [`CanvasRenderer.GetAlpha`](/wasm/api/types/unityengine/canvasrenderer#getalpha). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### CrossFadeColor
+
+`CrossFadeColor` tints the graphic towards a color over time. Snapping to red and fading back to white gives a health bar a damage flash, with a hurt sound on top. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class DamageFlash : WasmBehaviour
+{
+    public Graphic healthBar;
+    public AudioSource hurt;
+
+    [ExternallyVisible]
+    public void TakeHit()
+    {
+        healthBar.CrossFadeColor(Color.red, 0f, true, false);
+        healthBar.CrossFadeColor(Color.white, 0.4f, true, false);
+        hurt.Play();
+    }
+}
+```
+
+Combine with [`Graphic.CrossFadeAlpha`](/wasm/api/types/unityengine-ui/graphic#crossfadealpha), [`Graphic.color`](/wasm/api/types/unityengine-ui/graphic#color). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### defaultMaterial
+
+`defaultMaterial` is the UI material Unity uses when none is assigned. Assigning it back undoes a custom effect material. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ResetMaterial : WasmBehaviour
+{
+    public Graphic image;
+
+    [ExternallyVisible]
+    public void ResetLook()
+    {
+        image.material = image.defaultMaterial;
+        Debug.Log("Material reset to " + image.defaultMaterial.name);
+    }
+}
+```
+
+Combine with [`Graphic.material`](/wasm/api/types/unityengine-ui/graphic#material), [`Graphic.SetMaterialDirty`](/wasm/api/types/unityengine-ui/graphic#setmaterialdirty). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### depth
+
+`depth` is the draw order index the canvas assigned to the graphic, larger values draw on top. It is only valid after the canvas has rendered once. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class DepthLogger : WasmBehaviour
+{
+    public Graphic[] elements;
+
+    void Start()
+    {
+        foreach (Graphic g in elements)
+            Debug.Log($"{g.name} depth {g.depth}");
+    }
+}
+```
+
+Combine with [`Graphic.canvas`](/wasm/api/types/unityengine-ui/graphic#canvas), [`Transform.SetAsLastSibling`](/wasm/api/types/unityengine/transform#setaslastsibling). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### GetPixelAdjustedRect
+
+`GetPixelAdjustedRect` returns the rect the graphic actually draws into after pixel snapping, useful to size other elements or labels to match. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PixelRectInfo : WasmBehaviour
+{
+    public Graphic panel;
+    public TMPro.TMP_Text info;
+
+    void Start()
+    {
+        Rect r = panel.GetPixelAdjustedRect();
+        info.text = $"Panel draws {r.width:F0} by {r.height:F0} units";
+    }
+}
+```
+
+Combine with [`Graphic.rectTransform`](/wasm/api/types/unityengine-ui/graphic#recttransform), [`Graphic.PixelAdjustPoint`](/wasm/api/types/unityengine-ui/graphic#pixeladjustpoint). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### mainTexture
+
+`mainTexture` is the texture the graphic draws with, for an Image that is its sprite's texture. The label shows its size. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class TextureInfo : WasmBehaviour
+{
+    public Graphic preview;
+    public TMPro.TMP_Text info;
+
+    void Start()
+    {
+        Texture tex = preview.mainTexture;
+        info.text = tex != null ? $"{tex.name} {tex.width}x{tex.height}" : "no texture";
+    }
+}
+```
+
+Combine with [`Texture`](/wasm/api/types/unityengine/texture), [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### material
+
+`material` is the material the graphic renders with. Setting it to null falls back to the default UI material, so the outline appears only while hovered. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class HoverOutline : WasmBehaviour
+{
+    public Graphic card;
+    public Material outline;
+
+    [ExternallyVisible]
+    public void Hover(bool over)
+    {
+        card.material = over ? outline : null;
+    }
+}
+```
+
+Combine with [`Graphic.defaultMaterial`](/wasm/api/types/unityengine-ui/graphic#defaultmaterial), [`Graphic.materialForRendering`](/wasm/api/types/unityengine-ui/graphic#materialforrendering). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### materialForRendering
+
+`materialForRendering` is the material after masks and other modifiers were applied, which can differ from `material` inside a Mask. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RenderMaterialInfo : WasmBehaviour
+{
+    public Graphic masked;
+
+    void Start()
+    {
+        Material used = masked.materialForRendering;
+        Debug.Log($"{masked.name} renders with {used.name} ({used.shader.name})");
+    }
+}
+```
+
+Combine with [`Graphic.material`](/wasm/api/types/unityengine-ui/graphic#material), [`MaskableGraphic.GetModifiedMaterial`](/wasm/api/types/unityengine-ui/maskablegraphic#getmodifiedmaterial). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### PixelAdjustPoint
+
+`PixelAdjustPoint` snaps a point to the canvas pixel grid when the canvas uses pixel perfect mode, keeping a moving cursor crisp. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SnapCursor : WasmBehaviour
+{
+    public Graphic cursor;
+
+    void Update()
+    {
+        Vector2 pos = cursor.rectTransform.anchoredPosition;
+        cursor.rectTransform.anchoredPosition = cursor.PixelAdjustPoint(pos);
+    }
+}
+```
+
+Combine with [`Graphic.GetPixelAdjustedRect`](/wasm/api/types/unityengine-ui/graphic#getpixeladjustedrect), [`RectTransform.anchoredPosition`](/wasm/api/types/unityengine/recttransform#anchoredposition). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### Raycast
+
+`Raycast` asks whether the graphic would accept a pointer at a screen position, honouring `raycastTarget` and filters on the object. It is a quick way to debug why a world space button ignores clicks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class HitTester : WasmBehaviour
+{
+    public Graphic button;
+    public Camera eventCamera;
+
+    [ExternallyVisible]
+    public void TestCenter()
+    {
+        Vector2 screen = eventCamera.WorldToScreenPoint(button.transform.position);
+        Debug.Log($"Center accepts clicks: {button.Raycast(screen, eventCamera)}");
+    }
+}
+```
+
+Combine with [`Graphic.raycastTarget`](/wasm/api/types/unityengine-ui/graphic#raycasttarget), [`Graphic.raycastPadding`](/wasm/api/types/unityengine-ui/graphic#raycastpadding). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### raycastPadding
+
+`raycastPadding` grows or shrinks the clickable area (left, bottom, right, top). Negative values make a tiny button easier to hit in VR without changing how it looks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class BiggerTouchArea : WasmBehaviour
+{
+    public Graphic smallButton;
+    public float extra = 20f;
+
+    void Start()
+    {
+        smallButton.raycastPadding = new Vector4(-extra, -extra, -extra, -extra);
+    }
+}
+```
+
+Combine with [`Graphic.raycastTarget`](/wasm/api/types/unityengine-ui/graphic#raycasttarget), [`Graphic.Raycast`](/wasm/api/types/unityengine-ui/graphic#raycast). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### raycastTarget
+
+`raycastTarget` decides whether the graphic catches pointer clicks. A dim overlay blocks the menu behind it while shown and lets clicks through once hidden. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ClickThroughOverlay : WasmBehaviour
+{
+    public Graphic overlay;
+
+    [ExternallyVisible]
+    public void SetBlocking(bool block)
+    {
+        overlay.raycastTarget = block;
+        overlay.color = new Color(0f, 0f, 0f, block ? 0.6f : 0f);
+    }
+}
+```
+
+Combine with [`Graphic.raycastPadding`](/wasm/api/types/unityengine-ui/graphic#raycastpadding), [`CanvasGroup.blocksRaycasts`](/wasm/api/types/unityengine/canvasgroup#blocksraycasts). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### rectTransform
+
+`rectTransform` is a shortcut to the graphic's RectTransform. Changing its width turns a plain image into a progress bar. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ProgressFill : WasmBehaviour
+{
+    public Graphic fill;
+    public float maxWidth = 300f;
+
+    [ExternallyVisible]
+    public void SetProgress(float value)
+    {
+        RectTransform rt = fill.rectTransform;
+        rt.sizeDelta = new Vector2(maxWidth * Mathf.Clamp01(value), rt.sizeDelta.y);
+    }
+}
+```
+
+Combine with [`RectTransform.sizeDelta`](/wasm/api/types/unityengine/recttransform#sizedelta), [`Image.fillAmount`](/wasm/api/types/unityengine-ui/image#fillamount). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### SetAllDirty
+
+`SetAllDirty` marks layout, vertices and material for rebuild in one call, the heavy hammer after changing several things on a widget from script. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RefreshAll : WasmBehaviour
+{
+    public Graphic[] widgets;
+
+    [ExternallyVisible]
+    public void Refresh()
+    {
+        foreach (Graphic g in widgets) g.SetAllDirty();
+    }
+}
+```
+
+Combine with [`Graphic.SetVerticesDirty`](/wasm/api/types/unityengine-ui/graphic#setverticesdirty), [`Graphic.SetMaterialDirty`](/wasm/api/types/unityengine-ui/graphic#setmaterialdirty), [`Graphic.SetLayoutDirty`](/wasm/api/types/unityengine-ui/graphic#setlayoutdirty). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### SetLayoutDirty
+
+`SetLayoutDirty` tells parent layout groups to recalculate on the next layout pass, so siblings move aside after the icon grows. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LayoutNudge : WasmBehaviour
+{
+    public Graphic icon;
+    public float size = 64f;
+
+    [ExternallyVisible]
+    public void Grow()
+    {
+        size += 16f;
+        icon.rectTransform.sizeDelta = new Vector2(size, size);
+        icon.SetLayoutDirty();
+    }
+}
+```
+
+Combine with [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder), [`Graphic.SetAllDirty`](/wasm/api/types/unityengine-ui/graphic#setalldirty). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### SetMaterialDirty
+
+`SetMaterialDirty` forces the material to be rebuilt for rendering, for example after swapping the material or changing its properties. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MaterialSwap : WasmBehaviour
+{
+    public Graphic image;
+    public Material glow;
+
+    [ExternallyVisible]
+    public void SetGlow(bool on)
+    {
+        image.material = on ? glow : null;
+        image.SetMaterialDirty();
+    }
+}
+```
+
+Combine with [`Graphic.material`](/wasm/api/types/unityengine-ui/graphic#material), [`Graphic.materialForRendering`](/wasm/api/types/unityengine-ui/graphic#materialforrendering). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### SetNativeSize
+
+`SetNativeSize` resizes the graphic to the pixel size of its content, so each sprite cycled into the image keeps its real proportions. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NativeSizeIcon : WasmBehaviour
+{
+    public Image icon;
+    public Sprite[] sprites;
+    private int index;
+
+    [ExternallyVisible]
+    public void Next()
+    {
+        index = (index + 1) % sprites.Length;
+        icon.sprite = sprites[index];
+        icon.SetNativeSize();
+    }
+}
+```
+
+Combine with [`Image.sprite`](/wasm/api/types/unityengine-ui/image#sprite), [`Graphic.rectTransform`](/wasm/api/types/unityengine-ui/graphic#recttransform). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### SetRaycastDirty
+
+`SetRaycastDirty` re-registers the graphic with the canvas raycast list, making sure a changed `raycastTarget` takes effect at once. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RaycastRefresh : WasmBehaviour
+{
+    public Graphic panel;
+
+    [ExternallyVisible]
+    public void SetBlocking(bool block)
+    {
+        panel.raycastTarget = block;
+        panel.SetRaycastDirty();
+    }
+}
+```
+
+Combine with [`Graphic.raycastTarget`](/wasm/api/types/unityengine-ui/graphic#raycasttarget), [`Graphic.Raycast`](/wasm/api/types/unityengine-ui/graphic#raycast). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+### SetVerticesDirty
+
+`SetVerticesDirty` rebuilds the graphic's mesh on the next canvas update, which mesh effects need after their settings change. Shadow is world only, so this pattern targets a world. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class VertexRefresh : WasmBehaviour
+{
+    public Graphic bar;
+    public Shadow shadow;
+
+    [ExternallyVisible]
+    public void SetThick(bool thick)
+    {
+        shadow.effectDistance = thick ? new Vector2(3f, -3f) : new Vector2(1f, -1f);
+        bar.SetVerticesDirty();
+    }
+}
+```
+
+Combine with [`Shadow`](/wasm/api/types/unityengine-ui/shadow), [`Graphic.SetAllDirty`](/wasm/api/types/unityengine-ui/graphic#setalldirty). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html).
+
+## Combine with
+
+These are often used together with this type: [`MaskableGraphic`](/wasm/api/types/unityengine-ui/maskablegraphic), [`Text`](/wasm/api/types/unityengine-ui/text), [`Image`](/wasm/api/types/unityengine-ui/image).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

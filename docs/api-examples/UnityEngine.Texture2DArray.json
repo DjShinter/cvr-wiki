@@ -1,0 +1,97 @@
+{
+  "type": "UnityEngine.Texture2DArray",
+  "summary": "A stack of same sized 2D textures sampled by index in a shader. Worlds can create and fill one at runtime.",
+  "example": {
+    "title": "Build a texture array from swatches",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwatchArray : WasmBehaviour\n{\n    public Material terrain;\n    public Color[] swatches = { Color.green, Color.gray, Color.white };\n\n    void Start()\n    {\n        int size = 16;\n        Texture2DArray array = new Texture2DArray(size, size, swatches.Length, TextureFormat.RGBA32, false);\n        for (int i = 0; i < swatches.Length; i++)\n        {\n            Color[] pixels = new Color[size * size];\n            for (int p = 0; p < pixels.Length; p++) pixels[p] = swatches[i];\n            array.SetPixels(pixels, i);\n        }\n        array.Apply();\n        terrain.SetTexture(\"_Layers\", array);\n        Debug.Log($\"Array has {array.depth} slices\");\n    }\n}\n",
+    "explanation": "Each slice of the array is filled with a solid swatch color and uploaded with `Apply`, then a terrain shader samples it through `_Layers`."
+  },
+  "combine": [
+    "UnityEngine.Texture3D",
+    "UnityEngine.Material.SetTexture"
+  ],
+  "members": {
+    "Apply": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintSlice : WasmBehaviour\n{\n    public Material mat;\n    private Texture2DArray layers;\n\n    void Start()\n    {\n        layers = new Texture2DArray(64, 64, 4, TextureFormat.RGBA32, true);\n        mat.SetTexture(\"_Layers\", layers);\n    }\n\n    [ExternallyVisible]\n    public void FillSlice(int slice)\n    {\n        Color[] px = new Color[64 * 64];\n        for (int i = 0; i < px.Length; i++) px[i] = Color.HSVToRGB(slice / 4f, 1f, 1f);\n        layers.SetPixels(px, slice);\n        layers.Apply(true);\n    }\n}\n",
+      "explanation": "`Apply` uploads changed pixels to the GPU; passing true regenerates mipmaps. Nothing shows until it is called.",
+      "combine": [
+        "UnityEngine.Texture2DArray.SetPixels",
+        "UnityEngine.Material.SetTexture"
+      ]
+    },
+    "GetPixels": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SliceAverage : WasmBehaviour\n{\n    public Texture2DArray source;\n    public int slice;\n\n    void Start()\n    {\n        Color[] px = source.GetPixels(slice);\n        Color sum = Color.clear;\n        foreach (Color c in px) sum += c;\n        Debug.Log(\"Slice \" + slice + \" average \" + (sum / px.Length));\n    }\n}\n",
+      "explanation": "`GetPixels` reads one slice back as Color values. The array must be readable, so check `isReadable` for imported assets.",
+      "combine": [
+        "UnityEngine.Texture2DArray.isReadable",
+        "UnityEngine.Texture2DArray.GetPixels32"
+      ]
+    },
+    "GetPixels32": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CopySlice : WasmBehaviour\n{\n    public Texture2DArray source;\n    public Renderer preview;\n\n    void Start()\n    {\n        Color32[] px = source.GetPixels32(0);\n        Texture2D flat = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);\n        flat.SetPixels32(px);\n        flat.Apply();\n        preview.material.mainTexture = flat;\n    }\n}\n",
+      "explanation": "`GetPixels32` reads a slice as compact Color32 bytes. The first slice is copied into a regular texture for a preview screen.",
+      "combine": [
+        "UnityEngine.Texture2DArray.SetPixels32",
+        "UnityEngine.Texture2D.SetPixels32"
+      ]
+    },
+    "SetPixels": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GradientSlices : WasmBehaviour\n{\n    public Material mat;\n    public Color[] tints = { Color.red, Color.green, Color.blue };\n\n    void Start()\n    {\n        Texture2DArray arr = new Texture2DArray(32, 32, 3, TextureFormat.RGBA32, false);\n        for (int s = 0; s < 3; s++)\n        {\n            Color[] px = new Color[32 * 32];\n            for (int i = 0; i < px.Length; i++) px[i] = Color.Lerp(Color.black, tints[s], (i % 32) / 31f);\n            arr.SetPixels(px, s);\n        }\n        arr.Apply();\n        mat.SetTexture(\"_Ramps\", arr);\n    }\n}\n",
+      "explanation": "`SetPixels` writes a full slice of Color values. Three gradient ramps go into one array for a toon shader.",
+      "combine": [
+        "UnityEngine.Texture2DArray.Apply",
+        "UnityEngine.Texture2DArray.SetPixels32"
+      ]
+    },
+    "SetPixels32": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoiseSlices : WasmBehaviour\n{\n    public Material mat;\n\n    void Start()\n    {\n        Texture2DArray arr = new Texture2DArray(16, 16, 2, TextureFormat.RGBA32, false);\n        Color32[] px = new Color32[16 * 16];\n        for (int s = 0; s < 2; s++)\n        {\n            for (int i = 0; i < px.Length; i++) { byte v = (byte)UnityEngine.Random.Range(0, 256); px[i] = new Color32(v, v, v, 255); }\n            arr.SetPixels32(px, s);\n        }\n        arr.Apply();\n        mat.SetTexture(\"_Noise\", arr);\n    }\n}\n",
+      "explanation": "`SetPixels32` writes a slice from Color32 bytes, which is lighter than Color. Two random noise slices feed a dissolve shader.",
+      "combine": [
+        "UnityEngine.Texture2DArray.SetPixels",
+        "UnityEngine.Texture2DArray.Apply"
+      ]
+    },
+    "allSlices": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AllSlicesConstant : WasmBehaviour\n{\n    void Start()\n    {\n        Debug.Log(\"Texture2DArray.allSlices = \" + Texture2DArray.allSlices);\n    }\n}\n",
+      "explanation": "`allSlices` is the special value (-1) Unity uses to mean every slice, for example when binding a render target. Scripts can read it for comparisons.",
+      "combine": [
+        "UnityEngine.Texture2DArray.depth",
+        "UnityEngine.RenderTexture"
+      ]
+    },
+    "depth": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SliceCycler : WasmBehaviour\n{\n    public Texture2DArray layers;\n    public Material mat;\n    private int index;\n\n    [ExternallyVisible]\n    public void Next()\n    {\n        index = (index + 1) % layers.depth;\n        mat.SetFloat(\"_Slice\", index);\n    }\n}\n",
+      "explanation": "`depth` is the number of slices. A button cycles a shader's slice index through all of them.",
+      "combine": [
+        "UnityEngine.Texture2DArray.SetPixels",
+        "UnityEngine.Material.SetFloat"
+      ]
+    },
+    "format": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FormatCheck : WasmBehaviour\n{\n    public Texture2DArray layers;\n\n    void Start()\n    {\n        if (layers.format != TextureFormat.RGBA32) Debug.LogWarning(\"Expected RGBA32, got \" + layers.format);\n    }\n}\n",
+      "explanation": "`format` is the pixel format of every slice. Pixel writes and some shaders expect a particular format.",
+      "combine": [
+        "UnityEngine.Texture2DArray.isReadable",
+        "UnityEngine.TextureFormat"
+      ]
+    },
+    "isReadable": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeRead : WasmBehaviour\n{\n    public Texture2DArray layers;\n\n    void Start()\n    {\n        if (!layers.isReadable) { Debug.LogWarning(\"Enable Read/Write on \" + layers.name); return; }\n        Debug.Log(layers.GetPixels(0).Length + \" pixels in slice 0\");\n    }\n}\n",
+      "explanation": "`isReadable` is false when the asset was imported without Read/Write, in which case GetPixels fails. Check before reading.",
+      "combine": [
+        "UnityEngine.Texture2DArray.GetPixels",
+        "UnityEngine.Texture2DArray.format"
+      ]
+    }
+  }
+}

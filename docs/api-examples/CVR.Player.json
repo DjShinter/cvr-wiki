@@ -1,0 +1,153 @@
+{
+  "type": "CVR.Player",
+  "summary": "A handle to one player in the instance, local or remote. Use it to read names, IDs, heights and avatar points, and to address network messages.",
+  "example": {
+    "title": "Show who is in the instance",
+    "target": "prop",
+    "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlayerBoard : WasmBehaviour\n{\n    public TMP_Text board;\n\n    void OnPlayerJoined(Player player) => Refresh();\n    void OnPlayerLeft(Player player) => Refresh();\n    void Start() => Refresh();\n\n    void Refresh()\n    {\n        string text = \"\";\n        foreach (Player p in Player.GetAllPlayers())\n        {\n            string tag = p == LocalPlayer.PlayerObject ? \" (you)\" : \"\";\n            text += p.GetUsername() + tag + \"  \" + p.GetCurrentHeight().ToString(\"0.00\") + \" m\\n\";\n        }\n        board.text = text;\n    }\n}\n",
+    "explanation": "A prop board that lists every player with their current avatar height and marks the local player. Assign a TextMeshPro text in the inspector; the list refreshes when someone joins or leaves."
+  },
+  "combine": [
+    "CVR.LocalPlayer",
+    "CVR.AvatarPoint",
+    "CVR.Networking",
+    "CVR.Avatar"
+  ],
+  "members": {
+    "GetAllPlayers": {
+      "target": "prop",
+      "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HeadCounter : WasmBehaviour\n{\n    public TMP_Text label;\n    public int capacity = 8;\n\n    void OnPlayerJoined(Player player) => UpdateLabel();\n    void OnPlayerLeft(Player player) => UpdateLabel();\n    void Start() => UpdateLabel();\n\n    void UpdateLabel()\n    {\n        int count = Player.GetAllPlayers().Length;\n        label.text = count + \" / \" + capacity + (count >= capacity ? \"  FULL\" : \"\");\n    }\n}\n",
+      "explanation": "`Player.GetAllPlayers()` returns every player in the instance, the local player included. This counter shows how full a game table is and refreshes on join and leave.",
+      "combine": [
+        "CVR.Player.GetRemotePlayers",
+        "CVR.LocalPlayer.PlayerObject"
+      ]
+    },
+    "GetRemotePlayers": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class NearestPlayerPointer : WasmBehaviour\n{\n    public Transform arrow;\n\n    void Update()\n    {\n        Player nearest = null;\n        float best = float.MaxValue;\n        foreach (Player p in Player.GetRemotePlayers())\n        {\n            float d = (p.GetGameObject().transform.position - transform.position).sqrMagnitude;\n            if (d < best) { best = d; nearest = p; }\n        }\n        if (nearest == null) return;\n        Vector3 target = nearest.GetViewPoint().GetPointPosition();\n        arrow.rotation = Quaternion.LookRotation(target - arrow.position);\n    }\n}\n",
+      "explanation": "`Player.GetRemotePlayers()` returns everyone except you, which is what you want for targeting or addressing others. The prop points an arrow at the closest remote player's head.",
+      "combine": [
+        "CVR.Player.GetViewPoint",
+        "CVR.Player.GetGameObject"
+      ]
+    },
+    "GetUserId": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class VipDoor : WasmBehaviour\n{\n    public string[] vipUserIds;\n    public GameObject door;\n\n    void Start()\n    {\n        WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true });\n    }\n\n    void OnWorldPermissionsChanged()\n    {\n        string me = LocalPlayer.PlayerObject.GetUserId();\n        bool vip = System.Array.IndexOf(vipUserIds, me) >= 0;\n        door.SetActive(!vip);\n    }\n}\n",
+      "explanation": "`GetUserId()` returns the player's user ID string, but only after the world was granted `AccessUserIdentity`; before that it returns an empty GUID. The world asks for the permission and opens a door for listed users once the answer arrives.",
+      "combine": [
+        "CVR.WorldPermissions.Request",
+        "CVR.Player.GetUsername"
+      ]
+    },
+    "GetUsername": {
+      "target": "prop",
+      "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Nametag : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        Player spawner = Prop.GetCurrentProp().GetSpawner();\n        label.text = spawner.GetUsername() + \"'s pet\";\n    }\n\n    void Update()\n    {\n        Camera cam = Camera.main;\n        if (cam != null) label.transform.rotation = Quaternion.LookRotation(label.transform.position - cam.transform.position);\n    }\n}\n",
+      "explanation": "`GetUsername()` returns the display name and is not gated by world permissions. The prop labels itself with its spawner's name and keeps the label facing the camera.",
+      "combine": [
+        "CVR.Prop.GetSpawner",
+        "TMPro.TMP_Text"
+      ]
+    },
+    "GetNetworkId": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Poke : WasmBehaviour\n{\n    void Start()\n    {\n        Networking.OnReceiveMessage += (sender, message) =>\n            Debug.Log(sender.GetUsername() + \" poked you\");\n    }\n\n    [ExternallyVisible]\n    public void PokeNearest()\n    {\n        Player[] others = Player.GetRemotePlayers();\n        if (others.Length == 0) return;\n        short id = others[UnityEngine.Random.Range(0, others.Length)].GetNetworkId();\n        Networking.SendMessage(new byte[] { 1 }, new short[] { id }, SendType.Reliable);\n    }\n}\n",
+      "explanation": "`GetNetworkId()` returns the short ID that `Networking.SendMessage` uses to address players. The button sends a message only to one random remote player.",
+      "combine": [
+        "CVR.Networking.SendMessage",
+        "CVR.Player.GetRemotePlayers"
+      ]
+    },
+    "GetGameObject": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Follower : WasmBehaviour\n{\n    public float speed = 1.5f;\n    public float keepDistance = 1f;\n\n    void Update()\n    {\n        Player owner = Prop.GetCurrentProp().GetSpawner();\n        Transform target = owner.GetGameObject().transform;\n        Vector3 toTarget = target.position - transform.position;\n        toTarget.y = 0f;\n        if (toTarget.magnitude > keepDistance)\n            transform.position += toTarget.normalized * speed * Time.deltaTime;\n        if (toTarget.sqrMagnitude > 0.001f)\n            transform.rotation = Quaternion.LookRotation(toTarget);\n    }\n}\n",
+      "explanation": "`GetGameObject()` returns the player's root object, whose transform sits at the player's feet. The prop walks after its spawner and stops a meter away.",
+      "combine": [
+        "CVR.Prop.GetSpawner",
+        "UnityEngine.Transform.position"
+      ]
+    },
+    "GetViewPoint": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LookAtMe : WasmBehaviour\n{\n    public Transform head;\n    public float range = 4f;\n\n    void Update()\n    {\n        AvatarPoint eyes = LocalPlayer.PlayerObject.GetViewPoint();\n        Vector3 target = eyes.GetPointPosition();\n        if (Vector3.Distance(target, head.position) > range) return;\n        Quaternion look = Quaternion.LookRotation(target - head.position);\n        head.rotation = Quaternion.Slerp(head.rotation, look, 5f * Time.deltaTime);\n    }\n}\n",
+      "explanation": "`GetViewPoint()` returns an `AvatarPoint` at the player's eyes. A statue head turns toward the local player's view when they come close.",
+      "combine": [
+        "CVR.AvatarPoint.GetPointPosition",
+        "CVR.Player.GetVoicePoint"
+      ]
+    },
+    "GetVoicePoint": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class Microphone : WasmBehaviour\n{\n    public Renderer glow;\n    public float range = 0.4f;\n\n    void Update()\n    {\n        bool near = false;\n        foreach (Player p in Player.GetAllPlayers())\n        {\n            Vector3 mouth = p.GetVoicePoint().GetPointPosition();\n            if (Vector3.Distance(mouth, transform.position) < range) near = true;\n        }\n        glow.material.color = near ? Color.red : Color.gray;\n    }\n}\n",
+      "explanation": "`GetVoicePoint()` returns an `AvatarPoint` at the avatar's mouth. A stage microphone lights up red while anyone's mouth is close to it.",
+      "combine": [
+        "CVR.AvatarPoint.GetPointPosition",
+        "CVR.Player.GetAllPlayers"
+      ]
+    },
+    "GetInitialHeight": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HeightCheck : WasmBehaviour\n{\n    public float minHeight = 1.2f;\n    public Transform gateSpawn;\n\n    void OnPlayerTriggerEnter(Player player)\n    {\n        if (player != LocalPlayer.PlayerObject) return;\n        if (player.GetInitialHeight() >= minHeight) return;\n        LocalPlayer.CharacterController.TeleportTo(gateSpawn.position, gateSpawn.rotation, false, true, false);\n        Debug.Log(\"This ride needs an avatar of at least \" + minHeight + \" m\");\n    }\n}\n",
+      "explanation": "`GetInitialHeight()` is the avatar's base height before any scaling. A ride entrance sends small avatars back to the gate.",
+      "combine": [
+        "CVR.Player.GetCurrentHeight",
+        "CVR.CharacterController.TeleportTo"
+      ]
+    },
+    "GetCurrentHeight": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaleToPlayer : WasmBehaviour\n{\n    public float baseHeight = 1.7f;\n\n    void Update()\n    {\n        Player owner = Prop.GetCurrentProp().GetSpawner();\n        float ratio = owner.GetCurrentHeight() / Mathf.Max(0.01f, owner.GetInitialHeight());\n        float scale = owner.GetCurrentHeight() / baseHeight;\n        transform.localScale = Vector3.one * scale;\n        if (ratio > 1.5f) Debug.Log(\"Owner is scaled up \" + ratio.ToString(\"0.0\") + \"x\");\n    }\n}\n",
+      "explanation": "`GetCurrentHeight()` includes avatar scaling, so it changes when the player resizes. The prop scales itself to stay proportional to its spawner.",
+      "combine": [
+        "CVR.Player.GetInitialHeight",
+        "CVR.LocalPlayer.GetPlaySpaceScale"
+      ]
+    },
+    "GetGravity": {
+      "target": "prop",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PlumbBob : WasmBehaviour\n{\n    public Transform bob;\n\n    void Update()\n    {\n        Vector3 gravity = LocalPlayer.PlayerObject.GetGravity();\n        if (gravity.sqrMagnitude < 0.0001f) return;\n        Quaternion target = Quaternion.FromToRotation(-bob.up, gravity.normalized) * bob.rotation;\n        bob.rotation = Quaternion.Slerp(bob.rotation, target, 4f * Time.deltaTime);\n    }\n}\n",
+      "explanation": "`GetGravity()` returns the gravity vector acting on the player, which differs from `Physics.gravity` inside gravity zones. A plumb bob prop swings to point along it.",
+      "combine": [
+        "CVR.CharacterController.GetOverrideGravity",
+        "CVR.CharacterController.HasOverrideGravity"
+      ]
+    },
+    "SetOriginPosition": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OriginReset : WasmBehaviour\n{\n    public Transform origin;\n\n    [ExternallyVisible]\n    public void ResetOrigin()\n    {\n        try\n        {\n            LocalPlayer.PlayerObject.SetOriginPosition(origin.position);\n        }\n        catch (System.Exception e)\n        {\n            Debug.LogWarning(\"SetOriginPosition failed: \" + e.Message);\n            LocalPlayer.CharacterController.SetPosition(origin.position, true);\n        }\n    }\n}\n",
+      "explanation": "`SetOriginPosition(Vector3)` is bound but throws `NotImplementedException` in the current game build. Wrap it and fall back to `LocalPlayer.CharacterController.SetPosition`, which does move the player.",
+      "combine": [
+        "CVR.CharacterController.SetPosition",
+        "CVR.CharacterController.TeleportTo"
+      ]
+    },
+    "SetOriginRotation": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceStage : WasmBehaviour\n{\n    public Transform stage;\n\n    [ExternallyVisible]\n    public void Face()\n    {\n        Vector3 dir = stage.position - LocalPlayer.CharacterController.GetPosition();\n        dir.y = 0f;\n        Quaternion rot = Quaternion.LookRotation(dir);\n        try { LocalPlayer.PlayerObject.SetOriginRotation(rot); }\n        catch (System.Exception) { LocalPlayer.CharacterController.SetRotation(rot); }\n    }\n}\n",
+      "explanation": "`SetOriginRotation(Quaternion)` throws `NotImplementedException` in the current game build. The button turns the player toward the stage and falls back to `CharacterController.SetRotation` when the call fails.",
+      "combine": [
+        "CVR.CharacterController.SetRotation",
+        "CVR.CharacterController.GetPosition"
+      ]
+    },
+    "GetWornAvatar": {
+      "target": "prop",
+      "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AvatarInspector : WasmBehaviour\n{\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        Player owner = Prop.GetCurrentProp().GetSpawner();\n        CVR.Avatar avatar = owner.GetWornAvatar();\n        if (avatar == null) { label.text = \"No avatar loaded\"; return; }\n        label.text = owner.GetUsername() + \" wears \" + avatar.GetName() + \"\\n\" + avatar.GetContentId();\n    }\n}\n",
+      "explanation": "`GetWornAvatar()` returns the `CVR.Avatar` the player currently wears. Write `CVR.Avatar` in full, because `UnityEngine.Avatar` has the same short name.",
+      "combine": [
+        "CVR.Avatar.GetName",
+        "CVR.Avatar.GetContentId"
+      ]
+    },
+    "GetSpawnedProps": {
+      "target": "world",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PropLimit : WasmBehaviour\n{\n    public int maxPerPlayer = 3;\n\n    void OnPropSpawned(Prop prop)\n    {\n        Player spawner = prop.GetSpawner();\n        Prop[] owned = spawner.GetSpawnedProps();\n        if (owned.Length <= maxPerPlayer) return;\n        if (spawner != LocalPlayer.PlayerObject) return;\n        Debug.Log(\"Prop limit reached, removing \" + prop.GetName());\n        prop.Destroy();\n    }\n}\n",
+      "explanation": "`GetSpawnedProps()` returns the `CVR.Prop` handles a player has out. The world removes the newest prop once someone goes over the limit; only the spawner's client deletes it so the call happens once.",
+      "combine": [
+        "CVR.Prop.Destroy",
+        "CVR.Prop.GetSpawner"
+      ]
+    }
+  }
+}

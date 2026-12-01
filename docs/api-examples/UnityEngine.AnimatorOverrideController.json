@@ -1,0 +1,44 @@
+{
+  "type": "UnityEngine.AnimatorOverrideController",
+  "summary": "A controller that reuses another Animator controller's state machine while swapping some of its clips. Create one from the base controller and replace clips by name to reskin an animation set.",
+  "example": {
+    "title": "Swap the dance clip on a dancing bot",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DanceSwapper : WasmBehaviour\n{\n    public Animator bot;\n    public AnimationClip placeholderDance;\n    public AnimationClip[] dances;\n    private AnimatorOverrideController overrides;\n    private int current;\n\n    void Start()\n    {\n        overrides = new AnimatorOverrideController(bot.runtimeAnimatorController);\n        bot.runtimeAnimatorController = overrides;\n    }\n\n    [ExternallyVisible]\n    public void NextDance()\n    {\n        current = (current + 1) % dances.Length;\n        overrides[placeholderDance] = dances[current];\n        Debug.Log(\"Overrides in use: \" + overrides.overridesCount);\n    }\n}\n",
+    "explanation": "Wraps the bot's controller in an `AnimatorOverrideController` once and then replaces the placeholder dance clip with the next one from a list each time the button is pressed, without touching the state machine."
+  },
+  "combine": [
+    "UnityEngine.Animator.runtimeAnimatorController",
+    "UnityEngine.AnimationClip",
+    "UnityEngine.RuntimeAnimatorController"
+  ],
+  "members": {
+    "overridesCount": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OverrideCount : WasmBehaviour\n{\n    public Animator bot;\n    private AnimatorOverrideController overrides;\n\n    void Start()\n    {\n        overrides = new AnimatorOverrideController(bot.runtimeAnimatorController);\n        bot.runtimeAnimatorController = overrides;\n        Debug.Log($\"{overrides.overridesCount} clips can be overridden\");\n    }\n}\n",
+      "explanation": "`overridesCount` is the number of clips in the base controller that can be swapped, the length of the list you can override.",
+      "combine": [
+        "UnityEngine.AnimatorOverrideController.Item",
+        "UnityEngine.Animator.runtimeAnimatorController"
+      ]
+    },
+    "runtimeAnimatorController": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwapBase : WasmBehaviour\n{\n    public Animator npc;\n    public RuntimeAnimatorController calmBase;\n    public RuntimeAnimatorController alertBase;\n    private AnimatorOverrideController overrides;\n\n    void Start()\n    {\n        overrides = new AnimatorOverrideController(calmBase);\n        npc.runtimeAnimatorController = overrides;\n    }\n\n    [ExternallyVisible]\n    public void Alert()\n    {\n        overrides.runtimeAnimatorController = alertBase;\n    }\n}\n",
+      "explanation": "`runtimeAnimatorController` is the base controller whose clips are overridden. Changing it switches the state machine while the override object stays on the Animator.",
+      "combine": [
+        "UnityEngine.Animator.runtimeAnimatorController",
+        "UnityEngine.AnimatorOverrideController.overridesCount"
+      ]
+    },
+    "Item": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NamedOverride : WasmBehaviour\n{\n    public Animator dancer;\n    public AnimationClip[] moves;\n    private AnimatorOverrideController overrides;\n\n    void Start()\n    {\n        overrides = new AnimatorOverrideController(dancer.runtimeAnimatorController);\n        dancer.runtimeAnimatorController = overrides;\n    }\n\n    [ExternallyVisible]\n    public void UseMove(int index)\n    {\n        // The Item indexer takes the original clip's name or the clip itself.\n        overrides[\"DancePlaceholder\"] = moves[index];\n    }\n}\n",
+      "explanation": "The indexer `overrides[name]` or `overrides[clip]` reads or replaces the clip used in place of an original one. Here the placeholder dance is swapped by name.",
+      "combine": [
+        "UnityEngine.AnimatorOverrideController.overridesCount",
+        "UnityEngine.AnimationClip"
+      ]
+    }
+  }
+}

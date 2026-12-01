@@ -1,0 +1,87 @@
+{
+  "type": "UnityEngine.ParticleSystem.MinMaxGradient",
+  "summary": "A particle color that can be one color, a random pick between two, a gradient or two gradients. Used by start color, color over lifetime and trails.",
+  "example": {
+    "title": "Team colored sparks",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeamSparks : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    public Color teamA = new Color(1f, 0.3f, 0.2f);\n    public Color teamB = new Color(0.2f, 0.5f, 1f);\n\n    [ExternallyVisible]\n    public void SetTeam(int team)\n    {\n        Color baseColor = team == 0 ? teamA : teamB;\n        ParticleSystem.MinMaxGradient colors = new ParticleSystem.MinMaxGradient(baseColor, Color.white);\n        ParticleSystem.MainModule main = sparks.main;\n        main.startColor = colors;\n        Debug.Log($\"Mode {colors.mode}, a sample color {colors.Evaluate(0f, 0.5f)}\");\n    }\n}\n",
+    "explanation": "The two color constructor makes each spark a random blend between the team color and white. `Evaluate(time, lerpFactor)` shows the color you would get for a given blend."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.MainModule",
+    "UnityEngine.ParticleSystem.ColorOverLifetimeModule",
+    "UnityEngine.Gradient"
+  ],
+  "members": {
+    "Evaluate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PreviewColor : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Preview(float t)\n    {\n        ParticleSystem.MainModule main = effect.main;\n        ParticleSystem.MinMaxGradient start = main.startColor;\n        Color sample = start.Evaluate(t, 0.5f);\n        GetComponent<Renderer>().material.color = sample;\n    }\n}\n",
+      "explanation": "Evaluate samples the gradient at a time from 0 to 1; the second argument blends between the min and max for two color or two gradient modes. A preview swatch shows the start color in the middle of the range.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxGradient.mode",
+        "UnityEngine.ParticleSystem.MainModule.startColor"
+      ]
+    },
+    "color": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeamColorSparks : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void SetTeam(int team)\n    {\n        ParticleSystem.MinMaxGradient c = new ParticleSystem.MinMaxGradient(Color.white);\n        c.color = team == 0 ? Color.red : Color.blue;\n        ParticleSystem.MainModule main = effect.main;\n        main.startColor = c;\n    }\n}\n",
+      "explanation": "color is the single color used in Color mode. The sparks switch to the team's color.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxGradient.mode",
+        "UnityEngine.ParticleSystem.MinMaxGradient.colorMin"
+      ]
+    },
+    "colorMax": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RandomWarmColors : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.MinMaxGradient c = new ParticleSystem.MinMaxGradient(Color.red, Color.yellow);\n        c.colorMax = new Color(1f, 0.9f, 0.4f);\n        ParticleSystem.MainModule main = effect.main;\n        main.startColor = c;\n    }\n}\n",
+      "explanation": "colorMax is the upper color in TwoColors mode; each particle picks a random color between colorMin and colorMax.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxGradient.colorMin",
+        "UnityEngine.ParticleSystem.MinMaxGradient.mode"
+      ]
+    },
+    "colorMin": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RandomCoolColors : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.MinMaxGradient c = new ParticleSystem.MinMaxGradient(Color.blue, Color.cyan);\n        c.colorMin = new Color(0.2f, 0.2f, 0.8f);\n        ParticleSystem.MainModule main = effect.main;\n        main.startColor = c;\n    }\n}\n",
+      "explanation": "colorMin is the lower color in TwoColors mode. Changing it widens or narrows the random range of the bubbles' colors.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxGradient.colorMax"
+      ]
+    },
+    "gradient": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireOverLifetime : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        Gradient g = new Gradient();\n        g.SetKeys(new GradientColorKey[] { new GradientColorKey(Color.yellow, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });\n        ParticleSystem.MinMaxGradient c = new ParticleSystem.MinMaxGradient(g);\n        c.gradient = g;\n        ParticleSystem.ColorOverLifetimeModule col = effect.colorOverLifetime;\n        col.enabled = true;\n        col.color = c;\n    }\n}\n",
+      "explanation": "gradient is the gradient used in Gradient mode. In color over lifetime it fades the flames from yellow to red and transparent. The gradient is built in code because Gradient fields are not serialized.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxGradient.gradientMin",
+        "UnityEngine.Gradient"
+      ]
+    },
+    "gradientMax": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TwoGradientFlames : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        Gradient g = new Gradient();\n        g.SetKeys(new GradientColorKey[] { new GradientColorKey(Color.yellow, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });\n        ParticleSystem.MinMaxGradient c = new ParticleSystem.MinMaxGradient(g, g);\n        Gradient blue = new Gradient();\n        blue.SetKeys(new GradientColorKey[] { new GradientColorKey(Color.cyan, 0f), new GradientColorKey(Color.blue, 1f) }, new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f) });\n        c.gradientMax = blue;\n        ParticleSystem.MainModule main = effect.main;\n        main.startColor = c;\n    }\n}\n",
+      "explanation": "gradientMax is the second gradient in TwoGradients mode. Each particle picks a random blend between the warm and the blue gradient.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxGradient.gradientMin",
+        "UnityEngine.ParticleSystem.MinMaxGradient.mode"
+      ]
+    },
+    "gradientMin": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GradientRangeLow : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        Gradient g = new Gradient();\n        g.SetKeys(new GradientColorKey[] { new GradientColorKey(Color.yellow, 0f), new GradientColorKey(Color.red, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });\n        ParticleSystem.MainModule main = effect.main;\n        ParticleSystem.MinMaxGradient c = main.startColor;\n        if (c.mode == ParticleSystemGradientMode.TwoGradients) c.gradientMin = g;\n        main.startColor = c;\n    }\n}\n",
+      "explanation": "gradientMin is the first gradient in TwoGradients mode. The script only replaces it when the start color is already set up with two gradients in the inspector.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxGradient.gradientMax"
+      ]
+    },
+    "mode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ColorModeLabel : WasmBehaviour\n{\n    public ParticleSystem effect;\n\n    [ExternallyVisible]\n    public void Log()\n    {\n        ParticleSystem.MainModule main = effect.main;\n        ParticleSystem.MinMaxGradient c = main.startColor;\n        Debug.Log(\"Start color mode: \" + c.mode);\n        if (c.mode == ParticleSystemGradientMode.Color) c.color = Color.green;\n        main.startColor = c;\n    }\n}\n",
+      "explanation": "mode tells which of the fields is in use: Color, Gradient, TwoColors, TwoGradients or RandomColor. Checking it first keeps the script from editing a field that has no effect.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxGradient.color",
+        "UnityEngine.ParticleSystem.MinMaxGradient.gradient"
+      ]
+    }
+  }
+}

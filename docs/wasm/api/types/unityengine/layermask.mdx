@@ -1,0 +1,157 @@
+---
+title: "LayerMask"
+description: "UnityEngine.LayerMask for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A bit mask of physics layers, usually shown as a dropdown in the inspector and passed to raycasts and overlap queries. It also converts between layer names and layer numbers. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.LayerMask](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/layermask) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Laser pointer that only hits chosen layers** (prop script). A public LayerMask field shows a layer dropdown in the inspector. Passing it to Physics.Raycast makes the laser ignore every layer you did not tick, such as players or the prop itself.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LaserPointer : WasmBehaviour
+{
+    public Transform tip;
+    public Transform dot;
+    public LayerMask hitLayers;
+    public float range = 20f;
+
+    void Update()
+    {
+        if (Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, range, hitLayers))
+        {
+            dot.gameObject.SetActive(true);
+            dot.position = hit.point;
+        }
+        else
+        {
+            dot.gameObject.SetActive(false);
+        }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`LayerToName`](#layertoname) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`NameToLayer`](#nametolayer) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`value`](#value) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### LayerToName
+
+LayerToName turns a layer number into the name set in the project, and returns an empty string for unused layers. This debugging prop reports which layer the thing in front of it is on, which helps when building layer masks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerInspector : WasmBehaviour
+{
+    public Transform probe;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        if (!Physics.Raycast(probe.position, probe.forward, out RaycastHit hit, 10f))
+        {
+            Debug.Log("Nothing in front of the probe");
+            return;
+        }
+        int layer = hit.collider.gameObject.layer;
+        Debug.Log($"{hit.collider.name} is on layer {layer} ({LayerMask.LayerToName(layer)})");
+    }
+}
+```
+
+Combine with [`LayerMask.NameToLayer`](/wasm/api/types/unityengine/layermask#nametolayer), [`GameObject.layer`](/wasm/api/types/unityengine/gameobject#layer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/layermask/layertoname).
+
+### NameToLayer
+
+NameToLayer looks up the number of a layer by its name and returns minus one when no layer has that name. Look it up once in Start, check the result, then assign it to GameObject.layer. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GhostToggle : WasmBehaviour
+{
+    public GameObject[] parts;
+    private int solidLayer;
+    private int ghostLayer;
+
+    void Start()
+    {
+        solidLayer = parts[0].layer;
+        ghostLayer = LayerMask.NameToLayer("Ignore Raycast");
+        if (ghostLayer < 0) Debug.LogWarning("Layer not found");
+    }
+
+    [ExternallyVisible]
+    public void SetGhost(bool ghost)
+    {
+        foreach (GameObject part in parts)
+            part.layer = ghost ? ghostLayer : solidLayer;
+    }
+}
+```
+
+Combine with [`GameObject.layer`](/wasm/api/types/unityengine/gameobject#layer), [`LayerMask.LayerToName`](/wasm/api/types/unityengine/layermask#layertoname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/layermask/nametolayer).
+
+### value
+
+value is the raw bit mask, with bit n set for layer n. The zone falls back to the Default layer when nothing was ticked in the inspector, then tests each entering collider's layer bit against the mask. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerFilteredZone : WasmBehaviour
+{
+    public LayerMask acceptedLayers;
+    public AudioSource beep;
+
+    void Start()
+    {
+        if (acceptedLayers.value == 0)
+            acceptedLayers.value = 1 << LayerMask.NameToLayer("Default");
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        int bit = 1 << other.gameObject.layer;
+        if ((acceptedLayers.value & bit) == 0) return;
+        beep.Play();
+    }
+}
+```
+
+Combine with [`GameObject.layer`](/wasm/api/types/unityengine/gameobject#layer), [`LayerMask.NameToLayer`](/wasm/api/types/unityengine/layermask#nametolayer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/layermask/value).
+
+## Combine with
+
+These are often used together with this type: [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [`GameObject.layer`](/wasm/api/types/unityengine/gameobject#layer).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,53 @@
+---
+title: "Avatars"
+description: "How the ChilloutVR game build drives avatar Animators: core parameters, hand gestures, override slots, OSC face tracking, parameter streams, parameter setters and Advanced Avatar Settings sync."
+tags: [avatars, runtime, animator, overview]
+---
+
+TL;DR: This section covers the runtime side of avatars: which parameters the game writes on your `Animator`, how values reach other players, what gestures mean, which override slots and layers the game uses, and every path that can change a parameter.
+
+The core parameters most guides list (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` and so on) are only part of the set. The game also drives `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` and more when you declare them with the matching name and type.
+
+## Reference
+
+<CardGrid>
+  <LinkCard
+    title="Animator Parameters"
+    description="The 25 core parameters, how each reaches remote players, the # local prefix, and the Lua view."
+    href="/avatars/animator-parameters/"
+  />
+  <LinkCard
+    title="Hand Gestures"
+    description="Gesture values -1 to 6, how each controller type produces them, and the blocked-avatar mapping."
+    href="/avatars/hand-gestures/"
+  />
+  <LinkCard
+    title="Override Slots & Layers"
+    description="Emote and toggle override slots, sitting and death overrides, layer names and legacy emote hand gating."
+    href="/avatars/override-slots-and-layers/"
+  />
+  <LinkCard
+    title="OSC Face Tracking"
+    description="How OSC floats feed both the animator and face tracking, plus the eye and Unified Expressions names."
+    href="/avatars/osc-face-tracking/"
+  />
+  <LinkCard
+    title="Parameter Streams"
+    description="Every CVRParameterStreamEntry source you can pipe into an animator parameter."
+    href="/avatars/parameter-streams/"
+  />
+  <LinkCard
+    title="Parameter Setters"
+    description="Every path that writes avatar parameters (OSC, menus, streams, drivers, contacts, sensors, Lua, WASM) and which ones sync."
+    href="/avatars/parameter-setters/"
+  />
+  <LinkCard
+    title="AAS Bookkeeping"
+    description="The 3200-bit sync budget, the sync layout, AAS menu name suffixes and profile rules."
+    href="/avatars/aas-bookkeeping/"
+  />
+</CardGrid>
+
+<Aside type="note" title="Source">
+The parameter names come from `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` in `Assembly-CSharp.dll`. Each page names the game class it documents in its `source:` field.
+</Aside>

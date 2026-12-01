@@ -1,0 +1,183 @@
+---
+title: "SpringJoint"
+description: "UnityEngine.SpringJoint for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Connects two rigidbodies with a spring that keeps them within a distance range. Scripts change stiffness and damping. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.SpringJoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/springjoint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**A stiffening bungee rope** (world script). The rope gets three times stiffer once it is stretched past its rest length, and a button shortens it in half metre steps.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Bungee : WasmBehaviour
+{
+    public SpringJoint rope;
+    public float baseSpring = 20f;
+
+    void Update()
+    {
+        float stretch = Vector3.Distance(rope.transform.position, rope.connectedBody.position);
+        rope.spring = stretch > rope.maxDistance ? baseSpring * 3f : baseSpring;
+        rope.damper = 1.5f;
+    }
+
+    [ExternallyVisible]
+    public void Shorten()
+    {
+        rope.maxDistance = Mathf.Max(rope.minDistance, rope.maxDistance - 0.5f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`damper`](#damper) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`maxDistance`](#maxdistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`minDistance`](#mindistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`spring`](#spring) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`tolerance`](#tolerance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### damper
+
+How strongly the spring resists motion. A higher damper stops a punching bag from bouncing forever. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CalmBounce : WasmBehaviour
+{
+    public SpringJoint spring;
+
+    void Start()
+    {
+        spring.damper = 5f;
+    }
+}
+```
+
+Combine with [`SpringJoint.spring`](/wasm/api/types/unityengine/springjoint#spring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/springjoint/damper).
+
+### maxDistance
+
+The distance beyond which the spring starts pulling. Lowering it step by step reels the load in like a winch. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Winch : WasmBehaviour
+{
+    public SpringJoint spring;
+    public float speed = 0.5f;
+
+    [ExternallyVisible]
+    public void ReelIn()
+    {
+        spring.maxDistance = Mathf.Max(spring.minDistance, spring.maxDistance - speed);
+    }
+}
+```
+
+Combine with [`SpringJoint.minDistance`](/wasm/api/types/unityengine/springjoint#mindistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/springjoint/maxdistance).
+
+### minDistance
+
+The distance below which the spring starts pushing apart. Between min and max the spring is slack. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Bumper : WasmBehaviour
+{
+    public SpringJoint spring;
+
+    void Start()
+    {
+        spring.minDistance = 0.5f;
+        spring.maxDistance = 1f;
+    }
+}
+```
+
+Combine with [`SpringJoint.maxDistance`](/wasm/api/types/unityengine/springjoint#maxdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/springjoint/mindistance).
+
+### spring
+
+The strength of the spring force. A slider lets players make a trampoline softer or stiffer. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class StiffnessSlider : WasmBehaviour
+{
+    public SpringJoint spring;
+    public Slider stiffness;
+
+    void Update()
+    {
+        spring.spring = stiffness.value * 100f;
+    }
+}
+```
+
+Combine with [`SpringJoint.damper`](/wasm/api/types/unityengine/springjoint#damper), [`Slider.value`](/wasm/api/types/unityengine-ui/slider#value). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/springjoint/spring).
+
+### tolerance
+
+How far the length may drift from rest before the spring reacts, which keeps tiny jitters from waking it up. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LooseSpring : WasmBehaviour
+{
+    public SpringJoint spring;
+
+    void Start()
+    {
+        spring.tolerance = 0.05f;
+    }
+}
+```
+
+Combine with [`SpringJoint.spring`](/wasm/api/types/unityengine/springjoint#spring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/springjoint/tolerance).
+
+## Combine with
+
+These are often used together with this type: [`Joint.connectedBody`](/wasm/api/types/unityengine/joint#connectedbody), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`ConfigurableJoint`](/wasm/api/types/unityengine/configurablejoint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

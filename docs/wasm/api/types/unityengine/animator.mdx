@@ -1,0 +1,2906 @@
+---
+title: "Animator"
+description: "UnityEngine.Animator for ChilloutVR WASM scripts: 99 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Plays an Animator Controller on a GameObject. Scripts set parameters, jump between states, read state progress and drive humanoid IK; every write requires the Animator to be inside the script's own content. It has 99 bound members and works in worlds and props. In avatars, 99 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.Animator](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Open and close a chest prop** (prop script). A treasure chest prop whose lid is driven by an Animator Controller with a bool parameter `Open`. Point a CVR Interactable or a uGUI Button at `ToggleLid`; it flips the parameter, plays a sound and updates a TextMeshPro label. Writing to the Animator only works on animators inside the prop itself.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class AnimatedChest : WasmBehaviour
+{
+    public Animator animator;
+    public AudioSource creak;
+    public TextMeshProUGUI label;
+
+    static readonly int OpenHash = Animator.StringToHash("Open");
+
+    void Start() => label.text = "Closed";
+
+    // Wire a CVR Interactable or a Button onClick to this method.
+    [ExternallyVisible]
+    public void ToggleLid()
+    {
+        bool open = !animator.GetBool(OpenHash);
+        animator.SetBool(OpenHash, open);
+        creak.Play();
+        label.text = open ? "Open" : "Closed";
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`angularVelocity`](#angularvelocity) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`ApplyBuiltinRootMotion`](#applybuiltinrootmotion) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`applyRootMotion`](#applyrootmotion) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`avatar`](#avatar) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`avatarRoot`](#avatarroot) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`bodyPosition`](#bodyposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bodyRotation`](#bodyrotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`CrossFade`](#crossfade) | method (8 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`CrossFadeInFixedTime`](#crossfadeinfixedtime) | method (8 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`cullingMode`](#cullingmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`deltaPosition`](#deltaposition) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`deltaRotation`](#deltarotation) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`feetPivotActive`](#feetpivotactive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`fireEvents`](#fireevents) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetAnimatorTransitionInfo`](#getanimatortransitioninfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetBoneTransform`](#getbonetransform) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetBool`](#getbool) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetCurrentAnimatorClipInfo`](#getcurrentanimatorclipinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetCurrentAnimatorClipInfoCount`](#getcurrentanimatorclipinfocount) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetCurrentAnimatorStateInfo`](#getcurrentanimatorstateinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetFloat`](#getfloat) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetIKHintPosition`](#getikhintposition) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetIKHintPositionWeight`](#getikhintpositionweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetIKPosition`](#getikposition) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetIKPositionWeight`](#getikpositionweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetIKRotation`](#getikrotation) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetIKRotationWeight`](#getikrotationweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetInteger`](#getinteger) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetLayerIndex`](#getlayerindex) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetLayerName`](#getlayername) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetLayerWeight`](#getlayerweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetNextAnimatorClipInfo`](#getnextanimatorclipinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetNextAnimatorClipInfoCount`](#getnextanimatorclipinfocount) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetNextAnimatorStateInfo`](#getnextanimatorstateinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetParameter`](#getparameter) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`gravityWeight`](#gravityweight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`hasBoundPlayables`](#hasboundplayables) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`hasRootMotion`](#hasrootmotion) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`HasState`](#hasstate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`hasTransformHierarchy`](#hastransformhierarchy) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`humanScale`](#humanscale) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`InterruptMatchTarget`](#interruptmatchtarget) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`isHuman`](#ishuman) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isInitialized`](#isinitialized) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`IsInTransition`](#isintransition) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isMatchingTarget`](#ismatchingtarget) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`isOptimizable`](#isoptimizable) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`IsParameterControlledByCurve`](#isparametercontrolledbycurve) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`keepAnimatorStateOnDisable`](#keepanimatorstateondisable) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`layerCount`](#layercount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`layersAffectMassCenter`](#layersaffectmasscenter) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`leftFeetBottomHeight`](#leftfeetbottomheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`logWarnings`](#logwarnings) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`MatchTarget`](#matchtarget) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`parameterCount`](#parametercount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`parameters`](#parameters) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`pivotPosition`](#pivotposition) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`pivotWeight`](#pivotweight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Play`](#play) | method (6 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`playbackTime`](#playbacktime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`PlayInFixedTime`](#playinfixedtime) | method (6 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`Rebind`](#rebind) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`recorderMode`](#recordermode) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`recorderStartTime`](#recorderstarttime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`recorderStopTime`](#recorderstoptime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`ResetTrigger`](#resettrigger) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`rightFeetBottomHeight`](#rightfeetbottomheight) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`rootPosition`](#rootposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rootRotation`](#rootrotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`runtimeAnimatorController`](#runtimeanimatorcontroller) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetBoneLocalRotation`](#setbonelocalrotation) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetBool`](#setbool) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetFloat`](#setfloat) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetIKHintPosition`](#setikhintposition) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetIKHintPositionWeight`](#setikhintpositionweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetIKPosition`](#setikposition) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetIKPositionWeight`](#setikpositionweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetIKRotation`](#setikrotation) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetIKRotationWeight`](#setikrotationweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetInteger`](#setinteger) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetLayerWeight`](#setlayerweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetLookAtPosition`](#setlookatposition) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetLookAtWeight`](#setlookatweight) | method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTarget`](#settarget) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetTrigger`](#settrigger) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`speed`](#speed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`stabilizeFeet`](#stabilizefeet) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`StartPlayback`](#startplayback) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`StartRecording`](#startrecording) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`StopPlayback`](#stopplayback) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`StopRecording`](#stoprecording) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`StringToHash`](#stringtohash) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`targetPosition`](#targetposition) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`targetRotation`](#targetrotation) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Update`](#update) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`updateMode`](#updatemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`velocity`](#velocity) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`WriteDefaultValues`](#writedefaultvalues) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`writeDefaultValuesOnDisable`](#writedefaultvaluesondisable) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### angularVelocity
+
+`angularVelocity` is the root motion angular velocity in radians per second. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class TurnRate : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        float degPerSec = animator.angularVelocity.y * Mathf.Rad2Deg;
+        label.text = "Turning " + degPerSec.ToString("0") + " deg/s";
+    }
+}
+```
+
+Combine with [`Animator.velocity`](/wasm/api/types/unityengine/animator#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/angularvelocity).
+
+### ApplyBuiltinRootMotion
+
+Defining `OnAnimatorMove` turns off automatic root motion. `ApplyBuiltinRootMotion` applies the default behaviour again when you want it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HalfSpeedRoot : WasmBehaviour
+{
+    public Animator animator;
+    public bool useBuiltin = true;
+
+    // Defining OnAnimatorMove hands root motion to this script.
+    void OnAnimatorMove()
+    {
+        if (useBuiltin)
+            animator.ApplyBuiltinRootMotion();
+        else
+            transform.position += animator.deltaPosition * 0.5f;
+    }
+}
+```
+
+Combine with [`Animator.deltaPosition`](/wasm/api/types/unityengine/animator#deltaposition), [`Animator.applyRootMotion`](/wasm/api/types/unityengine/animator#applyrootmotion). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/applybuiltinrootmotion).
+
+### applyRootMotion
+
+`applyRootMotion` decides whether clip root motion moves the object. Turn it off when a script or physics moves the prop instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RootMotionToggle : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ToggleRootMotion()
+    {
+        animator.applyRootMotion = !animator.applyRootMotion;
+        label.text = animator.applyRootMotion ? "Walking moves the prop" : "Walking in place";
+    }
+}
+```
+
+Combine with [`Animator.hasRootMotion`](/wasm/api/types/unityengine/animator#hasrootmotion), [`Animator.deltaPosition`](/wasm/api/types/unityengine/animator#deltaposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/applyrootmotion).
+
+### avatar
+
+`avatar` is the Avatar asset that maps the rig to humanoid bones. Assign a different one and call `Rebind` when you swap the model under a humanoid prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class AvatarSwap : WasmBehaviour
+{
+    public Animator animator;
+    public Avatar alternateAvatar;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Retarget()
+    {
+        // Retarget a humanoid prop to a different rig definition.
+        animator.avatar = alternateAvatar;
+        animator.Rebind();
+    }
+}
+```
+
+Combine with [`Animator.isHuman`](/wasm/api/types/unityengine/animator#ishuman), [`Animator.Rebind`](/wasm/api/types/unityengine/animator#rebind). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/avatar).
+
+### avatarRoot
+
+`avatarRoot` is the transform the Avatar's hierarchy is measured from, usually the Animator's own object. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class AvatarRoot : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        Transform root = animator.avatarRoot;
+        label.text = root != null ? "Rig root: " + root.name : "No avatar root";
+    }
+}
+```
+
+Combine with [`Animator.avatar`](/wasm/api/types/unityengine/animator#avatar), [`Animator.rootPosition`](/wasm/api/types/unityengine/animator#rootposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/avatarroot).
+
+### bodyPosition
+
+`bodyPosition` is the humanoid's center of mass in world space. Setting it from `OnAnimatorIK` shifts the body. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class BodyMarker : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public Transform marker;
+
+    void Update()
+    {
+        // Center of mass of the humanoid.
+        marker.position = animator.bodyPosition;
+    }
+}
+```
+
+Combine with [`Animator.bodyRotation`](/wasm/api/types/unityengine/animator#bodyrotation), [`Animator.layersAffectMassCenter`](/wasm/api/types/unityengine/animator#layersaffectmasscenter). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/bodyposition).
+
+### bodyRotation
+
+`bodyRotation` is the humanoid body's rotation in world space, independent of the root transform. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class BodyFacing : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public Transform arrow;
+
+    void Update()
+    {
+        arrow.rotation = animator.bodyRotation;
+        label.text = "Facing " + animator.bodyRotation.eulerAngles.y.ToString("0");
+    }
+}
+```
+
+Combine with [`Animator.bodyPosition`](/wasm/api/types/unityengine/animator#bodyposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/bodyrotation).
+
+### CrossFade
+
+`CrossFade` blends into a state over a normalized duration, so pose changes look smooth without drawing transitions in the controller. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SmoothPose : WasmBehaviour
+{
+    public Animator animator;
+    public string[] poses = { "Idle", "Sit", "Wave" };
+    int index;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void NextPose()
+    {
+        index = (index + 1) % poses.Length;
+        // Blend over 25 percent of the target state's length.
+        animator.CrossFade(poses[index], 0.25f);
+    }
+}
+```
+
+Combine with [`Animator.CrossFadeInFixedTime`](/wasm/api/types/unityengine/animator#crossfadeinfixedtime), [`Animator.Play`](/wasm/api/types/unityengine/animator#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/crossfade).
+
+### CrossFadeInFixedTime
+
+`CrossFadeInFixedTime` blends over a duration in seconds, which keeps the blend time the same for short and long clips. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FixedBlend : WasmBehaviour
+{
+    public Animator animator;
+    static readonly int Open = Animator.StringToHash("Open");
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void OpenSmooth()
+    {
+        // Always blend over exactly 0.3 seconds.
+        animator.CrossFadeInFixedTime(Open, 0.3f, 0);
+    }
+}
+```
+
+Combine with [`Animator.CrossFade`](/wasm/api/types/unityengine/animator#crossfade), [`Animator.StringToHash`](/wasm/api/types/unityengine/animator#stringtohash). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/crossfadeinfixedtime).
+
+### cullingMode
+
+`cullingMode` decides whether the Animator keeps running off screen. `CullCompletely` saves CPU on decorative props; keep `AlwaysAnimate` when a script reads the animation. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CullingToggle : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ToggleCulling()
+    {
+        bool always = animator.cullingMode == AnimatorCullingMode.AlwaysAnimate;
+        animator.cullingMode = always ? AnimatorCullingMode.CullCompletely : AnimatorCullingMode.AlwaysAnimate;
+        label.text = animator.cullingMode.ToString();
+    }
+}
+```
+
+Combine with [`Animator.updateMode`](/wasm/api/types/unityengine/animator#updatemode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/cullingmode).
+
+### deltaPosition
+
+`deltaPosition` is the root motion of the last evaluated frame. Feeding it to `Rigidbody.MovePosition` lets a walking NPC collide properly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RigidbodyRoot : WasmBehaviour
+{
+    public Animator animator;
+    public Rigidbody body;
+
+    // Defining OnAnimatorMove hands root motion to this script.
+    void OnAnimatorMove()
+    {
+        // Move a kinematic rigidbody by the animation's root motion.
+        body.MovePosition(body.position + animator.deltaPosition);
+    }
+}
+```
+
+Combine with [`Animator.deltaRotation`](/wasm/api/types/unityengine/animator#deltarotation), [`Rigidbody.MovePosition`](/wasm/api/types/unityengine/rigidbody#moveposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/deltaposition).
+
+### deltaRotation
+
+`deltaRotation` is the root rotation change of the last frame, applied here to a rigidbody together with `deltaPosition`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TurnInPlace : WasmBehaviour
+{
+    public Animator animator;
+    public Rigidbody body;
+
+    // Defining OnAnimatorMove hands root motion to this script.
+    void OnAnimatorMove()
+    {
+        body.MoveRotation(body.rotation * animator.deltaRotation);
+        body.MovePosition(body.position + animator.deltaPosition);
+    }
+}
+```
+
+Combine with [`Animator.deltaPosition`](/wasm/api/types/unityengine/animator#deltaposition), [`Rigidbody.MoveRotation`](/wasm/api/types/unityengine/rigidbody#moverotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/deltarotation).
+
+### feetPivotActive
+
+`feetPivotActive` blends the pivot between the body center (0) and the feet (1); 1 keeps feet from sliding on a standing NPC. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FeetPivot : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Start()
+    {
+        animator.feetPivotActive = 1f;
+    }
+
+    void Update()
+    {
+        label.text = "Pivot weight " + animator.pivotWeight.ToString("0.00");
+    }
+}
+```
+
+Combine with [`Animator.pivotWeight`](/wasm/api/types/unityengine/animator#pivotweight), [`Animator.pivotPosition`](/wasm/api/types/unityengine/animator#pivotposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/feetpivotactive).
+
+### fireEvents
+
+`fireEvents` turns Animation Events on or off. Methods those events call on a WasmBehaviour still need `[ExternallyVisible]`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MuteEvents : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ToggleEvents()
+    {
+        // Stop Animation Events, such as footstep sounds, while previewing.
+        animator.fireEvents = !animator.fireEvents;
+        label.text = animator.fireEvents ? "Events on" : "Events off";
+    }
+}
+```
+
+Combine with [`Animator.speed`](/wasm/api/types/unityengine/animator#speed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/fireevents).
+
+### GetAnimatorTransitionInfo
+
+`GetAnimatorTransitionInfo` returns the transition a layer is running: its progress, duration and whether it came from Any State. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class TransitionInfo : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        if (!animator.IsInTransition(0)) return;
+        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+        label.text = (info.anyState ? "Any State " : "") + Mathf.RoundToInt(info.normalizedTime * 100f) + "%";
+    }
+}
+```
+
+Combine with [`Animator.IsInTransition`](/wasm/api/types/unityengine/animator#isintransition), [`Animator.GetNextAnimatorStateInfo`](/wasm/api/types/unityengine/animator#getnextanimatorstateinfo). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getanimatortransitioninfo).
+
+### GetBoneTransform
+
+`GetBoneTransform` returns the transform mapped to a humanoid bone. This keeps a name tag floating above an NPC prop's head. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class HeadTag : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public Transform nameTag;
+
+    void Update()
+    {
+        Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+        if (head != null)
+            nameTag.position = head.position + Vector3.up * 0.3f;
+    }
+}
+```
+
+Combine with [`Animator.isHuman`](/wasm/api/types/unityengine/animator#ishuman), [`Animator.SetBoneLocalRotation`](/wasm/api/types/unityengine/animator#setbonelocalrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getbonetransform).
+
+### GetBool
+
+`GetBool` reads a bool parameter so a single interactable can toggle state instead of needing two buttons. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LeverState : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI status;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void PullLever()
+    {
+        // Read the current value before deciding what to do.
+        bool on = animator.GetBool("LeverDown");
+        animator.SetBool("LeverDown", !on);
+        status.text = on ? "Power off" : "Power on";
+    }
+}
+```
+
+Combine with [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getbool).
+
+### GetCurrentAnimatorClipInfo
+
+`GetCurrentAnimatorClipInfo` lists the clips playing in a layer's current state with their blend weights; the first entry is usually the dominant one. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ClipName : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
+        if (clips.Length > 0)
+            label.text = "Playing " + clips[0].clip.name;
+    }
+}
+```
+
+Combine with [`Animator.GetCurrentAnimatorClipInfoCount`](/wasm/api/types/unityengine/animator#getcurrentanimatorclipinfocount), [`AnimationClip`](/wasm/api/types/unityengine/animationclip). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getcurrentanimatorclipinfo).
+
+### GetCurrentAnimatorClipInfoCount
+
+`GetCurrentAnimatorClipInfoCount` tells you how many clips contribute to the current state, for example inside a blend tree, without allocating an array. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class BlendCount : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        int count = animator.GetCurrentAnimatorClipInfoCount(0);
+        label.text = count > 1 ? "Blending " + count + " clips" : "Single clip";
+    }
+}
+```
+
+Combine with [`Animator.GetCurrentAnimatorClipInfo`](/wasm/api/types/unityengine/animator#getcurrentanimatorclipinfo). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getcurrentanimatorclipinfocount).
+
+### GetCurrentAnimatorStateInfo
+
+`GetCurrentAnimatorStateInfo` returns the active state of a layer; `IsName` and `normalizedTime` give you which state it is and how far it has played. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class StateProgress : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+        if (state.IsName("Charge"))
+            label.text = Mathf.RoundToInt(state.normalizedTime * 100f) + "% charged";
+    }
+}
+```
+
+Combine with [`Animator.GetNextAnimatorStateInfo`](/wasm/api/types/unityengine/animator#getnextanimatorstateinfo), [`Animator.IsInTransition`](/wasm/api/types/unityengine/animator#isintransition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getcurrentanimatorstateinfo).
+
+### GetFloat
+
+`GetFloat` reads a float parameter, including one driven by an animation curve, and shows it on a label. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FuelGauge : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        // The controller animates a float curve named Fuel.
+        float fuel = animator.GetFloat("Fuel");
+        label.text = Mathf.RoundToInt(fuel * 100f) + "% fuel";
+    }
+}
+```
+
+Combine with [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat), [`Animator.IsParameterControlledByCurve`](/wasm/api/types/unityengine/animator#isparametercontrolledbycurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getfloat).
+
+### GetIKHintPosition
+
+`GetIKHintPosition` reads a hint's current position, handy for visualizing it while you tune an NPC pose. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HintDebug : WasmBehaviour
+{
+    public Animator animator;
+    public Transform marker;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        marker.position = animator.GetIKHintPosition(AvatarIKHint.LeftElbow);
+    }
+}
+```
+
+Combine with [`Animator.SetIKHintPosition`](/wasm/api/types/unityengine/animator#setikhintposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getikhintposition).
+
+### GetIKHintPositionWeight
+
+`GetIKHintPositionWeight` reads the hint weight so you can enforce a minimum. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HintWeightCheck : WasmBehaviour
+{
+    public Animator animator;
+
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        float w = animator.GetIKHintPositionWeight(AvatarIKHint.RightKnee);
+        animator.SetIKHintPositionWeight(AvatarIKHint.RightKnee, Mathf.Max(w, 0.5f));
+    }
+}
+```
+
+Combine with [`Animator.SetIKHintPositionWeight`](/wasm/api/types/unityengine/animator#setikhintpositionweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getikhintpositionweight).
+
+### GetIKPosition
+
+`GetIKPosition` returns a goal's current position, the animated one when the weight is zero, so you can offset from it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FootDebug : WasmBehaviour
+{
+    public Animator animator;
+    public Transform marker;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        marker.position = animator.GetIKPosition(AvatarIKGoal.LeftFoot);
+    }
+}
+```
+
+Combine with [`Animator.SetIKPosition`](/wasm/api/types/unityengine/animator#setikposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getikposition).
+
+### GetIKPositionWeight
+
+`GetIKPositionWeight` reads the weight set earlier this frame, which lets you fade it out gradually. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeightFade : WasmBehaviour
+{
+    public Animator animator;
+
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        float w = animator.GetIKPositionWeight(AvatarIKGoal.RightHand);
+        animator.SetIKPositionWeight(AvatarIKGoal.RightHand, Mathf.MoveTowards(w, 0f, Time.deltaTime));
+    }
+}
+```
+
+Combine with [`Animator.SetIKPositionWeight`](/wasm/api/types/unityengine/animator#setikpositionweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getikpositionweight).
+
+### GetIKRotation
+
+`GetIKRotation` returns the goal's rotation; multiplying it adds a twist on top of the animation. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WristOffset : WasmBehaviour
+{
+    public Animator animator;
+    public float twistDegrees = 20f;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        Quaternion animated = animator.GetIKRotation(AvatarIKGoal.RightHand);
+        animator.SetIKRotation(AvatarIKGoal.RightHand, animated * Quaternion.Euler(twistDegrees, 0f, 0f));
+        animator.SetIKRotationWeight(AvatarIKGoal.RightHand, 1f);
+    }
+}
+```
+
+Combine with [`Animator.SetIKRotation`](/wasm/api/types/unityengine/animator#setikrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getikrotation).
+
+### GetIKRotationWeight
+
+`GetIKRotationWeight` reads the rotation weight of a goal so other code can tell whether IK owns it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RotationWeightLog : WasmBehaviour
+{
+    public Animator animator;
+
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        if (animator.GetIKRotationWeight(AvatarIKGoal.LeftHand) > 0f)
+            Debug.Log("Left hand rotation is IK driven");
+    }
+}
+```
+
+Combine with [`Animator.SetIKRotationWeight`](/wasm/api/types/unityengine/animator#setikrotationweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getikrotationweight).
+
+### GetInteger
+
+`GetInteger` reads an int parameter back, so the Animator can be the single place a small prop keeps its stage counter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ScoreDisplay : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI score;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Advance()
+    {
+        int stage = animator.GetInteger("Stage");
+        animator.SetInteger("Stage", Mathf.Min(stage + 1, 3));
+        score.text = "Stage " + animator.GetInteger("Stage") + " of 3";
+    }
+}
+```
+
+Combine with [`Animator.SetInteger`](/wasm/api/types/unityengine/animator#setinteger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getinteger).
+
+### GetLayerIndex
+
+`GetLayerIndex` finds a layer by name; look it up once in `Start` and reuse the index. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CachedLayer : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    int faceLayer;
+
+    void Start()
+    {
+        faceLayer = animator.GetLayerIndex("Face");
+        label.text = faceLayer >= 0 ? "Face layer " + faceLayer : "No face layer";
+    }
+
+    void Update()
+    {
+        animator.SetLayerWeight(faceLayer, Mathf.PingPong(Time.time, 1f));
+    }
+}
+```
+
+Combine with [`Animator.GetLayerName`](/wasm/api/types/unityengine/animator#getlayername), [`Animator.SetLayerWeight`](/wasm/api/types/unityengine/animator#setlayerweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getlayerindex).
+
+### GetLayerName
+
+`GetLayerName` returns a layer's name by index; together with `layerCount` it builds a small layer debug view. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LayerNames : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        string text = "";
+        for (int i = 0; i < animator.layerCount; i++)
+            text += animator.GetLayerName(i) + ": " + animator.GetLayerWeight(i).ToString("0.0") + "\n";
+        label.text = text;
+    }
+}
+```
+
+Combine with [`Animator.layerCount`](/wasm/api/types/unityengine/animator#layercount), [`Animator.GetLayerIndex`](/wasm/api/types/unityengine/animator#getlayerindex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getlayername).
+
+### GetLayerWeight
+
+`GetLayerWeight` reads a layer's current weight so you can ease it toward a target over time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LayerFade : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public float target = 1f;
+
+    void Update()
+    {
+        float w = animator.GetLayerWeight(1);
+        animator.SetLayerWeight(1, Mathf.MoveTowards(w, target, Time.deltaTime));
+        label.text = "Layer 1: " + w.ToString("0.00");
+    }
+}
+```
+
+Combine with [`Animator.SetLayerWeight`](/wasm/api/types/unityengine/animator#setlayerweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getlayerweight).
+
+### GetNextAnimatorClipInfo
+
+`GetNextAnimatorClipInfo` lists the clips of the state the layer is transitioning into, and is empty when no transition runs. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class NextClip : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        AnimatorClipInfo[] next = animator.GetNextAnimatorClipInfo(0);
+        label.text = next.Length > 0 ? "Next: " + next[0].clip.name : "";
+    }
+}
+```
+
+Combine with [`Animator.GetNextAnimatorClipInfoCount`](/wasm/api/types/unityengine/animator#getnextanimatorclipinfocount), [`Animator.IsInTransition`](/wasm/api/types/unityengine/animator#isintransition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getnextanimatorclipinfo).
+
+### GetNextAnimatorClipInfoCount
+
+`GetNextAnimatorClipInfoCount` counts the clips in the next state; zero means the layer is not transitioning. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class NextClipCount : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        int next = animator.GetNextAnimatorClipInfoCount(0);
+        label.text = next == 0 ? "Steady" : "Transitioning into " + next + " clips";
+    }
+}
+```
+
+Combine with [`Animator.GetNextAnimatorClipInfo`](/wasm/api/types/unityengine/animator#getnextanimatorclipinfo). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getnextanimatorclipinfocount).
+
+### GetNextAnimatorStateInfo
+
+`GetNextAnimatorStateInfo` describes the state a layer is transitioning into, which is only meaningful while `IsInTransition` is true. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class NextState : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        if (animator.IsInTransition(0))
+        {
+            AnimatorStateInfo next = animator.GetNextAnimatorStateInfo(0);
+            label.text = next.IsTag("Attack") ? "Incoming attack" : "Changing";
+        }
+    }
+}
+```
+
+Combine with [`Animator.IsInTransition`](/wasm/api/types/unityengine/animator#isintransition), [`Animator.GetCurrentAnimatorStateInfo`](/wasm/api/types/unityengine/animator#getcurrentanimatorstateinfo). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getnextanimatorstateinfo).
+
+### GetParameter
+
+`GetParameter` returns one parameter by index with its name, hash, type and default values. This reset button restores all bools to their defaults. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ResetParams : WasmBehaviour
+{
+    public Animator animator;
+
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ResetAll()
+    {
+        // Put every bool parameter back to its default value.
+        for (int i = 0; i < animator.parameterCount; i++)
+        {
+            var p = animator.GetParameter(i);
+            if (p.type == AnimatorControllerParameterType.Bool)
+                animator.SetBool(p.nameHash, p.defaultBool);
+        }
+    }
+}
+```
+
+Combine with [`Animator.parameterCount`](/wasm/api/types/unityengine/animator#parametercount), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/getparameter).
+
+### gravityWeight
+
+`gravityWeight` is the gravity weight of the current animation, driven by the clips' gravity weight curves. It is read only. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class GravityWeight : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = "Gravity weight " + animator.gravityWeight.ToString("0.00");
+    }
+}
+```
+
+Combine with [`Animator.applyRootMotion`](/wasm/api/types/unityengine/animator#applyrootmotion). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/gravityweight).
+
+### hasBoundPlayables
+
+`hasBoundPlayables` is true when a playable graph, such as a Timeline track, drives the Animator. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PlayableCheck : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = animator.hasBoundPlayables ? "Driven by a playable graph" : "Driven by its controller";
+    }
+}
+```
+
+Combine with [`PlayableDirector`](/wasm/api/types/unityengine-playables/playabledirector). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/hasboundplayables).
+
+### hasRootMotion
+
+`hasRootMotion` is true when the current clips contain root motion curves. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RootMotionInfo : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = animator.hasRootMotion ? "Clips carry root motion" : "No root motion";
+    }
+}
+```
+
+Combine with [`Animator.applyRootMotion`](/wasm/api/types/unityengine/animator#applyrootmotion). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/hasrootmotion).
+
+### HasState
+
+`HasState` checks whether a layer contains a state hash, which avoids a warning when a swapped controller lacks the state. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SafePlay : WasmBehaviour
+{
+    public Animator animator;
+    public string stateName = "Celebrate";
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Celebrate()
+    {
+        // Play only if the controller really has the state.
+        int hash = Animator.StringToHash(stateName);
+        if (animator.HasState(0, hash))
+            animator.Play(hash, 0);
+        else
+            Debug.LogWarning("No state " + stateName);
+    }
+}
+```
+
+Combine with [`Animator.Play`](/wasm/api/types/unityengine/animator#play), [`Animator.StringToHash`](/wasm/api/types/unityengine/animator#stringtohash). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/hasstate).
+
+### hasTransformHierarchy
+
+`hasTransformHierarchy` is false when Optimize Game Objects stripped the bone transforms, in which case `GetBoneTransform` cannot return them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class HierarchyCheck : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = animator.hasTransformHierarchy ? "Full bone hierarchy" : "Optimized (bones hidden)";
+    }
+}
+```
+
+Combine with [`Animator.isOptimizable`](/wasm/api/types/unityengine/animator#isoptimizable), [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/hastransformhierarchy).
+
+### humanScale
+
+`humanScale` is the humanoid rig's scale relative to Unity's reference humanoid, useful for scaling IK offsets. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class HumanScale : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        if (!animator.isHuman) return;
+        label.text = "Height factor " + animator.humanScale.ToString("0.00");
+    }
+}
+```
+
+Combine with [`Animator.isHuman`](/wasm/api/types/unityengine/animator#ishuman). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/humanscale).
+
+### InterruptMatchTarget
+
+`InterruptMatchTarget` stops an active match. Pass `true` to snap to the target first, `false` to leave the body where it is. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CancelClimb : WasmBehaviour
+{
+    public Animator animator;
+
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Cancel()
+    {
+        // Stop matching; true snaps to the target first.
+        if (animator.isMatchingTarget)
+            animator.InterruptMatchTarget(false);
+    }
+}
+```
+
+Combine with [`Animator.MatchTarget`](/wasm/api/types/unityengine/animator#matchtarget), [`Animator.isMatchingTarget`](/wasm/api/types/unityengine/animator#ismatchingtarget). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/interruptmatchtarget).
+
+### isHuman
+
+`isHuman` tells you whether the rig is humanoid. Guard bone, IK and look at calls with it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class HumanoidCheck : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = animator.isHuman ? "Humanoid, scale " + animator.humanScale.ToString("0.00") : "Generic rig";
+    }
+}
+```
+
+Combine with [`Animator.humanScale`](/wasm/api/types/unityengine/animator#humanscale), [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/ishuman).
+
+### isInitialized
+
+`isInitialized` is false until the Animator has a controller and has been enabled; checking it avoids warnings on early calls. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SafeAnimator : WasmBehaviour
+{
+    public Animator animator;
+    public AudioSource clickSound;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Press()
+    {
+        // A disabled or controllerless Animator is not initialized yet.
+        if (!animator.isInitialized) return;
+        animator.SetTrigger("Press");
+        clickSound.Play();
+    }
+}
+```
+
+Combine with [`Animator.runtimeAnimatorController`](/wasm/api/types/unityengine/animator#runtimeanimatorcontroller), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/isinitialized).
+
+### IsInTransition
+
+`IsInTransition` reports whether a layer is blending between states; ignoring presses until it finishes prevents double triggers. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class TransitionLock : WasmBehaviour
+{
+    public Animator animator;
+    public AudioSource denySound;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Next()
+    {
+        // Ignore presses while the animator is still blending.
+        if (animator.IsInTransition(0))
+        {
+            denySound.Play();
+            return;
+        }
+        animator.SetTrigger("Next");
+    }
+}
+```
+
+Combine with [`Animator.GetAnimatorTransitionInfo`](/wasm/api/types/unityengine/animator#getanimatortransitioninfo), [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/isintransition).
+
+### isMatchingTarget
+
+`isMatchingTarget` is true while a `MatchTarget` call is still adjusting root motion. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MatchStatus : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = animator.isMatchingTarget ? "Aligning to ledge" : "";
+    }
+}
+```
+
+Combine with [`Animator.MatchTarget`](/wasm/api/types/unityengine/animator#matchtarget), [`Animator.InterruptMatchTarget`](/wasm/api/types/unityengine/animator#interruptmatchtarget). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/ismatchingtarget).
+
+### isOptimizable
+
+`isOptimizable` reports whether the rig can have its transform hierarchy optimized away. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class OptimizableCheck : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = animator.isOptimizable ? "Can be optimized" : "Cannot be optimized";
+    }
+}
+```
+
+Combine with [`Animator.hasTransformHierarchy`](/wasm/api/types/unityengine/animator#hastransformhierarchy). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/isoptimizable).
+
+### IsParameterControlledByCurve
+
+`IsParameterControlledByCurve` tells you whether a clip curve owns the parameter, in which case your own writes are overwritten every frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class CurveCheck : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        // Writing a curve driven parameter is pointless; Unity overwrites it.
+        if (!animator.IsParameterControlledByCurve("Glow"))
+            animator.SetFloat("Glow", Mathf.PingPong(Time.time, 1f));
+        label.text = "Glow " + animator.GetFloat("Glow").ToString("0.00");
+    }
+}
+```
+
+Combine with [`Animator.GetFloat`](/wasm/api/types/unityengine/animator#getfloat), [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/isparametercontrolledbycurve).
+
+### keepAnimatorStateOnDisable
+
+`keepAnimatorStateOnDisable` keeps the Animator's state when its object is disabled, so a hidden and re-shown prop resumes instead of starting over. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class KeepState : WasmBehaviour
+{
+    public Animator animator;
+    public GameObject model;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ToggleModel()
+    {
+        // Keep the current state when the model is hidden and shown again.
+        animator.keepAnimatorStateOnDisable = true;
+        model.SetActive(!model.activeSelf);
+    }
+}
+```
+
+Combine with [`Animator.writeDefaultValuesOnDisable`](/wasm/api/types/unityengine/animator#writedefaultvaluesondisable). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/keepanimatorstateondisable).
+
+### layerCount
+
+`layerCount` is the number of layers in the controller, the upper bound for every layer index. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class LayerCount : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = animator.layerCount + " layers";
+    }
+}
+```
+
+Combine with [`Animator.GetLayerName`](/wasm/api/types/unityengine/animator#getlayername), [`Animator.SetLayerWeight`](/wasm/api/types/unityengine/animator#setlayerweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/layercount).
+
+### layersAffectMassCenter
+
+`layersAffectMassCenter` decides whether additive and override layers move the center of mass; turn it on when a layer leans the whole body. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class MassCenterLayers : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Start()
+    {
+        animator.layersAffectMassCenter = true;
+    }
+
+    void Update()
+    {
+        label.text = "Body " + animator.bodyPosition;
+    }
+}
+```
+
+Combine with [`Animator.bodyPosition`](/wasm/api/types/unityengine/animator#bodyposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/layersaffectmasscenter).
+
+### leftFeetBottomHeight
+
+`leftFeetBottomHeight` is the distance from the left ankle to the sole, the offset to add when placing a foot on the ground with IK. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FootHeights : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = "L " + animator.leftFeetBottomHeight.ToString("0.000") + "  R " + animator.rightFeetBottomHeight.ToString("0.000");
+    }
+}
+```
+
+Combine with [`Animator.rightFeetBottomHeight`](/wasm/api/types/unityengine/animator#rightfeetbottomheight), [`Animator.SetIKPosition`](/wasm/api/types/unityengine/animator#setikposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/leftfeetbottomheight).
+
+### logWarnings
+
+`logWarnings` silences the Animator's warnings, for example about parameters that a swapped controller does not have. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class QuietAnimator : WasmBehaviour
+{
+    public Animator animator;
+
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Apply()
+    {
+        animator.logWarnings = false;
+        animator.SetFloat("MaybeMissing", 1f);
+    }
+}
+```
+
+Combine with [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat), [`Animator.HasState`](/wasm/api/types/unityengine/animator#hasstate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/logwarnings).
+
+### MatchTarget
+
+`MatchTarget` adjusts root motion so a body part lands on a point during a window of the clip, the classic way to make a climb animation fit any ledge. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class StepOnto : WasmBehaviour
+{
+    public Animator animator;
+    public Transform ledge;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Climb()
+    {
+        animator.SetTrigger("Climb");
+        // Put the left hand on the ledge between 10% and 40% of the clip.
+        var mask = new MatchTargetWeightMask(Vector3.one, 0f);
+        animator.MatchTarget(ledge.position, ledge.rotation, AvatarTarget.LeftHand, mask, 0.1f, 0.4f);
+    }
+}
+```
+
+Combine with [`Animator.isMatchingTarget`](/wasm/api/types/unityengine/animator#ismatchingtarget), [`Animator.InterruptMatchTarget`](/wasm/api/types/unityengine/animator#interruptmatchtarget). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/matchtarget).
+
+### parameterCount
+
+`parameterCount` is the number of parameters on the current controller; pair it with `GetParameter` to walk them without allocating the whole array. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ParamCount : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = animator.parameterCount + " parameters, " + animator.layerCount + " layers";
+    }
+}
+```
+
+Combine with [`Animator.GetParameter`](/wasm/api/types/unityengine/animator#getparameter), [`Animator.layerCount`](/wasm/api/types/unityengine/animator#layercount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/parametercount).
+
+### parameters
+
+`parameters` returns every parameter of the controller, which is useful for a debug panel on a prop you are building. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ParameterList : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        string text = "";
+        foreach (var p in animator.parameters)
+            text += p.name + " (" + p.type + ")\n";
+        label.text = text;
+    }
+}
+```
+
+Combine with [`Animator.parameterCount`](/wasm/api/types/unityengine/animator#parametercount), [`Animator.GetParameter`](/wasm/api/types/unityengine/animator#getparameter). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/parameters).
+
+### pivotPosition
+
+`pivotPosition` is the world position the humanoid currently pivots around, here shown with a marker. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PivotMarker : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public Transform marker;
+
+    void Update()
+    {
+        marker.position = animator.pivotPosition;
+    }
+}
+```
+
+Combine with [`Animator.pivotWeight`](/wasm/api/types/unityengine/animator#pivotweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/pivotposition).
+
+### pivotWeight
+
+`pivotWeight` tells you which foot currently carries the weight, which you can use to time footstep sounds. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PivotWeight : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        // 0 means left foot, 1 means right foot.
+        label.text = animator.pivotWeight < 0.5f ? "On left foot" : "On right foot";
+    }
+}
+```
+
+Combine with [`Animator.pivotPosition`](/wasm/api/types/unityengine/animator#pivotposition), [`Animator.feetPivotActive`](/wasm/api/types/unityengine/animator#feetpivotactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/pivotweight).
+
+### Play
+
+`Play` jumps to a state without a transition. Passing a layer and `normalizedTime` 0 restarts it from the beginning even if it is already playing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class JukeboxDance : WasmBehaviour
+{
+    public Animator animator;
+    public AudioSource music;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void StartDance()
+    {
+        // Jump straight to the state on layer 0 from its start.
+        animator.Play("Dance", 0, 0f);
+        music.Play();
+    }
+}
+```
+
+Combine with [`Animator.CrossFade`](/wasm/api/types/unityengine/animator#crossfade), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/play).
+
+### playbackTime
+
+`playbackTime` is the position in the recording during playback; advancing and wrapping it loops an instant replay. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ReplayScrub : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        if (animator.recorderMode != AnimatorRecorderMode.Playback) return;
+        float t = animator.playbackTime + Time.deltaTime;
+        if (t > animator.recorderStopTime) t = animator.recorderStartTime;
+        animator.playbackTime = t;
+        label.text = t.ToString("0.0") + " s";
+    }
+}
+```
+
+Combine with [`Animator.StartPlayback`](/wasm/api/types/unityengine/animator#startplayback), [`Animator.recorderMode`](/wasm/api/types/unityengine/animator#recordermode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/playbacktime).
+
+### PlayInFixedTime
+
+`PlayInFixedTime` is `Play` with the offset in seconds instead of normalized time, useful for skipping a fixed length intro. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SkipIntro : WasmBehaviour
+{
+    public Animator animator;
+
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Skip()
+    {
+        // Start the Spin state 2.5 seconds in, regardless of its length.
+        animator.PlayInFixedTime("Spin", 0, 2.5f);
+    }
+}
+```
+
+Combine with [`Animator.Play`](/wasm/api/types/unityengine/animator#play), [`Animator.CrossFadeInFixedTime`](/wasm/api/types/unityengine/animator#crossfadeinfixedtime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/playinfixedtime).
+
+### Rebind
+
+`Rebind` rebuilds the Animator's bindings and resets it to the default state, useful after enabling children or swapping meshes on a prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ResetRig : WasmBehaviour
+{
+    public Animator animator;
+
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ResetPose()
+    {
+        // Rebuild bindings after swapping parts, then return to defaults.
+        animator.Rebind();
+        animator.Update(0f);
+    }
+}
+```
+
+Combine with [`Animator.Update`](/wasm/api/types/unityengine/animator#update), [`Animator.WriteDefaultValues`](/wasm/api/types/unityengine/animator#writedefaultvalues). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/rebind).
+
+### recorderMode
+
+`recorderMode` is `Offline`, `Record` or `Playback`, and shows what the recorder is doing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RecorderMode : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = animator.recorderMode.ToString();
+    }
+}
+```
+
+Combine with [`Animator.StartRecording`](/wasm/api/types/unityengine/animator#startrecording), [`Animator.StartPlayback`](/wasm/api/types/unityengine/animator#startplayback). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/recordermode).
+
+### recorderStartTime
+
+`recorderStartTime` is the start of the recorded buffer; you can raise it to trim the beginning of a replay. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RecorderStart : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = "Buffer starts at " + animator.recorderStartTime.ToString("0.00") + " s";
+    }
+}
+```
+
+Combine with [`Animator.recorderStopTime`](/wasm/api/types/unityengine/animator#recorderstoptime), [`Animator.playbackTime`](/wasm/api/types/unityengine/animator#playbacktime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/recorderstarttime).
+
+### recorderStopTime
+
+`recorderStopTime` is the end of the recorded buffer; with `recorderStartTime` it gives the replay length. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RecorderLength : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        float length = animator.recorderStopTime - animator.recorderStartTime;
+        label.text = "Recorded " + length.ToString("0.0") + " s";
+    }
+}
+```
+
+Combine with [`Animator.recorderStartTime`](/wasm/api/types/unityengine/animator#recorderstarttime), [`Animator.StopRecording`](/wasm/api/types/unityengine/animator#stoprecording). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/recorderstoptime).
+
+### ResetTrigger
+
+`ResetTrigger` clears a trigger that has not been consumed yet, which stops a queued action from firing after the player changed their mind. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class AttackCancel : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI status;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Block()
+    {
+        // Drop a queued trigger so a late press does not fire later.
+        animator.ResetTrigger("Attack");
+        animator.SetBool("Blocking", true);
+        status.text = "Blocking";
+    }
+}
+```
+
+Combine with [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/resettrigger).
+
+### rightFeetBottomHeight
+
+`rightFeetBottomHeight` is the ankle to sole height of the right foot. Adding it to the floor height keeps the sole, not the ankle, on the ground. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FootPlant : WasmBehaviour
+{
+    public Animator animator;
+    public Transform floor;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        // Keep the right sole on the floor height.
+        Vector3 foot = animator.GetIKPosition(AvatarIKGoal.RightFoot);
+        foot.y = floor.position.y + animator.rightFeetBottomHeight;
+        animator.SetIKPosition(AvatarIKGoal.RightFoot, foot);
+        animator.SetIKPositionWeight(AvatarIKGoal.RightFoot, 1f);
+    }
+}
+```
+
+Combine with [`Animator.leftFeetBottomHeight`](/wasm/api/types/unityengine/animator#leftfeetbottomheight), [`Animator.SetIKPosition`](/wasm/api/types/unityengine/animator#setikposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/rightfeetbottomheight).
+
+### rootPosition
+
+`rootPosition` is the animated root position; a blob shadow follows it here. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RootMarker : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public Transform shadow;
+
+    void Update()
+    {
+        Vector3 p = animator.rootPosition;
+        shadow.position = new Vector3(p.x, shadow.position.y, p.z);
+    }
+}
+```
+
+Combine with [`Animator.rootRotation`](/wasm/api/types/unityengine/animator#rootrotation), [`Animator.deltaPosition`](/wasm/api/types/unityengine/animator#deltaposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/rootposition).
+
+### rootRotation
+
+`rootRotation` is the animated root rotation, which can differ from the transform while root motion is handled by a script. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RootFacing : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public Transform arrow;
+
+    void Update()
+    {
+        arrow.rotation = animator.rootRotation;
+    }
+}
+```
+
+Combine with [`Animator.rootPosition`](/wasm/api/types/unityengine/animator#rootposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/rootrotation).
+
+### runtimeAnimatorController
+
+`runtimeAnimatorController` swaps the whole controller at runtime, giving an NPC prop a different set of behaviours with one assignment. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ControllerSwap : WasmBehaviour
+{
+    public Animator animator;
+    public RuntimeAnimatorController calm;
+    public RuntimeAnimatorController excited;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void SwapMood()
+    {
+        bool isCalm = animator.runtimeAnimatorController == calm;
+        animator.runtimeAnimatorController = isCalm ? excited : calm;
+    }
+}
+```
+
+Combine with [`Animator.Rebind`](/wasm/api/types/unityengine/animator#rebind), [`RuntimeAnimatorController`](/wasm/api/types/unityengine/runtimeanimatorcontroller). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/runtimeanimatorcontroller).
+
+### SetBoneLocalRotation
+
+`SetBoneLocalRotation` overrides a humanoid bone's local rotation. Call it from `OnAnimatorIK`, with IK Pass enabled on the layer. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TiltHead : WasmBehaviour
+{
+    public Animator animator;
+    public float tiltDegrees = 15f;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        // Override a bone's local rotation during the IK pass.
+        animator.SetBoneLocalRotation(HumanBodyBones.Head, Quaternion.Euler(0f, 0f, tiltDegrees));
+    }
+}
+```
+
+Combine with [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform), [`Animator.SetLookAtPosition`](/wasm/api/types/unityengine/animator#setlookatposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setbonelocalrotation).
+
+### SetBool
+
+`SetBool` writes a bool parameter by name or by hash; the controller's transitions do the rest. Here an interactable flips a door between its open and closed states. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class DoorToggle : WasmBehaviour
+{
+    public Animator animator;
+    public AudioSource doorSound;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ToggleDoor()
+    {
+        bool open = !animator.GetBool("IsOpen");
+        animator.SetBool("IsOpen", open);
+        doorSound.Play();
+    }
+}
+```
+
+Combine with [`Animator.GetBool`](/wasm/api/types/unityengine/animator#getbool), [`Animator.StringToHash`](/wasm/api/types/unityengine/animator#stringtohash), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setbool).
+
+### SetFloat
+
+`SetFloat` feeds a blend tree. The damped overload with `dampTime` and `deltaTime` eases toward the target so a physics prop's walk cycle does not jitter. The speed is read with `GetPointVelocity` at the body's `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SpeedBlend : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public Rigidbody body;
+
+    void Update()
+    {
+        // Damped write smooths the blend tree input over 0.15 seconds.
+        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;
+        animator.SetFloat("Speed", speed, 0.15f, Time.deltaTime);
+        label.text = speed.ToString("0.0") + " m/s";
+    }
+}
+```
+
+Combine with [`Animator.GetFloat`](/wasm/api/types/unityengine/animator#getfloat), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setfloat).
+
+### SetIKHintPosition
+
+`SetIKHintPosition` tells the solver which way an elbow or knee should bend, preventing odd arm poses when the hand goal moves. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ElbowHint : WasmBehaviour
+{
+    public Animator animator;
+    public Transform elbowHint;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        animator.SetIKHintPositionWeight(AvatarIKHint.RightElbow, 1f);
+        animator.SetIKHintPosition(AvatarIKHint.RightElbow, elbowHint.position);
+    }
+}
+```
+
+Combine with [`Animator.SetIKHintPositionWeight`](/wasm/api/types/unityengine/animator#setikhintpositionweight), [`Animator.SetIKPosition`](/wasm/api/types/unityengine/animator#setikposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setikhintposition).
+
+### SetIKHintPositionWeight
+
+`SetIKHintPositionWeight` sets how strongly a hint pulls the joint. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KneeHint : WasmBehaviour
+{
+    public Animator animator;
+    public Transform kneeHint;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        animator.SetIKHintPositionWeight(AvatarIKHint.LeftKnee, 0.8f);
+        animator.SetIKHintPosition(AvatarIKHint.LeftKnee, kneeHint.position);
+    }
+}
+```
+
+Combine with [`Animator.SetIKHintPosition`](/wasm/api/types/unityengine/animator#setikhintposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setikhintpositionweight).
+
+### SetIKPosition
+
+`SetIKPosition` places an IK goal, here an NPC's right hand on a button. It needs a weight above zero and must run in `OnAnimatorIK`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReachForButton : WasmBehaviour
+{
+    public Animator animator;
+    public Transform target;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        animator.SetIKPositionWeight(AvatarIKGoal.RightHand, 1f);
+        animator.SetIKPosition(AvatarIKGoal.RightHand, target.position);
+    }
+}
+```
+
+Combine with [`Animator.SetIKPositionWeight`](/wasm/api/types/unityengine/animator#setikpositionweight), [`Animator.SetIKRotation`](/wasm/api/types/unityengine/animator#setikrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setikposition).
+
+### SetIKPositionWeight
+
+`SetIKPositionWeight` blends between the animated hand and the IK goal; scaling it by distance makes the NPC reach only when the target is close. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlendReach : WasmBehaviour
+{
+    public Animator animator;
+    public Transform target;
+    public float reachDistance = 1f;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        float d = Vector3.Distance(animator.bodyPosition, target.position);
+        animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, Mathf.Clamp01(1f - d / reachDistance));
+        animator.SetIKPosition(AvatarIKGoal.LeftHand, target.position);
+    }
+}
+```
+
+Combine with [`Animator.SetIKPosition`](/wasm/api/types/unityengine/animator#setikposition), [`Animator.bodyPosition`](/wasm/api/types/unityengine/animator#bodyposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setikpositionweight).
+
+### SetIKRotation
+
+`SetIKRotation` orients an IK goal, so the hand matches the held cup's rotation as well as its position. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoldCup : WasmBehaviour
+{
+    public Animator animator;
+    public Transform cup;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        animator.SetIKPositionWeight(AvatarIKGoal.RightHand, 1f);
+        animator.SetIKRotationWeight(AvatarIKGoal.RightHand, 1f);
+        animator.SetIKPosition(AvatarIKGoal.RightHand, cup.position);
+        animator.SetIKRotation(AvatarIKGoal.RightHand, cup.rotation);
+    }
+}
+```
+
+Combine with [`Animator.SetIKRotationWeight`](/wasm/api/types/unityengine/animator#setikrotationweight), [`Animator.SetIKPosition`](/wasm/api/types/unityengine/animator#setikposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setikrotation).
+
+### SetIKRotationWeight
+
+`SetIKRotationWeight` blends the goal's rotation in; a partial weight keeps some of the animated wrist motion. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftGrip : WasmBehaviour
+{
+    public Animator animator;
+    public Transform handle;
+    public float gripWeight = 0.5f;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        animator.SetIKRotationWeight(AvatarIKGoal.LeftHand, gripWeight);
+        animator.SetIKRotation(AvatarIKGoal.LeftHand, handle.rotation);
+    }
+}
+```
+
+Combine with [`Animator.SetIKRotation`](/wasm/api/types/unityengine/animator#setikrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setikrotationweight).
+
+### SetInteger
+
+`SetInteger` is handy for selecting one of several states, here cycling the outfit of a mannequin prop on each press. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class OutfitCycler : WasmBehaviour
+{
+    public Animator animator;
+    public int outfitCount = 4;
+    public TextMeshProUGUI label;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void NextOutfit()
+    {
+        int next = (animator.GetInteger("Outfit") + 1) % outfitCount;
+        animator.SetInteger("Outfit", next);
+        label.text = "Outfit " + (next + 1);
+    }
+}
+```
+
+Combine with [`Animator.GetInteger`](/wasm/api/types/unityengine/animator#getinteger), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setinteger).
+
+### SetLayerWeight
+
+`SetLayerWeight` fades an override layer in or out; here a hold pose layer turns on while the NPC carries something. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class HoldItemLayer : WasmBehaviour
+{
+    public Animator animator;
+    bool holding;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ToggleHold()
+    {
+        holding = !holding;
+        int layer = animator.GetLayerIndex("Hold");
+        animator.SetLayerWeight(layer, holding ? 1f : 0f);
+    }
+}
+```
+
+Combine with [`Animator.GetLayerIndex`](/wasm/api/types/unityengine/animator#getlayerindex), [`Animator.GetLayerWeight`](/wasm/api/types/unityengine/animator#getlayerweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setlayerweight).
+
+### SetLookAtPosition
+
+`SetLookAtPosition` turns the humanoid's head and eyes toward a point, for example a shopkeeper NPC watching whatever you assign as the target. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LookAtPlayer : WasmBehaviour
+{
+    public Animator animator;
+    public Transform target;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        animator.SetLookAtWeight(1f, 0.2f, 0.8f);
+        animator.SetLookAtPosition(target.position);
+    }
+}
+```
+
+Combine with [`Animator.SetLookAtWeight`](/wasm/api/types/unityengine/animator#setlookatweight), [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setlookatposition).
+
+### SetLookAtWeight
+
+`SetLookAtWeight` sets the overall look at weight and how much body, head and eyes take part; the clamp weight limits how far they turn. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LookAtRange : WasmBehaviour
+{
+    public Animator animator;
+    public Transform target;
+    public float range = 3f;
+
+    // Called by Unity when IK Pass is enabled on the Animator layer.
+    void OnAnimatorIK(int layerIndex)
+    {
+        // Weight, body, head, eyes and clamp weights.
+        float w = Vector3.Distance(transform.position, target.position) < range ? 1f : 0f;
+        animator.SetLookAtWeight(w, 0.1f, 1f, 1f, 0.5f);
+        animator.SetLookAtPosition(target.position);
+    }
+}
+```
+
+Combine with [`Animator.SetLookAtPosition`](/wasm/api/types/unityengine/animator#setlookatposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/setlookatweight).
+
+### SetTarget
+
+`SetTarget` asks the Animator where a body part will be at a normalized time of the current state; read the answer from `targetPosition` and `targetRotation`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class FootTarget : WasmBehaviour
+{
+    public Animator animator;
+    public Transform marker;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Preview()
+    {
+        // Sample where the right foot is at 50% of the current state.
+        animator.SetTarget(AvatarTarget.RightFoot, 0.5f);
+        animator.Update(0f);
+        marker.position = animator.targetPosition;
+    }
+}
+```
+
+Combine with [`Animator.targetPosition`](/wasm/api/types/unityengine/animator#targetposition), [`Animator.targetRotation`](/wasm/api/types/unityengine/animator#targetrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/settarget).
+
+### SetTrigger
+
+`SetTrigger` fires a one shot transition, such as a wave or a jump, and the controller consumes it on the next transition. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class WaveButton : WasmBehaviour
+{
+    public Animator animator;
+    public AudioSource hello;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Wave()
+    {
+        animator.SetTrigger("Wave");
+        hello.Play();
+    }
+}
+```
+
+Combine with [`Animator.ResetTrigger`](/wasm/api/types/unityengine/animator#resettrigger), [`Animator.Play`](/wasm/api/types/unityengine/animator#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/settrigger).
+
+### speed
+
+`speed` scales playback of the whole Animator. Setting it to 0 freezes the prop, and matching an AudioSource pitch keeps music in step. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class SlowMotion : WasmBehaviour
+{
+    public Animator animator;
+    public AudioSource music;
+    bool slow;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ToggleSlowMo()
+    {
+        slow = !slow;
+        animator.speed = slow ? 0.25f : 1f;
+        music.pitch = animator.speed;
+    }
+}
+```
+
+Combine with [`AudioSource.pitch`](/wasm/api/types/unityengine/audiosource#pitch), [`Animator.playbackTime`](/wasm/api/types/unityengine/animator#playbacktime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/speed).
+
+### stabilizeFeet
+
+`stabilizeFeet` reduces foot sliding during transitions on humanoids. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class StableFeet : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Start()
+    {
+        animator.stabilizeFeet = true;
+    }
+
+    void Update()
+    {
+        label.text = animator.stabilizeFeet ? "Feet stabilized" : "Free feet";
+    }
+}
+```
+
+Combine with [`Animator.feetPivotActive`](/wasm/api/types/unityengine/animator#feetpivotactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/stabilizefeet).
+
+### StartPlayback
+
+`StartPlayback` switches the Animator to playing back its recording; set `playbackTime` to scrub through it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class InstantReplay : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Replay()
+    {
+        animator.StopRecording();
+        animator.StartPlayback();
+        animator.playbackTime = animator.recorderStartTime;
+        label.text = "Replay";
+    }
+}
+```
+
+Combine with [`Animator.playbackTime`](/wasm/api/types/unityengine/animator#playbacktime), [`Animator.StopPlayback`](/wasm/api/types/unityengine/animator#stopplayback). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/startplayback).
+
+### StartRecording
+
+`StartRecording` records the Animator's state into a buffer of the given number of frames, so you can replay the last few seconds of an NPC. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ReplayRecorder : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Record()
+    {
+        // Record up to 300 frames of animator state.
+        animator.StartRecording(300);
+        label.text = "Recording";
+    }
+}
+```
+
+Combine with [`Animator.StopRecording`](/wasm/api/types/unityengine/animator#stoprecording), [`Animator.StartPlayback`](/wasm/api/types/unityengine/animator#startplayback). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/startrecording).
+
+### StopPlayback
+
+`StopPlayback` returns the Animator from replaying its recording to normal live control. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class EndReplay : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void GoLive()
+    {
+        animator.StopPlayback();
+        label.text = "Live";
+    }
+}
+```
+
+Combine with [`Animator.StartPlayback`](/wasm/api/types/unityengine/animator#startplayback). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/stopplayback).
+
+### StopRecording
+
+`StopRecording` ends recording; `recorderStartTime` and `recorderStopTime` then describe the recorded range. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class StopRecorder : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void StopRecord()
+    {
+        animator.StopRecording();
+        label.text = "Recorded " + (animator.recorderStopTime - animator.recorderStartTime).ToString("0.0") + " s";
+    }
+}
+```
+
+Combine with [`Animator.StartRecording`](/wasm/api/types/unityengine/animator#startrecording), [`Animator.recorderStopTime`](/wasm/api/types/unityengine/animator#recorderstoptime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/stoprecording).
+
+### StringToHash
+
+`StringToHash` turns a parameter or state name into the int id once, so frequent calls skip the string lookup. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class HashedParams : WasmBehaviour
+{
+    public Animator animator;
+    static readonly int JumpHash = Animator.StringToHash("Jump");
+    static readonly int GroundedHash = Animator.StringToHash("Grounded");
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void Jump()
+    {
+        if (animator.GetBool(GroundedHash))
+            animator.SetTrigger(JumpHash);
+    }
+}
+```
+
+Combine with [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settrigger), [`Animator.Play`](/wasm/api/types/unityengine/animator#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/stringtohash).
+
+### targetPosition
+
+`targetPosition` is the position computed for the body part chosen with `SetTarget`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class TargetMarker : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public Transform marker;
+
+    void Start()
+    {
+        animator.SetTarget(AvatarTarget.LeftFoot, 1f);
+    }
+
+    void Update()
+    {
+        marker.position = animator.targetPosition;
+    }
+}
+```
+
+Combine with [`Animator.SetTarget`](/wasm/api/types/unityengine/animator#settarget), [`Animator.targetRotation`](/wasm/api/types/unityengine/animator#targetrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/targetposition).
+
+### targetRotation
+
+`targetRotation` is the rotation computed for the body part chosen with `SetTarget`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class TargetFacing : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public Transform marker;
+
+    void Start()
+    {
+        animator.SetTarget(AvatarTarget.Body, 0.5f);
+    }
+
+    void Update()
+    {
+        marker.rotation = animator.targetRotation;
+    }
+}
+```
+
+Combine with [`Animator.SetTarget`](/wasm/api/types/unityengine/animator#settarget), [`Animator.targetPosition`](/wasm/api/types/unityengine/animator#targetposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/targetrotation).
+
+### Update
+
+`Update` advances a disabled Animator by a time step you choose, for example to run a prop's animation at a custom rate or in fixed steps. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class ManualAnimator : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+    public float rate = 0.5f;
+
+    void Update()
+    {
+        // The Animator component is disabled; step it ourselves.
+        animator.Update(Time.deltaTime * rate);
+    }
+}
+```
+
+Combine with [`Animator.speed`](/wasm/api/types/unityengine/animator#speed), [`Animator.Rebind`](/wasm/api/types/unityengine/animator#rebind). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/update).
+
+### updateMode
+
+`updateMode` picks when the Animator updates. `AnimatePhysics` keeps animated colliders in step with physics, which matters for moving platforms. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class PhysicsAnimator : WasmBehaviour
+{
+    public Animator animator;
+
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ToggleMode()
+    {
+        animator.updateMode = animator.updateMode == AnimatorUpdateMode.AnimatePhysics
+            ? AnimatorUpdateMode.Normal
+            : AnimatorUpdateMode.AnimatePhysics;
+    }
+}
+```
+
+Combine with [`Animator.cullingMode`](/wasm/api/types/unityengine/animator#cullingmode), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/updatemode).
+
+### velocity
+
+`velocity` is the root motion velocity of the last frame, a quick way to show how fast an animated NPC is walking. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class WalkSpeed : WasmBehaviour
+{
+    public Animator animator;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        label.text = animator.velocity.magnitude.ToString("0.0") + " m/s";
+    }
+}
+```
+
+Combine with [`Animator.angularVelocity`](/wasm/api/types/unityengine/animator#angularvelocity), [`Animator.deltaPosition`](/wasm/api/types/unityengine/animator#deltaposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/velocity).
+
+### WriteDefaultValues
+
+`WriteDefaultValues` captures the current animated values as the defaults used when Write Defaults restores properties. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class WriteDefaults : WasmBehaviour
+{
+    public Animator animator;
+    public GameObject accessory;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void ToggleAccessory()
+    {
+        // Store the current values as the defaults before toggling parts.
+        animator.WriteDefaultValues();
+        accessory.SetActive(!accessory.activeSelf);
+    }
+}
+```
+
+Combine with [`Animator.Rebind`](/wasm/api/types/unityengine/animator#rebind), [`Animator.writeDefaultValuesOnDisable`](/wasm/api/types/unityengine/animator#writedefaultvaluesondisable). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/writedefaultvalues).
+
+### writeDefaultValuesOnDisable
+
+`writeDefaultValuesOnDisable` restores animated properties to their defaults when the Animator is disabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using TMPro;
+
+public partial class RestoreOnDisable : WasmBehaviour
+{
+    public Animator animator;
+    public GameObject model;
+
+    // Wire a Button onClick or a CVR Interactable action to this method.
+    [ExternallyVisible]
+    public void HideModel()
+    {
+        // Put animated properties back to their defaults when disabled.
+        animator.writeDefaultValuesOnDisable = true;
+        model.SetActive(false);
+    }
+}
+```
+
+Combine with [`Animator.keepAnimatorStateOnDisable`](/wasm/api/types/unityengine/animator#keepanimatorstateondisable), [`Animator.WriteDefaultValues`](/wasm/api/types/unityengine/animator#writedefaultvalues). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/writedefaultvaluesondisable).
+
+## Combine with
+
+These are often used together with this type: [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo), [`Networking`](/wasm/api/types/cvr/networking).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

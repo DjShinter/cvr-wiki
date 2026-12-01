@@ -1,0 +1,311 @@
+---
+title: "AnimatorTransitionInfo"
+description: "UnityEngine.AnimatorTransitionInfo for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Information about the transition an Animator layer is in: its duration, progress and names. Get it from `Animator.GetAnimatorTransitionInfo` while `IsInTransition` is true. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AnimatorTransitionInfo](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Fade a light with the open transition** (prop script). While the chest is blending between states, the script reads the transition's progress and fades a light in for the transition named OpenLid and out for CloseLid. Give the transitions those names in the Animator.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TransitionLight : WasmBehaviour
+{
+    public Animator chest;
+    public Light glow;
+    public float maxIntensity = 2f;
+
+    void Update()
+    {
+        if (!chest.IsInTransition(0)) return;
+
+        AnimatorTransitionInfo t = chest.GetAnimatorTransitionInfo(0);
+        if (t.IsUserName("OpenLid"))
+            glow.intensity = t.normalizedTime * maxIntensity;
+        else if (t.IsUserName("CloseLid"))
+            glow.intensity = (1f - t.normalizedTime) * maxIntensity;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`anyState`](#anystate) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`duration`](#duration) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`durationUnit`](#durationunit) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fullPathHash`](#fullpathhash) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsName`](#isname) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsUserName`](#isusername) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`nameHash`](#namehash) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normalizedTime`](#normalizedtime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`userNameHash`](#usernamehash) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### anyState
+
+`anyState` is true when the transition started from the Any State node, such as a hit reaction that can interrupt anything. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AnyStateInterrupt : WasmBehaviour
+{
+    public Animator animator;
+
+    void Update()
+    {
+        if (!animator.IsInTransition(0)) return;
+        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+
+        if (info.anyState) Debug.Log("Interrupted from Any State");
+    }
+}
+```
+
+Combine with [`AnimatorTransitionInfo.IsName`](/wasm/api/types/unityengine/animatortransitioninfo#isname), [`Animator.IsInTransition`](/wasm/api/types/unityengine/animator#isintransition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo/anystate).
+
+### duration
+
+`duration` is the transition length. With `durationUnit` Fixed it is seconds; otherwise it is a fraction of the source state. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TransitionTimer : WasmBehaviour
+{
+    public Animator animator;
+    public TMPro.TMP_Text label;
+
+    void Update()
+    {
+        if (!animator.IsInTransition(0)) return;
+        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+
+        float secondsLeft = (1f - info.normalizedTime) * info.duration;
+        label.text = "Blend ends in " + secondsLeft.ToString("F2");
+    }
+}
+```
+
+Combine with [`AnimatorTransitionInfo.durationUnit`](/wasm/api/types/unityengine/animatortransitioninfo#durationunit), [`AnimatorTransitionInfo.normalizedTime`](/wasm/api/types/unityengine/animatortransitioninfo#normalizedtime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo/duration).
+
+### durationUnit
+
+`durationUnit` says whether `duration` is in seconds (Fixed) or normalized to the source state length. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DurationUnitLog : WasmBehaviour
+{
+    public Animator animator;
+
+    void Update()
+    {
+        if (!animator.IsInTransition(0)) return;
+        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+
+        string unit = info.durationUnit == DurationUnit.Fixed ? "seconds" : "of the state";
+        Debug.Log("Transition takes " + info.duration + " " + unit);
+    }
+}
+```
+
+Combine with [`AnimatorTransitionInfo.duration`](/wasm/api/types/unityengine/animatortransitioninfo#duration). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo/durationunit).
+
+### fullPathHash
+
+`fullPathHash` is the hash of the transition's full path including layer names. Compare it with `Animator.StringToHash` of the same string. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PathHashMatch : WasmBehaviour
+{
+    public Animator animator;
+
+    void Update()
+    {
+        if (!animator.IsInTransition(0)) return;
+        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+
+        if (info.fullPathHash == Animator.StringToHash("Base Layer.Idle -> Base Layer.Run")) Debug.Log("Starting to run");
+    }
+}
+```
+
+Combine with [`AnimatorTransitionInfo.nameHash`](/wasm/api/types/unityengine/animatortransitioninfo#namehash), [`Animator.StringToHash`](/wasm/api/types/unityengine/animator#stringtohash). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo/fullpathhash).
+
+### IsName
+
+`IsName` compares the transition with a name written as "Source -&gt; Destination". A footstep plays when the character starts walking from idle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LeaveIdleSound : WasmBehaviour
+{
+    public Animator animator;
+    public AudioSource step;
+
+    void Update()
+    {
+        if (!animator.IsInTransition(0)) return;
+        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+
+        if (info.IsName("Idle -> Walk") && !step.isPlaying) step.Play();
+    }
+}
+```
+
+Combine with [`AnimatorTransitionInfo.IsUserName`](/wasm/api/types/unityengine/animatortransitioninfo#isusername), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo/isname).
+
+### IsUserName
+
+`IsUserName` checks the custom name you gave a transition in the Animator, which is easier than full state names. A light flashes during the Teleport transition. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NamedTransitionFlash : WasmBehaviour
+{
+    public Animator animator;
+    public Light flash;
+
+    void Update()
+    {
+        if (!animator.IsInTransition(0)) return;
+        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+
+        flash.enabled = info.IsUserName("Teleport");
+    }
+}
+```
+
+Combine with [`AnimatorTransitionInfo.IsName`](/wasm/api/types/unityengine/animatortransitioninfo#isname), [`AnimatorTransitionInfo.userNameHash`](/wasm/api/types/unityengine/animatortransitioninfo#usernamehash). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo/isusername).
+
+### nameHash
+
+`nameHash` is the hash of the transition's "Source -&gt; Destination" name. Caching it reacts once per new transition. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NameHashCache : WasmBehaviour
+{
+    public Animator animator;
+    private int lastHash;
+
+    void Update()
+    {
+        if (!animator.IsInTransition(0)) return;
+        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+
+        if (info.nameHash == lastHash) return;
+        lastHash = info.nameHash;
+        Debug.Log("New transition " + lastHash);
+    }
+}
+```
+
+Combine with [`AnimatorTransitionInfo.fullPathHash`](/wasm/api/types/unityengine/animatortransitioninfo#fullpathhash), [`AnimatorTransitionInfo.IsName`](/wasm/api/types/unityengine/animatortransitioninfo#isname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo/namehash).
+
+### normalizedTime
+
+`normalizedTime` runs from 0 to 1 across the transition. Two music tracks cross fade in step with an animated stage change. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CrossfadeAudio : WasmBehaviour
+{
+    public Animator animator;
+    public AudioSource musicA;
+    public AudioSource musicB;
+
+    void Update()
+    {
+        if (!animator.IsInTransition(0)) return;
+        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+
+        musicA.volume = 1f - info.normalizedTime;
+        musicB.volume = info.normalizedTime;
+    }
+}
+```
+
+Combine with [`AnimatorTransitionInfo.duration`](/wasm/api/types/unityengine/animatortransitioninfo#duration), [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volume). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo/normalizedtime).
+
+### userNameHash
+
+`userNameHash` is the hash of the transition's custom name. Hashing once in a static field avoids string compares every frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UserHashCheck : WasmBehaviour
+{
+    public Animator animator;
+    public Light lid;
+    private static readonly int OpenHash = Animator.StringToHash("OpenLid");
+
+    void Update()
+    {
+        if (!animator.IsInTransition(0)) return;
+        AnimatorTransitionInfo info = animator.GetAnimatorTransitionInfo(0);
+
+        if (info.userNameHash == OpenHash) lid.intensity = info.normalizedTime * 2f;
+    }
+}
+```
+
+Combine with [`AnimatorTransitionInfo.IsUserName`](/wasm/api/types/unityengine/animatortransitioninfo#isusername), [`Animator.StringToHash`](/wasm/api/types/unityengine/animator#stringtohash). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatortransitioninfo/usernamehash).
+
+## Combine with
+
+These are often used together with this type: [`Animator.GetAnimatorTransitionInfo`](/wasm/api/types/unityengine/animator#getanimatortransitioninfo), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo), [`Light.intensity`](/wasm/api/types/unityengine/light#intensity).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

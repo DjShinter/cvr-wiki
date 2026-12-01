@@ -1,0 +1,51 @@
+---
+title: "CVR Canvas Wrapper"
+description: "Configures interaction distance and collider setup for world-space UI canvases."
+source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
+---
+
+TL;DR: Add this next to a `Canvas` to set how far away players can interact with it and to get a correctly sized trigger collider. The game adds one with default settings to any canvas that doesn't have one.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Fields
+
+| Name                  | Type    | Default | Description |
+|-----------------------|---------|---------|-------------|
+| `interactionDistance` | `float` | `100`   | Maximum interaction distance, measured from the hit point to the ray origin. The CCK clamps it to `0` to `100`. |
+
+The game's copy also has a `doNotTouchCollider` field. When it is true, the collider isn't adjusted in `Start`. The CCK doesn't serialize this field, so you can't set it from the CCK.
+
+## Properties and methods
+
+| Name                                         | Description |
+|----------------------------------------------|-------------|
+| `IsCanvasEnabled`                            | `true` when the canvas exists and `isActiveAndEnabled`. |
+| `UpdateColliderForRenderMode()`              | Enables the `BoxCollider` only for `RenderMode.WorldSpace` and resizes it to match the `RectTransform`. Call it after switching render modes at runtime. |
+| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Static. Adds a wrapper to a canvas that has none and flags it as legacy, so it also gets a `GraphicRaycaster`. |
+
+## Behaviour
+
+The component needs a `Canvas` on the same GameObject. Without one it logs an error and destroys itself.
+
+On `Start` it adds a `BoxCollider` if there is none. A legacy (auto-added) wrapper also adds a `GraphicRaycaster`. Modern setups should add the raycaster themselves.
+
+The collider becomes a trigger sized to the rect `sizeDelta`, with a depth of `0.0125 / lossyScale.z` and its center offset for the pivot. NaN or infinite sizes fall back to `0.0125`.
+
+The canvas `worldCamera` is set to the player's active camera on `Start` and again after every switch between desktop and VR.
+
+:::tip[Out-of-bounds UI elements]
+The generated collider only covers the canvas rect. If interactable elements sit outside the `Canvas` width and height, give them their own colliders.
+:::
+
+:::tip[Disable interaction]
+To turn off interaction with a world-space canvas, add this component and disable it.
+:::
+
+## Related
+
+See [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) and [CVR Interactable](cvr-interactable).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRCanvasWrapper` in `Assembly-CSharp.dll`.

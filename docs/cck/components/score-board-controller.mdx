@@ -1,0 +1,51 @@
+---
+title: "Score Board Controller"
+description: "Displays Game Instance Controller state (timers, statuses, team scores, player lists) in Unity UI Text labels."
+tags: [cck, components, gameplay, ui, world]
+source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
+---
+
+TL;DR: Links legacy UI `Text` labels to a [Game Instance Controller](game-instance-controller) so the game can write the round timer, game status, team scores, and player lists into them.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fields
+
+| Name                     | Type                                   | Description                                         |
+|--------------------------|----------------------------------------|-----------------------------------------------------|
+| `gameInstanceController` | `GameInstanceController`               | Controller that drives this scoreboard.             |
+| `roundTimers`            | `List<Text>`                           | Labels that show the round timer as `mm:ss`.        |
+| `roundStatus`            | `List<Text>`                           | Labels that show the game status text.              |
+| `teamElements`           | `List<ScoreBoardDisplayElementsTeam>`  | One entry per team, in the same order as the controller's `teams` list. |
+
+`ScoreBoardDisplayElementsTeam`:
+
+| Name          | Type         | Description                                                        |
+|---------------|--------------|--------------------------------------------------------------------|
+| `playerLists` | `List<Text>` | Team roster, one name per line, prefixed `[R] ` when ready or `[_] ` when not. |
+| `teamScore`   | `List<Text>` | Team's current score.                                              |
+
+## Behaviour
+
+On `Start`, the scoreboard adds itself to the controller's `ScoreBoardControllers` list. The controller then writes into the labels whenever the team list, scores, or status change. The scoreboard has no update logic of its own.
+
+Status text comes from `GameInstanceController.GameStates`:
+
+| State | Text                  |
+|-------|-----------------------|
+| `0`   | `waiting for players` |
+| `5`   | `ready up`            |
+| `7`   | `Round starting`      |
+| `10`  | `game in progress`    |
+
+:::note
+The fields are `UnityEngine.UI.Text` (legacy UI text), not TextMeshPro.
+:::
+
+## Related
+
+See [Game Instance Controller](game-instance-controller), [Combat System](combat-system) and [Control Point](control-point).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` and `ABI.CCK.Components.GameInstanceController` in `Assembly-CSharp.dll`.

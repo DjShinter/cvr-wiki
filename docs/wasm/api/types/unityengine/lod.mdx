@@ -1,0 +1,147 @@
+---
+title: "LOD"
+description: "UnityEngine.LOD for ChilloutVR WASM scripts: 4 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: One level of a LODGroup: the screen height at which it switches and the renderers it shows. You get them from `LODGroup.GetLODs` and write them back with `SetLODs`. It has 4 bound members and works in worlds and props. In avatars, 4 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.LOD](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lod) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Push LOD switches further out** (world script). A world quality button scales every `screenRelativeTransitionHeight` down so detailed meshes stay visible from further away, then hands the edited array back to `SetLODs`.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LodDistanceTuner : WasmBehaviour
+{
+    public LODGroup group;
+    public float scale = 0.5f;
+
+    [ExternallyVisible]
+    public void ApplyHighDetail()
+    {
+        LOD[] lods = group.GetLODs();
+        for (int i = 0; i < lods.Length; i++)
+        {
+            LOD lod = lods[i];
+            lod.screenRelativeTransitionHeight *= scale;
+            Debug.Log($"LOD {i}: {lod.renderers.Length} renderers, switch at {lod.screenRelativeTransitionHeight}");
+            lods[i] = lod;
+        }
+        group.SetLODs(lods);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lod) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fadeTransitionWidth`](#fadetransitionwidth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`renderers`](#renderers) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`screenRelativeTransitionHeight`](#screenrelativetransitionheight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### fadeTransitionWidth
+
+The share of the level's range used for cross fading, used when the group's fade mode is CrossFade without animation. LOD is a struct, so write the copy back into the array. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WiderFade : WasmBehaviour
+{
+    public LODGroup group;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        LOD[] lods = group.GetLODs();
+        for (int i = 0; i < lods.Length; i++)
+        {
+            LOD lod = lods[i];
+            lod.fadeTransitionWidth = 0.3f;
+            lods[i] = lod;
+        }
+        group.SetLODs(lods);
+    }
+}
+```
+
+Combine with [`LODGroup.fadeMode`](/wasm/api/types/unityengine/lodgroup#fademode), [`LOD.screenRelativeTransitionHeight`](/wasm/api/types/unityengine/lod#screenrelativetransitionheight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lod/fadetransitionwidth).
+
+### renderers
+
+The renderers shown for the level. Here the lowest level stops casting shadows to save performance. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HideLastLevel : WasmBehaviour
+{
+    public LODGroup group;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        LOD[] lods = group.GetLODs();
+        LOD last = lods[lods.Length - 1];
+        foreach (Renderer r in last.renderers) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        group.SetLODs(lods);
+    }
+}
+```
+
+Combine with [`Renderer.shadowCastingMode`](/wasm/api/types/unityengine/renderer#shadowcastingmode), [`LODGroup.GetLODs`](/wasm/api/types/unityengine/lodgroup#getlods). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lod/renderers).
+
+### screenRelativeTransitionHeight
+
+The screen height fraction below which the next level takes over. Raising it on the last level culls the object sooner. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CullSooner : WasmBehaviour
+{
+    public LODGroup group;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        LOD[] lods = group.GetLODs();
+        LOD last = lods[lods.Length - 1];
+        last.screenRelativeTransitionHeight = 0.1f;
+        lods[lods.Length - 1] = last;
+        group.SetLODs(lods);
+    }
+}
+```
+
+Combine with [`LODGroup.SetLODs`](/wasm/api/types/unityengine/lodgroup#setlods), [`LOD.fadeTransitionWidth`](/wasm/api/types/unityengine/lod#fadetransitionwidth). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/lod/screenrelativetransitionheight).
+
+## Combine with
+
+These are often used together with this type: [`LODGroup`](/wasm/api/types/unityengine/lodgroup), [`LODGroup.SetLODs`](/wasm/api/types/unityengine/lodgroup#setlods), [`Renderer`](/wasm/api/types/unityengine/renderer).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

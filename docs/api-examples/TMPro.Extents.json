@@ -1,0 +1,26 @@
+{
+  "type": "TMPro.Extents",
+  "summary": "A min and max corner pair that TextMeshPro uses for the bounds of a line of text. You read it from `TMP_LineInfo.lineExtents` after the text has been laid out.",
+  "example": {
+    "title": "Measure each line of a sign",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LineWidthReadout : WasmBehaviour\n{\n    public TextMeshPro label;\n    public float maxLineWidth = 2f;\n\n    void Start()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        TMP_LineInfo[] lines = info.lineInfo;\n        for (int i = 0; i < info.lineCount; i++)\n        {\n            Extents ext = lines[i].lineExtents;\n            float width = ext.max.x - ext.min.x;\n            if (width > maxLineWidth)\n                Debug.Log(\"Line \" + i + \" is too wide: \" + ext.ToString());\n        }\n    }\n}\n",
+    "explanation": "Forces a layout pass, then walks the laid out lines and reads each line's `Extents` to find lines wider than the sign allows. Assign the prop's `TextMeshPro` to `label`."
+  },
+  "combine": [
+    "TMPro.TMP_TextInfo",
+    "TMPro.TMP_TextInfo.lineInfo",
+    "TMPro.TMP_Text.ForceMeshUpdate"
+  ],
+  "members": {
+    "ToString": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LineBoxLog : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void LogLines()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        for (int i = 0; i < info.lineCount; i++)\n            Debug.Log($\"Line {i}: {info.lineInfo[i].lineExtents.ToString()}\");\n    }\n}\n",
+      "explanation": "`ToString` prints the min and max corners of a line's extents, handy for checking line widths while laying out a sign.",
+      "combine": [
+        "TMPro.TMP_TextInfo",
+        "TMPro.TMP_Text.textInfo"
+      ]
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "type": "UnityEngine.Rendering.RenderTargetBinding",
+  "summary": "A full render target description for a CommandBuffer: color targets, depth target and their load and store actions. Pass it to `CommandBuffer.SetRenderTarget`.",
+  "example": {
+    "title": "Clear a texture with explicit load actions",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class PaintCanvasClear : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture canvas;\n\n    [ExternallyVisible]\n    public void ClearCanvas()\n    {\n        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);\n        RenderTargetBinding binding = new RenderTargetBinding(id,\n            RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store,\n            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);\n        Debug.Log($\"Depth load {binding.depthLoadAction}\");\n\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.SetRenderTarget(binding);\n        cmd.ClearRenderTarget(true, true, Color.white);\n        cam.RemoveAllCommandBuffers();\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
+    "explanation": "A paint canvas texture is cleared to white. `DontCare` on load skips reading the old pixels, which saves bandwidth on mobile and standalone headsets."
+  },
+  "combine": [
+    "UnityEngine.Rendering.CommandBuffer.SetRenderTarget",
+    "UnityEngine.RenderTargetSetup",
+    "UnityEngine.Rendering.RenderTargetIdentifier"
+  ],
+  "members": {
+    "colorLoadActions": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class KeepPaint : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture canvas;\n\n\n    [ExternallyVisible]\n    public void Setup()\n    {\n        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);\n        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,\n            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);\n        binding.colorLoadActions = new RenderBufferLoadAction[] { RenderBufferLoadAction.Load };\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.SetRenderTarget(binding);\n        cmd.ClearRenderTarget(false, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
+      "explanation": "colorLoadActions says, per color target, whether existing pixels are loaded before drawing. Load keeps earlier paint strokes on a canvas texture.",
+      "combine": [
+        "UnityEngine.Rendering.RenderTargetBinding.colorStoreActions"
+      ]
+    },
+    "colorRenderTargets": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SecondCanvas : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture canvas;\n    public RenderTexture overlay;\n\n    [ExternallyVisible]\n    public void Setup()\n    {\n        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);\n        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,\n            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);\n        binding.colorRenderTargets = new RenderTargetIdentifier[] { new RenderTargetIdentifier(overlay) };\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.SetRenderTarget(binding);\n        cmd.ClearRenderTarget(false, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
+      "explanation": "colorRenderTargets is the array of color targets the binding draws into. Replacing it redirects the clear to an overlay texture.",
+      "combine": [
+        "UnityEngine.Rendering.RenderTargetBinding.colorLoadActions"
+      ]
+    },
+    "colorStoreActions": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class StoreColor : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture canvas;\n\n\n    [ExternallyVisible]\n    public void Setup()\n    {\n        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);\n        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,\n            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);\n        binding.colorStoreActions = new RenderBufferStoreAction[] { RenderBufferStoreAction.Store };\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.SetRenderTarget(binding);\n        cmd.ClearRenderTarget(false, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
+      "explanation": "colorStoreActions says, per color target, whether results are kept after drawing. Store is required for a texture you read later.",
+      "combine": [
+        "UnityEngine.Rendering.RenderTargetBinding.colorLoadActions"
+      ]
+    },
+    "depthLoadAction": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class FreshDepth : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture canvas;\n\n\n    [ExternallyVisible]\n    public void Setup()\n    {\n        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);\n        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,\n            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);\n        binding.depthLoadAction = RenderBufferLoadAction.Clear;\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.SetRenderTarget(binding);\n        cmd.ClearRenderTarget(false, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
+      "explanation": "depthLoadAction controls how the depth buffer starts. Clear gives each pass a fresh depth buffer.",
+      "combine": [
+        "UnityEngine.Rendering.RenderTargetBinding.depthStoreAction"
+      ]
+    },
+    "depthRenderTarget": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SharedDepth : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture canvas;\n    public RenderTexture depthTexture;\n\n    [ExternallyVisible]\n    public void Setup()\n    {\n        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);\n        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,\n            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);\n        binding.depthRenderTarget = new RenderTargetIdentifier(depthTexture);\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.SetRenderTarget(binding);\n        cmd.ClearRenderTarget(false, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
+      "explanation": "depthRenderTarget is the depth buffer the binding uses. Pointing it at a separate texture lets several passes share one depth buffer.",
+      "combine": [
+        "UnityEngine.Rendering.RenderTargetBinding.depthLoadAction"
+      ]
+    },
+    "depthStoreAction": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class DropDepth : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture canvas;\n\n\n    [ExternallyVisible]\n    public void Setup()\n    {\n        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);\n        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,\n            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);\n        binding.depthStoreAction = RenderBufferStoreAction.DontCare;\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.SetRenderTarget(binding);\n        cmd.ClearRenderTarget(false, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
+      "explanation": "depthStoreAction controls whether depth is kept after the pass. DontCare saves bandwidth when nothing reads depth afterwards.",
+      "combine": [
+        "UnityEngine.Rendering.RenderTargetBinding.depthLoadAction"
+      ]
+    },
+    "flags": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ReadOnlyDepth : WasmBehaviour\n{\n    public Camera cam;\n    public RenderTexture canvas;\n\n\n    [ExternallyVisible]\n    public void Setup()\n    {\n        RenderTargetIdentifier id = new RenderTargetIdentifier(canvas);\n        RenderTargetBinding binding = new RenderTargetBinding(id, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,\n            id, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.DontCare);\n        binding.flags = RenderTargetFlags.ReadOnlyDepth;\n        CommandBuffer cmd = new CommandBuffer();\n        cmd.SetRenderTarget(binding);\n        cmd.ClearRenderTarget(false, true, Color.black);\n        cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque, cmd);\n    }\n}\n",
+      "explanation": "flags marks depth or stencil as read only for the pass, so a shader can sample the depth buffer it is also testing against.",
+      "combine": [
+        "UnityEngine.Rendering.RenderTargetFlags"
+      ]
+    }
+  }
+}

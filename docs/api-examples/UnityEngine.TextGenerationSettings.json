@@ -1,0 +1,188 @@
+{
+  "type": "UnityEngine.TextGenerationSettings",
+  "summary": "The settings legacy UI text uses to lay out a string: font, size, wrap modes and extents. Get them from `Text.GetGenerationSettings` and pass them to a TextGenerator.",
+  "example": {
+    "title": "Measure a label before setting it",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FitLabel : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void SetMessage(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.fontSize = 32;\n        settings.resizeTextForBestFit = false;\n        float width = label.cachedTextGeneratorForLayout.GetPreferredWidth(message, settings) / label.pixelsPerUnit;\n        label.fontSize = width > label.rectTransform.rect.width ? 20 : 32;\n        label.text = message;\n    }\n}\n",
+    "explanation": "The message is measured at 32 pt with the label settings. If it would not fit, the label falls back to 20 pt before showing it."
+  },
+  "combine": [
+    "UnityEngine.TextGenerator",
+    "UnityEngine.UI.Text"
+  ],
+  "members": {
+    "alignByGeometry": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class GeometryAlign : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.alignByGeometry = true;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"Glyph aligned text uses {gen.lineCount} lines\");\n    }\n}\n",
+      "explanation": "`alignByGeometry` aligns using the glyphs' actual shapes instead of their font metrics, matching what a Text with Align By Geometry renders. Populating a generator with the edited settings measures that layout without touching the label.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.UI.Text.alignByGeometry"
+      ]
+    },
+    "color": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ColorPreview : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.color = Color.red;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"Generated {gen.vertexCount} vertices tinted {settings.color}\");\n    }\n}\n",
+      "explanation": "`color` is the vertex color the generator writes into the mesh. Reading the vertex count after populating shows how many tinted vertices the message would need.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.TextGenerator.vertexCount"
+      ]
+    },
+    "font": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class FontCompare : WasmBehaviour\n{\n    public Text label;\n    public Font altFont;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.font = altFont;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"With {settings.font.name} the message needs {gen.lineCount} lines\");\n    }\n}\n",
+      "explanation": "`font` picks the Font used for generation. Measuring the same message with an alternate font shows whether a switch would overflow the sign.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.UI.Text.font"
+      ]
+    },
+    "fontSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SizeProbe : WasmBehaviour\n{\n    public Text label;\n    public int size = 40;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.fontSize = size;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        label.fontSize = gen.lineCount > 2 ? size / 2 : size;\n    }\n}\n",
+      "explanation": "`fontSize` sets the point size for the measurement. If the message would take more than two lines at the requested size, the label drops to half size instead.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.UI.Text.fontSize"
+      ]
+    },
+    "fontStyle": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BoldFit : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.fontStyle = FontStyle.Bold;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        label.fontStyle = gen.lineCount <= 1 ? FontStyle.Bold : FontStyle.Normal;\n    }\n}\n",
+      "explanation": "`fontStyle` measures as bold, italic or both. The label uses bold only if the bold version still fits on one line.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.UI.Text.fontStyle"
+      ]
+    },
+    "generateOutOfBounds": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class OverflowCheck : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.generateOutOfBounds = false;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"{gen.characterCountVisible} of {message.Length} characters fit\");\n    }\n}\n",
+      "explanation": "With `generateOutOfBounds` off, characters outside the rect are not generated, so `characterCountVisible` tells you how much of the message actually fits.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.TextGenerator.characterCountVisible"
+      ]
+    },
+    "generationExtents": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class WiderBox : WasmBehaviour\n{\n    public Text label;\n    public float extraWidth = 100f;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.generationExtents += new Vector2(extraWidth, 0f);\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"In a wider box the text needs {gen.lineCount} lines\");\n    }\n}\n",
+      "explanation": "`generationExtents` is the size of the box text is laid out in. Widening it before populating answers whether a bigger sign would avoid wrapping.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.RectTransform.sizeDelta"
+      ]
+    },
+    "horizontalOverflow": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NoWrapWidth : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.horizontalOverflow = HorizontalWrapMode.Overflow;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"Unwrapped width {gen.rectExtents.width:F0}\");\n    }\n}\n",
+      "explanation": "`horizontalOverflow` set to `Overflow` disables wrapping, so `rectExtents` reports how wide the message is on a single line.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.UI.Text.horizontalOverflow"
+      ]
+    },
+    "lineSpacing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TightLines : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.lineSpacing = 0.8f;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"Tight spacing height {gen.rectExtents.height:F0}\");\n    }\n}\n",
+      "explanation": "`lineSpacing` scales the gap between lines. Measuring at 0.8 shows how much height tighter spacing saves on a long notice.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.UI.Text.lineSpacing"
+      ]
+    },
+    "pivot": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PivotInfo : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.pivot = new Vector2(0f, 1f);\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"Top left pivot extents {gen.rectExtents}\");\n    }\n}\n",
+      "explanation": "`pivot` is the point of the rect text is generated around, here the top left corner, which shifts the returned `rectExtents`.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.RectTransform.pivot"
+      ]
+    },
+    "resizeTextForBestFit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BestFitProbe : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.resizeTextForBestFit = true;\n        settings.resizeTextMinSize = 10;\n        settings.resizeTextMaxSize = 60;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        label.fontSize = gen.fontSizeUsedForBestFit;\n    }\n}\n",
+      "explanation": "`resizeTextForBestFit` lets the generator pick the largest size between min and max that fits. `fontSizeUsedForBestFit` reports that size so the label can use it as a fixed size.",
+      "combine": [
+        "UnityEngine.TextGenerationSettings.resizeTextMinSize",
+        "UnityEngine.TextGenerationSettings.resizeTextMaxSize",
+        "UnityEngine.TextGenerator.fontSizeUsedForBestFit"
+      ]
+    },
+    "resizeTextMaxSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MaxFit : WasmBehaviour\n{\n    public Text label;\n    public int maxSize = 80;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.resizeTextForBestFit = true;\n        settings.resizeTextMaxSize = maxSize;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"Best fit chose {gen.fontSizeUsedForBestFit}, cap {settings.resizeTextMaxSize}\");\n    }\n}\n",
+      "explanation": "`resizeTextMaxSize` is the upper limit best fit may grow to; short messages hit this cap instead of filling the whole sign.",
+      "combine": [
+        "UnityEngine.TextGenerationSettings.resizeTextForBestFit",
+        "UnityEngine.TextGenerationSettings.resizeTextMinSize"
+      ]
+    },
+    "resizeTextMinSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class MinFit : WasmBehaviour\n{\n    public Text label;\n    public int minSize = 14;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.resizeTextForBestFit = true;\n        settings.resizeTextMinSize = minSize;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        if (gen.fontSizeUsedForBestFit <= minSize) Debug.Log(\"Message too long even at minimum size\");\n    }\n}\n",
+      "explanation": "`resizeTextMinSize` is the smallest size best fit may shrink to. If the chosen size equals it, the message probably still overflows.",
+      "combine": [
+        "UnityEngine.TextGenerationSettings.resizeTextForBestFit",
+        "UnityEngine.TextGenerationSettings.resizeTextMaxSize"
+      ]
+    },
+    "richText": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PlainCount : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.richText = false;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"Without rich text parsing: {gen.characterCount} characters\");\n    }\n}\n",
+      "explanation": "With `richText` off, tags like `<b>` are measured as literal characters, which shows how a message would look on a label that ignores markup.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.UI.Text.supportRichText"
+      ]
+    },
+    "scaleFactor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ScaledMeasure : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.scaleFactor = label.canvas.scaleFactor;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"At canvas scale {settings.scaleFactor}: {gen.lineCount} lines\");\n    }\n}\n",
+      "explanation": "`scaleFactor` is the canvas scale the text is generated at. Matching the canvas scale gives measurements in the same units the label renders.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.Canvas.scaleFactor"
+      ]
+    },
+    "textAnchor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class CenterAnchor : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.textAnchor = TextAnchor.MiddleCenter;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"Centered extents {gen.rectExtents}\");\n    }\n}\n",
+      "explanation": "`textAnchor` aligns the text inside the generation box, so the extents move with the anchor even though the size stays the same.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.UI.Text.alignment"
+      ]
+    },
+    "updateBounds": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class BoundsMeasure : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.updateBounds = true;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"Bounds {gen.rectExtents.size}\");\n    }\n}\n",
+      "explanation": "`updateBounds` asks the generator to compute the bounding rect while populating, which `rectExtents` then reports.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.TextGenerator.rectExtents"
+      ]
+    },
+    "verticalOverflow": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class TallMeasure : WasmBehaviour\n{\n    public Text label;\n\n    [ExternallyVisible]\n    public void Measure(string message)\n    {\n        TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);\n        settings.verticalOverflow = VerticalWrapMode.Overflow;\n        TextGenerator gen = label.cachedTextGeneratorForLayout;\n        gen.Populate(message, settings);\n        Debug.Log($\"Full message needs {gen.lineCount} lines\");\n    }\n}\n",
+      "explanation": "With `verticalOverflow` set to `Overflow` no lines are cut off at the bottom, so `lineCount` covers the whole message.",
+      "combine": [
+        "UnityEngine.TextGenerator.Populate",
+        "UnityEngine.UI.Text.verticalOverflow"
+      ]
+    },
+    "Equals": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SettingsCache : WasmBehaviour\n{\n    public Text label;\n    private TextGenerationSettings lastSettings;\n    private bool hasLast;\n\n    void Update()\n    {\n        TextGenerationSettings now = label.GetGenerationSettings(label.rectTransform.rect.size);\n        if (hasLast && now.Equals(lastSettings)) return;\n        lastSettings = now;\n        hasLast = true;\n        Debug.Log(\"Label layout settings changed, remeasuring\");\n    }\n}\n",
+      "explanation": "`Equals` compares every field of two settings. Caching the last settings lets a script remeasure only when the label's font, size or box really changed.",
+      "combine": [
+        "UnityEngine.UI.Text.GetGenerationSettings",
+        "UnityEngine.TextGenerator.Populate"
+      ]
+    }
+  }
+}

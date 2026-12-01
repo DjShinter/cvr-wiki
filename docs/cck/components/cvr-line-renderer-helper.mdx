@@ -1,0 +1,31 @@
+---
+title: "CVR Line Renderer Helper"
+description: "Drives a LineRenderer's vertex positions from a list of transforms each LateUpdate."
+tags: [cck, components, rendering]
+source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
+---
+
+TL;DR: Copies the positions of a list of transforms into a [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) every frame, so you can draw a line between moving bones or objects without a script.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Fields
+
+| Name           | Type              | Description |
+|----------------|-------------------|-------------|
+| `lineRenderer` | `LineRenderer`    | Target line. Nothing happens if empty. |
+| `points`       | `List<Transform>` | Transforms that become the line's vertices, in order. |
+
+## Behaviour
+
+On `Start` the line's `positionCount` is set to the number of entries in `points`. Every `LateUpdate` each non-empty entry is written as the next vertex. If the line doesn't use world space, positions are converted into the line renderer's local space first.
+
+Empty entries are skipped but still count toward `positionCount`, so trailing vertices keep their old positions. Fill every slot, or keep the list free of gaps.
+
+## Related
+
+See [CVR Material Updater](cvr-material-updater).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRLineRendererHelper` in `Assembly-CSharp.dll`.

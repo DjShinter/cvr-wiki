@@ -1,0 +1,307 @@
+---
+title: "RaycastHit2D"
+description: "UnityEngine.RaycastHit2D for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The result of a 2D raycast or shape cast. Unlike the 3D version it is returned directly; test `collider != null` to see whether it hit. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.RaycastHit2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Ground check for a 2D character** (world script). The character only jumps when a short ray below it hits the ground layer. `normal` tells you the slope it stands on. The jump replaces the vertical speed with an `Impulse` scaled by the mass, because Rigidbody2D `velocity` is not bound in the current game build.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Ground2D : WasmBehaviour
+{
+    public Rigidbody2D body;
+    public LayerMask ground;
+    public float jumpSpeed = 6f;
+
+    [ExternallyVisible]
+    public void Jump()
+    {
+        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 0.6f, ground);
+        if (hit.collider == null) return;
+        Debug.Log($"Standing on {hit.collider.name}, {hit.distance:F2} below, slope {hit.normal}");
+        Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);
+        body.AddForce(new Vector2(0f, jumpSpeed - v.y) * body.mass, ForceMode2D.Impulse);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`centroid`](#centroid) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`collider`](#collider) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CompareTo`](#compareto) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`distance`](#distance) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fraction`](#fraction) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normal`](#normal) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`point`](#point) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rigidbody`](#rigidbody) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`transform`](#transform) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### centroid
+
+centroid is where the center of the cast shape is when it touches something. A shadow marker shows exactly where the ball would land. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CircleCastLanding : WasmBehaviour
+{
+    public Rigidbody2D ball;
+    public LayerMask ground;
+    public Transform shadow;
+
+    void Update()
+    {
+        RaycastHit2D hit = Physics2D.CircleCast(ball.position, 0.25f, Vector2.down, 10f, ground);
+        if (hit.collider != null) shadow.position = hit.centroid;
+    }
+}
+```
+
+Combine with [`RaycastHit2D.point`](/wasm/api/types/unityengine/raycasthit2d#point), [`Physics2D.CircleCast`](/wasm/api/types/unityengine/physics2d#circlecast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/centroid).
+
+### collider
+
+collider is the Collider2D that was hit, null when nothing was hit. Checking it is the usual way to test whether the ray hit at all. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GroundType : WasmBehaviour
+{
+    public Rigidbody2D body;
+    public LayerMask ground;
+
+    void FixedUpdate()
+    {
+        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);
+        if (hit.collider == null) return;
+        Debug.Log("Standing on " + hit.collider.name);
+    }
+}
+```
+
+Combine with [`RaycastHit2D.rigidbody`](/wasm/api/types/unityengine/raycasthit2d#rigidbody), [`RaycastHit2D.transform`](/wasm/api/types/unityengine/raycasthit2d#transform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/collider).
+
+### CompareTo
+
+CompareTo orders hits by their fraction along the ray, so sorting with it lists the closest hit first. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NearestHits : WasmBehaviour
+{
+    public LayerMask targets;
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        RaycastHit2D[] hits = Physics2D.RaycastAll(transform.position, Vector2.right, 20f, targets);
+        System.Array.Sort(hits, (a, b) => a.CompareTo(b));
+        foreach (RaycastHit2D hit in hits)
+            Debug.Log($"{hit.collider.name} at {hit.distance:F1}");
+    }
+}
+```
+
+Combine with [`RaycastHit2D.fraction`](/wasm/api/types/unityengine/raycasthit2d#fraction), [`Physics2D.RaycastAll`](/wasm/api/types/unityengine/physics2d#raycastall). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/compareto).
+
+### distance
+
+distance is how far along the ray the hit is. A hover board pushes up harder the closer it gets to the ground. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoverBoard : WasmBehaviour
+{
+    public Rigidbody2D body;
+    public LayerMask ground;
+    public float hoverHeight = 1f;
+    public float spring = 20f;
+
+    void FixedUpdate()
+    {
+        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);
+        if (hit.collider == null) return;
+        float push = (hoverHeight - hit.distance) * spring;
+        body.AddForce(Vector2.up * push);
+    }
+}
+```
+
+Combine with [`RaycastHit2D.fraction`](/wasm/api/types/unityengine/raycasthit2d#fraction), [`RaycastHit2D.point`](/wasm/api/types/unityengine/raycasthit2d#point). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/distance).
+
+### fraction
+
+fraction is the hit distance as a share of the ray length, from 0 to 1. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RayProgress : WasmBehaviour
+{
+    public Rigidbody2D body;
+    public LayerMask ground;
+
+    void FixedUpdate()
+    {
+        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);
+        if (hit.collider == null) return;
+        Debug.Log($"Hit after {hit.fraction * 100f:F0}% of the ray");
+    }
+}
+```
+
+Combine with [`RaycastHit2D.distance`](/wasm/api/types/unityengine/raycasthit2d#distance), [`RaycastHit2D.CompareTo`](/wasm/api/types/unityengine/raycasthit2d#compareto). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/fraction).
+
+### normal
+
+normal is the surface direction at the hit. On slopes steeper than the limit, the player gets pushed downhill. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlopeSlide : WasmBehaviour
+{
+    public Rigidbody2D body;
+    public LayerMask ground;
+    public float maxSlope = 40f;
+
+    void FixedUpdate()
+    {
+        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);
+        if (hit.collider == null) return;
+        float slope = Vector2.Angle(hit.normal, Vector2.up);
+        if (slope > maxSlope) body.AddForce(new Vector2(hit.normal.x, 0f) * 10f);
+    }
+}
+```
+
+Combine with [`RaycastHit2D.point`](/wasm/api/types/unityengine/raycasthit2d#point). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/normal).
+
+### point
+
+point is the world position where the ray hit. A dot marker follows it like a laser pointer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LaserDot : WasmBehaviour
+{
+    public Rigidbody2D body;
+    public LayerMask ground;
+    public Transform dot;
+
+    void FixedUpdate()
+    {
+        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);
+        if (hit.collider == null) return;
+        dot.position = hit.point;
+    }
+}
+```
+
+Combine with [`RaycastHit2D.normal`](/wasm/api/types/unityengine/raycasthit2d#normal), [`RaycastHit2D.distance`](/wasm/api/types/unityengine/raycasthit2d#distance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/point).
+
+### rigidbody
+
+rigidbody is the Rigidbody2D of the hit collider, null for static ground. Standing on a moving platform adds some of its velocity, read with `GetPointVelocity` at the hit point, to the player. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MovingPlatformRide : WasmBehaviour
+{
+    public Rigidbody2D body;
+    public LayerMask ground;
+
+    void FixedUpdate()
+    {
+        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);
+        if (hit.collider == null) return;
+        Rigidbody2D platform = hit.rigidbody;
+        if (platform == null) return;
+        Vector2 carry = platform.GetPointVelocity(hit.point);
+        body.AddForce(carry * Time.fixedDeltaTime * body.mass, ForceMode2D.Impulse);
+    }
+}
+```
+
+Combine with [`RaycastHit2D.collider`](/wasm/api/types/unityengine/raycasthit2d#collider), [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/rigidbody).
+
+### transform
+
+transform is the Transform of the hit object, handy for tags, names and parents. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StandOnTag : WasmBehaviour
+{
+    public Rigidbody2D body;
+    public LayerMask ground;
+
+    void FixedUpdate()
+    {
+        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 2f, ground);
+        if (hit.collider == null) return;
+        if (hit.transform.CompareTag("Finish")) Debug.Log("Reached the goal");
+    }
+}
+```
+
+Combine with [`RaycastHit2D.collider`](/wasm/api/types/unityengine/raycasthit2d#collider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/transform).
+
+## Combine with
+
+These are often used together with this type: [`Physics2D`](/wasm/api/types/unityengine/physics2d), [`PhysicsScene2D`](/wasm/api/types/unityengine/physicsscene2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

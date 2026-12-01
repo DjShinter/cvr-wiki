@@ -1,0 +1,53 @@
+{
+  "type": "UnityEngine.EventSystems.BaseRaycaster",
+  "summary": "The base class of UI raycasters such as `GraphicRaycaster`, which decide what UI the pointer hits. It reports the camera used for events and the sort priorities between canvases.",
+  "example": {
+    "title": "Check which camera a menu uses for pointer events",
+    "target": "prop",
+    "code": "using UnityEngine.EventSystems;\nusing UnityEngine.UI;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class RaycasterInfo : WasmBehaviour\n{\n    public GraphicRaycaster menuRaycaster;\n    public Canvas menuCanvas;\n\n    void Start()\n    {\n        BaseRaycaster raycaster = menuRaycaster;\n        Camera cam = raycaster.eventCamera;\n        Debug.Log(\"Menu pointer camera: \" + (cam != null ? cam.name : \"none\"));\n        Debug.Log(\"Sort \" + raycaster.sortOrderPriority + \", render \" + raycaster.renderOrderPriority);\n\n        if (raycaster.rootRaycaster != raycaster)\n            Debug.Log(\"Nested canvas, root raycaster is on \" + raycaster.rootRaycaster.name);\n        menuCanvas.sortingOrder = 10;\n    }\n}\n",
+    "explanation": "Treats the menu's `GraphicRaycaster` as a `BaseRaycaster` to log the event camera and sort priorities, which helps when a world space menu does not react to the laser pointer. A nested canvas reports its root raycaster."
+  },
+  "combine": [
+    "UnityEngine.UI.GraphicRaycaster",
+    "UnityEngine.Canvas",
+    "UnityEngine.EventSystems.UIBehaviour"
+  ],
+  "members": {
+    "eventCamera": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.EventSystems;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PointerCameraCheck : WasmBehaviour\n{\n    public GraphicRaycaster menuRaycaster;\n    public Canvas menu;\n\n    void Start()\n    {\n        BaseRaycaster raycaster = menuRaycaster;\n        if (raycaster.eventCamera == null)\n            Debug.LogWarning($\"{menu.name} has no event camera; world space UI may not take clicks\");\n    }\n}\n",
+      "explanation": "`eventCamera` is the camera the raycaster uses for pointer rays. A world space canvas without one is a common reason a menu ignores clicks.",
+      "combine": [
+        "UnityEngine.Canvas.worldCamera",
+        "UnityEngine.UI.GraphicRaycaster"
+      ]
+    },
+    "renderOrderPriority": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.EventSystems;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class RenderOrderLog : WasmBehaviour\n{\n    public GraphicRaycaster[] raycasters;\n\n    void Start()\n    {\n        foreach (BaseRaycaster r in raycasters)\n            Debug.Log($\"{r.name}: render order {r.renderOrderPriority}, sort {r.sortOrderPriority}\");\n    }\n}\n",
+      "explanation": "`renderOrderPriority` comes from the canvas render order and decides which UI gets a click when canvases overlap.",
+      "combine": [
+        "UnityEngine.EventSystems.BaseRaycaster.sortOrderPriority",
+        "UnityEngine.Canvas.renderOrder"
+      ]
+    },
+    "rootRaycaster": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.EventSystems;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class NestedCanvasCheck : WasmBehaviour\n{\n    public GraphicRaycaster popupRaycaster;\n\n    void Start()\n    {\n        BaseRaycaster root = popupRaycaster.rootRaycaster;\n        if (root != popupRaycaster)\n            Debug.Log($\"Popup raycasts are handled under {root.name}\");\n    }\n}\n",
+      "explanation": "`rootRaycaster` is the raycaster on the top canvas of a nested canvas tree, useful when a popup sits inside another menu.",
+      "combine": [
+        "UnityEngine.EventSystems.BaseRaycaster.eventCamera",
+        "UnityEngine.Canvas.rootCanvas"
+      ]
+    },
+    "sortOrderPriority": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.EventSystems;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PopupOnTop : WasmBehaviour\n{\n    public GraphicRaycaster popup;\n    public Canvas popupCanvas;\n\n    [ExternallyVisible]\n    public void Open()\n    {\n        popupCanvas.sortingOrder = 50;\n        Debug.Log($\"Popup sort priority now {((BaseRaycaster)popup).sortOrderPriority}\");\n    }\n}\n",
+      "explanation": "`sortOrderPriority` follows the canvas sorting order. Raising the popup canvas order makes its buttons win clicks over the menu behind it.",
+      "combine": [
+        "UnityEngine.Canvas.sortingOrder",
+        "UnityEngine.EventSystems.BaseRaycaster.renderOrderPriority"
+      ]
+    }
+  }
+}

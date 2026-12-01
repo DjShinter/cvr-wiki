@@ -1,0 +1,62 @@
+{
+  "type": "UnityEngine.CombineInstance",
+  "summary": "One mesh plus its transform matrix and submesh index, used as input to `Mesh.CombineMeshes` to merge several meshes into one draw call.",
+  "example": {
+    "title": "Merge a stack of blocks into one mesh",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BlockMerger : WasmBehaviour\n{\n    public MeshFilter[] blocks;\n    public MeshFilter merged;\n\n    [ExternallyVisible]\n    public void Merge()\n    {\n        CombineInstance[] parts = new CombineInstance[blocks.Length];\n        Matrix4x4 toLocal = merged.transform.worldToLocalMatrix;\n        for (int i = 0; i < blocks.Length; i++)\n        {\n            parts[i].mesh = blocks[i].sharedMesh;\n            parts[i].subMeshIndex = 0;\n            parts[i].transform = toLocal * blocks[i].transform.localToWorldMatrix;\n            blocks[i].gameObject.SetActive(false);\n        }\n        merged.mesh.CombineMeshes(parts, true, true);\n    }\n}\n",
+    "explanation": "Builds one `CombineInstance` per block with its mesh and its transform relative to the merged object, then merges them into the target mesh and hides the originals. All blocks should share one material."
+  },
+  "combine": [
+    "UnityEngine.Mesh.CombineMeshes",
+    "UnityEngine.MeshFilter",
+    "UnityEngine.Transform.localToWorldMatrix"
+  ],
+  "members": {
+    "lightmapScaleOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MergeLightmapped : WasmBehaviour\n{\n    public MeshFilter[] blocks;\n    public MeshFilter merged;\n\n    [ExternallyVisible]\n    public void Merge()\n    {\n        CombineInstance[] parts = new CombineInstance[blocks.Length];\n        Matrix4x4 toLocal = merged.transform.worldToLocalMatrix;\n        for (int i = 0; i < blocks.Length; i++)\n        {\n            parts[i].mesh = blocks[i].sharedMesh;\n            parts[i].transform = toLocal * blocks[i].transform.localToWorldMatrix;\n            MeshRenderer r = blocks[i].GetComponent<MeshRenderer>();\n            parts[i].lightmapScaleOffset = r.lightmapScaleOffset;\n        }\n        merged.mesh.CombineMeshes(parts, true, true, true);\n    }\n}\n",
+      "explanation": "The baked lightmap scale and offset for this part. Copying it from each renderer and passing true for lightmap data keeps baked lighting when merging static pieces.",
+      "combine": [
+        "UnityEngine.Renderer.lightmapScaleOffset",
+        "UnityEngine.Mesh.CombineMeshes"
+      ]
+    },
+    "mesh": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MergeMeshes : WasmBehaviour\n{\n    public MeshFilter[] blocks;\n    public MeshFilter merged;\n\n    [ExternallyVisible]\n    public void Merge()\n    {\n        CombineInstance[] parts = new CombineInstance[blocks.Length];\n        Matrix4x4 toLocal = merged.transform.worldToLocalMatrix;\n        for (int i = 0; i < blocks.Length; i++)\n        {\n            parts[i].mesh = blocks[i].sharedMesh;\n            parts[i].transform = toLocal * blocks[i].transform.localToWorldMatrix;\n            blocks[i].gameObject.SetActive(false);\n        }\n        merged.mesh.CombineMeshes(parts, true, true, true);\n    }\n}\n",
+      "explanation": "The mesh to add. Use `sharedMesh` so reading it doesn't create a copy of each block's mesh.",
+      "combine": [
+        "UnityEngine.CombineInstance.transform",
+        "UnityEngine.MeshFilter.sharedMesh"
+      ]
+    },
+    "realtimeLightmapScaleOffset": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MergeRealtimeGI : WasmBehaviour\n{\n    public MeshFilter[] blocks;\n    public MeshFilter merged;\n\n    [ExternallyVisible]\n    public void Merge()\n    {\n        CombineInstance[] parts = new CombineInstance[blocks.Length];\n        Matrix4x4 toLocal = merged.transform.worldToLocalMatrix;\n        for (int i = 0; i < blocks.Length; i++)\n        {\n            parts[i].mesh = blocks[i].sharedMesh;\n            parts[i].transform = toLocal * blocks[i].transform.localToWorldMatrix;\n            MeshRenderer r = blocks[i].GetComponent<MeshRenderer>();\n            parts[i].realtimeLightmapScaleOffset = r.realtimeLightmapScaleOffset;\n        }\n        merged.mesh.CombineMeshes(parts, true, true, true);\n    }\n}\n",
+      "explanation": "The realtime GI lightmap scale and offset for this part, copied from the source renderer.",
+      "combine": [
+        "UnityEngine.CombineInstance.lightmapScaleOffset",
+        "UnityEngine.Renderer.realtimeLightmapScaleOffset"
+      ]
+    },
+    "subMeshIndex": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FirstSubmesh : WasmBehaviour\n{\n    public MeshFilter[] blocks;\n    public MeshFilter merged;\n    public int useSubmesh;\n\n    [ExternallyVisible]\n    public void Merge()\n    {\n        CombineInstance[] parts = new CombineInstance[blocks.Length];\n        Matrix4x4 toLocal = merged.transform.worldToLocalMatrix;\n        for (int i = 0; i < blocks.Length; i++)\n        {\n            parts[i].mesh = blocks[i].sharedMesh;\n            parts[i].transform = toLocal * blocks[i].transform.localToWorldMatrix;\n            parts[i].subMeshIndex = Mathf.Min(useSubmesh, blocks[i].sharedMesh.subMeshCount - 1);\n        }\n        merged.mesh.CombineMeshes(parts, true, true, true);\n    }\n}\n",
+      "explanation": "Which submesh of the source mesh to take. Each CombineInstance takes one submesh, so add one per submesh to merge multi material meshes.",
+      "combine": [
+        "UnityEngine.CombineInstance.mesh",
+        "UnityEngine.Mesh.subMeshCount"
+      ]
+    },
+    "transform": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MergeInPlace : WasmBehaviour\n{\n    public MeshFilter[] blocks;\n    public MeshFilter merged;\n\n    [ExternallyVisible]\n    public void Merge()\n    {\n        CombineInstance[] parts = new CombineInstance[blocks.Length];\n        Matrix4x4 toLocal = merged.transform.worldToLocalMatrix;\n        for (int i = 0; i < blocks.Length; i++)\n        {\n            parts[i].mesh = blocks[i].sharedMesh;\n            parts[i].transform = toLocal * blocks[i].transform.localToWorldMatrix;\n            Debug.Log($\"Part {i} offset {parts[i].transform.GetColumn(3)}\");\n        }\n        merged.mesh.CombineMeshes(parts, true, true, true);\n    }\n}\n",
+      "explanation": "The matrix applied to the part's vertices. Multiplying the target's world to local matrix by each block's local to world matrix keeps every piece where it was.",
+      "combine": [
+        "UnityEngine.Transform.worldToLocalMatrix",
+        "UnityEngine.CombineInstance.mesh"
+      ]
+    }
+  }
+}

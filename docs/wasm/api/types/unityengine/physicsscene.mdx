@@ -1,0 +1,378 @@
+---
+title: "PhysicsScene"
+description: "UnityEngine.PhysicsScene for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The 3D physics world of a scene. `Physics.defaultPhysicsScene` gives the main one, and its query methods match the `Physics` ones. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.PhysicsScene](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Raycast through the default physics scene** (prop script). A laser pointer prop casts through the default physics scene and ends its line at the first hit. The call takes the same arguments as `Physics.Raycast` but always needs the full parameter list.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LaserPointer : WasmBehaviour
+{
+    public Transform tip;
+    public LineRenderer beam;
+    public LayerMask hitLayers;
+
+    void Update()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        if (!scene.IsValid()) return;
+        Vector3 end = tip.position + tip.forward * 20f;
+        if (scene.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f, hitLayers, QueryTriggerInteraction.Ignore))
+            end = hit.point;
+        beam.SetPosition(0, tip.position);
+        beam.SetPosition(1, end);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`BoxCast`](#boxcast) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`CapsuleCast`](#capsulecast) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`InterpolateBodies`](#interpolatebodies) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsEmpty`](#isempty) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsValid`](#isvalid) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Raycast`](#raycast) | static method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ResetInterpolationPoses`](#resetinterpolationposes) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Simulate`](#simulate) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SphereCast`](#spherecast) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ToString`](#tostring) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### BoxCast
+
+`BoxCast` sweeps a box through the scene. Casting the carried box down shows where it would land if dropped, drawn with a LineRenderer. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DropZoneCheck : WasmBehaviour
+{
+    public Transform box;
+    public Vector3 halfExtents = new Vector3(0.25f, 0.25f, 0.25f);
+    public LineRenderer marker;
+
+    void Update()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        if (!scene.BoxCast(box.position, halfExtents, Vector3.down, out RaycastHit hit)) return;
+        marker.SetPosition(0, box.position);
+        marker.SetPosition(1, hit.point);
+    }
+}
+```
+
+Combine with [`RaycastHit`](/wasm/api/types/unityengine/raycasthit), [`PhysicsScene.SphereCast`](/wasm/api/types/unityengine/physicsscene#spherecast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/boxcast).
+
+### CapsuleCast
+
+`CapsuleCast` sweeps a capsule between two points, roughly a standing player. The marker turns red when something occupies the space a player would need. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeleportCheck : WasmBehaviour
+{
+    public Transform marker;
+    public LayerMask blockers;
+    public Renderer markerRenderer;
+
+    void Update()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        Vector3 feet = marker.position + Vector3.up * 0.3f;
+        Vector3 head = marker.position + Vector3.up * 1.5f;
+        bool blocked = scene.CapsuleCast(feet, head, 0.3f, Vector3.up, out RaycastHit hit, 0.1f, blockers, QueryTriggerInteraction.Ignore);
+        markerRenderer.material.color = blocked ? Color.red : Color.green;
+    }
+}
+```
+
+Combine with [`PhysicsScene.SphereCast`](/wasm/api/types/unityengine/physicsscene#spherecast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/capsulecast).
+
+### Equals
+
+`Equals` compares two physics scene handles. Scripts only reach the default scene through `Physics.defaultPhysicsScene`, so this mostly confirms a cached handle still matches it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SceneMatch : WasmBehaviour
+{
+    private PhysicsScene cached;
+
+    void Start()
+    {
+        cached = Physics.defaultPhysicsScene;
+    }
+
+    [ExternallyVisible]
+    public void Check()
+    {
+        Debug.Log($"Cached physics scene is the default: {cached.Equals(Physics.defaultPhysicsScene)}");
+    }
+}
+```
+
+Combine with [`Physics.defaultPhysicsScene`](/wasm/api/types/unityengine/physics#defaultphysicsscene), [`PhysicsScene.IsValid`](/wasm/api/types/unityengine/physicsscene#isvalid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/equals).
+
+### GetHashCode
+
+`GetHashCode` returns a number that identifies the physics scene handle, handy as a key when caching per scene data. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SceneKey : WasmBehaviour
+{
+    void Start()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        int key = scene.GetHashCode();
+        Debug.Log($"Default physics scene key {key} ({scene})");
+    }
+}
+```
+
+Combine with [`PhysicsScene.Equals`](/wasm/api/types/unityengine/physicsscene#equals), [`PhysicsScene.ToString`](/wasm/api/types/unityengine/physicsscene#tostring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/gethashcode).
+
+### InterpolateBodies
+
+`InterpolateBodies` moves interpolated Rigidbodies between their last two physics poses. Unity does this itself for the default scene, so calling it by hand only matters when you step a scene yourself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ManualInterpolation : WasmBehaviour
+{
+    void Update()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        if (scene.IsValid()) scene.InterpolateBodies();
+    }
+}
+```
+
+Combine with [`PhysicsScene.ResetInterpolationPoses`](/wasm/api/types/unityengine/physicsscene#resetinterpolationposes), [`PhysicsScene.Simulate`](/wasm/api/types/unityengine/physicsscene#simulate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/interpolatebodies).
+
+### IsEmpty
+
+`IsEmpty` reports whether the physics scene holds no colliders or bodies at all. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PhysicsPresence : WasmBehaviour
+{
+    void Start()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        Debug.Log(scene.IsEmpty() ? "No physics objects loaded" : "Physics scene has objects");
+    }
+}
+```
+
+Combine with [`PhysicsScene.IsValid`](/wasm/api/types/unityengine/physicsscene#isvalid), [`Physics`](/wasm/api/types/unityengine/physics). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/isempty).
+
+### IsValid
+
+`IsValid` checks the handle points to a live physics scene before querying it, then a simple raycast says whether anything is within five metres. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeRaycast : WasmBehaviour
+{
+    public Transform tip;
+
+    [ExternallyVisible]
+    public void Ping()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        if (!scene.IsValid()) return;
+        bool hit = scene.Raycast(tip.position, tip.forward, 5f, ~0, QueryTriggerInteraction.Ignore);
+        Debug.Log(hit ? "Something ahead" : "Clear");
+    }
+}
+```
+
+Combine with [`PhysicsScene.Raycast`](/wasm/api/types/unityengine/physicsscene#raycast), [`PhysicsScene.IsEmpty`](/wasm/api/types/unityengine/physicsscene#isempty). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/isvalid).
+
+### Raycast
+
+The `Raycast` overload with a `RaycastHit[]` fills a reusable array with every hit along the ray, including triggers here, and returns the count. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MultiHitScanner : WasmBehaviour
+{
+    public Transform scanner;
+    public TMPro.TMP_Text readout;
+    private RaycastHit[] hits = new RaycastHit[8];
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        int count = scene.Raycast(scanner.position, scanner.forward, hits, 20f, ~0, QueryTriggerInteraction.Collide);
+        readout.text = count + " objects in the beam";
+    }
+}
+```
+
+Combine with [`RaycastHit`](/wasm/api/types/unityengine/raycasthit), [`PhysicsScene.SphereCast`](/wasm/api/types/unityengine/physicsscene#spherecast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/raycast).
+
+### ResetInterpolationPoses
+
+`ResetInterpolationPoses` clears the stored poses interpolation blends between, so a teleported Rigidbody does not visibly slide from its old spot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeleportReset : WasmBehaviour
+{
+    public Rigidbody cart;
+    public Transform start;
+
+    [ExternallyVisible]
+    public void ResetCart()
+    {
+        cart.position = start.position;
+        cart.AddForce(-cart.GetPointVelocity(cart.worldCenterOfMass), ForceMode.VelocityChange);
+        Physics.defaultPhysicsScene.ResetInterpolationPoses();
+    }
+}
+```
+
+Combine with [`PhysicsScene.InterpolateBodies`](/wasm/api/types/unityengine/physicsscene#interpolatebodies), [`Rigidbody.position`](/wasm/api/types/unityengine/rigidbody#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/resetinterpolationposes).
+
+### Simulate
+
+`Simulate` advances the physics scene by a time step. ChilloutVR runs the default scene's simulation automatically, so a manual step simply adds one more step on top. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PhysicsStepper : WasmBehaviour
+{
+    public Rigidbody ball;
+
+    [ExternallyVisible]
+    public void Step()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        scene.Simulate(Time.fixedDeltaTime);
+        Debug.Log($"Ball at {ball.position}");
+    }
+}
+```
+
+Combine with [`PhysicsScene.InterpolateBodies`](/wasm/api/types/unityengine/physicsscene#interpolatebodies), [`Time.fixedDeltaTime`](/wasm/api/types/unityengine/time#fixeddeltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/simulate).
+
+### SphereCast
+
+`SphereCast` sweeps a sphere the size of the ball downward. The fake shadow sits where the ball would touch the ground. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BallLanding : WasmBehaviour
+{
+    public Transform ball;
+    public Transform shadow;
+    public LayerMask ground;
+
+    void Update()
+    {
+        PhysicsScene scene = Physics.defaultPhysicsScene;
+        if (scene.SphereCast(ball.position, 0.1f, Vector3.down, out RaycastHit hit, 30f, ground, QueryTriggerInteraction.Ignore))
+            shadow.position = hit.point + hit.normal * 0.01f;
+    }
+}
+```
+
+Combine with [`RaycastHit.normal`](/wasm/api/types/unityengine/raycasthit#normal), [`PhysicsScene.Raycast`](/wasm/api/types/unityengine/physicsscene#raycast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/spherecast).
+
+### ToString
+
+`ToString` returns a short description of the physics scene handle, useful on a debug panel. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SceneName : WasmBehaviour
+{
+    public TMPro.TMP_Text debug;
+
+    void Start()
+    {
+        debug.text = "Physics: " + Physics.defaultPhysicsScene.ToString();
+    }
+}
+```
+
+Combine with [`PhysicsScene.GetHashCode`](/wasm/api/types/unityengine/physicsscene#gethashcode), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicsscene/tostring).
+
+## Combine with
+
+These are often used together with this type: [`Physics.defaultPhysicsScene`](/wasm/api/types/unityengine/physics#defaultphysicsscene), [`RaycastHit`](/wasm/api/types/unityengine/raycasthit), [`LineRenderer`](/wasm/api/types/unityengine/linerenderer).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

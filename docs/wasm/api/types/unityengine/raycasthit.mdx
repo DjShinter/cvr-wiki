@@ -1,0 +1,423 @@
+---
+title: "RaycastHit"
+description: "UnityEngine.RaycastHit for ChilloutVR WASM scripts: 13 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Information about what a raycast hit: point, normal, distance, collider, rigidbody and texture coordinates. It comes back from `Physics.Raycast` and other casts as an `out` value. It has 13 bound members and works in worlds and props. Of these, 1 member is world-only, so props and avatars get a stub that does nothing. In avatars, 12 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.RaycastHit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Push whatever a pointer hits** (prop script). The pointer prop raycasts forward and, if the collider has a rigidbody, pushes it at the exact hit `point`. Pushing a rigidbody needs it to belong to your own content.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ForcePointer : WasmBehaviour
+{
+    public Transform tip;
+    public float push = 4f;
+
+    [ExternallyVisible]
+    public void Push()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 15f)) return;
+        Debug.Log($"Hit {hit.collider.name} at {hit.distance:F1} m, normal {hit.normal}");
+        if (hit.rigidbody != null)
+            hit.rigidbody.AddForceAtPosition(tip.forward * push, hit.point, ForceMode.Impulse);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`articulationBody`](#articulationbody) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`barycentricCoordinate`](#barycentriccoordinate) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`collider`](#collider) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`colliderInstanceID`](#colliderinstanceid) | static property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`distance`](#distance) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`lightmapCoord`](#lightmapcoord) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`normal`](#normal) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`point`](#point) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rigidbody`](#rigidbody) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textureCoord`](#texturecoord) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`textureCoord2`](#texturecoord2) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`transform`](#transform) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`triangleIndex`](#triangleindex) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### articulationBody
+
+`articulationBody` is the ArticulationBody that owns the hit collider, or null. ArticulationBody is stripped in props, so this robot arm poke targets a world. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ArmPoke : WasmBehaviour
+{
+    public Transform tip;
+    public float force = 2f;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        ArticulationBody joint = hit.articulationBody;
+        if (joint == null) return;
+        joint.AddForce(tip.forward * force);
+    }
+}
+```
+
+Combine with [`RaycastHit.rigidbody`](/wasm/api/types/unityengine/raycasthit#rigidbody), [`ArticulationBody`](/wasm/api/types/unityengine/articulationbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/articulationbody).
+
+### barycentricCoordinate
+
+`barycentricCoordinate` gives the weights of the three triangle corners at the hit point. Together with `triangleIndex` it lets you blend per vertex data such as colors. It is only filled for MeshColliders. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VertexColorPicker : WasmBehaviour
+{
+    public Transform tip;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        MeshCollider mc = hit.collider as MeshCollider;
+        if (mc == null) return;
+        Vector3 bary = hit.barycentricCoordinate;
+        Debug.Log($"Hit triangle {hit.triangleIndex} at weights {bary.x:F2}, {bary.y:F2}, {bary.z:F2}");
+    }
+}
+```
+
+Combine with [`RaycastHit.triangleIndex`](/wasm/api/types/unityengine/raycasthit#triangleindex), [`MeshCollider`](/wasm/api/types/unityengine/meshcollider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/barycentriccoordinate).
+
+### collider
+
+`collider` is the Collider that was hit. The scanner shows its name or reports a trigger zone. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TagScanner : WasmBehaviour
+{
+    public Transform tip;
+    public TMPro.TMP_Text readout;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        Collider c = hit.collider;
+        readout.text = c.isTrigger ? "Trigger zone" : "Object: " + c.name;
+    }
+}
+```
+
+Combine with [`Collider`](/wasm/api/types/unityengine/collider), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/collider).
+
+### colliderInstanceID
+
+`colliderInstanceID` is not bound in the current game build, so the call does nothing and returns a default value. Use `collider` instead and compare the colliders directly. The shooting gallery counts consecutive hits on the same target. (prop script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HitCounter : WasmBehaviour
+{
+    public Transform tip;
+    private Collider last;
+    private int streak;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        Collider target = hit.collider;
+        streak = target == last ? streak + 1 : 1;
+        last = target;
+        Debug.Log($"{hit.collider.name} hit {streak} times in a row");
+    }
+}
+```
+
+Combine with [`RaycastHit.collider`](/wasm/api/types/unityengine/raycasthit#collider), [`Object.GetHashCode`](/wasm/api/types/unityengine/object#gethashcode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/colliderinstanceid).
+
+### distance
+
+`distance` is how far along the ray the hit happened, in metres. A laser range finder prop shows it on its screen. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RangeFinder : WasmBehaviour
+{
+    public Transform tip;
+    public TMPro.TMP_Text display;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        display.text = $"{hit.distance:F2} m";
+    }
+}
+```
+
+Combine with [`RaycastHit.point`](/wasm/api/types/unityengine/raycasthit#point), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/distance).
+
+### lightmapCoord
+
+`lightmapCoord` is the lightmap UV at the hit point, useful for debugging baked lighting on world geometry. It needs a MeshCollider on a lightmapped mesh. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightmapProbe : WasmBehaviour
+{
+    public Transform tip;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        Vector2 uv = hit.lightmapCoord;
+        Debug.Log($"Lightmap UV at hit: {uv}");
+    }
+}
+```
+
+Combine with [`RaycastHit.textureCoord2`](/wasm/api/types/unityengine/raycasthit#texturecoord2), [`Renderer.lightmapIndex`](/wasm/api/types/unityengine/renderer#lightmapindex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/lightmapcoord).
+
+### normal
+
+`normal` is the surface direction at the hit. Placing a decal slightly off the surface and facing into it is the classic bullet hole or sticker pattern. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DecalPlacer : WasmBehaviour
+{
+    public Transform tip;
+    public Transform decal;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        decal.position = hit.point + hit.normal * 0.005f;
+        decal.rotation = Quaternion.LookRotation(-hit.normal);
+    }
+}
+```
+
+Combine with [`RaycastHit.point`](/wasm/api/types/unityengine/raycasthit#point). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/normal).
+
+### point
+
+`point` is the world position where the ray hit. The pointer moves a marker object to that spot and plays a sound. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MarkerPointer : WasmBehaviour
+{
+    public Transform tip;
+    public Transform marker;
+    public AudioSource whoosh;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        marker.position = hit.point;
+        whoosh.Play();
+    }
+}
+```
+
+Combine with [`RaycastHit.normal`](/wasm/api/types/unityengine/raycasthit#normal), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/point).
+
+### rigidbody
+
+`rigidbody` is the Rigidbody of the hit collider, or null. The gun pushes non kinematic objects at the exact hit point so they spin realistically. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ImpulseGun : WasmBehaviour
+{
+    public Transform tip;
+    public float impulse = 5f;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        Rigidbody body = hit.rigidbody;
+        if (body == null || body.isKinematic) return;
+        body.AddForceAtPosition(tip.forward * impulse, hit.point, ForceMode.Impulse);
+    }
+}
+```
+
+Combine with [`Rigidbody.AddForceAtPosition`](/wasm/api/types/unityengine/rigidbody#addforceatposition), [`RaycastHit.point`](/wasm/api/types/unityengine/raycasthit#point). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/rigidbody).
+
+### textureCoord
+
+`textureCoord` is the UV at the hit point on a MeshCollider. Converting it to pixels lets players paint on a readable texture. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintCanvas : WasmBehaviour
+{
+    public Transform tip;
+    public Texture2D canvas;
+    public Color brush = Color.red;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        Vector2 uv = hit.textureCoord;
+        canvas.SetPixel((int)(uv.x * canvas.width), (int)(uv.y * canvas.height), brush);
+        canvas.Apply();
+    }
+}
+```
+
+Combine with [`Texture2D.SetPixel`](/wasm/api/types/unityengine/texture2d#setpixel), [`RaycastHit.textureCoord2`](/wasm/api/types/unityengine/raycasthit#texturecoord2). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/texturecoord).
+
+### textureCoord2
+
+`textureCoord2` is the hit position in the mesh's second UV channel, often a unique unwrap used for masks or baked detail. Like the first UV it needs a MeshCollider. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SecondUvProbe : WasmBehaviour
+{
+    public Transform tip;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        Debug.Log($"UV0 {hit.textureCoord}, UV1 {hit.textureCoord2}");
+    }
+}
+```
+
+Combine with [`RaycastHit.textureCoord`](/wasm/api/types/unityengine/raycasthit#texturecoord), [`RaycastHit.lightmapCoord`](/wasm/api/types/unityengine/raycasthit#lightmapcoord). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/texturecoord2).
+
+### transform
+
+`transform` is the Transform of the hit Rigidbody or, without one, of the collider. Walking up to its root finds the object a part belongs to. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ParentFinder : WasmBehaviour
+{
+    public Transform tip;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        Transform t = hit.transform;
+        Transform root = t.root;
+        Debug.Log($"Hit {t.name}, part of {root.name}");
+    }
+}
+```
+
+Combine with [`RaycastHit.collider`](/wasm/api/types/unityengine/raycasthit#collider), [`Transform.root`](/wasm/api/types/unityengine/transform#root). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/transform).
+
+### triangleIndex
+
+`triangleIndex` is the index of the hit triangle on a MeshCollider (-1 otherwise). Multiplying by three gives its first entry in the mesh's triangle array. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TriangleHighlighter : WasmBehaviour
+{
+    public Transform tip;
+    public MeshFilter target;
+
+    [ExternallyVisible]
+    public void Fire()
+    {
+        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;
+        if (hit.triangleIndex < 0) return;
+        int[] tris = target.sharedMesh.triangles;
+        int i = hit.triangleIndex * 3;
+        Debug.Log($"Triangle vertices {tris[i]}, {tris[i + 1]}, {tris[i + 2]}");
+    }
+}
+```
+
+Combine with [`RaycastHit.barycentricCoordinate`](/wasm/api/types/unityengine/raycasthit#barycentriccoordinate), [`Mesh.triangles`](/wasm/api/types/unityengine/mesh#triangles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit/triangleindex).
+
+## Combine with
+
+These are often used together with this type: [`Physics.Raycast`](/wasm/api/types/unityengine/physics#raycast), [`Rigidbody.AddForceAtPosition`](/wasm/api/types/unityengine/rigidbody#addforceatposition), [`PhysicsScene`](/wasm/api/types/unityengine/physicsscene).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,945 @@
+---
+title: "ParticleSystem.NoiseModule"
+description: "UnityEngine.ParticleSystem.NoiseModule for ChilloutVR WASM scripts: 30 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Adds turbulence to particle movement. Get it from `particleSystem.noise`; strength, frequency and scroll speed shape the motion. It has 30 bound members and works in worlds and props. In avatars, 30 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.NoiseModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Magic dust that swirls harder when used** (prop script). `Cast` kicks the noise `strength` and scroll speed up, and `Update` eases them back over two seconds so the swirl settles again.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwirlDust : WasmBehaviour
+{
+    public ParticleSystem dust;
+    private float boost;
+
+    [ExternallyVisible]
+    public void Cast()
+    {
+        boost = 2f;
+    }
+
+    void Update()
+    {
+        boost = Mathf.MoveTowards(boost, 0f, Time.deltaTime);
+        ParticleSystem.NoiseModule noise = dust.noise;
+        noise.enabled = true;
+        noise.strength = new ParticleSystem.MinMaxCurve(0.3f + boost);
+        noise.frequency = 0.8f;
+        noise.scrollSpeed = new ParticleSystem.MinMaxCurve(0.5f + boost * 0.5f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`damping`](#damping) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`frequency`](#frequency) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`octaveCount`](#octavecount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`octaveMultiplier`](#octavemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`octaveScale`](#octavescale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`positionAmount`](#positionamount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`quality`](#quality) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`remap`](#remap) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`remapEnabled`](#remapenabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`remapMultiplier`](#remapmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`remapX`](#remapx) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`remapXMultiplier`](#remapxmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`remapY`](#remapy) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`remapYMultiplier`](#remapymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`remapZ`](#remapz) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`remapZMultiplier`](#remapzmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rotationAmount`](#rotationamount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`scrollSpeed`](#scrollspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`scrollSpeedMultiplier`](#scrollspeedmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`separateAxes`](#separateaxes) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sizeAmount`](#sizeamount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`strength`](#strength) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`strengthMultiplier`](#strengthmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`strengthX`](#strengthx) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`strengthXMultiplier`](#strengthxmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`strengthY`](#strengthy) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`strengthYMultiplier`](#strengthymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`strengthZ`](#strengthz) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`strengthZMultiplier`](#strengthzmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### damping
+
+With `damping` on, noise strength scales with frequency, so raising the frequency on a dial makes the motion finer without making it violently stronger. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TurbulenceDial : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetFrequency(float f)
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.enabled = true;
+        noise.damping = true;
+        noise.frequency = Mathf.Lerp(0.2f, 3f, f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.frequency`](/wasm/api/types/unityengine/particlesystem-noisemodule#frequency), [`ParticleSystem.NoiseModule.strength`](/wasm/api/types/unityengine/particlesystem-noisemodule#strength). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+`enabled` switches the whole noise module. A wind switch on a weather prop makes falling leaves flutter and starts a wind sound. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindToggle : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public AudioSource windLoop;
+
+    [ExternallyVisible]
+    public void SetWindy(bool windy)
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.enabled = windy;
+        if (windy) windLoop.Play(); else windLoop.Stop();
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.strength`](/wasm/api/types/unityengine/particlesystem-noisemodule#strength), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### frequency
+
+`frequency` sets how fine the noise pattern is: low values give slow, broad swirls and high values give fast jitter. The shimmer above a heater gets busier as its light brightens. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeatShimmer : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Light heater;
+
+    void Update()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.enabled = true;
+        noise.frequency = 0.5f + heater.intensity * 0.75f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.damping`](/wasm/api/types/unityengine/particlesystem-noisemodule#damping), [`Light.intensity`](/wasm/api/types/unityengine/light#intensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### octaveCount
+
+`octaveCount` layers up to four noise passes for more detail at a higher cost. A settings panel on the prop lets players pick how detailed the smoke looks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmokeDetail : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetQualityLevel(int level)
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.octaveCount = Mathf.Clamp(level, 1, 4);
+        noise.quality = level > 2 ? ParticleSystemNoiseQuality.High : ParticleSystemNoiseQuality.Medium;
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.octaveMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#octavemultiplier), [`ParticleSystem.NoiseModule.quality`](/wasm/api/types/unityengine/particlesystem-noisemodule#quality). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### octaveMultiplier
+
+`octaveMultiplier` is how strong each extra octave is compared to the one before. 0.4 keeps the extra layers subtle so the cloud mostly moves in broad shapes with a little fine detail. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CloudLayers : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.octaveCount = 3;
+        noise.octaveMultiplier = 0.4f;
+        noise.octaveScale = 2f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.octaveScale`](/wasm/api/types/unityengine/particlesystem-noisemodule#octavescale), [`ParticleSystem.NoiseModule.octaveCount`](/wasm/api/types/unityengine/particlesystem-noisemodule#octavecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### octaveScale
+
+`octaveScale` multiplies the frequency for each extra octave. A value of 3 makes the second layer three times finer, which suits fizzing foam. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FoamDetail : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float detail = 3f;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.octaveCount = 2;
+        noise.octaveScale = detail;
+        Debug.Log("Second octave runs at " + noise.frequency * noise.octaveScale);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.octaveMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#octavemultiplier), [`ParticleSystem.NoiseModule.frequency`](/wasm/api/types/unityengine/particlesystem-noisemodule#frequency). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### positionAmount
+
+`positionAmount` sets how much the noise moves particles. Zero keeps leaves on their path while `rotationAmount` still makes them tumble. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinOnlyLeaves : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.enabled = true;
+        noise.positionAmount = new ParticleSystem.MinMaxCurve(0f);
+        noise.rotationAmount = new ParticleSystem.MinMaxCurve(1f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.rotationAmount`](/wasm/api/types/unityengine/particlesystem-noisemodule#rotationamount), [`ParticleSystem.NoiseModule.sizeAmount`](/wasm/api/types/unityengine/particlesystem-noisemodule#sizeamount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### quality
+
+`quality` picks 1D, 2D or 3D noise (Low, Medium, High). Low is much cheaper, so a world with many smoke columns drops them all to it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoiseBudget : WasmBehaviour
+{
+    public ParticleSystem[] systems;
+
+    void Start()
+    {
+        foreach (ParticleSystem ps in systems)
+        {
+            ParticleSystem.NoiseModule noise = ps.noise;
+            noise.quality = ParticleSystemNoiseQuality.Low;
+        }
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.octaveCount`](/wasm/api/types/unityengine/particlesystem-noisemodule#octavecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### remap
+
+`remap` reshapes the raw noise value through a curve. This curve flattens the middle so particles drift calmly and only jolt at the peaks. Build the curve in code, since curve fields are not serialized. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PulsingNoise : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        AnimationCurve curve = new AnimationCurve(new Keyframe[]
+        {
+            new Keyframe(-1f, -1f), new Keyframe(-0.2f, 0f), new Keyframe(0.2f, 0f), new Keyframe(1f, 1f)
+        });
+        noise.remapEnabled = true;
+        noise.remap = new ParticleSystem.MinMaxCurve(1f, curve);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.remapEnabled`](/wasm/api/types/unityengine/particlesystem-noisemodule#remapenabled), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### remapEnabled
+
+`remapEnabled` turns the remap curve on or off without rebuilding it, which lets a button switch the effect between smooth drift and the sharper remapped motion. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RemapToggle : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void ToggleSharp()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.remapEnabled = !noise.remapEnabled;
+        Debug.Log("Noise remap " + (noise.remapEnabled ? "on" : "off"));
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.remap`](/wasm/api/types/unityengine/particlesystem-noisemodule#remap), [`ParticleSystem.NoiseModule.remapMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#remapmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### remapMultiplier
+
+`remapMultiplier` scales the remap curve's output, a cheap way to strengthen or weaken the remapped motion from a slider. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RemapIntensity : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetIntensity(float v)
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.remapEnabled = true;
+        noise.remapMultiplier = Mathf.Lerp(0.2f, 2f, v);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.remap`](/wasm/api/types/unityengine/particlesystem-noisemodule#remap), [`ParticleSystem.NoiseModule.strengthMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#strengthmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### remapX
+
+`remapX` is the remap curve for the X axis when `separateAxes` is on. This one maps the noise to 0 to 1, so the sideways push only ever goes in the positive direction. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RemapXAxis : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        AnimationCurve curve = new AnimationCurve(new Keyframe[] { new Keyframe(-1f, 0f), new Keyframe(1f, 1f) });
+        noise.separateAxes = true;
+        noise.remapEnabled = true;
+        noise.remapX = new ParticleSystem.MinMaxCurve(1f, curve);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes), [`ParticleSystem.NoiseModule.remapXMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#remapxmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### remapXMultiplier
+
+`remapXMultiplier` scales the X remap curve on its own, which keeps the sideways part of the motion weaker than the others. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RemapXScale : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float scale = 0.5f;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.separateAxes = true;
+        noise.remapEnabled = true;
+        noise.remapXMultiplier = scale;
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.remapX`](/wasm/api/types/unityengine/particlesystem-noisemodule#remapx), [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### remapY
+
+`remapY` is the remap curve for the Y axis when `separateAxes` is on. This one maps the noise to 0 to 1, so the vertical push only ever goes in the positive direction. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RemapYAxis : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        AnimationCurve curve = new AnimationCurve(new Keyframe[] { new Keyframe(-1f, 0f), new Keyframe(1f, 1f) });
+        noise.separateAxes = true;
+        noise.remapEnabled = true;
+        noise.remapY = new ParticleSystem.MinMaxCurve(1f, curve);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes), [`ParticleSystem.NoiseModule.remapYMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#remapymultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### remapYMultiplier
+
+`remapYMultiplier` scales the Y remap curve on its own, which keeps the vertical part of the motion weaker than the others. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RemapYScale : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float scale = 0.5f;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.separateAxes = true;
+        noise.remapEnabled = true;
+        noise.remapYMultiplier = scale;
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.remapY`](/wasm/api/types/unityengine/particlesystem-noisemodule#remapy), [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### remapZ
+
+`remapZ` is the remap curve for the Z axis when `separateAxes` is on. This one maps the noise to 0 to 1, so the forward push only ever goes in the positive direction. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RemapZAxis : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        AnimationCurve curve = new AnimationCurve(new Keyframe[] { new Keyframe(-1f, 0f), new Keyframe(1f, 1f) });
+        noise.separateAxes = true;
+        noise.remapEnabled = true;
+        noise.remapZ = new ParticleSystem.MinMaxCurve(1f, curve);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes), [`ParticleSystem.NoiseModule.remapZMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#remapzmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### remapZMultiplier
+
+`remapZMultiplier` scales the Z remap curve on its own, which keeps the forward part of the motion weaker than the others. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RemapZScale : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public float scale = 0.5f;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.separateAxes = true;
+        noise.remapEnabled = true;
+        noise.remapZMultiplier = scale;
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.remapZ`](/wasm/api/types/unityengine/particlesystem-noisemodule#remapz), [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rotationAmount
+
+`rotationAmount` is how much the noise spins particles, in degrees per second scaled by strength. Debris from an explosion tumbles randomly as it flies. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TumblingDebris : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void Explode()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.enabled = true;
+        noise.rotationAmount = new ParticleSystem.MinMaxCurve(0.5f, 1f);
+        ps.Emit(40);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.positionAmount`](/wasm/api/types/unityengine/particlesystem-noisemodule#positionamount), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### scrollSpeed
+
+`scrollSpeed` moves the noise field over time, so the turbulence keeps changing even when particles stand still. It keeps fog slowly churning. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RisingFog : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.enabled = true;
+        noise.scrollSpeed = new ParticleSystem.MinMaxCurve(0.3f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.scrollSpeedMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#scrollspeedmultiplier), [`ParticleSystem.NoiseModule.frequency`](/wasm/api/types/unityengine/particlesystem-noisemodule#frequency). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### scrollSpeedMultiplier
+
+`scrollSpeedMultiplier` scales how fast the noise field changes. A storm slider makes clouds churn faster, push harder and the rain louder. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StormSlider : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public AudioSource rain;
+
+    [ExternallyVisible]
+    public void SetStorm(float storm)
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.scrollSpeedMultiplier = Mathf.Lerp(0.2f, 2f, storm);
+        noise.strengthMultiplier = Mathf.Lerp(0.3f, 1.5f, storm);
+        rain.volume = storm;
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.scrollSpeed`](/wasm/api/types/unityengine/particlesystem-noisemodule#scrollspeed), [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volume). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### separateAxes
+
+With `separateAxes` on, each axis gets its own strength and remap. Steam is pushed around mostly sideways while barely moving vertically. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SideWind : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.separateAxes = true;
+        noise.strengthX = new ParticleSystem.MinMaxCurve(1.5f);
+        noise.strengthY = new ParticleSystem.MinMaxCurve(0.1f);
+        noise.strengthZ = new ParticleSystem.MinMaxCurve(0.3f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.strengthX`](/wasm/api/types/unityengine/particlesystem-noisemodule#strengthx), [`ParticleSystem.NoiseModule.strengthY`](/wasm/api/types/unityengine/particlesystem-noisemodule#strengthy). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### sizeAmount
+
+`sizeAmount` lets the noise scale particles up and down, so bubbles appear to wobble and breathe as they drift. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BreathingBubbles : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    void Start()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.enabled = true;
+        noise.sizeAmount = new ParticleSystem.MinMaxCurve(0.3f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.positionAmount`](/wasm/api/types/unityengine/particlesystem-noisemodule#positionamount), [`ParticleSystem.NoiseModule.rotationAmount`](/wasm/api/types/unityengine/particlesystem-noisemodule#rotationamount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### strength
+
+`strength` is how far the noise displaces particles. When the snow globe prop is knocked, the flakes swirl harder for a moment and then calm down. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShakeOnImpact : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private float shake;
+
+    void OnCollisionEnter(Collision hit)
+    {
+        shake = Mathf.Clamp(hit.relativeVelocity.magnitude * 0.3f, 0f, 3f);
+    }
+
+    void Update()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        shake = Mathf.MoveTowards(shake, 0.2f, Time.deltaTime);
+        noise.strength = new ParticleSystem.MinMaxCurve(shake);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.strengthMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#strengthmultiplier), [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### strengthMultiplier
+
+`strengthMultiplier` scales the strength curve, the cheap way to change it often. A fan prop spins its blades and stirs the dust harder as the speed goes up. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FanSpeed : WasmBehaviour
+{
+    public ParticleSystem ps;
+    public Transform blades;
+    public float rpm;
+
+    [ExternallyVisible]
+    public void SetFan(float speed)
+    {
+        rpm = speed * 600f;
+        ParticleSystem.NoiseModule noise = ps.noise;
+        noise.strengthMultiplier = speed * 2f;
+    }
+
+    void Update()
+    {
+        blades.Rotate(0f, 0f, rpm * 6f * Time.deltaTime);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.strength`](/wasm/api/types/unityengine/particlesystem-noisemodule#strength), [`Transform.Rotate`](/wasm/api/types/unityengine/transform#rotate). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### strengthX
+
+`strengthX` is the noise strength on the X axis when `separateAxes` is on. A random range between zero and the slider value makes particles drift sideways by different amounts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StrengthXDrift : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetDrift(float amount)
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.separateAxes = true;
+        noise.strengthX = new ParticleSystem.MinMaxCurve(0f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes), [`ParticleSystem.NoiseModule.strengthXMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#strengthxmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### strengthXMultiplier
+
+`strengthXMultiplier` scales the X strength curve alone. A gust button kicks the X axis motion up and it settles back over a few seconds. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StrengthXGust : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private float gust;
+
+    [ExternallyVisible]
+    public void Gust()
+    {
+        gust = 3f;
+    }
+
+    void Update()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        gust = Mathf.MoveTowards(gust, 0.5f, Time.deltaTime);
+        noise.separateAxes = true;
+        noise.strengthXMultiplier = gust;
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.strengthX`](/wasm/api/types/unityengine/particlesystem-noisemodule#strengthx), [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### strengthY
+
+`strengthY` is the noise strength on the Y axis when `separateAxes` is on. A random range between zero and the slider value makes particles drift up and down by different amounts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StrengthYDrift : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetDrift(float amount)
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.separateAxes = true;
+        noise.strengthY = new ParticleSystem.MinMaxCurve(0f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes), [`ParticleSystem.NoiseModule.strengthYMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#strengthymultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### strengthYMultiplier
+
+`strengthYMultiplier` scales the Y strength curve alone. A gust button kicks the Y axis motion up and it settles back over a few seconds. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StrengthYGust : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private float gust;
+
+    [ExternallyVisible]
+    public void Gust()
+    {
+        gust = 3f;
+    }
+
+    void Update()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        gust = Mathf.MoveTowards(gust, 0.5f, Time.deltaTime);
+        noise.separateAxes = true;
+        noise.strengthYMultiplier = gust;
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.strengthY`](/wasm/api/types/unityengine/particlesystem-noisemodule#strengthy), [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### strengthZ
+
+`strengthZ` is the noise strength on the Z axis when `separateAxes` is on. A random range between zero and the slider value makes particles drift front to back by different amounts. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StrengthZDrift : WasmBehaviour
+{
+    public ParticleSystem ps;
+
+    [ExternallyVisible]
+    public void SetDrift(float amount)
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        noise.separateAxes = true;
+        noise.strengthZ = new ParticleSystem.MinMaxCurve(0f, amount);
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes), [`ParticleSystem.NoiseModule.strengthZMultiplier`](/wasm/api/types/unityengine/particlesystem-noisemodule#strengthzmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### strengthZMultiplier
+
+`strengthZMultiplier` scales the Z strength curve alone. A gust button kicks the Z axis motion up and it settles back over a few seconds. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StrengthZGust : WasmBehaviour
+{
+    public ParticleSystem ps;
+    private float gust;
+
+    [ExternallyVisible]
+    public void Gust()
+    {
+        gust = 3f;
+    }
+
+    void Update()
+    {
+        ParticleSystem.NoiseModule noise = ps.noise;
+
+        gust = Mathf.MoveTowards(gust, 0.5f, Time.deltaTime);
+        noise.separateAxes = true;
+        noise.strengthZMultiplier = gust;
+    }
+}
+```
+
+Combine with [`ParticleSystem.NoiseModule.strengthZ`](/wasm/api/types/unityengine/particlesystem-noisemodule#strengthz), [`ParticleSystem.NoiseModule.separateAxes`](/wasm/api/types/unityengine/particlesystem-noisemodule#separateaxes). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`ParticleSystem.VelocityOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

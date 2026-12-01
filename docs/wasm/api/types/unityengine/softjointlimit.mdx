@@ -1,0 +1,138 @@
+---
+title: "SoftJointLimit"
+description: "UnityEngine.SoftJointLimit for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: An angle or distance limit for character and configurable joints, with bounciness. It is a struct: copy it from the joint, change it and assign it back. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.SoftJointLimit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/softjointlimit) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Loosen a ragdoll joint** (world script). A world ragdoll limb gets a wider swing range on both axes with a small bounce at the limit. `contactDistance` starts the limit a little early to reduce jitter.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LooseLimb : WasmBehaviour
+{
+    public CharacterJoint joint;
+    public float swingDegrees = 60f;
+
+    [ExternallyVisible]
+    public void Loosen()
+    {
+        SoftJointLimit swing = joint.swing1Limit;
+        swing.limit = swingDegrees;
+        swing.bounciness = 0.2f;
+        swing.contactDistance = 5f;
+        joint.swing1Limit = swing;
+        joint.swing2Limit = swing;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`bounciness`](#bounciness) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`contactDistance`](#contactdistance) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`limit`](#limit) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### bounciness
+
+bounciness is how much the joint bounces back when it hits the limit, from 0 to 1. A ragdoll arm on a prop rebounds a little from its swing limit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BouncyLimb : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    [ExternallyVisible]
+    public void Apply(float amount)
+    {
+        SoftJointLimit limit = joint.swing1Limit;
+        limit.bounciness = Mathf.Clamp01(amount);
+        joint.swing1Limit = limit;
+        joint.swing2Limit = limit;
+    }
+}
+```
+
+Combine with [`SoftJointLimit.limit`](/wasm/api/types/unityengine/softjointlimit#limit), [`CharacterJoint.swing1Limit`](/wasm/api/types/unityengine/characterjoint#swing1limit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/softjointlimit/bounciness).
+
+### contactDistance
+
+contactDistance is how far before the limit the solver starts enforcing it, which reduces jitter on fast moving joints. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmoothLimit : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    [ExternallyVisible]
+    public void Apply(float degrees)
+    {
+        SoftJointLimit limit = joint.swing1Limit;
+        limit.contactDistance = Mathf.Max(0f, degrees);
+        joint.swing1Limit = limit;
+        joint.swing2Limit = limit;
+    }
+}
+```
+
+Combine with [`SoftJointLimit.limit`](/wasm/api/types/unityengine/softjointlimit#limit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/softjointlimit/contactdistance).
+
+### limit
+
+limit is the limit angle in degrees for angular limits (or a distance for linear ones). A slider sets how far the tail of a prop may swing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwingRange : WasmBehaviour
+{
+    public CharacterJoint joint;
+
+    [ExternallyVisible]
+    public void Apply(float degrees)
+    {
+        SoftJointLimit limit = joint.swing1Limit;
+        limit.limit = Mathf.Clamp(degrees, 0f, 177f);
+        joint.swing1Limit = limit;
+        joint.swing2Limit = limit;
+    }
+}
+```
+
+Combine with [`SoftJointLimit.bounciness`](/wasm/api/types/unityengine/softjointlimit#bounciness), [`CharacterJoint`](/wasm/api/types/unityengine/characterjoint). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/softjointlimit/limit).
+
+## Combine with
+
+These are often used together with this type: [`SoftJointLimitSpring`](/wasm/api/types/unityengine/softjointlimitspring), [`CharacterJoint`](/wasm/api/types/unityengine/characterjoint), [`ConfigurableJoint`](/wasm/api/types/unityengine/configurablejoint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

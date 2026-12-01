@@ -1,0 +1,87 @@
+{
+  "type": "UnityEngine.Hash128",
+  "summary": "A 128 bit hash value with helpers to compute it from strings and numbers, append more data, and convert to and from a hex string.",
+  "example": {
+    "title": "Short code for a puzzle layout",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LayoutCode : WasmBehaviour\n{\n    public Transform[] pieces;\n    public TextMeshPro codeLabel;\n    private Hash128 solved;\n\n    void Start()\n    {\n        solved = Hash128.Parse(\"00000000000000000000000000000000\");\n    }\n\n    [ExternallyVisible]\n    public void ShowCode()\n    {\n        Hash128 hash = Hash128.Compute(\"puzzle-v1\");\n        foreach (Transform p in pieces)\n        {\n            Vector3 cell = p.localPosition * 10f;\n            hash.Append(Mathf.RoundToInt(cell.x));\n            hash.Append(Mathf.RoundToInt(cell.z));\n        }\n        codeLabel.text = hash.ToString().Substring(0, 8);\n        if (!solved.isValid) solved = hash;\n        else if (hash.Equals(solved)) codeLabel.text += \" solved!\";\n    }\n}\n",
+    "explanation": "Hashes the grid positions of all puzzle pieces into one `Hash128` and shows the first eight hex digits as a code players can compare. The first layout checked is remembered as the target."
+  },
+  "combine": [
+    "UnityEngine.Transform.localPosition",
+    "TMPro.TMP_Text.text"
+  ],
+  "members": {
+    "Append": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OutfitCode : WasmBehaviour\n{\n    public Renderer[] parts;\n    public TMP_Text codeLabel;\n\n    [ExternallyVisible]\n    public void ShowCode()\n    {\n        Hash128 hash = new Hash128();\n        foreach (Renderer part in parts)\n        {\n            hash.Append(part.enabled ? 1 : 0);\n            hash.Append(part.material.color.r);\n        }\n        codeLabel.text = hash.ToString().Substring(0, 6);\n    }\n}\n",
+      "explanation": "`Append` mixes more data into an existing hash; it takes ints, floats and strings. The short code changes whenever any part's visibility or tint changes.",
+      "combine": [
+        "UnityEngine.Hash128.Compute",
+        "UnityEngine.Hash128.ToString"
+      ]
+    },
+    "CompareTo": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SortedHashes : WasmBehaviour\n{\n    public string[] names;\n\n    void Start()\n    {\n        Hash128[] hashes = new Hash128[names.Length];\n        for (int i = 0; i < names.Length; i++) hashes[i] = Hash128.Compute(names[i]);\n        System.Array.Sort(hashes, (a, b) => a.CompareTo(b));\n        foreach (Hash128 x in hashes) Debug.Log(x.ToString());\n    }\n}\n",
+      "explanation": "`CompareTo` gives hashes a stable order, so every player sorts the same set the same way, for example to pick a seat order without networking.",
+      "combine": [
+        "UnityEngine.Hash128.Compute",
+        "UnityEngine.Hash128.Equals"
+      ]
+    },
+    "Compute": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DailySeed : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        Hash128 hash = Hash128.Compute(System.DateTime.UtcNow.ToString(\"yyyy-MM-dd\"));\n        int lucky = 1 + Mathf.Abs(hash.GetHashCode()) % 99;\n        label.text = \"Today's lucky number: \" + lucky;\n    }\n}\n",
+      "explanation": "`Compute` hashes a string, int or float. Hashing today's UTC date gives every player in the instance the same lucky number without sending anything over the network.",
+      "combine": [
+        "UnityEngine.Hash128.Append",
+        "UnityEngine.Hash128.GetHashCode"
+      ]
+    },
+    "Equals": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PasswordDoor : WasmBehaviour\n{\n    public string answerHash = \"\";\n    public TMP_Text status;\n    public GameObject door;\n\n    [ExternallyVisible]\n    public void TryAnswer(string guess)\n    {\n        bool correct = Hash128.Compute(guess.ToLowerInvariant()).Equals(Hash128.Parse(answerHash));\n        door.SetActive(!correct);\n        status.text = correct ? \"Correct\" : \"Try again\";\n    }\n}\n",
+      "explanation": "`Equals` compares two hashes. Storing only the hash of the answer keeps a puzzle solution out of plain sight in the world file.",
+      "combine": [
+        "UnityEngine.Hash128.Parse",
+        "UnityEngine.Hash128.Compute"
+      ]
+    },
+    "GetHashCode": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HashBucket : WasmBehaviour\n{\n    public string[] players;\n    public int teams = 2;\n\n    void Start()\n    {\n        foreach (string p in players)\n        {\n            int team = Mathf.Abs(Hash128.Compute(p).GetHashCode()) % teams;\n            Debug.Log($\"{p} joins team {team + 1}\");\n        }\n    }\n}\n",
+      "explanation": "`GetHashCode` folds the 128 bit hash into an int, useful for buckets such as a stable team assignment from a name.",
+      "combine": [
+        "UnityEngine.Hash128.Compute"
+      ]
+    },
+    "Parse": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class StoredHash : WasmBehaviour\n{\n    public string savedHash = \"5d41402abc4b2a76b9719d911017c592\";\n    public TMP_Text label;\n\n    void Start()\n    {\n        Hash128 saved = Hash128.Parse(savedHash);\n        label.text = saved.isValid ? \"Loaded \" + saved : \"No saved hash\";\n    }\n}\n",
+      "explanation": "`Parse` turns a 32 character hex string back into a Hash128, for example one written to a sign or loaded from storage.",
+      "combine": [
+        "UnityEngine.Hash128.ToString",
+        "UnityEngine.Hash128.isValid"
+      ]
+    },
+    "ToString": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ShareCode : WasmBehaviour\n{\n    public Transform[] pieces;\n    public TMP_Text code;\n\n    [ExternallyVisible]\n    public void MakeCode()\n    {\n        Hash128 hash = Hash128.Compute(\"layout\");\n        foreach (Transform t in pieces) hash.Append(Mathf.RoundToInt(t.localPosition.x * 10f));\n        code.text = hash.ToString().Substring(0, 8).ToUpperInvariant();\n    }\n}\n",
+      "explanation": "`ToString` gives the 32 character hex form. The first eight characters make a short code players can compare.",
+      "combine": [
+        "UnityEngine.Hash128.Parse",
+        "UnityEngine.Hash128.Append"
+      ]
+    },
+    "isValid": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class UnsetHash : WasmBehaviour\n{\n    private Hash128 best;\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Record(string run)\n    {\n        Hash128 current = Hash128.Compute(run);\n        if (!best.isValid) best = current;\n        label.text = best.Equals(current) ? \"Matches first run\" : \"Different run\";\n    }\n}\n",
+      "explanation": "`isValid` is false for an all zero hash, the default value, so it tells whether a hash has been set yet.",
+      "combine": [
+        "UnityEngine.Hash128.Equals",
+        "UnityEngine.Hash128.Compute"
+      ]
+    }
+  }
+}

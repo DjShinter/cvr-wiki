@@ -1,0 +1,297 @@
+---
+title: "Keyframe"
+description: "UnityEngine.Keyframe for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: One key of an AnimationCurve: a time, a value and optional tangents. Build keys in a script to make easing curves for doors, lifts and fades. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Keyframe](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Ease a lift with a custom curve** (prop script). Three `Keyframe` values (flat tangents at both ends) feed an `AnimationCurve`, and `Evaluate` turns the looping time into a smooth height for the platform.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EasedLift : WasmBehaviour
+{
+    public Transform platform;
+    public float height = 3f;
+    public float duration = 4f;
+    private AnimationCurve curve;
+    private float startY;
+
+    void Start()
+    {
+        startY = platform.localPosition.y;
+        Keyframe start = new Keyframe(0f, 0f, 0f, 0f);
+        Keyframe middle = new Keyframe(0.5f, 0.8f);
+        Keyframe end = new Keyframe(1f, 1f, 0f, 0f);
+        curve = new AnimationCurve(new Keyframe[] { start, middle, end });
+    }
+
+    void Update()
+    {
+        float t = Mathf.PingPong(Time.time / duration, 1f);
+        Vector3 p = platform.localPosition;
+        p.y = startY + curve.Evaluate(t) * height;
+        platform.localPosition = p;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe) | constructor (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`inTangent`](#intangent) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`inWeight`](#inweight) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`outTangent`](#outtangent) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`outWeight`](#outweight) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`time`](#time) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`value`](#value) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`weightedMode`](#weightedmode) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### inTangent
+
+inTangent is the slope coming into the key. A steep negative slope makes the object slam down at the end. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SharpLanding : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        Keyframe land = new Keyframe(1f, 0f);
+        land.inTangent = -4f;
+        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 1f), land });
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);
+    }
+}
+```
+
+Combine with [`Keyframe.outTangent`](/wasm/api/types/unityengine/keyframe#outtangent). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe/intangent).
+
+### inWeight
+
+inWeight is how far the incoming tangent handle reaches, used when weightedMode includes In. Larger weights stretch the ease. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeightedIn : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        Keyframe end = new Keyframe(1f, 1f, 0f, 0f);
+        end.weightedMode = WeightedMode.In;
+        end.inWeight = 0.8f;
+        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), end });
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);
+    }
+}
+```
+
+Combine with [`Keyframe.weightedMode`](/wasm/api/types/unityengine/keyframe#weightedmode). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe/inweight).
+
+### outTangent
+
+outTangent is the slope leaving the key. A steep start launches a lift quickly before it settles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class QuickStart : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        Keyframe start = new Keyframe(0f, 0f);
+        start.outTangent = 5f;
+        curve = new AnimationCurve(new Keyframe[] { start, new Keyframe(1f, 1f) });
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);
+    }
+}
+```
+
+Combine with [`Keyframe.inTangent`](/wasm/api/types/unityengine/keyframe#intangent). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe/outtangent).
+
+### outWeight
+
+outWeight is how far the outgoing tangent handle reaches when weightedMode includes Out. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeightedOut : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        Keyframe start = new Keyframe(0f, 0f, 0f, 0f);
+        start.weightedMode = WeightedMode.Out;
+        start.outWeight = 0.7f;
+        curve = new AnimationCurve(new Keyframe[] { start, new Keyframe(1f, 1f) });
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);
+    }
+}
+```
+
+Combine with [`Keyframe.inWeight`](/wasm/api/types/unityengine/keyframe#inweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe/outweight).
+
+### time
+
+time is where the key sits on the curve. Moving the peak earlier gives a quick rise and slow fall. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShiftKey : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        Keyframe[] ks = { new Keyframe(0f, 0f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f) };
+        ks[1].time = 0.2f;
+        curve = new AnimationCurve(ks);
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);
+    }
+}
+```
+
+Combine with [`Keyframe.value`](/wasm/api/types/unityengine/keyframe#value). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe/time).
+
+### value
+
+value is the key's output. Setting it from an inspector field controls how high the bounce goes. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PeakHeight : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+    public float height = 2f;
+
+    void Start()
+    {
+        Keyframe peak = new Keyframe(0.5f, 0f);
+        peak.value = height;
+        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), peak, new Keyframe(1f, 0f) });
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);
+    }
+}
+```
+
+Combine with [`Keyframe.time`](/wasm/api/types/unityengine/keyframe#time). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe/value).
+
+### weightedMode
+
+weightedMode chooses which tangent weights are used. Without it the weights set on the key are ignored. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BothWeighted : WasmBehaviour
+{
+    public Transform target;
+    private AnimationCurve curve;
+
+
+    void Start()
+    {
+        Keyframe mid = new Keyframe(0.5f, 1f, 0f, 0f, 0.6f, 0.6f);
+        mid.weightedMode = WeightedMode.Both;
+        curve = new AnimationCurve(new Keyframe[] { new Keyframe(0f, 0f), mid, new Keyframe(1f, 0f) });
+    }
+
+    void Update()
+    {
+        target.localPosition = new Vector3(0f, curve.Evaluate(Mathf.PingPong(Time.time, 1f)), 0f);
+    }
+}
+```
+
+Combine with [`Keyframe.inWeight`](/wasm/api/types/unityengine/keyframe#inweight), [`Keyframe.outWeight`](/wasm/api/types/unityengine/keyframe#outweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/keyframe/weightedmode).
+
+## Combine with
+
+These are often used together with this type: [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve), [`AnimationCurve.Evaluate`](/wasm/api/types/unityengine/animationcurve#evaluate), [`Time`](/wasm/api/types/unityengine/time).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

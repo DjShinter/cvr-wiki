@@ -1,0 +1,113 @@
+---
+title: "AvatarBuilder"
+description: "UnityEngine.AvatarBuilder for ChilloutVR WASM scripts: 2 bound members, usable in worlds only."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Builds a Unity `Avatar` rig at runtime from a GameObject hierarchy. World only; useful for rigs you assemble in script. It has 2 bound members and works in worlds only.
+
+<ApiAvailability world="works" prop="noop" avatar="noop" />
+
+Unity reference: [UnityEngine.AvatarBuilder](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarbuilder) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Give a runtime assembled creature a rig** (world script). Builds a generic rig from the creature's hierarchy, assigns it to the Animator and rebinds so generic clips can drive its bones. Pass the name of a transform as the second argument to use it for root motion.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CreatureRig : WasmBehaviour
+{
+    public GameObject creatureRoot;
+    public Animator animator;
+
+    void Start()
+    {
+        Avatar rig = AvatarBuilder.BuildGenericAvatar(creatureRoot, "");
+        if (!rig.isValid)
+        {
+            Debug.Log("Could not build a rig for " + creatureRoot.name);
+            return;
+        }
+        rig.name = creatureRoot.name + " Rig";
+        animator.avatar = rig;
+        animator.Rebind();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`BuildGenericAvatar`](#buildgenericavatar) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`BuildHumanAvatar`](#buildhumanavatar) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+
+## Member examples
+
+### BuildGenericAvatar
+
+`BuildGenericAvatar` builds a non humanoid Avatar for a hierarchy, with the named child as the root motion bone. Assign it to an Animator and rebind. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GenericRig : WasmBehaviour
+{
+    public GameObject model;
+    public Animator animator;
+
+    void Start()
+    {
+        Avatar rig = AvatarBuilder.BuildGenericAvatar(model, "Root");
+        if (!rig.isValid) return;
+        animator.avatar = rig;
+        animator.Rebind();
+    }
+}
+```
+
+Combine with [`Animator.avatar`](/wasm/api/types/unityengine/animator#avatar), [`Avatar.isValid`](/wasm/api/types/unityengine/avatar#isvalid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarbuilder/buildgenericavatar).
+
+### BuildHumanAvatar
+
+`BuildHumanAvatar` builds a humanoid Avatar from a HumanDescription. Building one from scratch needs `HumanBone` and `SkeletonBone` arrays, so here the description is borrowed from an existing rig with the same bone names. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HumanRig : WasmBehaviour
+{
+    public GameObject model;
+    public Animator source;
+    public Animator target;
+
+    void Start()
+    {
+        HumanDescription desc = source.avatar.humanDescription;
+        Avatar rig = AvatarBuilder.BuildHumanAvatar(model, desc);
+        Debug.Log($"Human rig valid {rig.isValid}, human {rig.isHuman}");
+        if (rig.isValid) target.avatar = rig;
+    }
+}
+```
+
+Combine with [`HumanDescription`](/wasm/api/types/unityengine/humandescription), [`Avatar.isHuman`](/wasm/api/types/unityengine/avatar#ishuman). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/avatarbuilder/buildhumanavatar).
+
+## Combine with
+
+These are often used together with this type: [`Avatar`](/wasm/api/types/unityengine/avatar), [`Animator.avatar`](/wasm/api/types/unityengine/animator#avatar), [`HumanDescription`](/wasm/api/types/unityengine/humandescription).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,109 @@
+{
+  "type": "UnityEngine.SliderJoint2D",
+  "summary": "Constrains a 2D body to slide along a line, with optional limits and a motor. Good for 2D pistons, drawers and elevators.",
+  "example": {
+    "title": "A motorised 2D elevator",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Elevator2D : WasmBehaviour\n{\n    public SliderJoint2D slider;\n    public float speed = 2f;\n\n    [ExternallyVisible]\n    public void GoUp() { Drive(speed); }\n\n    [ExternallyVisible]\n    public void GoDown() { Drive(-speed); }\n\n    private void Drive(float s)\n    {\n        JointMotor2D motor = slider.motor;\n        motor.motorSpeed = s;\n        motor.maxMotorTorque = 500f;\n        slider.motor = motor;\n        slider.useMotor = true;\n        Debug.Log($\"At {slider.jointTranslation:F2} of {slider.limits.max}, state {slider.limitState}\");\n    }\n}\n",
+    "explanation": "Buttons drive the joint motor up or down, and the limits stop the car at the ends of the shaft. `motor` is a struct, so it is copied, changed and assigned back."
+  },
+  "combine": [
+    "UnityEngine.JointTranslationLimits2D",
+    "UnityEngine.JointMotor2D",
+    "UnityEngine.WheelJoint2D"
+  ],
+  "members": {
+    "GetMotorForce": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LiftStrain : WasmBehaviour\n{\n    public SliderJoint2D slider;\n    public TMPro.TMP_Text label;\n\n    void FixedUpdate()\n    {\n        float f = slider.GetMotorForce(Time.fixedDeltaTime);\n        label.text = $\"Motor force {f:F0}\";\n    }\n}\n",
+      "explanation": "GetMotorForce returns the force the motor applied over the given time step. The lift shows how hard it works as boxes are stacked on it.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.motor",
+        "UnityEngine.SliderJoint2D.useMotor"
+      ]
+    },
+    "angle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DiagonalRail : WasmBehaviour\n{\n    public SliderJoint2D slider;\n\n    void Start()\n    {\n        slider.autoConfigureAngle = false;\n        slider.angle = 45f;\n    }\n}\n",
+      "explanation": "angle is the direction of the slide axis in degrees. A 45 degree rail makes the cart slide diagonally.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.autoConfigureAngle"
+      ]
+    },
+    "autoConfigureAngle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AutoRail : WasmBehaviour\n{\n    public SliderJoint2D slider;\n\n    void Start()\n    {\n        slider.autoConfigureAngle = true;\n        Debug.Log(\"Rail angle set to \" + slider.angle);\n    }\n}\n",
+      "explanation": "autoConfigureAngle points the slide axis from this body to the connected body automatically when the joint is set up.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.angle"
+      ]
+    },
+    "jointSpeed": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorSpeedSound : WasmBehaviour\n{\n    public SliderJoint2D slider;\n    public AudioSource rumble;\n\n    void Update()\n    {\n        rumble.volume = Mathf.Clamp01(Mathf.Abs(slider.jointSpeed) / 3f);\n    }\n}\n",
+      "explanation": "jointSpeed is how fast the joint slides, read only. A sliding door rumbles louder the faster it moves.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.jointTranslation"
+      ]
+    },
+    "jointTranslation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorOpenAmount : WasmBehaviour\n{\n    public SliderJoint2D slider;\n    public TMPro.TMP_Text label;\n\n    void Update()\n    {\n        float open = Mathf.InverseLerp(slider.limits.min, slider.limits.max, slider.jointTranslation);\n        label.text = $\"{open * 100f:F0}% open\";\n    }\n}\n",
+      "explanation": "jointTranslation is the current position along the slide axis. Mapping it between the limits gives an open percentage for the door.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.limits",
+        "UnityEngine.SliderJoint2D.jointSpeed"
+      ]
+    },
+    "limits": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PistonRange : WasmBehaviour\n{\n    public SliderJoint2D slider;\n\n    [ExternallyVisible]\n    public void SetStroke(float length)\n    {\n        JointTranslationLimits2D l = slider.limits;\n        l.min = 0f;\n        l.max = Mathf.Max(0.1f, length);\n        slider.limits = l;\n        slider.useLimits = true;\n    }\n}\n",
+      "explanation": "limits sets the minimum and maximum travel. It is a struct: copy, change and assign it back.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.useLimits",
+        "UnityEngine.JointTranslationLimits2D"
+      ]
+    },
+    "limitState": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EndStopLamp : WasmBehaviour\n{\n    public SliderJoint2D slider;\n    public Renderer lamp;\n\n    void Update()\n    {\n        bool atEnd = slider.limitState == JointLimitState2D.LowerLimit || slider.limitState == JointLimitState2D.UpperLimit;\n        lamp.material.color = atEnd ? Color.red : Color.green;\n    }\n}\n",
+      "explanation": "limitState tells whether the joint rests against its lower or upper limit. A lamp turns red at either end stop.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.limits"
+      ]
+    },
+    "motor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ConveyorSled : WasmBehaviour\n{\n    public SliderJoint2D slider;\n    public float speed = 1.5f;\n\n    [ExternallyVisible]\n    public void Run(bool forward)\n    {\n        JointMotor2D m = slider.motor;\n        m.motorSpeed = forward ? speed : -speed;\n        m.maxMotorTorque = 300f;\n        slider.motor = m;\n        slider.useMotor = true;\n    }\n}\n",
+      "explanation": "motor holds the speed and maximum force of the slide motor. Copy it, set the values, and assign it back.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.useMotor",
+        "UnityEngine.JointMotor2D"
+      ]
+    },
+    "referenceAngle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RailAngleLog : WasmBehaviour\n{\n    public SliderJoint2D slider;\n\n    void Start()\n    {\n        Debug.Log($\"Rail at {slider.angle} degrees, reference angle {slider.referenceAngle}\");\n    }\n}\n",
+      "explanation": "referenceAngle is the angle between the two bodies that the joint keeps, read only. It is set from the bodies' rotation when the joint starts.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.angle"
+      ]
+    },
+    "useLimits": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FreeSlide : WasmBehaviour\n{\n    public SliderJoint2D slider;\n\n    [ExternallyVisible]\n    public void SetLimited(bool limited)\n    {\n        slider.useLimits = limited;\n    }\n}\n",
+      "explanation": "useLimits turns the translation limits on or off. Without limits the body can slide off the rail entirely.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.limits"
+      ]
+    },
+    "useMotor": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MotorClutch : WasmBehaviour\n{\n    public SliderJoint2D slider;\n\n    [ExternallyVisible]\n    public void SetEngaged(bool engaged)\n    {\n        slider.useMotor = engaged;\n    }\n}\n",
+      "explanation": "useMotor engages or releases the motor; when released, the body slides freely under gravity.",
+      "combine": [
+        "UnityEngine.SliderJoint2D.motor"
+      ]
+    }
+  }
+}

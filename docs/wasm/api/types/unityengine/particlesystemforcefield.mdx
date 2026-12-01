@@ -1,0 +1,525 @@
+---
+title: "ParticleSystemForceField"
+description: "UnityEngine.ParticleSystemForceField for ChilloutVR WASM scripts: 18 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A force volume that pushes, pulls or spins particles from systems whose external forces module lists it. Scripts can change its shape, gravity and rotation. It has 18 bound members and works in worlds and props. In avatars, 18 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.ParticleSystemForceField](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**A gravity well that pulses** (world script). A spherical field of five metres pulls particles in with a pulsing `gravity` and swirls them with `rotationSpeed`. Particle systems need their external forces module enabled to feel it.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GravityWell : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+    public float strength = 2f;
+
+    void Start()
+    {
+        field.shape = ParticleSystemForceFieldShape.Sphere;
+        field.endRange = 5f;
+        field.rotationSpeed = new ParticleSystem.MinMaxCurve(1.5f);
+    }
+
+    void Update()
+    {
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 2f);
+        field.gravity = new ParticleSystem.MinMaxCurve(strength * pulse);
+        field.drag = new ParticleSystem.MinMaxCurve(0.2f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`directionX`](#directionx) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`directionY`](#directiony) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`directionZ`](#directionz) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`drag`](#drag) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`endRange`](#endrange) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`gravity`](#gravity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`gravityFocus`](#gravityfocus) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`length`](#length) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`multiplyDragByParticleSize`](#multiplydragbyparticlesize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`multiplyDragByParticleVelocity`](#multiplydragbyparticlevelocity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationAttraction`](#rotationattraction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationRandomness`](#rotationrandomness) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationSpeed`](#rotationspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`shape`](#shape) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`startRange`](#startrange) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`vectorField`](#vectorfield) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`vectorFieldAttraction`](#vectorfieldattraction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`vectorFieldSpeed`](#vectorfieldspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### directionX
+
+`directionX` is a constant push along the field's local X axis applied to particles inside its range, here a sideways blast that a switch turns on and off. Receiving particle systems need External Forces enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DirectionalXField : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+    public float push = 3f;
+
+    [ExternallyVisible]
+    public void SetActive(bool on)
+    {
+        field.directionX = new ParticleSystem.MinMaxCurve(on ? push : 0f);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/particlesystemforcefield#endrange), [`ParticleSystem.ExternalForcesModule`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/directionx).
+
+### directionY
+
+`directionY` is a constant push along the field's local Y axis applied to particles inside its range, here a upward blast that a switch turns on and off. Receiving particle systems need External Forces enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DirectionalYField : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+    public float push = 3f;
+
+    [ExternallyVisible]
+    public void SetActive(bool on)
+    {
+        field.directionY = new ParticleSystem.MinMaxCurve(on ? push : 0f);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/particlesystemforcefield#endrange), [`ParticleSystem.ExternalForcesModule`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/directiony).
+
+### directionZ
+
+`directionZ` is a constant push along the field's local Z axis applied to particles inside its range, here a forward blast that a switch turns on and off. Receiving particle systems need External Forces enabled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DirectionalZField : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+    public float push = 3f;
+
+    [ExternallyVisible]
+    public void SetActive(bool on)
+    {
+        field.directionZ = new ParticleSystem.MinMaxCurve(on ? push : 0f);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/particlesystemforcefield#endrange), [`ParticleSystem.ExternalForcesModule`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/directionz).
+
+### drag
+
+`drag` slows particles inside the field, like moving through syrup. A slider thickens the air in a fog bank. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThickAirField : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+
+    [ExternallyVisible]
+    public void SetThickness(float t)
+    {
+        field.drag = new ParticleSystem.MinMaxCurve(Mathf.Lerp(0f, 5f, t));
+        field.multiplyDragByParticleSize = true;
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.multiplyDragByParticleSize`](/wasm/api/types/unityengine/particlesystemforcefield#multiplydragbyparticlesize), [`ParticleSystemForceField.multiplyDragByParticleVelocity`](/wasm/api/types/unityengine/particlesystemforcefield#multiplydragbyparticlevelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/drag).
+
+### endRange
+
+`endRange` is the outer radius of the field's shape; particles beyond it are not affected. The range breathes between one and five metres. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GrowingField : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+    private float r;
+
+    void Update()
+    {
+        r = Mathf.PingPong(Time.time, 4f) + 1f;
+        field.endRange = r;
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.startRange`](/wasm/api/types/unityengine/particlesystemforcefield#startrange), [`ParticleSystemForceField.shape`](/wasm/api/types/unityengine/particlesystemforcefield#shape). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/endrange).
+
+### gravity
+
+`gravity` pulls particles toward the field's focus point, or pushes them away with a negative value. A switch flips a magnet toy between attract and repel. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MagnetField : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+    public float strength = 4f;
+
+    [ExternallyVisible]
+    public void SetPolarity(bool attract)
+    {
+        field.gravity = new ParticleSystem.MinMaxCurve(attract ? strength : -strength);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.gravityFocus`](/wasm/api/types/unityengine/particlesystemforcefield#gravityfocus), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/gravity).
+
+### gravityFocus
+
+`gravityFocus` moves the point gravity pulls toward from the center (0) to the outer edge (1). At 0.7 particles gather in a shell rather than a ball. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RingFocus : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+
+    void Start()
+    {
+        field.shape = ParticleSystemForceFieldShape.Sphere;
+        field.gravity = new ParticleSystem.MinMaxCurve(2f);
+        field.gravityFocus = 0.7f;
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.gravity`](/wasm/api/types/unityengine/particlesystemforcefield#gravity), [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/particlesystemforcefield#endrange). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/gravityfocus).
+
+### length
+
+`length` is the length of a cylinder or box field along its Y axis. A tractor beam's field stretches to reach whatever it is aimed at. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CylinderBeam : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+    public Transform target;
+
+    void Update()
+    {
+        field.shape = ParticleSystemForceFieldShape.Cylinder;
+        field.length = Vector3.Distance(field.transform.position, target.position);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.shape`](/wasm/api/types/unityengine/particlesystemforcefield#shape), [`ParticleSystemForceField.directionY`](/wasm/api/types/unityengine/particlesystemforcefield#directiony). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/length).
+
+### multiplyDragByParticleSize
+
+With `multiplyDragByParticleSize` on, big particles are slowed more than small ones, so large leaves drift down while small dust keeps flying. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeDrag : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+
+    void Start()
+    {
+        field.drag = new ParticleSystem.MinMaxCurve(1.5f);
+        field.multiplyDragByParticleSize = true;
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.drag`](/wasm/api/types/unityengine/particlesystemforcefield#drag), [`ParticleSystemForceField.multiplyDragByParticleVelocity`](/wasm/api/types/unityengine/particlesystemforcefield#multiplydragbyparticlevelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/multiplydragbyparticlesize).
+
+### multiplyDragByParticleVelocity
+
+With `multiplyDragByParticleVelocity` on, drag grows with particle speed, which feels like air resistance: fast sparks are braked hard, slow ones barely. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VelocityDrag : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+
+    void Start()
+    {
+        field.drag = new ParticleSystem.MinMaxCurve(0.5f);
+        field.multiplyDragByParticleVelocity = true;
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.drag`](/wasm/api/types/unityengine/particlesystemforcefield#drag), [`ParticleSystemForceField.multiplyDragByParticleSize`](/wasm/api/types/unityengine/particlesystemforcefield#multiplydragbyparticlesize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/multiplydragbyparticlevelocity).
+
+### rotationAttraction
+
+`rotationAttraction` is how strongly particles are dragged into the vortex motion set by `rotationSpeed`. High values lock them into a tight whirlpool. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VortexPull : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+
+    void Start()
+    {
+        field.rotationSpeed = new ParticleSystem.MinMaxCurve(3f);
+        field.rotationAttraction = new ParticleSystem.MinMaxCurve(0.8f);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.rotationSpeed`](/wasm/api/types/unityengine/particlesystemforcefield#rotationspeed), [`ParticleSystemForceField.rotationRandomness`](/wasm/api/types/unityengine/particlesystemforcefield#rotationrandomness). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/rotationattraction).
+
+### rotationRandomness
+
+`rotationRandomness` tilts the vortex axis randomly per particle on two axes, so a tornado looks messy instead of perfectly round. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WobblyVortex : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+
+    void Start()
+    {
+        field.rotationSpeed = new ParticleSystem.MinMaxCurve(2f);
+        field.rotationRandomness = new Vector2(0.3f, 0.3f);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.rotationSpeed`](/wasm/api/types/unityengine/particlesystemforcefield#rotationspeed), [`ParticleSystemForceField.rotationAttraction`](/wasm/api/types/unityengine/particlesystemforcefield#rotationattraction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/rotationrandomness).
+
+### rotationSpeed
+
+`rotationSpeed` spins particles around the field's Y axis. Pulling the plug on a bathtub prop swirls the bubbles around the drain while gravity sucks them in. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DrainSwirl : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+
+    [ExternallyVisible]
+    public void Unplug()
+    {
+        field.rotationSpeed = new ParticleSystem.MinMaxCurve(5f);
+        field.gravity = new ParticleSystem.MinMaxCurve(1f);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.rotationAttraction`](/wasm/api/types/unityengine/particlesystemforcefield#rotationattraction), [`ParticleSystemForceField.gravity`](/wasm/api/types/unityengine/particlesystemforcefield#gravity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/rotationspeed).
+
+### shape
+
+`shape` picks the volume of the field: sphere, hemisphere, cylinder or box. Its size comes from `endRange` and, for cylinders and boxes, `length`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ShapeSwitcher : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+
+    [ExternallyVisible]
+    public void UseBox(bool box)
+    {
+        field.shape = box ? ParticleSystemForceFieldShape.Box : ParticleSystemForceFieldShape.Sphere;
+        Debug.Log("Field shape " + field.shape);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/particlesystemforcefield#endrange), [`ParticleSystemForceField.length`](/wasm/api/types/unityengine/particlesystemforcefield#length). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/shape).
+
+### startRange
+
+`startRange` is the inner radius; particles closer than it are not affected. Together with `endRange` it makes a hollow shell, leaving a calm zone in the middle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HollowField : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+
+    void Start()
+    {
+        field.shape = ParticleSystemForceFieldShape.Sphere;
+        field.startRange = 1f;
+        field.endRange = 3f;
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.endRange`](/wasm/api/types/unityengine/particlesystemforcefield#endrange), [`ParticleSystemForceField.shape`](/wasm/api/types/unityengine/particlesystemforcefield#shape). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/startrange).
+
+### vectorField
+
+`vectorField` is a 3D texture whose colors are force directions across the box. Assign a baked wind map to make smoke follow complex flow. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindTunnelField : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+    public Texture3D windMap;
+
+    void Start()
+    {
+        field.shape = ParticleSystemForceFieldShape.Box;
+        field.vectorField = windMap;
+        field.vectorFieldSpeed = new ParticleSystem.MinMaxCurve(1.5f);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.vectorFieldSpeed`](/wasm/api/types/unityengine/particlesystemforcefield#vectorfieldspeed), [`ParticleSystemForceField.vectorFieldAttraction`](/wasm/api/types/unityengine/particlesystemforcefield#vectorfieldattraction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/vectorfield).
+
+### vectorFieldAttraction
+
+`vectorFieldAttraction` is how closely particles match the vector field's velocity. Near one, they follow the flow exactly instead of being nudged. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StickyFlow : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+    public Texture3D flow;
+
+    void Start()
+    {
+        field.vectorField = flow;
+        field.vectorFieldAttraction = new ParticleSystem.MinMaxCurve(0.9f);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.vectorField`](/wasm/api/types/unityengine/particlesystemforcefield#vectorfield), [`ParticleSystemForceField.vectorFieldSpeed`](/wasm/api/types/unityengine/particlesystemforcefield#vectorfieldspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/vectorfieldattraction).
+
+### vectorFieldSpeed
+
+`vectorFieldSpeed` scales the vector field's force. A slider speeds up the flow in a wind tunnel exhibit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlowSpeed : WasmBehaviour
+{
+    public ParticleSystemForceField field;
+    public Texture3D flow;
+
+    [ExternallyVisible]
+    public void SetFlow(float v)
+    {
+        field.vectorField = flow;
+        field.vectorFieldSpeed = new ParticleSystem.MinMaxCurve(v * 4f);
+    }
+}
+```
+
+Combine with [`ParticleSystemForceField.vectorField`](/wasm/api/types/unityengine/particlesystemforcefield#vectorfield), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemforcefield/vectorfieldspeed).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.ExternalForcesModule`](/wasm/api/types/unityengine/particlesystem-externalforcesmodule), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

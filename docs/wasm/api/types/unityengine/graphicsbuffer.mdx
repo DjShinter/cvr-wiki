@@ -1,0 +1,484 @@
+---
+title: "GraphicsBuffer"
+description: "UnityEngine.GraphicsBuffer for ChilloutVR WASM scripts: 14 bound members, usable in worlds only."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A GPU buffer you can fill from script with `SetData` and read back with `GetData`, for compute shaders and materials. World only. It has 14 bound members and works in worlds only.
+
+<ApiAvailability world="works" prop="noop" avatar="noop" />
+
+Unity reference: [UnityEngine.GraphicsBuffer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Count lit pixels with a compute shader** (world script). Clears a one element buffer, lets a compute shader count bright pixels of a render texture into it with an atomic add, then reads the count back. `GetData` waits for the GPU, so only call it on demand.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LitPixelCounter : WasmBehaviour
+{
+    public ComputeShader counter;
+    public RenderTexture source;
+    private GraphicsBuffer result;
+    private uint[] readback = new uint[1];
+    private int kernel;
+
+    void Start()
+    {
+        result = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, sizeof(uint));
+        kernel = counter.FindKernel("CountLit");
+        counter.SetBuffer(kernel, "_Result", result);
+        counter.SetTexture(kernel, "_Source", source);
+    }
+
+    [ExternallyVisible]
+    public void Measure()
+    {
+        readback[0] = 0;
+        result.SetData(readback);
+        counter.Dispatch(kernel, source.width / 8, source.height / 8, 1);
+        result.GetData(readback);
+        Debug.Log(readback[0] + " lit pixels");
+    }
+
+    void OnDestroy() { result?.Release(); }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer) | constructor (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
+| [`bufferHandle`](#bufferhandle) | property (read) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`CopyCount`](#copycount) | static method (4 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`count`](#count) | property (read) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`Dispose`](#dispose) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`GetData`](#getdata) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`IsValid`](#isvalid) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`name`](#name) | property (write) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`Release`](#release) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetCounterValue`](#setcountervalue) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`SetData`](#setdata) | method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
+| [`stride`](#stride) | property (read) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`target`](#target) | property (read) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+| [`usageFlags`](#usageflags) | property (read) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own or other content |
+
+## Member examples
+
+### bufferHandle
+
+bufferHandle is a unique handle for the underlying GPU buffer. It is mainly useful for logging or comparing which buffer is which. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BufferIdentity : WasmBehaviour
+{
+    private GraphicsBuffer a;
+    private GraphicsBuffer b;
+
+    void Start()
+    {
+        a = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 16, sizeof(float));
+        b = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 16, sizeof(float));
+        Debug.Log($"Handles {a.bufferHandle.value} and {b.bufferHandle.value}, same: {a.bufferHandle.Equals(b.bufferHandle)}");
+    }
+
+    void OnDestroy() { a?.Release(); b?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.name`](/wasm/api/types/unityengine/graphicsbuffer#name). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/bufferhandle).
+
+### CopyCount
+
+CopyCount copies the hidden counter of an Append or Counter buffer into another buffer at a byte offset. Reading that buffer back tells you how many items the kernel appended. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AppendCountReader : WasmBehaviour
+{
+    public ComputeShader shader;
+    private GraphicsBuffer hits;
+    private GraphicsBuffer countBuffer;
+    private readonly uint[] count = new uint[1];
+
+    void Start()
+    {
+        hits = new GraphicsBuffer(GraphicsBuffer.Target.Append, 1024, sizeof(float) * 4);
+        countBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Raw, 1, sizeof(uint));
+        shader.SetBuffer(shader.FindKernel("FindHits"), "_Hits", hits);
+    }
+
+    [ExternallyVisible]
+    public void Scan()
+    {
+        hits.SetCounterValue(0);
+        shader.Dispatch(shader.FindKernel("FindHits"), 16, 1, 1);
+        GraphicsBuffer.CopyCount(hits, countBuffer, 0);
+        countBuffer.GetData(count);
+        Debug.Log(count[0] + " hits found");
+    }
+
+    void OnDestroy() { hits?.Release(); countBuffer?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.SetCounterValue`](/wasm/api/types/unityengine/graphicsbuffer#setcountervalue), [`GraphicsBuffer.GetData`](/wasm/api/types/unityengine/graphicsbuffer#getdata). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/copycount).
+
+### count
+
+count is the number of elements the buffer was created with. Multiplied by stride it gives the size in bytes. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BufferInfo : WasmBehaviour
+{
+    private GraphicsBuffer buffer;
+
+    void Start()
+    {
+        buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, GraphicsBuffer.UsageFlags.None, 256, sizeof(float) * 4);
+        Debug.Log($"{buffer.count} elements of {buffer.stride} bytes");
+    }
+
+    void OnDestroy() { buffer?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.count`](/wasm/api/types/unityengine/graphicsbuffer#count), [`GraphicsBuffer.stride`](/wasm/api/types/unityengine/graphicsbuffer#stride), [`GraphicsBuffer.target`](/wasm/api/types/unityengine/graphicsbuffer#target). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/count).
+
+### Dispose
+
+Dispose frees the GPU memory of the buffer, the same as Release. Use it for a short lived buffer that only one dispatch needs. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScopedBuffer : WasmBehaviour
+{
+    public ComputeShader shader;
+
+    [ExternallyVisible]
+    public void RunOnce()
+    {
+        GraphicsBuffer temp = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 256, sizeof(float));
+        int kernel = shader.FindKernel("CSMain");
+        shader.SetBuffer(kernel, "_Temp", temp);
+        shader.Dispatch(kernel, 4, 1, 1);
+        temp.Dispose();
+    }
+}
+```
+
+Combine with [`GraphicsBuffer.Release`](/wasm/api/types/unityengine/graphicsbuffer#release), [`GraphicsBuffer.IsValid`](/wasm/api/types/unityengine/graphicsbuffer#isvalid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/dispose).
+
+### GetData
+
+GetData copies the buffer back into a script array. It waits for the GPU to finish, so call it on demand rather than every frame. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GpuSumReadback : WasmBehaviour
+{
+    public ComputeShader shader;
+    private GraphicsBuffer total;
+    private readonly int[] result = new int[1];
+    private int kernel;
+
+    void Start()
+    {
+        total = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, sizeof(int));
+        kernel = shader.FindKernel("Sum");
+        shader.SetBuffer(kernel, "_Total", total);
+    }
+
+    [ExternallyVisible]
+    public void Count()
+    {
+        result[0] = 0;
+        total.SetData(result);
+        shader.Dispatch(kernel, 64, 1, 1);
+        total.GetData(result);
+        Debug.Log("GPU counted " + result[0]);
+    }
+
+    void OnDestroy() { total?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.SetData`](/wasm/api/types/unityengine/graphicsbuffer#setdata), [`ComputeShader.Dispatch`](/wasm/api/types/unityengine/computeshader#dispatch). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/getdata).
+
+### IsValid
+
+IsValid is false once the buffer has been released. Checking it keeps a button from dispatching with a buffer that another button already freed. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeBufferUse : WasmBehaviour
+{
+    public ComputeShader shader;
+    private GraphicsBuffer data;
+
+    void Start()
+    {
+        data = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 128, sizeof(float));
+    }
+
+    [ExternallyVisible]
+    public void Run()
+    {
+        if (data == null || !data.IsValid()) return;
+        int kernel = shader.FindKernel("CSMain");
+        shader.SetBuffer(kernel, "_Data", data);
+        shader.Dispatch(kernel, 2, 1, 1);
+    }
+
+    [ExternallyVisible]
+    public void Free() { data?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.Release`](/wasm/api/types/unityengine/graphicsbuffer#release), [`GraphicsBuffer.Dispose`](/wasm/api/types/unityengine/graphicsbuffer#dispose). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/isvalid).
+
+### name
+
+name labels the buffer for graphics debuggers and profilers. It can only be set from a script, not read back. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NamedBuffers : WasmBehaviour
+{
+    private GraphicsBuffer velocities;
+
+    void Start()
+    {
+        velocities = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 2048, sizeof(float) * 3);
+        velocities.name = "Boids Velocities";
+    }
+
+    void OnDestroy() { velocities?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.bufferHandle`](/wasm/api/types/unityengine/graphicsbuffer#bufferhandle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/name).
+
+### Release
+
+Release frees the buffer's GPU memory. A buffer cannot change size, so resizing means releasing the old one and creating a new one; always release in OnDestroy too. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ResizableBuffer : WasmBehaviour
+{
+    public int count = 1000;
+    private GraphicsBuffer points;
+
+    [ExternallyVisible]
+    public void Resize(int newCount)
+    {
+        points?.Release();
+        count = Mathf.Clamp(newCount, 1, 100000);
+        points = new GraphicsBuffer(GraphicsBuffer.Target.Structured, count, sizeof(float) * 3);
+    }
+
+    void OnDestroy() { points?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.Dispose`](/wasm/api/types/unityengine/graphicsbuffer#dispose), [`GraphicsBuffer.count`](/wasm/api/types/unityengine/graphicsbuffer#count). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/release).
+
+### SetCounterValue
+
+SetCounterValue resets the hidden counter of an Append or Counter buffer. Setting it to zero each frame starts the append list empty before the kernel fills it. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AppendReset : WasmBehaviour
+{
+    public ComputeShader shader;
+    private GraphicsBuffer sparks;
+    private int kernel;
+
+    void Start()
+    {
+        sparks = new GraphicsBuffer(GraphicsBuffer.Target.Append, 512, sizeof(float) * 4);
+        kernel = shader.FindKernel("Emit");
+        shader.SetBuffer(kernel, "_Sparks", sparks);
+    }
+
+    void Update()
+    {
+        sparks.SetCounterValue(0);
+        shader.Dispatch(kernel, 8, 1, 1);
+    }
+
+    void OnDestroy() { sparks?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.CopyCount`](/wasm/api/types/unityengine/graphicsbuffer#copycount), [`GraphicsBuffer.target`](/wasm/api/types/unityengine/graphicsbuffer#target). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/setcountervalue).
+
+### SetData
+
+SetData copies an array or List of unmanaged values from the script to the GPU buffer. The overload with start indices and a count updates only part of the buffer. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HeightUpload : WasmBehaviour
+{
+    public ComputeShader shader;
+    public int size = 64;
+    private GraphicsBuffer heights;
+    private float[] values;
+
+    void Start()
+    {
+        values = new float[size * size];
+        heights = new GraphicsBuffer(GraphicsBuffer.Target.Structured, values.Length, sizeof(float));
+        shader.SetBuffer(shader.FindKernel("CSMain"), "_Heights", heights);
+    }
+
+    [ExternallyVisible]
+    public void Randomize()
+    {
+        for (int i = 0; i < values.Length; i++) values[i] = UnityEngine.Random.value;
+        heights.SetData(values);
+    }
+
+    void OnDestroy() { heights?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.GetData`](/wasm/api/types/unityengine/graphicsbuffer#getdata), [`ComputeShader.SetBuffer`](/wasm/api/types/unityengine/computeshader#setbuffer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/setdata).
+
+### stride
+
+stride is the size of one element in bytes. Checking it guards against binding a buffer whose layout does not match the shader's struct. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BufferStrideCheck : WasmBehaviour
+{
+    private GraphicsBuffer buffer;
+
+    void Start()
+    {
+        buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, GraphicsBuffer.UsageFlags.None, 256, sizeof(float) * 4);
+        if (buffer.stride != sizeof(float) * 4) Debug.Log("Expected float4 elements");
+    }
+
+    void OnDestroy() { buffer?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.count`](/wasm/api/types/unityengine/graphicsbuffer#count), [`GraphicsBuffer.stride`](/wasm/api/types/unityengine/graphicsbuffer#stride), [`GraphicsBuffer.target`](/wasm/api/types/unityengine/graphicsbuffer#target). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/stride).
+
+### target
+
+target holds the flags the buffer was created with. Testing the Append flag tells you whether SetCounterValue and CopyCount make sense. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BufferKindCheck : WasmBehaviour
+{
+    private GraphicsBuffer buffer;
+
+    void Start()
+    {
+        buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, GraphicsBuffer.UsageFlags.None, 256, sizeof(float) * 4);
+        bool appendable = (buffer.target & GraphicsBuffer.Target.Append) != 0;
+        Debug.Log("Append buffer: " + appendable);
+    }
+
+    void OnDestroy() { buffer?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.count`](/wasm/api/types/unityengine/graphicsbuffer#count), [`GraphicsBuffer.stride`](/wasm/api/types/unityengine/graphicsbuffer#stride), [`GraphicsBuffer.target`](/wasm/api/types/unityengine/graphicsbuffer#target). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/target).
+
+### usageFlags
+
+usageFlags is the usage mode passed to the four argument constructor, None for a normal buffer or LockBufferForWrite for one written through locking. (world script)
+
+<ApiAvailability world="works" prop="noop" avatar="noop" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BufferUsageCheck : WasmBehaviour
+{
+    private GraphicsBuffer buffer;
+
+    void Start()
+    {
+        buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, GraphicsBuffer.UsageFlags.None, 256, sizeof(float) * 4);
+        Debug.Log("Usage: " + buffer.usageFlags);
+    }
+
+    void OnDestroy() { buffer?.Release(); }
+}
+```
+
+Combine with [`GraphicsBuffer.count`](/wasm/api/types/unityengine/graphicsbuffer#count), [`GraphicsBuffer.stride`](/wasm/api/types/unityengine/graphicsbuffer#stride), [`GraphicsBuffer.target`](/wasm/api/types/unityengine/graphicsbuffer#target). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphicsbuffer/usageflags).
+
+## Combine with
+
+These are often used together with this type: [`ComputeShader`](/wasm/api/types/unityengine/computeshader), [`ComputeBuffer`](/wasm/api/types/unityengine/computebuffer), [`GraphicsBufferHandle`](/wasm/api/types/unityengine/graphicsbufferhandle).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

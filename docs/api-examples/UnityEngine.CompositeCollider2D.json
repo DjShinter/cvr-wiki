@@ -1,0 +1,112 @@
+{
+  "type": "UnityEngine.CompositeCollider2D",
+  "summary": "Merges the 2D colliders under a `Rigidbody2D` into one outline or polygon shape, which removes seams between tiles. Only kept on world content.",
+  "example": {
+    "title": "Rebuild a destructible 2D level outline",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LevelOutline : WasmBehaviour\n{\n    public CompositeCollider2D level;\n    public LineRenderer outline;\n    private Vector2[] buffer = new Vector2[256];\n\n    [ExternallyVisible]\n    public void Rebuild()\n    {\n        level.geometryType = CompositeCollider2D.GeometryType.Outlines;\n        level.GenerateGeometry();\n        if (level.pathCount == 0) return;\n\n        int count = level.GetPath(0, buffer);\n        outline.positionCount = count;\n        for (int i = 0; i < count; i++)\n            outline.SetPosition(i, level.transform.TransformPoint(buffer[i]));\n    }\n}\n",
+    "explanation": "After tiles are removed, regenerates the merged collider and draws its first outline path with a `LineRenderer`. Set the composite's generation type to Manual so it only rebuilds when you ask."
+  },
+  "combine": [
+    "UnityEngine.Collider2D",
+    "UnityEngine.LineRenderer",
+    "UnityEngine.Rigidbody2D"
+  ],
+  "members": {
+    "GenerateGeometry": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RegenerateLevel : WasmBehaviour\n{\n    public CompositeCollider2D level;\n    public GameObject[] blocks;\n\n    [ExternallyVisible]\n    public void BreakBlock(int index)\n    {\n        blocks[index].SetActive(false);\n        level.GenerateGeometry();\n    }\n}\n",
+      "explanation": "`GenerateGeometry` rebuilds the merged shape from its child colliders. Call it after a block is removed so the hole becomes part of the collision outline right away.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.generationType",
+        "UnityEngine.CompositeCollider2D.pathCount"
+      ]
+    },
+    "GetPath": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OutlineDots : WasmBehaviour\n{\n    public CompositeCollider2D shape;\n    public Transform dotPrefab;\n    private readonly Vector2[] points = new Vector2[128];\n\n    void Start()\n    {\n        int count = shape.GetPath(0, points);\n        for (int i = 0; i < count; i++)\n            Instantiate(dotPrefab, shape.transform.TransformPoint(points[i]), Quaternion.identity);\n    }\n}\n",
+      "explanation": "`GetPath` copies one path's points (in local space) into an array and returns how many it wrote. Make the array at least `GetPathPointCount` long.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.GetPathPointCount",
+        "UnityEngine.CompositeCollider2D.pathCount"
+      ]
+    },
+    "GetPathPointCount": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizedPathBuffer : WasmBehaviour\n{\n    public CompositeCollider2D shape;\n    public LineRenderer line;\n\n    void Start()\n    {\n        int n = shape.GetPathPointCount(0);\n        Vector2[] points = new Vector2[n];\n        shape.GetPath(0, points);\n        line.positionCount = n;\n        for (int i = 0; i < n; i++) line.SetPosition(i, shape.transform.TransformPoint(points[i]));\n    }\n}\n",
+      "explanation": "`GetPathPointCount` tells how many points a path has, so the buffer passed to `GetPath` is sized exactly.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.GetPath",
+        "UnityEngine.LineRenderer"
+      ]
+    },
+    "edgeRadius": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RoundedCorners : WasmBehaviour\n{\n    public CompositeCollider2D platform;\n\n    void Start()\n    {\n        platform.geometryType = CompositeCollider2D.GeometryType.Outlines;\n        platform.edgeRadius = 0.05f;\n    }\n}\n",
+      "explanation": "`edgeRadius` rounds outline geometry, so a 2D character slides over the seams between tiles instead of catching on corners.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.geometryType"
+      ]
+    },
+    "generationType": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ManualGeneration : WasmBehaviour\n{\n    public CompositeCollider2D level;\n\n    void Start()\n    {\n        level.generationType = CompositeCollider2D.GenerationType.Manual;\n    }\n\n    [ExternallyVisible]\n    public void FinishBuilding()\n    {\n        level.GenerateGeometry();\n    }\n}\n",
+      "explanation": "Manual generation stops the composite rebuilding on every child change. While many tiles are placed it waits, then one `GenerateGeometry` call builds the result.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.GenerateGeometry"
+      ]
+    },
+    "geometryType": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SolidOrHollow : WasmBehaviour\n{\n    public CompositeCollider2D cave;\n\n    [ExternallyVisible]\n    public void SetSolid(bool solid)\n    {\n        cave.geometryType = solid ? CompositeCollider2D.GeometryType.Polygons : CompositeCollider2D.GeometryType.Outlines;\n    }\n}\n",
+      "explanation": "Polygons make a filled shape that detects objects inside it; Outlines only collide at the edges, which suits a cave a character moves inside.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.edgeRadius",
+        "UnityEngine.CompositeCollider2D.GenerateGeometry"
+      ]
+    },
+    "offsetDistance": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MergeGaps : WasmBehaviour\n{\n    public CompositeCollider2D tiles;\n\n    void Start()\n    {\n        tiles.offsetDistance = 0.01f;\n        tiles.GenerateGeometry();\n    }\n}\n",
+      "explanation": "`offsetDistance` merges vertices closer than this distance, closing hairline gaps between tiles that are not quite touching.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.vertexDistance"
+      ]
+    },
+    "pathCount": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class IslandCounter : WasmBehaviour\n{\n    public CompositeCollider2D map;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = $\"{map.pathCount} separate islands, {map.pointCount} points\";\n    }\n}\n",
+      "explanation": "`pathCount` is the number of separate closed paths, one per island of connected tiles.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.GetPath",
+        "UnityEngine.CompositeCollider2D.pointCount"
+      ]
+    },
+    "pointCount": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ComplexityWarning : WasmBehaviour\n{\n    public CompositeCollider2D map;\n    public int limit = 2000;\n\n    void Start()\n    {\n        if (map.pointCount > limit)\n            Debug.LogWarning($\"{map.name} has {map.pointCount} points; raise vertexDistance\");\n    }\n}\n",
+      "explanation": "`pointCount` is the total number of points over all paths, a quick measure of how expensive the shape is.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.vertexDistance",
+        "UnityEngine.CompositeCollider2D.pathCount"
+      ]
+    },
+    "useDelaunayMesh": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DelaunayShape : WasmBehaviour\n{\n    public CompositeCollider2D shape;\n\n    void Start()\n    {\n        shape.geometryType = CompositeCollider2D.GeometryType.Polygons;\n        shape.useDelaunayMesh = true;\n        shape.GenerateGeometry();\n    }\n}\n",
+      "explanation": "`useDelaunayMesh` triangulates polygon geometry with fewer thin slivers, which can make collisions with complex shapes more stable.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.geometryType"
+      ]
+    },
+    "vertexDistance": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SimplifyShape : WasmBehaviour\n{\n    public CompositeCollider2D terrain;\n\n    void Start()\n    {\n        terrain.vertexDistance = 0.1f;\n        terrain.GenerateGeometry();\n        Debug.Log(\"Points after simplifying: \" + terrain.pointCount);\n    }\n}\n",
+      "explanation": "`vertexDistance` is the minimum spacing between points. A larger value simplifies the outline and makes physics cheaper.",
+      "combine": [
+        "UnityEngine.CompositeCollider2D.pointCount",
+        "UnityEngine.CompositeCollider2D.offsetDistance"
+      ]
+    }
+  }
+}

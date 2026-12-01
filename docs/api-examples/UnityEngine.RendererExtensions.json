@@ -1,0 +1,26 @@
+{
+  "type": "UnityEngine.RendererExtensions",
+  "summary": "Holds `UpdateGIMaterials`, which refreshes realtime global illumination after a renderer material changes, for example a glowing emissive panel. Call it as a static method.",
+  "example": {
+    "title": "Update GI after changing emission",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GlowPanel : WasmBehaviour\n{\n    public Renderer panel;\n    public Color glow = Color.cyan;\n\n    [ExternallyVisible]\n    public void TurnOn()\n    {\n        panel.material.EnableKeyword(\"_EMISSION\");\n        panel.material.SetColor(\"_EmissionColor\", glow * 2f);\n        RendererExtensions.UpdateGIMaterials(panel);\n    }\n}\n",
+    "explanation": "After the emissive color changes, `UpdateGIMaterials` tells Enlighten realtime GI to pick it up so the panel lights the room. Without realtime GI in the scene the call does nothing visible."
+  },
+  "combine": [
+    "UnityEngine.Renderer.material",
+    "UnityEngine.Material.SetColor",
+    "UnityEngine.DynamicGI"
+  ],
+  "members": {
+    "UpdateGIMaterials": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ColorChangeGI : WasmBehaviour\n{\n    public Renderer wall;\n    public Color[] colors;\n    private int index;\n\n    [ExternallyVisible]\n    public void NextColor()\n    {\n        index = (index + 1) % colors.Length;\n        wall.material.SetColor(\"_EmissionColor\", colors[index]);\n        RendererExtensions.UpdateGIMaterials(wall);\n    }\n}\n",
+      "explanation": "`UpdateGIMaterials` pushes a renderer's changed emission into realtime global illumination, so a glowing wall's color bleeds onto nearby surfaces. It only has a visible effect when the world uses realtime GI.",
+      "combine": [
+        "UnityEngine.Material.SetColor",
+        "UnityEngine.Renderer.material"
+      ]
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "type": "UnityEngine.ParticleSystem.Burst",
+  "summary": "A timed burst of particles in the emission module: when it fires, how many particles, and how often it repeats. Build one with `new ParticleSystem.Burst(...)` and pass it to `emission.SetBursts`.",
+  "example": {
+    "title": "Confetti cannon with repeating bursts",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ConfettiCannon : WasmBehaviour\n{\n    public ParticleSystem confetti;\n    public short particlesPerShot = 60;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        ParticleSystem.EmissionModule emission = confetti.emission;\n        ParticleSystem.Burst burst = new ParticleSystem.Burst(0f, particlesPerShot, particlesPerShot, 3, 0.25f);\n        burst.probability = 1f;\n        emission.SetBursts(new ParticleSystem.Burst[] { burst });\n        confetti.Play();\n        Debug.Log($\"Firing {burst.cycleCount} bursts every {burst.repeatInterval}s\");\n    }\n}\n",
+    "explanation": "A button on the prop builds a burst of 60 particles that repeats three times a quarter second apart, sets it on the emission module and plays the system."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.EmissionModule",
+    "UnityEngine.ParticleSystem.Play",
+    "UnityEngine.ParticleSystem.MinMaxCurve"
+  ],
+  "members": {
+    "count": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScoreBurst : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public int score;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        ParticleSystem.EmissionModule emission = ps.emission;\n        ParticleSystem.Burst burst = new ParticleSystem.Burst(0f, 10);\n        burst.count = new ParticleSystem.MinMaxCurve(Mathf.Min(score, 200));\n        emission.SetBursts(new ParticleSystem.Burst[] { burst });\n        ps.Play();\n    }\n}\n",
+      "explanation": "The number of particles in the burst as a MinMaxCurve. Here a celebration fires one particle per point scored, capped at 200.",
+      "combine": [
+        "UnityEngine.ParticleSystem.Burst.minCount",
+        "UnityEngine.ParticleSystem.EmissionModule.SetBursts"
+      ]
+    },
+    "cycleCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TripleShot : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        ParticleSystem.EmissionModule emission = ps.emission;\n        ParticleSystem.Burst burst = new ParticleSystem.Burst(0f, 30);\n        burst.cycleCount = 3;\n        burst.repeatInterval = 0.2f;\n        emission.SetBursts(new ParticleSystem.Burst[] { burst });\n        ps.Play();\n    }\n}\n",
+      "explanation": "How many times the burst repeats. With `repeatInterval` it makes a firework fire three quick pops.",
+      "combine": [
+        "UnityEngine.ParticleSystem.Burst.repeatInterval"
+      ]
+    },
+    "maxCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RandomPuff : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        ParticleSystem.EmissionModule emission = ps.emission;\n        ParticleSystem.Burst burst = emission.GetBurst(0);\n        burst.minCount = 5;\n        burst.maxCount = 25;\n        emission.SetBurst(0, burst);\n        ps.Play();\n    }\n}\n",
+      "explanation": "The upper end of a random particle count. Changing it on a burst read with `GetBurst` and writing it back with `SetBurst` keeps the other settings.",
+      "combine": [
+        "UnityEngine.ParticleSystem.Burst.minCount",
+        "UnityEngine.ParticleSystem.EmissionModule.GetBurst"
+      ]
+    },
+    "minCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AtLeastTen : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        ParticleSystem.EmissionModule emission = ps.emission;\n        ParticleSystem.Burst burst = emission.GetBurst(0);\n        burst.minCount = 10;\n        if (burst.maxCount < burst.minCount) burst.maxCount = burst.minCount;\n        emission.SetBurst(0, burst);\n    }\n}\n",
+      "explanation": "The lower end of a random particle count. Keep it at or below `maxCount`.",
+      "combine": [
+        "UnityEngine.ParticleSystem.Burst.maxCount",
+        "UnityEngine.ParticleSystem.EmissionModule.SetBurst"
+      ]
+    },
+    "probability": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SometimesSparks : WasmBehaviour\n{\n    public ParticleSystem ps;\n    [Range(0f, 1f)] public float chance = 0.3f;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        ParticleSystem.EmissionModule emission = ps.emission;\n        ParticleSystem.Burst burst = new ParticleSystem.Burst(0f, 20);\n        burst.probability = chance;\n        emission.SetBursts(new ParticleSystem.Burst[] { burst });\n        ps.Play();\n    }\n}\n",
+      "explanation": "The chance from 0 to 1 that each burst cycle actually fires, here letting a broken lamp only sometimes spark when hit.",
+      "combine": [
+        "UnityEngine.ParticleSystem.Burst.cycleCount"
+      ]
+    },
+    "repeatInterval": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HeartbeatPulse : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float bpm = 60f;\n\n    void Start()\n    {\n        ParticleSystem.EmissionModule emission = ps.emission;\n        ParticleSystem.Burst burst = new ParticleSystem.Burst(0f, 15);\n        burst.cycleCount = 0;\n        burst.repeatInterval = 60f / bpm;\n        emission.SetBursts(new ParticleSystem.Burst[] { burst });\n    }\n}\n",
+      "explanation": "Seconds between repeats. A cycle count of 0 repeats forever, so this pulses with a beats per minute value.",
+      "combine": [
+        "UnityEngine.ParticleSystem.Burst.cycleCount"
+      ]
+    },
+    "time": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DelayedPop : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float delay = 0.5f;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        ParticleSystem.EmissionModule emission = ps.emission;\n        ParticleSystem.Burst burst = new ParticleSystem.Burst(0f, 40);\n        burst.time = delay;\n        emission.SetBursts(new ParticleSystem.Burst[] { burst });\n        ps.Play();\n    }\n}\n",
+      "explanation": "When the burst fires, in seconds after the system starts playing. A short delay lets a fuse sound play before the pop.",
+      "combine": [
+        "UnityEngine.ParticleSystem.Burst.repeatInterval",
+        "UnityEngine.ParticleSystem.Play"
+      ]
+    }
+  }
+}

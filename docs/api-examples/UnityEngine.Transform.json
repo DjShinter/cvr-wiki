@@ -1,0 +1,485 @@
+{
+  "type": "UnityEngine.Transform",
+  "summary": "Position, rotation, scale and parenting of every GameObject. In ChilloutVR scripts you read any transform, but you can only move, rotate or reparent transforms that belong to your own prop or world.",
+  "example": {
+    "title": "Hovering pickup that bobs and spins",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HoverBob : WasmBehaviour\n{\n    public Transform model;\n    public float height = 0.1f;\n    public float speed = 2f;\n    public float spinDegreesPerSecond = 45f;\n\n    private Vector3 restPosition;\n\n    void Start()\n    {\n        restPosition = model.localPosition;\n    }\n\n    void Update()\n    {\n        float offset = Mathf.Sin(Time.time * speed) * height;\n        model.localPosition = restPosition + Vector3.up * offset;\n        model.Rotate(0f, spinDegreesPerSecond * Time.deltaTime, 0f, Space.World);\n    }\n}\n",
+    "explanation": "Drag the visual child of the prop into Model. The script bobs it around its starting local position and spins it around the world up axis, the usual look for a collectible or a menu marker."
+  },
+  "combine": [
+    "UnityEngine.GameObject",
+    "UnityEngine.Quaternion",
+    "UnityEngine.Vector3",
+    "UnityEngine.Rigidbody",
+    "CVR.Player"
+  ],
+  "members": {
+    "DetachChildren": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShatterOnImpact : WasmBehaviour\n{\n    public Transform piecesRoot;\n    public float breakSpeed = 4f;\n\n    private bool broken;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (broken || collision.relativeVelocity.magnitude < breakSpeed) return;\n        broken = true;\n\n        for (int i = 0; i < piecesRoot.childCount; i++)\n        {\n            Rigidbody body = piecesRoot.GetChild(i).GetComponent<Rigidbody>();\n            if (body != null) body.isKinematic = false;\n        }\n\n        piecesRoot.DetachChildren();\n    }\n}\n",
+      "explanation": "DetachChildren unparents every child at once while keeping their world positions. Here a vase prop releases its fragments when it hits something hard, so the pieces fall freely instead of following the root.",
+      "combine": [
+        "UnityEngine.Transform.childCount",
+        "UnityEngine.Transform.GetChild",
+        "UnityEngine.Rigidbody.isKinematic"
+      ]
+    },
+    "Find": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LampSwitch : WasmBehaviour\n{\n    private GameObject bulb;\n    private GameObject glow;\n    private bool on;\n\n    void Start()\n    {\n        bulb = transform.Find(\"Lamp/Bulb\").gameObject;\n        glow = transform.Find(\"Lamp/Bulb/Glow\").gameObject;\n        Apply();\n    }\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        on = !on;\n        Apply();\n    }\n\n    private void Apply()\n    {\n        bulb.SetActive(on);\n        glow.SetActive(on);\n    }\n}\n",
+      "explanation": "Transform.Find looks up a child by name or by a slash separated path below this transform, including inactive children. Call it once in Start and cache the result rather than searching every time an interactable fires Toggle.",
+      "combine": [
+        "UnityEngine.GameObject.SetActive",
+        "UnityEngine.Transform.GetChild",
+        "UnityEngine.Component.gameObject"
+      ]
+    },
+    "GetChild": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OutfitCycler : WasmBehaviour\n{\n    public Transform outfits;\n    private int current;\n\n    void Start()\n    {\n        Show(0);\n    }\n\n    [ExternallyVisible]\n    public void Next()\n    {\n        Show((current + 1) % outfits.childCount);\n    }\n\n    private void Show(int index)\n    {\n        current = index;\n        for (int i = 0; i < outfits.childCount; i++)\n        {\n            outfits.GetChild(i).gameObject.SetActive(i == index);\n        }\n    }\n}\n",
+      "explanation": "GetChild returns the child at an index in hierarchy order. Pair it with childCount to walk all children, here to show exactly one variant of a prop each time a button calls Next.",
+      "combine": [
+        "UnityEngine.Transform.childCount",
+        "UnityEngine.GameObject.SetActive",
+        "UnityEngine.Transform.GetSiblingIndex"
+      ]
+    },
+    "GetLocalPositionAndRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DrawerSlide : WasmBehaviour\n{\n    public Transform drawer;\n    public Vector3 openOffset = new Vector3(0f, 0f, 0.35f);\n    public float speed = 3f;\n\n    private Vector3 closedPos;\n    private Quaternion closedRot;\n    private bool open;\n\n    void Start()\n    {\n        drawer.GetLocalPositionAndRotation(out closedPos, out closedRot);\n    }\n\n    [ExternallyVisible]\n    public void Toggle() { open = !open; }\n\n    void Update()\n    {\n        Vector3 target = open ? closedPos + openOffset : closedPos;\n        drawer.GetLocalPositionAndRotation(out Vector3 pos, out Quaternion rot);\n        drawer.SetLocalPositionAndRotation(Vector3.Lerp(pos, target, Time.deltaTime * speed), closedRot);\n    }\n}\n",
+      "explanation": "GetLocalPositionAndRotation reads both local values in one host call, which is cheaper than reading localPosition and localRotation separately. The drawer remembers its closed pose and eases toward the open or closed slot.",
+      "combine": [
+        "UnityEngine.Transform.SetLocalPositionAndRotation",
+        "UnityEngine.Vector3.Lerp"
+      ]
+    },
+    "GetPositionAndRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RespawnAnchor : WasmBehaviour\n{\n    public Transform item;\n    public float fallLimit = -20f;\n\n    private Vector3 homePos;\n    private Quaternion homeRot;\n\n    void Start()\n    {\n        item.GetPositionAndRotation(out homePos, out homeRot);\n    }\n\n    void Update()\n    {\n        if (item.position.y < fallLimit) ResetItem();\n    }\n\n    [ExternallyVisible]\n    public void ResetItem()\n    {\n        item.SetPositionAndRotation(homePos, homeRot);\n        Rigidbody body = item.GetComponent<Rigidbody>();\n        if (body != null) body.AddForce(-body.GetPointVelocity(body.worldCenterOfMass), ForceMode.VelocityChange);\n    }\n}\n",
+      "explanation": "GetPositionAndRotation returns the world pose in one call. The script stores where a throwable part of the prop started and puts it back when it falls out of the map or a reset button is pressed.",
+      "combine": [
+        "UnityEngine.Transform.SetPositionAndRotation",
+        "UnityEngine.Rigidbody.GetPointVelocity"
+      ]
+    },
+    "GetSiblingIndex": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChoiceButton : WasmBehaviour\n{\n    public Transform choices;\n    public Transform marker;\n\n    [ExternallyVisible]\n    public void Choose(GameObject picked)\n    {\n        int index = picked.transform.GetSiblingIndex();\n        marker.position = picked.transform.position + Vector3.up * 0.05f;\n        Debug.Log($\"Picked option {index + 1} of {choices.childCount}\");\n    }\n}\n",
+      "explanation": "GetSiblingIndex tells you where a transform sits among its parent's children. Several buttons can share one Choose method and pass themselves in, and the index tells the script which option was picked.",
+      "combine": [
+        "UnityEngine.Transform.SetSiblingIndex",
+        "UnityEngine.Transform.GetChild",
+        "UnityEngine.Transform.childCount"
+      ]
+    },
+    "InverseTransformDirection": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Speedometer : WasmBehaviour\n{\n    public Rigidbody body;\n    public TMPro.TextMeshPro label;\n\n    void FixedUpdate()\n    {\n        Vector3 local = transform.InverseTransformDirection(body.GetPointVelocity(body.worldCenterOfMass));\n        float forwardSpeed = local.z;\n        float sideSlip = local.x;\n        label.text = $\"{forwardSpeed * 3.6f:0} km/h  slip {sideSlip:0.0}\";\n    }\n}\n",
+      "explanation": "InverseTransformDirection turns a world direction into this transform's local axes, ignoring scale. A kart prop uses it to split its velocity into forward speed and sideways slip for a dashboard readout.",
+      "combine": [
+        "UnityEngine.Transform.TransformDirection",
+        "UnityEngine.Rigidbody.GetPointVelocity",
+        "TMPro.TextMeshPro"
+      ]
+    },
+    "InverseTransformDirections": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindVanes : WasmBehaviour\n{\n    public Transform[] vanes;\n    public Vector3 windWorld = new Vector3(1f, 0f, 0.3f);\n\n    private Vector3[] dirs;\n\n    void Start()\n    {\n        dirs = new Vector3[vanes.Length];\n    }\n\n    void Update()\n    {\n        for (int i = 0; i < dirs.Length; i++) dirs[i] = windWorld.normalized;\n        transform.InverseTransformDirections(dirs);\n\n        for (int i = 0; i < vanes.Length; i++)\n        {\n            vanes[i].localRotation = Quaternion.LookRotation(dirs[i]);\n        }\n    }\n}\n",
+      "explanation": "InverseTransformDirections converts a whole span of world directions into local space in one host call, writing the results back in place. Batch work like this saves a call per element when you handle many vectors each frame.",
+      "combine": [
+        "UnityEngine.Transform.InverseTransformDirection",
+        "UnityEngine.Quaternion.LookRotation"
+      ]
+    },
+    "InverseTransformPoint": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class StageZone : WasmBehaviour\n{\n    public Vector3 halfSize = new Vector3(4f, 2f, 3f);\n    public GameObject spotlight;\n\n    void Update()\n    {\n        bool anyone = false;\n        foreach (Player player in Player.GetAllPlayers())\n        {\n            Vector3 p = transform.InverseTransformPoint(player.GetGameObject().transform.position);\n            if (Mathf.Abs(p.x) < halfSize.x && Mathf.Abs(p.y) < halfSize.y && Mathf.Abs(p.z) < halfSize.z)\n            {\n                anyone = true;\n                break;\n            }\n        }\n        spotlight.SetActive(anyone);\n    }\n}\n",
+      "explanation": "InverseTransformPoint converts a world position into this transform's local space, including scale and rotation. That turns a rotated stage area into a simple box test, so the spotlight comes on whenever a player stands on stage.",
+      "combine": [
+        "UnityEngine.Transform.TransformPoint",
+        "CVR.Player.GetAllPlayers",
+        "CVR.Player.GetGameObject"
+      ]
+    },
+    "InverseTransformPoints": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DrawingBoard : WasmBehaviour\n{\n    public Transform[] penTips;\n    public float surfaceDepth = 0.01f;\n\n    private Vector3[] world;\n    private Vector3[] local;\n\n    void Start()\n    {\n        world = new Vector3[penTips.Length];\n        local = new Vector3[penTips.Length];\n    }\n\n    void Update()\n    {\n        for (int i = 0; i < penTips.Length; i++) world[i] = penTips[i].position;\n        transform.InverseTransformPoints(world, local);\n\n        for (int i = 0; i < local.Length; i++)\n        {\n            if (Mathf.Abs(local[i].z) < surfaceDepth)\n                Debug.Log($\"Pen {i} touching board at {local[i].x:0.00}, {local[i].y:0.00}\");\n        }\n    }\n}\n",
+      "explanation": "The two span overload of InverseTransformPoints reads world positions from one array and writes board space positions into another. A drawing board uses it to check several pen tips against its surface with one host call.",
+      "combine": [
+        "UnityEngine.Transform.InverseTransformPoint",
+        "UnityEngine.Transform.TransformPoints"
+      ]
+    },
+    "InverseTransformVector": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaledGrid : WasmBehaviour\n{\n    public Transform grid;\n    public Transform piece;\n    public float cellSize = 1f;\n\n    [ExternallyVisible]\n    public void SnapPiece()\n    {\n        Vector3 offset = piece.position - grid.position;\n        Vector3 local = grid.InverseTransformVector(offset);\n        local.x = Mathf.Round(local.x / cellSize) * cellSize;\n        local.z = Mathf.Round(local.z / cellSize) * cellSize;\n        piece.position = grid.position + grid.TransformVector(local);\n    }\n}\n",
+      "explanation": "InverseTransformVector moves an offset into local space and divides by the transform's scale, unlike InverseTransformDirection. That keeps grid snapping correct when the board prop has been scaled up or down.",
+      "combine": [
+        "UnityEngine.Transform.TransformVector",
+        "UnityEngine.Transform.InverseTransformDirection",
+        "UnityEngine.Mathf.Round"
+      ]
+    },
+    "InverseTransformVectors": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClothPinOffsets : WasmBehaviour\n{\n    public Transform[] pins;\n    private Vector3[] offsets;\n\n    void Start()\n    {\n        offsets = new Vector3[pins.Length];\n        for (int i = 0; i < pins.Length; i++) offsets[i] = pins[i].position - transform.position;\n        transform.InverseTransformVectors(offsets);\n    }\n\n    void LateUpdate()\n    {\n        for (int i = 0; i < pins.Length; i++)\n        {\n            pins[i].position = transform.position + transform.TransformVector(offsets[i]);\n        }\n    }\n}\n",
+      "explanation": "InverseTransformVectors converts many offsets into local space at once, scale included. The script records where each pin sits relative to the prop at start and keeps them there as the prop moves, turns and resizes.",
+      "combine": [
+        "UnityEngine.Transform.TransformVectors",
+        "UnityEngine.Transform.InverseTransformVector"
+      ]
+    },
+    "IsChildOf": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BasketScore : WasmBehaviour\n{\n    public Transform balls;\n    public TMPro.TextMeshPro scoreLabel;\n    private int score;\n\n    void OnTriggerEnter(Collider other)\n    {\n        if (!other.transform.IsChildOf(balls)) return;\n\n        score++;\n        scoreLabel.text = score.ToString();\n    }\n}\n",
+      "explanation": "IsChildOf returns true when a transform is the given parent or anywhere below it. The hoop trigger only counts colliders that belong to the prop's own ball set, so hands and other props passing through are ignored.",
+      "combine": [
+        "UnityEngine.Transform.root",
+        "UnityEngine.Component.CompareTag",
+        "UnityEngine.Collider"
+      ]
+    },
+    "LookAt": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class WatchingStatue : WasmBehaviour\n{\n    public Transform head;\n    public float range = 8f;\n\n    void LateUpdate()\n    {\n        Player me = LocalPlayer.PlayerObject;\n        if (me == null) return;\n\n        Vector3 eyes = me.GetViewPoint().GetPointPosition();\n        if (Vector3.Distance(head.position, eyes) > range) return;\n\n        head.LookAt(eyes, Vector3.up);\n    }\n}\n",
+      "explanation": "LookAt turns the transform so its forward axis points at a position or another transform, with an optional up vector. Each player sees the statue head follow their own eyes, since every client runs the world script locally.",
+      "combine": [
+        "CVR.LocalPlayer.PlayerObject",
+        "CVR.AvatarPoint.GetPointPosition",
+        "UnityEngine.Quaternion.LookRotation"
+      ]
+    },
+    "Rotate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FanSpeed : WasmBehaviour\n{\n    public Transform blades;\n    public float[] speeds = { 0f, 180f, 360f, 720f };\n    private int level;\n\n    [ExternallyVisible]\n    public void NextSpeed()\n    {\n        level = (level + 1) % speeds.Length;\n    }\n\n    void Update()\n    {\n        blades.Rotate(Vector3.forward, speeds[level] * Time.deltaTime, Space.Self);\n    }\n}\n",
+      "explanation": "Rotate applies a relative rotation, here around the blades' own forward axis by an angle in degrees. Scale the angle by Time.deltaTime so the fan spins at the same speed on every frame rate.",
+      "combine": [
+        "UnityEngine.Transform.RotateAround",
+        "UnityEngine.Time.deltaTime",
+        "UnityEngine.Transform.localRotation"
+      ]
+    },
+    "RotateAround": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OrbitingMoons : WasmBehaviour\n{\n    public Transform planet;\n    public Transform[] moons;\n    public float degreesPerSecond = 30f;\n\n    void Update()\n    {\n        for (int i = 0; i < moons.Length; i++)\n        {\n            float speed = degreesPerSecond / (i + 1);\n            moons[i].RotateAround(planet.position, planet.up, speed * Time.deltaTime);\n        }\n    }\n}\n",
+      "explanation": "RotateAround swings a transform around a world point and axis, changing both its position and rotation. Each moon of this desk orrery prop orbits the planet, with outer moons moving slower.",
+      "combine": [
+        "UnityEngine.Transform.Rotate",
+        "UnityEngine.Transform.up",
+        "UnityEngine.Time.deltaTime"
+      ]
+    },
+    "SetAsFirstSibling": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PinnedNote : WasmBehaviour\n{\n    public Transform notesList;\n\n    [ExternallyVisible]\n    public void Pin(GameObject note)\n    {\n        if (!note.transform.IsChildOf(notesList)) return;\n\n        note.transform.SetAsFirstSibling();\n    }\n}\n",
+      "explanation": "SetAsFirstSibling moves a transform to the top of its parent's child list. Inside a UI layout group that moves the element to the start, so a pinned note jumps to the top of the board.",
+      "combine": [
+        "UnityEngine.Transform.SetAsLastSibling",
+        "UnityEngine.Transform.SetSiblingIndex",
+        "UnityEngine.Transform.IsChildOf"
+      ]
+    },
+    "SetAsLastSibling": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PanelFocus : WasmBehaviour\n{\n    public GameObject[] panels;\n\n    [ExternallyVisible]\n    public void Focus(GameObject panel)\n    {\n        foreach (GameObject p in panels)\n        {\n            p.SetActive(p == panel || p.activeSelf);\n        }\n\n        panel.transform.SetAsLastSibling();\n    }\n}\n",
+      "explanation": "Canvas UI draws children in hierarchy order, so SetAsLastSibling brings a panel in front of its siblings. A tablet prop with overlapping windows uses it to raise whichever window was tapped.",
+      "combine": [
+        "UnityEngine.Transform.SetAsFirstSibling",
+        "UnityEngine.Canvas.sortingOrder",
+        "UnityEngine.GameObject.SetActive"
+      ]
+    },
+    "SetLocalPositionAndRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwordSheath : WasmBehaviour\n{\n    public Transform blade;\n    public Transform hip;\n    public Transform hand;\n    private bool drawn;\n\n    [ExternallyVisible]\n    public void ToggleDraw()\n    {\n        drawn = !drawn;\n        blade.SetParent(drawn ? hand : hip, false);\n        blade.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);\n    }\n}\n",
+      "explanation": "SetLocalPositionAndRotation writes both local values in one call. After moving the blade between the hip mount and the hand mount, it snaps cleanly onto the new mount point.",
+      "combine": [
+        "UnityEngine.Transform.SetParent",
+        "UnityEngine.Transform.GetLocalPositionAndRotation"
+      ]
+    },
+    "SetParent": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Tray : WasmBehaviour\n{\n    public Transform tray;\n    public Transform looseItems;\n\n    void OnTriggerEnter(Collider other)\n    {\n        if (other.transform.parent != looseItems) return;\n        other.transform.SetParent(tray, true);\n    }\n\n    void OnTriggerExit(Collider other)\n    {\n        if (other.transform.parent != tray) return;\n        other.transform.SetParent(looseItems, true);\n    }\n}\n",
+      "explanation": "SetParent changes a transform's parent. Passing true keeps the world position, so cups placed on the serving tray stay where they are and then ride along when the tray is carried. Both transforms must be part of your own content.",
+      "combine": [
+        "UnityEngine.Transform.parent",
+        "UnityEngine.Transform.IsChildOf",
+        "UnityEngine.Transform.SetLocalPositionAndRotation"
+      ]
+    },
+    "SetPositionAndRotation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class SeatCamera : WasmBehaviour\n{\n    public Transform cameraRig;\n    public Transform[] seats;\n    private int seat;\n\n    [ExternallyVisible]\n    public void NextSeat()\n    {\n        seat = (seat + 1) % seats.Length;\n        seats[seat].GetPositionAndRotation(out Vector3 pos, out Quaternion rot);\n        cameraRig.SetPositionAndRotation(pos, rot);\n        Debug.Log($\"{LocalPlayer.PlayerObject.GetUsername()} moved the camera to seat {seat}\");\n    }\n}\n",
+      "explanation": "SetPositionAndRotation teleports a transform to a world pose in one call, which is cheaper than setting position and rotation separately. A world stream camera rig jumps between preset seats each time the button is pressed.",
+      "combine": [
+        "UnityEngine.Transform.GetPositionAndRotation",
+        "UnityEngine.Camera"
+      ]
+    },
+    "SetSiblingIndex": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Leaderboard : WasmBehaviour\n{\n    public Transform rows;\n    public int[] scores;\n\n    [ExternallyVisible]\n    public void Sort()\n    {\n        for (int i = 0; i < rows.childCount; i++)\n        {\n            int rank = 0;\n            for (int j = 0; j < scores.Length; j++)\n            {\n                if (scores[j] > scores[i] || (scores[j] == scores[i] && j < i)) rank++;\n            }\n            rows.Find(\"Row\" + i).SetSiblingIndex(rank);\n        }\n    }\n}\n",
+      "explanation": "SetSiblingIndex places a transform at an exact position among its siblings. With a vertical layout group the row order on screen follows, so a scoreboard can be reordered by score without moving anything by hand.",
+      "combine": [
+        "UnityEngine.Transform.GetSiblingIndex",
+        "UnityEngine.Transform.Find",
+        "UnityEngine.UI.VerticalLayoutGroup"
+      ]
+    },
+    "TransformDirection": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Blaster : WasmBehaviour\n{\n    public Transform muzzle;\n    public float range = 30f;\n    public LineRenderer beam;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        Vector3 dir = muzzle.TransformDirection(Vector3.forward);\n        Vector3 end = muzzle.position + dir * range;\n        if (Physics.Raycast(muzzle.position, dir, out RaycastHit hit, range)) end = hit.point;\n\n        beam.SetPosition(0, muzzle.position);\n        beam.SetPosition(1, end);\n    }\n}\n",
+      "explanation": "TransformDirection converts a local direction to world space, ignoring scale. The blaster prop fires along its muzzle's local forward axis and draws a beam to whatever the ray hits.",
+      "combine": [
+        "UnityEngine.Transform.forward",
+        "UnityEngine.Physics.Raycast",
+        "UnityEngine.LineRenderer.SetPosition"
+      ]
+    },
+    "TransformDirections": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShotgunSpread : WasmBehaviour\n{\n    public Transform muzzle;\n    public float spread = 0.08f;\n    private readonly Vector3[] pellets = new Vector3[6];\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        for (int i = 0; i < pellets.Length; i++)\n        {\n            Vector2 jitter = UnityEngine.Random.insideUnitCircle * spread;\n            pellets[i] = new Vector3(jitter.x, jitter.y, 1f).normalized;\n        }\n        muzzle.TransformDirections(pellets);\n\n        foreach (Vector3 dir in pellets)\n        {\n            if (Physics.Raycast(muzzle.position, dir, out RaycastHit hit, 20f))\n                Debug.Log(\"Pellet hit \" + hit.collider.name);\n        }\n    }\n}\n",
+      "explanation": "TransformDirections converts a batch of local directions to world space in place. The pellets are built around local forward, then turned to world space with one host call before raycasting.",
+      "combine": [
+        "UnityEngine.Transform.TransformDirection",
+        "UnityEngine.Random.insideUnitCircle",
+        "UnityEngine.Physics.Raycast"
+      ]
+    },
+    "TransformPoint": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BalloonSpawnPoint : WasmBehaviour\n{\n    public Transform balloon;\n    public Vector3 localTieOffset = new Vector3(0f, 0.6f, 0.1f);\n\n    [ExternallyVisible]\n    public void Reset()\n    {\n        balloon.position = transform.TransformPoint(localTieOffset);\n        balloon.rotation = transform.rotation;\n\n        Rigidbody body = balloon.GetComponent<Rigidbody>();\n        if (body != null) body.AddForce(-body.GetPointVelocity(body.worldCenterOfMass), ForceMode.VelocityChange);\n    }\n}\n",
+      "explanation": "TransformPoint turns a local position into a world position, applying the transform's position, rotation and scale. The balloon returns to a spot defined relative to the prop, wherever the prop has been placed.",
+      "combine": [
+        "UnityEngine.Transform.InverseTransformPoint",
+        "UnityEngine.Rigidbody.GetPointVelocity"
+      ]
+    },
+    "TransformPoints": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RopeBridge : WasmBehaviour\n{\n    public LineRenderer rope;\n    public float length = 4f;\n    public float sag = 0.4f;\n    private readonly Vector3[] points = new Vector3[12];\n\n    void Update()\n    {\n        for (int i = 0; i < points.Length; i++)\n        {\n            float t = i / (float)(points.Length - 1);\n            points[i] = new Vector3(0f, -Mathf.Sin(t * Mathf.PI) * sag, t * length);\n        }\n        transform.TransformPoints(points);\n\n        rope.positionCount = points.Length;\n        rope.SetPositions(points);\n    }\n}\n",
+      "explanation": "TransformPoints converts a span of local points to world space in place with one host call. The rope curve is built in the prop's local space and then handed to a world space LineRenderer.",
+      "combine": [
+        "UnityEngine.Transform.TransformPoint",
+        "UnityEngine.LineRenderer.SetPositions"
+      ]
+    },
+    "TransformVector": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrowingSpring : WasmBehaviour\n{\n    public Transform tip;\n    public Vector3 localRestOffset = new Vector3(0f, 0.5f, 0f);\n    public float stiffness = 8f;\n\n    void Update()\n    {\n        Vector3 rest = transform.position + transform.TransformVector(localRestOffset);\n        tip.position = Vector3.Lerp(tip.position, rest, Time.deltaTime * stiffness);\n    }\n\n    [ExternallyVisible]\n    public void Grow()\n    {\n        transform.localScale *= 1.25f;\n    }\n}\n",
+      "explanation": "TransformVector converts a local offset to world space including scale, so the spring tip's rest point grows with the prop. TransformDirection would keep the offset at its original length.",
+      "combine": [
+        "UnityEngine.Transform.InverseTransformVector",
+        "UnityEngine.Transform.localScale",
+        "UnityEngine.Vector3.Lerp"
+      ]
+    },
+    "TransformVectors": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ThrusterGizmos : WasmBehaviour\n{\n    public Rigidbody body;\n    public Vector3[] localThrust = { new Vector3(0f, 2f, 0f), new Vector3(0f, 0f, 5f) };\n    private Vector3[] worldThrust;\n\n    void Start()\n    {\n        worldThrust = new Vector3[localThrust.Length];\n    }\n\n    void FixedUpdate()\n    {\n        transform.TransformVectors(localThrust, worldThrust);\n        foreach (Vector3 force in worldThrust) body.AddForce(force);\n    }\n}\n",
+      "explanation": "The two span overload of TransformVectors reads local vectors from one array and writes world vectors, scale included, into another. A hover vehicle prop converts all of its thruster forces at once each physics step.",
+      "combine": [
+        "UnityEngine.Transform.TransformVector",
+        "UnityEngine.Rigidbody.AddForce"
+      ]
+    },
+    "Translate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ConveyorBelt : WasmBehaviour\n{\n    public Transform[] crates;\n    public float speed = 0.5f;\n    public float beltLength = 3f;\n\n    void Update()\n    {\n        foreach (Transform crate in crates)\n        {\n            crate.Translate(Vector3.forward * speed * Time.deltaTime, transform);\n\n            Vector3 local = transform.InverseTransformPoint(crate.position);\n            if (local.z > beltLength) crate.Translate(0f, 0f, -beltLength, transform);\n        }\n    }\n}\n",
+      "explanation": "Translate moves a transform by an offset. The overload that takes a relativeTo transform moves along the belt's axes rather than the crate's own, so crates travel straight even if they are rotated, and loop back at the end.",
+      "combine": [
+        "UnityEngine.Transform.InverseTransformPoint",
+        "UnityEngine.Transform.position",
+        "UnityEngine.Time.deltaTime"
+      ]
+    },
+    "childCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CandleCounter : WasmBehaviour\n{\n    public Transform candles;\n    public TMPro.TextMeshPro label;\n\n    [ExternallyVisible]\n    public void BlowOut()\n    {\n        int lit = 0;\n        for (int i = 0; i < candles.childCount; i++)\n        {\n            GameObject flame = candles.GetChild(i).gameObject;\n            if (flame.activeSelf && UnityEngine.Random.value < 0.5f) flame.SetActive(false);\n            if (flame.activeSelf) lit++;\n        }\n        label.text = lit == 0 ? \"Happy birthday!\" : $\"{lit} still lit\";\n    }\n}\n",
+      "explanation": "childCount is the number of direct children. Loop from zero to childCount with GetChild to visit each one, here to blow out a random half of the cake's candle flames.",
+      "combine": [
+        "UnityEngine.Transform.GetChild",
+        "UnityEngine.GameObject.activeSelf",
+        "UnityEngine.Transform.hierarchyCount"
+      ]
+    },
+    "eulerAngles": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Compass : WasmBehaviour\n{\n    public Transform needle;\n    public TMPro.TextMeshPro heading;\n\n    void Update()\n    {\n        float yaw = transform.eulerAngles.y;\n        needle.eulerAngles = new Vector3(needle.eulerAngles.x, 0f, needle.eulerAngles.z);\n\n        string[] names = { \"N\", \"NE\", \"E\", \"SE\", \"S\", \"SW\", \"W\", \"NW\" };\n        int index = Mathf.RoundToInt(yaw / 45f) % 8;\n        heading.text = $\"{names[index]} {yaw:0}\";\n    }\n}\n",
+      "explanation": "eulerAngles is the world rotation in degrees, each axis between 0 and 360. Reading the y angle gives a heading, and writing the needle's world angles keeps it pointing north while the handheld compass prop turns.",
+      "combine": [
+        "UnityEngine.Transform.localEulerAngles",
+        "UnityEngine.Transform.rotation",
+        "UnityEngine.Quaternion.Euler"
+      ]
+    },
+    "forward": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Flashlight : WasmBehaviour\n{\n    public Transform lens;\n    public float range = 15f;\n    public Light spot;\n\n    void Update()\n    {\n        if (!spot.enabled) return;\n        if (Physics.Raycast(lens.position, lens.forward, out RaycastHit hit, range))\n        {\n            spot.intensity = Mathf.Lerp(4f, 1f, hit.distance / range);\n        }\n    }\n\n    [ExternallyVisible]\n    public void Toggle() { spot.enabled = !spot.enabled; }\n}\n",
+      "explanation": "forward is the transform's blue local z axis in world space. A flashlight prop raycasts along its lens forward to soften the light when it is pointed at a nearby wall. Setting forward rotates the transform to face that direction.",
+      "combine": [
+        "UnityEngine.Transform.right",
+        "UnityEngine.Transform.up",
+        "UnityEngine.Physics.Raycast"
+      ]
+    },
+    "hasChanged": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MovedNotifier : WasmBehaviour\n{\n    public Transform piece;\n    public AudioSource clack;\n\n    void Start()\n    {\n        piece.hasChanged = false;\n    }\n\n    void LateUpdate()\n    {\n        if (!piece.hasChanged) return;\n\n        piece.hasChanged = false;\n        if (!clack.isPlaying) clack.Play();\n    }\n}\n",
+      "explanation": "hasChanged turns true whenever the transform's position, rotation or scale changes, and stays true until you reset it. Clearing it after each check is a cheap way to react only when a chess piece prop was actually moved.",
+      "combine": [
+        "UnityEngine.Transform.position",
+        "UnityEngine.AudioSource.Play"
+      ]
+    },
+    "hierarchyCapacity": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BulletPool : WasmBehaviour\n{\n    public GameObject bulletPrefab;\n    public Transform poolRoot;\n    public int poolSize = 128;\n\n    void Start()\n    {\n        if (poolRoot.hierarchyCapacity < poolSize + 1)\n            poolRoot.hierarchyCapacity = poolSize + 1;\n\n        for (int i = 0; i < poolSize; i++)\n        {\n            GameObject bullet = Instantiate(bulletPrefab, poolRoot);\n            bullet.SetActive(false);\n        }\n        Debug.Log($\"Pool ready: {poolRoot.hierarchyCount} transforms\");\n    }\n}\n",
+      "explanation": "hierarchyCapacity is how many transforms Unity has reserved for this root's hierarchy. Raising it before spawning a large pool of objects under one root avoids repeated reallocations. Instantiate is world only, so this example targets a world.",
+      "combine": [
+        "UnityEngine.Transform.hierarchyCount",
+        "UnityEngine.Object.Instantiate"
+      ]
+    },
+    "hierarchyCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PropStats : WasmBehaviour\n{\n    public TMPro.TextMeshPro label;\n\n    void Start()\n    {\n        Transform top = transform.root;\n        int total = top.hierarchyCount;\n        int direct = top.childCount;\n        label.text = $\"{top.name}: {total} transforms, {direct} direct children\";\n    }\n}\n",
+      "explanation": "hierarchyCount is the number of transforms in this transform's root hierarchy, the root included. A debug label on a prop shows how big the prop's hierarchy is, which is handy when tracking down performance problems.",
+      "combine": [
+        "UnityEngine.Transform.root",
+        "UnityEngine.Transform.childCount",
+        "UnityEngine.Transform.hierarchyCapacity"
+      ]
+    },
+    "localEulerAngles": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorHinge : WasmBehaviour\n{\n    public Transform door;\n    public float openAngle = 100f;\n    public float speed = 120f;\n    private bool open;\n\n    [ExternallyVisible]\n    public void Toggle() { open = !open; }\n\n    void Update()\n    {\n        Vector3 angles = door.localEulerAngles;\n        float target = open ? openAngle : 0f;\n        angles.y = Mathf.MoveTowardsAngle(angles.y, target, speed * Time.deltaTime);\n        door.localEulerAngles = angles;\n    }\n}\n",
+      "explanation": "localEulerAngles is the rotation relative to the parent, in degrees. Use MoveTowardsAngle when stepping it, because Unity reports angles in the 0 to 360 range and a plain MoveTowards can take the long way around.",
+      "combine": [
+        "UnityEngine.Transform.eulerAngles",
+        "UnityEngine.Mathf.MoveTowardsAngle",
+        "UnityEngine.Transform.localRotation"
+      ]
+    },
+    "localPosition": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PushButton : WasmBehaviour\n{\n    public Transform cap;\n    public float travel = 0.01f;\n    public float returnSpeed = 0.05f;\n    private Vector3 rest;\n\n    void Start()\n    {\n        rest = cap.localPosition;\n    }\n\n    [ExternallyVisible]\n    public void Press()\n    {\n        cap.localPosition = rest - Vector3.up * travel;\n    }\n\n    void Update()\n    {\n        cap.localPosition = Vector3.MoveTowards(cap.localPosition, rest, returnSpeed * Time.deltaTime);\n    }\n}\n",
+      "explanation": "localPosition is the position relative to the parent. Animating a button cap in local space keeps the press motion correct however the whole control panel is placed or rotated.",
+      "combine": [
+        "UnityEngine.Transform.position",
+        "UnityEngine.Vector3.MoveTowards",
+        "UnityEngine.Transform.SetLocalPositionAndRotation"
+      ]
+    },
+    "localRotation": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Lever : WasmBehaviour\n{\n    public Transform handle;\n    public float angle = 40f;\n    public float smooth = 10f;\n    private bool on;\n\n    [ExternallyVisible]\n    public void Flip() { on = !on; }\n\n    void Update()\n    {\n        Quaternion target = Quaternion.Euler(on ? angle : -angle, 0f, 0f);\n        handle.localRotation = Quaternion.Slerp(handle.localRotation, target, Time.deltaTime * smooth);\n    }\n}\n",
+      "explanation": "localRotation is the rotation relative to the parent as a Quaternion. Slerping toward a target built with Quaternion.Euler gives the lever a smooth throw without the wrap around problems of Euler angles.",
+      "combine": [
+        "UnityEngine.Quaternion.Slerp",
+        "UnityEngine.Quaternion.Euler",
+        "UnityEngine.Transform.localEulerAngles"
+      ]
+    },
+    "localScale": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Balloon : WasmBehaviour\n{\n    public Transform skin;\n    public float maxScale = 2f;\n    public GameObject popEffect;\n\n    [ExternallyVisible]\n    public void Inflate()\n    {\n        skin.localScale *= 1.15f;\n        if (skin.localScale.x < maxScale) return;\n\n        popEffect.SetActive(true);\n        skin.gameObject.SetActive(false);\n        skin.localScale = Vector3.one;\n    }\n}\n",
+      "explanation": "localScale is the scale relative to the parent. Each pump grows the balloon by fifteen percent until it pops, then the scale is reset for next time.",
+      "combine": [
+        "UnityEngine.Transform.lossyScale",
+        "UnityEngine.GameObject.SetActive"
+      ]
+    },
+    "localToWorldMatrix": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Constellation : WasmBehaviour\n{\n    public Vector3[] starsLocal;\n    public LineRenderer lines;\n\n    void Update()\n    {\n        Matrix4x4 toWorld = transform.localToWorldMatrix;\n        lines.positionCount = starsLocal.Length;\n\n        for (int i = 0; i < starsLocal.Length; i++)\n        {\n            lines.SetPosition(i, toWorld.MultiplyPoint3x4(starsLocal[i]));\n        }\n    }\n}\n",
+      "explanation": "localToWorldMatrix is the full local to world transform as a Matrix4x4. Read it once per frame and multiply points in the guest, which avoids one host call per point compared with TransformPoint.",
+      "combine": [
+        "UnityEngine.Transform.worldToLocalMatrix",
+        "UnityEngine.Matrix4x4.MultiplyPoint3x4",
+        "UnityEngine.Transform.TransformPoints"
+      ]
+    },
+    "lossyScale": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScaledProximity : WasmBehaviour\n{\n    public float baseRadius = 0.5f;\n    public GameObject hint;\n    public Transform target;\n\n    void Update()\n    {\n        float radius = baseRadius * transform.lossyScale.x;\n        bool near = Vector3.Distance(transform.position, target.position) < radius;\n        hint.SetActive(near);\n    }\n}\n",
+      "explanation": "lossyScale is the approximate world scale after all parents are applied, and it is read only. Multiplying a detection radius by it keeps the check matching the visual size when the prop is spawned at a different scale.",
+      "combine": [
+        "UnityEngine.Transform.localScale",
+        "UnityEngine.Vector3.Distance"
+      ]
+    },
+    "parent": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Magnet : WasmBehaviour\n{\n    public Transform holdPoint;\n    public Transform scrapRoot;\n    private Transform held;\n\n    void OnTriggerEnter(Collider other)\n    {\n        if (held != null || other.transform.parent != scrapRoot) return;\n\n        held = other.transform;\n        held.parent = holdPoint;\n        held.localPosition = Vector3.zero;\n    }\n\n    [ExternallyVisible]\n    public void Release()\n    {\n        if (held == null) return;\n        held.parent = scrapRoot;\n        held = null;\n    }\n}\n",
+      "explanation": "parent reads or sets a transform's parent. Assigning it keeps the world position like SetParent with true. The crane magnet prop grabs a piece of scrap by parenting it to the hold point and drops it by handing it back.",
+      "combine": [
+        "UnityEngine.Transform.SetParent",
+        "UnityEngine.Transform.root",
+        "UnityEngine.Transform.IsChildOf"
+      ]
+    },
+    "position": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class ProximityChime : WasmBehaviour\n{\n    public float radius = 2f;\n    public AudioSource chime;\n    private bool inside;\n\n    void Update()\n    {\n        Player me = LocalPlayer.PlayerObject;\n        if (me == null) return;\n\n        Vector3 playerPos = me.GetGameObject().transform.position;\n        bool now = (playerPos - transform.position).sqrMagnitude < radius * radius;\n        if (now && !inside) chime.Play();\n        inside = now;\n    }\n}\n",
+      "explanation": "position is the world position. Comparing squared distances against the local player's position is a cheap proximity check, here playing a chime once when you walk up to a door.",
+      "combine": [
+        "UnityEngine.Transform.localPosition",
+        "CVR.LocalPlayer.PlayerObject",
+        "UnityEngine.Vector3.sqrMagnitude"
+      ]
+    },
+    "right": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Skateboard : WasmBehaviour\n{\n    public Rigidbody body;\n    public float grip = 4f;\n\n    void FixedUpdate()\n    {\n        Vector3 side = transform.right;\n        float sideways = Vector3.Dot(body.GetPointVelocity(body.worldCenterOfMass), side);\n        body.AddForce(-side * sideways * grip, ForceMode.Acceleration);\n    }\n}\n",
+      "explanation": "right is the red local x axis in world space. The skateboard prop removes velocity along its right axis each physics step, so it rolls forward but resists sliding sideways.",
+      "combine": [
+        "UnityEngine.Transform.forward",
+        "UnityEngine.Rigidbody.AddForce",
+        "UnityEngine.Vector3.Dot"
+      ]
+    },
+    "root": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class TouchReporter : WasmBehaviour\n{\n    void OnCollisionEnter(Collision collision)\n    {\n        Transform otherRoot = collision.transform.root;\n        if (otherRoot == transform.root) return;\n\n        Prop me = Prop.GetCurrentProp();\n        Debug.Log($\"{me.GetName()} bumped into {otherRoot.name}\");\n    }\n}\n",
+      "explanation": "root is the topmost transform of a hierarchy. Comparing roots tells you whether a collision came from another part of your own prop or from something else in the world.",
+      "combine": [
+        "UnityEngine.Transform.parent",
+        "UnityEngine.Transform.IsChildOf",
+        "CVR.Prop.GetCurrentProp"
+      ]
+    },
+    "rotation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SunCycle : WasmBehaviour\n{\n    public Transform sun;\n    public float dayLengthSeconds = 600f;\n\n    void Update()\n    {\n        float t = (Time.time % dayLengthSeconds) / dayLengthSeconds;\n        sun.rotation = Quaternion.Euler(t * 360f - 90f, 170f, 0f);\n    }\n}\n",
+      "explanation": "rotation is the world rotation as a Quaternion. A world script drives its directional light around a full circle once per day length to make a day and night cycle.",
+      "combine": [
+        "UnityEngine.Transform.localRotation",
+        "UnityEngine.Quaternion.Euler",
+        "UnityEngine.Light"
+      ]
+    },
+    "up": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SelfRighting : WasmBehaviour\n{\n    public Rigidbody body;\n    public float strength = 5f;\n    public GameObject tippedWarning;\n\n    void FixedUpdate()\n    {\n        Vector3 axis = Vector3.Cross(transform.up, Vector3.up);\n        body.AddTorque(axis * strength, ForceMode.Acceleration);\n\n        tippedWarning.SetActive(Vector3.Dot(transform.up, Vector3.up) < 0.5f);\n    }\n}\n",
+      "explanation": "up is the green local y axis in world space. Comparing it with world up shows how far the prop has tipped, and the cross product gives the torque axis that stands it back up like a roly poly toy.",
+      "combine": [
+        "UnityEngine.Transform.forward",
+        "UnityEngine.Rigidbody.AddTorque",
+        "UnityEngine.Vector3.Cross"
+      ]
+    },
+    "worldToLocalMatrix": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class MinimapDots : WasmBehaviour\n{\n    public Transform mapCenter;\n    public RectTransform[] dots;\n    public float mapScale = 4f;\n\n    void Update()\n    {\n        Matrix4x4 toMap = mapCenter.worldToLocalMatrix;\n        Player[] players = Player.GetAllPlayers();\n\n        for (int i = 0; i < dots.Length; i++)\n        {\n            bool used = i < players.Length;\n            dots[i].gameObject.SetActive(used);\n            if (!used) continue;\n\n            Vector3 local = toMap.MultiplyPoint3x4(players[i].GetGameObject().transform.position);\n            dots[i].anchoredPosition = new Vector2(local.x, local.z) * mapScale;\n        }\n    }\n}\n",
+      "explanation": "worldToLocalMatrix converts world space into this transform's local space. Fetch it once per frame and convert every player position in the guest to place their dots on a world minimap.",
+      "combine": [
+        "UnityEngine.Transform.localToWorldMatrix",
+        "UnityEngine.RectTransform.anchoredPosition",
+        "CVR.Player.GetAllPlayers"
+      ]
+    }
+  }
+}

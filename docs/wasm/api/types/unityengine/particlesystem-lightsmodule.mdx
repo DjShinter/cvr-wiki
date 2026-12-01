@@ -1,0 +1,371 @@
+---
+title: "ParticleSystem.LightsModule"
+description: "UnityEngine.ParticleSystem.LightsModule for ChilloutVR WASM scripts: 12 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Attaches real lights to a share of the particles, using a Light as the template. Get it from `particleSystem.lights`; keep `maxLights` low. It has 12 bound members and works in worlds and props. In avatars, 12 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.LightsModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Fireflies that light their surroundings** (world script). At night one firefly in five carries a copy of the template light, capped at eight lights. Each light is a real pixel light, so the cap matters for performance.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FireflyLights : WasmBehaviour
+{
+    public ParticleSystem fireflies;
+    public Light template;
+
+    [ExternallyVisible]
+    public void SetNight(bool night)
+    {
+        ParticleSystem.LightsModule lights = fireflies.lights;
+        lights.enabled = night;
+        lights.light = template;
+        lights.ratio = 0.2f;
+        lights.maxLights = 8;
+        lights.useParticleColor = true;
+        lights.rangeMultiplier = 1.5f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`alphaAffectsIntensity`](#alphaaffectsintensity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`intensity`](#intensity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`intensityMultiplier`](#intensitymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`light`](#light) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`maxLights`](#maxlights) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`range`](#range) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`rangeMultiplier`](#rangemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ratio`](#ratio) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`sizeAffectsRange`](#sizeaffectsrange) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`useParticleColor`](#useparticlecolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`useRandomDistribution`](#userandomdistribution) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### alphaAffectsIntensity
+
+With `alphaAffectsIntensity` on, a particle's light dims as the particle fades out, so embers stop lighting the floor as they die. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FadingGlow : WasmBehaviour
+{
+    public ParticleSystem sparks;
+    public Light glowTemplate;
+    void Start()
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        lights.enabled = true;
+        lights.light = glowTemplate;
+        lights.alphaAffectsIntensity = true;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LightsModule.useParticleColor`](/wasm/api/types/unityengine/particlesystem-lightsmodule#useparticlecolor), [`ParticleSystem.ColorOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-coloroverlifetimemodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### enabled
+
+`enabled` switches per particle lights on or off. Real time lights are expensive, so a quality button that turns them off helps weaker PCs. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightsToggle : WasmBehaviour
+{
+    public ParticleSystem sparks;
+
+    [ExternallyVisible]
+    public void SetLights(bool on)
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        lights.enabled = on;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LightsModule.maxLights`](/wasm/api/types/unityengine/particlesystem-lightsmodule#maxlights), [`ParticleSystem.lights`](/wasm/api/types/unityengine/particlesystem#lights). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### intensity
+
+`intensity` is a MinMaxCurve, here a random value between 0.5 and 2 for each particle, which makes sparks flicker unevenly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlickerSparks : WasmBehaviour
+{
+    public ParticleSystem sparks;
+
+    void Start()
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        lights.intensity = new ParticleSystem.MinMaxCurve(0.5f, 2f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LightsModule.intensityMultiplier`](/wasm/api/types/unityengine/particlesystem-lightsmodule#intensitymultiplier), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### intensityMultiplier
+
+`intensityMultiplier` scales the intensity curve without rebuilding it. Driving it from the music's loudness makes the particle lights pulse to the beat. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BeatGlow : WasmBehaviour
+{
+    public ParticleSystem sparks;
+    public AudioSource music;
+    private readonly float[] samples = new float[64];
+    void Update()
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        music.GetOutputData(samples, 0);
+        float peak = 0f;
+        foreach (float s in samples) peak = Mathf.Max(peak, Mathf.Abs(s));
+        lights.intensityMultiplier = 0.5f + peak * 4f;
+    }
+}
+```
+
+Combine with [`AudioSource.GetOutputData`](/wasm/api/types/unityengine/audiosource#getoutputdata), [`ParticleSystem.LightsModule.intensity`](/wasm/api/types/unityengine/particlesystem-lightsmodule#intensity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### light
+
+`light` is the template Light copied for each lit particle. Swapping templates changes color, range and shadows of all particle lights at once. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TemplateSwap : WasmBehaviour
+{
+    public ParticleSystem sparks;
+    public Light warmTemplate;
+    public Light coldTemplate;
+    [ExternallyVisible]
+    public void SetCold(bool cold)
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        lights.light = cold ? coldTemplate : warmTemplate;
+    }
+}
+```
+
+Combine with [`Light`](/wasm/api/types/unityengine/light), [`ParticleSystem.LightsModule.ratio`](/wasm/api/types/unityengine/particlesystem-lightsmodule#ratio). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### maxLights
+
+`maxLights` caps how many particle lights exist at once, however many particles there are. Keep it low to protect frame rate. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LightBudget : WasmBehaviour
+{
+    public ParticleSystem sparks;
+    public int budget = 6;
+    void Start()
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        lights.maxLights = budget;
+        lights.ratio = 1f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LightsModule.ratio`](/wasm/api/types/unityengine/particlesystem-lightsmodule#ratio), [`ParticleSystem.LightsModule.enabled`](/wasm/api/types/unityengine/particlesystem-lightsmodule#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### range
+
+`range` over the particle's lifetime, built in code because curves on a script are not serialized. Each light starts small and reaches three metres at the end. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GrowingLightRange : WasmBehaviour
+{
+    public ParticleSystem sparks;
+
+    void Start()
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        AnimationCurve grow = AnimationCurve.Linear(0f, 0.2f, 1f, 1f);
+        lights.range = new ParticleSystem.MinMaxCurve(3f, grow);
+    }
+}
+```
+
+Combine with [`ParticleSystem.LightsModule.rangeMultiplier`](/wasm/api/types/unityengine/particlesystem-lightsmodule#rangemultiplier), [`AnimationCurve`](/wasm/api/types/unityengine/animationcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### rangeMultiplier
+
+`rangeMultiplier` scales the light range quickly from a slider without touching the curve. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RangeSlider : WasmBehaviour
+{
+    public ParticleSystem sparks;
+    public UnityEngine.UI.Slider slider;
+    [ExternallyVisible]
+    public void OnSlider()
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        lights.rangeMultiplier = slider.value;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LightsModule.range`](/wasm/api/types/unityengine/particlesystem-lightsmodule#range), [`Slider`](/wasm/api/types/unityengine-ui/slider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ratio
+
+`ratio` is the share of particles that get a light, 0.1 meaning one in ten. Lighting only a few still sells the effect. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SomeLit : WasmBehaviour
+{
+    public ParticleSystem sparks;
+    [Range(0f, 1f)] public float share = 0.1f;
+    void Start()
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        lights.ratio = share;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LightsModule.maxLights`](/wasm/api/types/unityengine/particlesystem-lightsmodule#maxlights), [`ParticleSystem.LightsModule.useRandomDistribution`](/wasm/api/types/unityengine/particlesystem-lightsmodule#userandomdistribution). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### sizeAffectsRange
+
+With `sizeAffectsRange` the light range is multiplied by the particle's size, so big fireballs light more of the room than small sparks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeRange : WasmBehaviour
+{
+    public ParticleSystem sparks;
+
+    void Start()
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        lights.sizeAffectsRange = true;
+        lights.rangeMultiplier = 2f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LightsModule.rangeMultiplier`](/wasm/api/types/unityengine/particlesystem-lightsmodule#rangemultiplier), [`ParticleSystem.SizeBySpeedModule`](/wasm/api/types/unityengine/particlesystem-sizebyspeedmodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### useParticleColor
+
+With `useParticleColor` each light takes its particle's color, so a two color confetti burst lights the walls in matching colors. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RainbowLights : WasmBehaviour
+{
+    public ParticleSystem sparks;
+
+    void Start()
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        lights.useParticleColor = true;
+        var main = sparks.main;
+        main.startColor = new ParticleSystem.MinMaxGradient(Color.red, Color.cyan);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startColor`](/wasm/api/types/unityengine/particlesystem-mainmodule#startcolor), [`ParticleSystem.LightsModule.light`](/wasm/api/types/unityengine/particlesystem-lightsmodule#light). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### useRandomDistribution
+
+With `useRandomDistribution` off, lights are given to every fourth particle in order rather than at random, which looks steadier on slow effects. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EvenLights : WasmBehaviour
+{
+    public ParticleSystem sparks;
+
+    void Start()
+    {
+        ParticleSystem.LightsModule lights = sparks.lights;
+        lights.useRandomDistribution = false;
+        lights.ratio = 0.25f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.LightsModule.ratio`](/wasm/api/types/unityengine/particlesystem-lightsmodule#ratio). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`Light`](/wasm/api/types/unityengine/light), [`ParticleSystem.MainModule`](/wasm/api/types/unityengine/particlesystem-mainmodule).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

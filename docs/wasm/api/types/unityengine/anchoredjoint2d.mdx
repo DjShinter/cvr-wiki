@@ -1,0 +1,139 @@
+---
+title: "AnchoredJoint2D"
+description: "UnityEngine.AnchoredJoint2D for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The base class of 2D joints that have an anchor on each body (hinge, slider, spring, distance, fixed and wheel joints). Use it to move anchors on any of them with one piece of code. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AnchoredJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/anchoredjoint2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Arcade pendulum with adjustable pivot** (world script). Moves the pivot of a 2D pendulum minigame up and down with two buttons. The field takes any anchored 2D joint, such as a `HingeJoint2D` or `DistanceJoint2D`, and turning off `autoConfigureConnectedAnchor` stops Unity from overwriting the pivot. The 2D joints are only kept on world content.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PendulumPivot : WasmBehaviour
+{
+    public AnchoredJoint2D joint;
+    public float step = 0.1f;
+
+    void Start()
+    {
+        joint.autoConfigureConnectedAnchor = false;
+    }
+
+    [ExternallyVisible]
+    public void RaisePivot()
+    {
+        joint.connectedAnchor += new Vector2(0f, step);
+    }
+
+    [ExternallyVisible]
+    public void LowerPivot()
+    {
+        joint.connectedAnchor -= new Vector2(0f, step);
+        Debug.Log("Bob anchor " + joint.anchor + ", pivot " + joint.connectedAnchor);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`anchor`](#anchor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`autoConfigureConnectedAnchor`](#autoconfigureconnectedanchor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`connectedAnchor`](#connectedanchor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### anchor
+
+anchor is the joint point on this body in local space. Moving it to the top edge makes a sign hang from there. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OffsetPivot : WasmBehaviour
+{
+    public AnchoredJoint2D joint;
+
+
+    void Start()
+    {
+        joint.anchor = new Vector2(0f, 0.5f);
+    }
+}
+```
+
+Combine with [`AnchoredJoint2D.connectedAnchor`](/wasm/api/types/unityengine/anchoredjoint2d#connectedanchor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/anchoredjoint2d/anchor).
+
+### autoConfigureConnectedAnchor
+
+autoConfigureConnectedAnchor recomputes the connected anchor from the anchor. Turn it off to set connectedAnchor yourself. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KeepAnchor : WasmBehaviour
+{
+    public AnchoredJoint2D joint;
+
+
+    void Start()
+    {
+        joint.autoConfigureConnectedAnchor = false;
+        joint.connectedAnchor = new Vector2(0f, 2f);
+    }
+}
+```
+
+Combine with [`AnchoredJoint2D.connectedAnchor`](/wasm/api/types/unityengine/anchoredjoint2d#connectedanchor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/anchoredjoint2d/autoconfigureconnectedanchor).
+
+### connectedAnchor
+
+connectedAnchor is the joint point on the connected body, or in world space with no body. A slider moves a swing's pivot. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwingHeight : WasmBehaviour
+{
+    public AnchoredJoint2D joint;
+
+
+    [ExternallyVisible]
+    public void SetHeight(float height)
+    {
+        joint.autoConfigureConnectedAnchor = false;
+        joint.connectedAnchor = new Vector2(0f, height);
+    }
+}
+```
+
+Combine with [`AnchoredJoint2D.autoConfigureConnectedAnchor`](/wasm/api/types/unityengine/anchoredjoint2d#autoconfigureconnectedanchor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/anchoredjoint2d/connectedanchor).
+
+## Combine with
+
+These are often used together with this type: [`HingeJoint2D`](/wasm/api/types/unityengine/hingejoint2d), [`DistanceJoint2D`](/wasm/api/types/unityengine/distancejoint2d), [`Joint2D`](/wasm/api/types/unityengine/joint2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

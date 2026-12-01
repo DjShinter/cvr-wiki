@@ -1,0 +1,459 @@
+---
+title: "Slider"
+description: "UnityEngine.UI.Slider for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: A uGUI slider on a canvas. Read `value` or set its range from a script, and wire its On Value Changed UnityEvent to an `[ExternallyVisible]` method that takes a float to react to players dragging it. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.Slider](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Volume slider for a prop radio** (prop script). A volume slider on a prop radio. Wire the Slider's On Value Changed event to `OnSliderChanged` with the dynamic float option; the method must be public and carry `[ExternallyVisible]`. `Start` copies the current volume into the slider without firing the event.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class RadioVolume : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    void Start()
+    {
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        slider.SetValueWithoutNotify(music.volume);
+        label.text = Mathf.RoundToInt(music.volume * 100f) + "%";
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        music.volume = v;
+        label.text = Mathf.RoundToInt(v * 100f) + "%";
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`direction`](#direction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`fillRect`](#fillrect) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`handleRect`](#handlerect) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`maxValue`](#maxvalue) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`minValue`](#minvalue) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`normalizedValue`](#normalizedvalue) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetDirection`](#setdirection) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetValueWithoutNotify`](#setvaluewithoutnotify) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`value`](#value) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wholeNumbers`](#wholenumbers) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### direction
+
+`direction` sets which way the slider fills. `BottomToTop` makes it a vertical mixer fader. Setting it this way does not rotate the layout; use `SetDirection` with `includeRectLayouts` for that. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class VerticalMixer : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    void Start()
+    {
+        slider.direction = Slider.Direction.BottomToTop;
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        music.volume = v;
+        label.text = slider.direction == Slider.Direction.BottomToTop ? "Fader" : "Slider";
+    }
+}
+```
+
+Combine with [`Slider.SetDirection`](/wasm/api/types/unityengine-ui/slider#setdirection), [`Slider.fillRect`](/wasm/api/types/unityengine-ui/slider#fillrect). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html).
+
+### fillRect
+
+`fillRect` is the RectTransform of the filled part. Grabbing its Image lets you tint the bar from green to red as the volume goes up. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class HeatFill : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    private Image fillImage;
+
+    void Start()
+    {
+        fillImage = slider.fillRect.GetComponent<Image>();
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        music.volume = v;
+        fillImage.color = Color.Lerp(Color.green, Color.red, slider.normalizedValue);
+    }
+}
+```
+
+Combine with [`Image`](/wasm/api/types/unityengine-ui/image), [`Slider.handleRect`](/wasm/api/types/unityengine-ui/slider#handlerect). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html).
+
+### handleRect
+
+`handleRect` is the knob the player drags. This example scales it up as the value rises, so loud settings are easy to spot. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class HandleGrow : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    private RectTransform handle;
+
+    void Start()
+    {
+        handle = slider.handleRect;
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        music.volume = v;
+        handle.localScale = Vector3.one * (1f + slider.normalizedValue * 0.5f);
+    }
+}
+```
+
+Combine with [`Slider.fillRect`](/wasm/api/types/unityengine-ui/slider#fillrect), [`RectTransform`](/wasm/api/types/unityengine/recttransform). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html).
+
+### maxValue
+
+Sets `maxValue` to the clip length in seconds so the slider works as a seek bar. Dragging it jumps the AudioSource to that time and shows minutes and seconds. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class TrackSeek : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    void Start()
+    {
+        slider.minValue = 0f;
+        slider.maxValue = music.clip.length;
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        music.time = Mathf.Min(v, slider.maxValue - 0.05f);
+        label.text = Mathf.FloorToInt(v / 60f) + ":" + Mathf.FloorToInt(v % 60f).ToString("00");
+    }
+}
+```
+
+Combine with [`AudioClip.length`](/wasm/api/types/unityengine/audioclip#length), [`AudioSource.time`](/wasm/api/types/unityengine/audiosource#time). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html).
+
+### minValue
+
+Sets the slider range with `minValue` and `maxValue` so it maps straight onto `AudioSource.pitch` from half speed to double speed, without any conversion in the handler. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class PitchSlider : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    void Start()
+    {
+        slider.minValue = 0.5f;
+        slider.maxValue = 2f;
+        slider.SetValueWithoutNotify(music.pitch);
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        music.pitch = v;
+        label.text = "Pitch x" + v.ToString("0.0");
+    }
+}
+```
+
+Combine with [`Slider.maxValue`](/wasm/api/types/unityengine-ui/slider#maxvalue), [`AudioSource.pitch`](/wasm/api/types/unityengine/audiosource#pitch). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html).
+
+### normalizedValue
+
+`normalizedValue` is the slider position from 0 to 1 whatever the range is. `Update` sets it from playback progress so the handle follows the song, and the handler seeks when the player drags it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class SeekBarFollow : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        if (!music.isPlaying) return;
+        slider.SetValueWithoutNotify(slider.maxValue * (music.time / music.clip.length));
+        label.text = Mathf.RoundToInt(slider.normalizedValue * 100f) + "%";
+    }
+
+    void Start()
+    {
+        slider.minValue = 0f;
+        slider.maxValue = music.clip.length;
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        music.time = slider.normalizedValue * music.clip.length * 0.999f;
+    }
+}
+```
+
+Combine with [`Slider.value`](/wasm/api/types/unityengine-ui/slider#value), [`AudioSource.time`](/wasm/api/types/unityengine/audiosource#time). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html).
+
+### SetDirection
+
+`SetDirection` with `includeRectLayouts` set to true also flips the fill and handle RectTransforms, so a horizontal slider authored in the editor turns into a working vertical fader at runtime. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class FlipFader : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    void Start()
+    {
+        slider.SetDirection(Slider.Direction.BottomToTop, true);
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        music.volume = v;
+    }
+}
+```
+
+Combine with [`Slider.direction`](/wasm/api/types/unityengine-ui/slider#direction). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html).
+
+### SetValueWithoutNotify
+
+`SetValueWithoutNotify` moves the handle without invoking On Value Changed. Use it to show a starting value, a reset or a networked value, so your handler only runs for real player input. The extra `ResetVolume` method can sit on a Button. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class VolumeReset : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    [ExternallyVisible]
+    public void ResetVolume()
+    {
+        slider.SetValueWithoutNotify(0.5f);
+        music.volume = 0.5f;
+    }
+
+    void Start()
+    {
+        slider.SetValueWithoutNotify(music.volume);
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        music.volume = v;
+        label.text = Mathf.RoundToInt(v * 100f) + "%";
+    }
+}
+```
+
+Combine with [`Slider.value`](/wasm/api/types/unityengine-ui/slider#value), [`Toggle.SetIsOnWithoutNotify`](/wasm/api/types/unityengine-ui/toggle#setisonwithoutnotify). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html).
+
+### value
+
+Reads `value` when the local player drags the slider, applies it and broadcasts it unreliably (only the latest value matters). Receivers apply it with `SetValueWithoutNotify` so they do not send it back. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+using CVR;
+
+public partial class NetworkedVolume : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += (sender, message) =>
+        {
+            new BufferReader(message).Read(out float shared);
+            slider.SetValueWithoutNotify(shared);
+            music.volume = shared;
+        };
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        music.volume = slider.value;
+        label.text = slider.value.ToString("0.00");
+        var writer = new BufferWriter();
+        writer.Write(slider.value);
+        Networking.SendMessage(writer);
+    }
+}
+```
+
+Combine with [`Slider.SetValueWithoutNotify`](/wasm/api/types/unityengine-ui/slider#setvaluewithoutnotify), [`Networking`](/wasm/api/types/cvr/networking). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html).
+
+### wholeNumbers
+
+With `wholeNumbers` on, the slider snaps to integers, which turns it into a track picker for an array of clips. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class TrackPicker : WasmBehaviour
+{
+    public Slider slider;
+    public AudioSource music;
+    public TextMeshProUGUI label;
+
+    public AudioClip[] tracks;
+
+    void Start()
+    {
+        slider.wholeNumbers = true;
+        slider.minValue = 0;
+        slider.maxValue = tracks.Length - 1;
+    }
+
+    // Wire Slider.onValueChanged (dynamic float) to this method.
+    [ExternallyVisible]
+    public void OnSliderChanged(float v)
+    {
+        int index = (int)v;
+        music.clip = tracks[index];
+        music.Play();
+        label.text = "Track " + (index + 1);
+    }
+}
+```
+
+Combine with [`AudioSource.clip`](/wasm/api/types/unityengine/audiosource#clip), [`Slider.maxValue`](/wasm/api/types/unityengine-ui/slider#maxvalue). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Slider.html).
+
+## Combine with
+
+These are often used together with this type: [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui), [`Networking`](/wasm/api/types/cvr/networking), [`Toggle`](/wasm/api/types/unityengine-ui/toggle).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

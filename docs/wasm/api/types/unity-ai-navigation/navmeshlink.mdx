@@ -1,0 +1,300 @@
+---
+title: "NavMeshLink"
+description: "Unity.AI.Navigation.NavMeshLink for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "Unity.AI.Navigation"]
+---
+
+TL;DR: A component from the AI Navigation package that connects two points of the NavMesh so agents can cross a gap, climb a ledge or use a bridge. Move its end points and call `UpdateLink` when the geometry it spans moves. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [Unity.AI.Navigation.NavMeshLink](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Plank bridge that NPCs can walk across** (world script). Keeps the link's local `startPoint` and `endPoint` on the two ends of a grabbable plank, makes long planks expensive for path finding and rebuilds the link with `UpdateLink`. Put a `NavMeshLink` in the world next to a pickup plank with two empty transforms at its ends. The component is stripped from props, so this only works in worlds.
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlankBridge : WasmBehaviour
+{
+    public NavMeshLink link;
+    public Transform plankStart;
+    public Transform plankEnd;
+    public float maxGap = 3f;
+
+    void Update()
+    {
+        Vector3 start = link.transform.InverseTransformPoint(plankStart.position);
+        Vector3 end = link.transform.InverseTransformPoint(plankEnd.position);
+        if (start == link.startPoint && end == link.endPoint) return;
+
+        link.startPoint = start;
+        link.endPoint = end;
+        link.bidirectional = true;
+        link.costModifier = Vector3.Distance(start, end) > maxGap ? 10 : -1;
+        link.UpdateLink();
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`agentTypeID`](#agenttypeid) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`area`](#area) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`autoUpdate`](#autoupdate) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bidirectional`](#bidirectional) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`costModifier`](#costmodifier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`endPoint`](#endpoint) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`startPoint`](#startpoint) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`UpdateLink`](#updatelink) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`width`](#width) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### agentTypeID
+
+The agent type that may use the link. It is read only from scripts, so compare it with an agent's type to know whether the agent can cross. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LinkAgentCheck : WasmBehaviour
+{
+    public NavMeshLink link;
+    public UnityEngine.AI.NavMeshAgent pet;
+
+    void Start()
+    {
+        if (link.agentTypeID != pet.agentTypeID) Debug.Log($"{pet.name} can't use link {link.name}");
+    }
+}
+```
+
+Combine with [`NavMeshAgent.agentTypeID`](/wasm/api/types/unityengine-ai/navmeshagent#agenttypeid). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html).
+
+### area
+
+The navmesh area the link belongs to, which sets its cost and lets agents filter it with an area mask. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JumpArea : WasmBehaviour
+{
+    public NavMeshLink link;
+
+    void Start()
+    {
+        link.area = UnityEngine.AI.NavMesh.GetAreaFromName("Jump");
+        link.UpdateLink();
+    }
+}
+```
+
+Combine with [`NavMeshLink.costModifier`](/wasm/api/types/unity-ai-navigation/navmeshlink#costmodifier), [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html).
+
+### autoUpdate
+
+When on, the link updates itself whenever its transform moves, so a link on a moving drawbridge needs no `UpdateLink` calls. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class FollowTransform : WasmBehaviour
+{
+    public NavMeshLink link;
+
+    void Start()
+    {
+        link.autoUpdate = true;
+    }
+}
+```
+
+Combine with [`NavMeshLink.UpdateLink`](/wasm/api/types/unity-ai-navigation/navmeshlink#updatelink). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html).
+
+### bidirectional
+
+Whether agents can cross both ways. A one way link fits a ledge agents can drop off but not climb. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OneWayDrop : WasmBehaviour
+{
+    public NavMeshLink link;
+
+    void Start()
+    {
+        link.bidirectional = false;
+        link.UpdateLink();
+    }
+}
+```
+
+Combine with [`NavMeshLink.startPoint`](/wasm/api/types/unity-ai-navigation/navmeshlink#startpoint), [`NavMeshLink.endPoint`](/wasm/api/types/unity-ai-navigation/navmeshlink#endpoint). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html).
+
+### costModifier
+
+Multiplies the area cost for this link, and a negative value means use the area cost unchanged. A high cost makes agents avoid an elevator link while it is broken. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PreferStairs : WasmBehaviour
+{
+    public NavMeshLink link;
+    public bool elevatorBroken;
+
+    void Update()
+    {
+        int cost = elevatorBroken ? 100 : -1;
+        if (link.costModifier != cost) link.costModifier = cost;
+    }
+}
+```
+
+Combine with [`NavMeshLink.area`](/wasm/api/types/unity-ai-navigation/navmeshlink#area). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html).
+
+### endPoint
+
+The end of the link in the link object's local space. Convert world positions with `InverseTransformPoint`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LandingSpot : WasmBehaviour
+{
+    public NavMeshLink link;
+    public Transform landing;
+
+    [ExternallyVisible]
+    public void MoveLanding()
+    {
+        link.endPoint = link.transform.InverseTransformPoint(landing.position);
+        link.UpdateLink();
+    }
+}
+```
+
+Combine with [`NavMeshLink.startPoint`](/wasm/api/types/unity-ai-navigation/navmeshlink#startpoint), [`NavMeshLink.UpdateLink`](/wasm/api/types/unity-ai-navigation/navmeshlink#updatelink). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html).
+
+### startPoint
+
+The start of the link in local space. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LaunchSpot : WasmBehaviour
+{
+    public NavMeshLink link;
+    public Transform launch;
+
+    void Start()
+    {
+        link.startPoint = link.transform.InverseTransformPoint(launch.position);
+        link.UpdateLink();
+    }
+}
+```
+
+Combine with [`NavMeshLink.endPoint`](/wasm/api/types/unity-ai-navigation/navmeshlink#endpoint). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html).
+
+### UpdateLink
+
+Re-registers the link with the navmesh after you change its points or settings. Call it once after a batch of changes rather than per property. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class MovingPlatformLink : WasmBehaviour
+{
+    public NavMeshLink link;
+    public Transform platformEdge;
+
+    void Update()
+    {
+        link.endPoint = link.transform.InverseTransformPoint(platformEdge.position);
+        link.UpdateLink();
+    }
+}
+```
+
+Combine with [`NavMeshLink.autoUpdate`](/wasm/api/types/unity-ai-navigation/navmeshlink#autoupdate), [`NavMeshLink.endPoint`](/wasm/api/types/unity-ai-navigation/navmeshlink#endpoint). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html).
+
+### width
+
+How wide the link is. A width above zero lets several agents cross side by side instead of queuing at one point. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using Unity.AI.Navigation;
+using UnityEngine;
+using WasmScripting;
+
+public partial class WideBridge : WasmBehaviour
+{
+    public NavMeshLink link;
+    public float bridgeWidth = 3f;
+
+    void Start()
+    {
+        link.width = bridgeWidth;
+        link.UpdateLink();
+    }
+}
+```
+
+Combine with [`NavMeshLink.UpdateLink`](/wasm/api/types/unity-ai-navigation/navmeshlink#updatelink). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/api/Unity.AI.Navigation.NavMeshLink.html).
+
+## Combine with
+
+These are often used together with this type: [`NavMeshAgent`](/wasm/api/types/unityengine-ai/navmeshagent), [`NavMeshSurface`](/wasm/api/types/unity-ai-navigation/navmeshsurface), [`Transform.InverseTransformPoint`](/wasm/api/types/unityengine/transform#inversetransformpoint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

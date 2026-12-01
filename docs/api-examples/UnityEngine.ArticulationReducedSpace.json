@@ -1,0 +1,32 @@
+{
+  "type": "UnityEngine.ArticulationReducedSpace",
+  "summary": "Up to three float values, one per degree of freedom of an articulation joint, as returned by `jointPosition`, `jointVelocity` and `jointForce` on an `ArticulationBody`.",
+  "example": {
+    "title": "Read a robot joint angle",
+    "target": "world",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class JointGauge : WasmBehaviour\n{\n    public ArticulationBody elbow;\n    public TextMeshPro gauge;\n\n    void Update()\n    {\n        ArticulationReducedSpace pos = elbow.jointPosition;\n        ArticulationReducedSpace vel = elbow.jointVelocity;\n        if (pos.dofCount == 0) return;\n\n        float degrees = pos[0] * Mathf.Rad2Deg;\n        gauge.text = degrees.ToString(\"F1\") + \" deg, \" + (vel[0] * Mathf.Rad2Deg).ToString(\"F0\") + \" deg/s\";\n    }\n}\n",
+    "explanation": "Shows a revolute joint's angle and speed on a label. Reduced space values for rotation are in radians, so the script converts them to degrees."
+  },
+  "combine": [
+    "UnityEngine.ArticulationBody",
+    "UnityEngine.ArticulationBody.jointPosition"
+  ],
+  "members": {
+    "dofCount": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DofReport : WasmBehaviour\n{\n    public ArticulationBody joint;\n\n\n    void Start()\n    {\n        ArticulationReducedSpace pos = joint.jointPosition;\n        Debug.Log(joint.name + \" moves on \" + pos.dofCount + \" axes\");\n    }\n}\n",
+      "explanation": "dofCount is how many degrees of freedom the values hold, one for a revolute joint and up to three for a spherical one.",
+      "combine": [
+        "UnityEngine.ArticulationBody.jointPosition"
+      ]
+    },
+    "Item": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ElbowLimit : WasmBehaviour\n{\n    public ArticulationBody elbow;\n    public AudioSource clunk;\n\n\n    void FixedUpdate()\n    {\n        ArticulationReducedSpace pos = elbow.jointPosition;\n        // The Item indexer reads one axis: pos[0]\n        if (pos.dofCount > 0 && pos[0] * Mathf.Rad2Deg > 120f && !clunk.isPlaying) clunk.Play();\n    }\n}\n",
+      "explanation": "The Item indexer (pos[i]) reads the value for one degree of freedom, in radians for rotation. A robot arm clunks when the elbow passes 120 degrees.",
+      "combine": [
+        "UnityEngine.ArticulationReducedSpace.dofCount"
+      ]
+    }
+  }
+}

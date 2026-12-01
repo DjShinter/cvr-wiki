@@ -1,0 +1,215 @@
+{
+  "type": "UnityEngine.Animation",
+  "summary": "The legacy animation component that plays `AnimationClip`s by name without an Animator controller. It is not on the game's content allow list, so in the current game build it is stripped from worlds, props and avatars and a script never finds one; play the same clips through an `Animator` instead.",
+  "example": {
+    "title": "Replace a legacy Animation with an Animator",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VendingMachine : WasmBehaviour\n{\n    // A legacy Animation component would be stripped on load, so the\n    // Shake, DropCan and Idle clips live in an Animator controller instead.\n    public Animator machine;\n    public AudioSource clunk;\n    private static readonly int Buy = Animator.StringToHash(\"Buy\");\n\n    [ExternallyVisible]\n    public void OnBuyPressed()\n    {\n        AnimatorStateInfo state = machine.GetCurrentAnimatorStateInfo(0);\n        if (!state.IsName(\"Idle\")) return;\n        machine.SetTrigger(Buy);\n        clunk.Play();\n    }\n}\n",
+    "explanation": "Shows what to do instead of `Animation.Play` and `PlayQueued`: put the clips in an Animator controller with Idle, Shake and DropCan states chained by exit time, start the chain with a trigger and ignore presses until it is back in Idle."
+  },
+  "combine": [
+    "UnityEngine.Animator",
+    "UnityEngine.AnimatorStateInfo",
+    "UnityEngine.AnimationClip"
+  ],
+  "members": {
+    "AddClip": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipLibrary : WasmBehaviour\n{\n    // Legacy: anim.AddClip(clip, \"Wave\") registers a clip by name.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n    public AnimatorOverrideController overrides;\n    public AnimationClip wave;\n\n    void Start()\n    {\n        overrides[\"Placeholder\"] = wave;\n        animator.runtimeAnimatorController = overrides;\n    }\n}\n",
+      "explanation": "`AddClip` registers a clip under a name at runtime. With an Animator, swap a clip into a placeholder state through an AnimatorOverrideController instead. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.RemoveClip",
+        "UnityEngine.AnimatorOverrideController"
+      ]
+    },
+    "Blend": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IdleBlend : WasmBehaviour\n{\n    // Legacy: anim.Blend(\"TiredIdle\", tired, 0.3f) fades one clip's weight.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void SetTired(float tired)\n    {\n        animator.SetFloat(\"Tired\", Mathf.Clamp01(tired), 0.3f, Time.deltaTime);\n    }\n}\n",
+      "explanation": "`Blend` moves one named clip's weight toward a target without stopping the others. The Animator equivalent is a blend tree driven by a float parameter, damped over 0.3 seconds. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.CrossFade",
+        "UnityEngine.Animator.SetFloat"
+      ]
+    },
+    "CrossFade": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DoorCrossFade : WasmBehaviour\n{\n    // Legacy: anim.CrossFade(\"Open\", 0.25f) fades into a clip.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void Open()\n    {\n        animator.CrossFade(\"Open\", 0.25f, 0);\n    }\n}\n",
+      "explanation": "`CrossFade` fades into a named clip and out of the others over the given time. `Animator.CrossFade` does the same with a state name, a normalized duration and a layer. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.Play",
+        "UnityEngine.Animator.CrossFade"
+      ]
+    },
+    "CrossFadeQueued": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ComboQueue : WasmBehaviour\n{\n    // Legacy: anim.CrossFadeQueued(\"Swing\") starts after the current clip.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n    private bool queued;\n\n    [ExternallyVisible]\n    public void Attack()\n    {\n        queued = true;\n    }\n\n    void Update()\n    {\n        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);\n        if (!queued || info.normalizedTime < 0.9f) return;\n        animator.CrossFade(\"Swing\", 0.1f, 0);\n        queued = false;\n    }\n}\n",
+      "explanation": "`CrossFadeQueued` waits for the current clip to end and then fades into the next. With an Animator, remember the request and cross fade once the current state is nearly finished. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.PlayQueued",
+        "UnityEngine.AnimatorStateInfo.normalizedTime"
+      ]
+    },
+    "GetClip": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipLength : WasmBehaviour\n{\n    // Legacy: anim.GetClip(\"Open\") looks a clip up by name.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    void Start()\n    {\n        foreach (AnimationClip c in animator.runtimeAnimatorController.animationClips)\n            if (c.name == \"Open\") Debug.Log(\"Open takes \" + c.length + \"s\");\n    }\n}\n",
+      "explanation": "`GetClip` finds a registered clip by name. The controller's `animationClips` array gives the same lookup for an Animator. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.GetClipCount",
+        "UnityEngine.RuntimeAnimatorController.animationClips"
+      ]
+    },
+    "GetClipCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClipCounter : WasmBehaviour\n{\n    // Legacy: anim.GetClipCount() counts registered clips.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    void Start()\n    {\n        Debug.Log(\"Controller has \" + animator.runtimeAnimatorController.animationClips.Length + \" clips\");\n    }\n}\n",
+      "explanation": "`GetClipCount` returns how many clips the component holds. For an Animator, count the controller's `animationClips`. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.GetClip",
+        "UnityEngine.RuntimeAnimatorController.animationClips"
+      ]
+    },
+    "IsPlaying": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BusyBell : WasmBehaviour\n{\n    // Legacy: anim.IsPlaying(\"Ring\") checks a named clip.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n    public AudioSource bell;\n\n    [ExternallyVisible]\n    public void Ring()\n    {\n        if (animator.GetCurrentAnimatorStateInfo(0).IsName(\"Ring\")) return;\n        animator.Play(\"Ring\", 0, 0f);\n        bell.Play();\n    }\n}\n",
+      "explanation": "`IsPlaying` reports whether a named clip runs. `AnimatorStateInfo.IsName` answers the same for the current state, so the bell ignores presses while it swings. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.isPlaying",
+        "UnityEngine.AnimatorStateInfo.IsName"
+      ]
+    },
+    "Play": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LeverPull : WasmBehaviour\n{\n    // Legacy: anim.Play(\"Pull\") starts a clip immediately.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n    public AudioSource clack;\n\n    [ExternallyVisible]\n    public void Pull()\n    {\n        animator.Play(\"Pull\", 0, 0f);\n        clack.Play();\n    }\n}\n",
+      "explanation": "`Play` starts a clip right away. `Animator.Play` jumps to a state by name on a layer, here from its start. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.CrossFade",
+        "UnityEngine.Animator.Play"
+      ]
+    },
+    "PlayQueued": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SequenceQueue : WasmBehaviour\n{\n    // Legacy: anim.PlayQueued(\"Spin\") lines clips up.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void RunSequence()\n    {\n        animator.SetTrigger(\"RunSequence\");\n    }\n}\n",
+      "explanation": "`PlayQueued` plays clips one after another. In an Animator, chain Unfold, Spin and Fold states with exit time transitions and start the chain with a trigger. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.CrossFadeQueued",
+        "UnityEngine.Animator.SetTrigger"
+      ]
+    },
+    "RemoveClip": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SkipIntro : WasmBehaviour\n{\n    // Legacy: anim.RemoveClip(\"Intro\") unregisters a clip.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void DropIntro()\n    {\n        animator.SetBool(\"SkipIntro\", true);\n    }\n}\n",
+      "explanation": "`RemoveClip` takes a clip off the component. Animator controllers are fixed at runtime, so route around the state with a bool condition instead. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.AddClip",
+        "UnityEngine.Animator.SetBool"
+      ]
+    },
+    "Rewind": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ResetPose : WasmBehaviour\n{\n    // Legacy: anim.Rewind() moves every clip back to the start.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void ResetAll()\n    {\n        animator.Rebind();\n        animator.Update(0f);\n    }\n}\n",
+      "explanation": "`Rewind` returns clips to their first frame. `Animator.Rebind` resets the Animator to its default state, and `Update(0)` applies that pose at once. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.Sample",
+        "UnityEngine.Animator.Rebind"
+      ]
+    },
+    "Sample": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SnapFrame : WasmBehaviour\n{\n    // Legacy: anim.Sample() applies the current pose right away.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void Snap(float t)\n    {\n        animator.Play(\"Door\", 0, Mathf.Clamp01(t));\n        animator.Update(0f);\n    }\n}\n",
+      "explanation": "`Sample` evaluates the clips once and applies the pose immediately. `Animator.Update(0)` after `Play` with a normalized time does the same. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.Rewind",
+        "UnityEngine.Animator.Update"
+      ]
+    },
+    "Stop": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StopSpinner : WasmBehaviour\n{\n    // Legacy: anim.Stop(\"Spin\") halts a clip.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    [ExternallyVisible]\n    public void StopSpin()\n    {\n        animator.Play(\"Idle\", 0, 0f);\n    }\n}\n",
+      "explanation": "`Stop` halts clips and rewinds them. With an Animator, jump back to an idle state, or set `speed` to zero to freeze in place. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.Play",
+        "UnityEngine.Animator.speed"
+      ]
+    },
+    "SyncLayer": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SyncedWalk : WasmBehaviour\n{\n    // Legacy: anim.SyncLayer(1) keeps a layer's clips in step.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    void Update()\n    {\n        float t = animator.GetCurrentAnimatorStateInfo(0).normalizedTime;\n        animator.SetFloat(\"Phase\", t % 1f);\n    }\n}\n",
+      "explanation": "`SyncLayer` keeps clips on one layer at the same normalized time. In an Animator, use a synced layer in the controller, or pass the phase to a parameter as shown. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.Blend",
+        "UnityEngine.AnimatorStateInfo.normalizedTime"
+      ]
+    },
+    "animatePhysics": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PhysicsPlatform : WasmBehaviour\n{\n    // Legacy: anim.animatePhysics = true updates clips in the physics loop.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    void Start()\n    {\n        animator.updateMode = AnimatorUpdateMode.AnimatePhysics;\n    }\n}\n",
+      "explanation": "`animatePhysics` runs clips in the physics loop so platforms carry rigidbodies. The Animator setting is `updateMode` set to AnimatePhysics. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.cullingType",
+        "UnityEngine.Animator.updateMode"
+      ]
+    },
+    "clip": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DefaultClip : WasmBehaviour\n{\n    // Legacy: anim.clip is the default clip Play() starts.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    void Start()\n    {\n        AnimatorClipInfo[] playing = animator.GetCurrentAnimatorClipInfo(0);\n        if (playing.Length > 0) Debug.Log(\"Default state plays \" + playing[0].clip.name);\n    }\n}\n",
+      "explanation": "`clip` is the default clip. For an Animator, the default state in the controller plays first, and `GetCurrentAnimatorClipInfo` tells you which clip that is. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.Play",
+        "UnityEngine.Animator.GetCurrentAnimatorClipInfo"
+      ]
+    },
+    "cullingType": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class OffscreenCulling : WasmBehaviour\n{\n    // Legacy: anim.cullingType = AnimationCullingType.BasedOnRenderers.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    void Start()\n    {\n        animator.cullingMode = AnimatorCullingMode.CullCompletely;\n    }\n}\n",
+      "explanation": "`cullingType` stops animating when nothing is visible. The Animator setting is `cullingMode`, where CullCompletely saves the most work for decorations. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.localBounds",
+        "UnityEngine.Animator.cullingMode"
+      ]
+    },
+    "isPlaying": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AnyPlaying : WasmBehaviour\n{\n    // Legacy: anim.isPlaying is true while any clip runs.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n    public Light busyLight;\n\n    void Update()\n    {\n        busyLight.enabled = !animator.GetCurrentAnimatorStateInfo(0).IsName(\"Idle\") || animator.IsInTransition(0);\n    }\n}\n",
+      "explanation": "`isPlaying` is true while any clip runs. With an Animator, treat anything other than the idle state, or a running transition, as busy. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.IsPlaying",
+        "UnityEngine.Animator.IsInTransition"
+      ]
+    },
+    "localBounds": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BoundsCulling : WasmBehaviour\n{\n    // Legacy: anim.localBounds is the culling box.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n    public SkinnedMeshRenderer body;\n\n    void Start()\n    {\n        animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;\n        Bounds b = body.localBounds;\n        b.size = new Vector3(2f, 2f, 2f);\n        body.localBounds = b;\n    }\n}\n",
+      "explanation": "`localBounds` sets the culling box for the legacy component. Animator culling follows the renderers instead, so enlarge the skinned mesh's `localBounds`. Set `size` with a new Vector3, as Bounds hold float3 values. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.cullingType",
+        "UnityEngine.Renderer.localBounds"
+      ]
+    },
+    "playAutomatically": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoAutoplay : WasmBehaviour\n{\n    // Legacy: anim.playAutomatically = false stops autoplay.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    void Start()\n    {\n        animator.enabled = false;\n    }\n\n    [ExternallyVisible]\n    public void Begin()\n    {\n        animator.enabled = true;\n    }\n}\n",
+      "explanation": "`playAutomatically` decides whether the default clip starts on enable. With an Animator, keep it disabled until the script turns it on. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.clip",
+        "UnityEngine.Behaviour.enabled"
+      ]
+    },
+    "wrapMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LoopingFan : WasmBehaviour\n{\n    // Legacy: anim.wrapMode = WrapMode.Loop.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    void Start()\n    {\n        foreach (AnimationClip c in animator.runtimeAnimatorController.animationClips)\n            Debug.Log(c.name + \" wrap \" + c.wrapMode);\n    }\n}\n",
+      "explanation": "`wrapMode` sets how clips end. For an Animator, looping is a clip import setting (Loop Time); reading `AnimationClip.wrapMode` shows what each clip uses. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.Animation.Play",
+        "UnityEngine.AnimationClip.wrapMode"
+      ]
+    },
+    "Item": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StateLookup : WasmBehaviour\n{\n    // Legacy: anim[\"Walk\"] (the Item indexer) returns an AnimationState.\n    // Animation is stripped on load, so this uses an Animator.\n    public Animator animator;\n\n    void Start()\n    {\n        animator.SetFloat(\"WalkSpeed\", 0.8f);\n    }\n}\n",
+      "explanation": "`Item` is the indexer `anim[\"name\"]` that returns a clip's `AnimationState`. Animator states have no per state object at runtime, so drive a speed multiplier parameter instead. The legacy Animation component is not on the game's content allow list, so it is stripped from loaded content and a script that references it fails validation; the code shows the Animator call that does the same job.",
+      "combine": [
+        "UnityEngine.AnimationState",
+        "UnityEngine.Animator.SetFloat"
+      ]
+    }
+  }
+}

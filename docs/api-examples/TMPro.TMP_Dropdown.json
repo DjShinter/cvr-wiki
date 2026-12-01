@@ -1,0 +1,160 @@
+{
+  "type": "TMPro.TMP_Dropdown",
+  "summary": "The TextMeshPro dropdown menu for uGUI canvases. Fill it with `AddOptions`, read `value`, and wire its On Value Changed UnityEvent to an `[ExternallyVisible]` method that takes the selected index.",
+  "example": {
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\nusing CVR;\n\npublic partial class JukeboxPicker : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n        Networking.OnReceiveMessage += (sender, message) =>\n        {\n            new BufferReader(message).Read(out int i);\n            dropdown.SetValueWithoutNotify(i);\n            speaker.clip = tracks[i];\n            speaker.Play();\n        };\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n        var writer = new BufferWriter();\n        writer.Write(index);\n        Networking.SendMessage(writer, null, SendType.Reliable);\n    }\n}\n",
+    "explanation": "A prop jukebox whose dropdown lists its audio clips. Picking a track plays it and tells everyone else, who apply it with `SetValueWithoutNotify` so it does not echo back. Wire the dropdown's On Value Changed event to `OnTrackPicked` with the dynamic int option; it must be public and carry `[ExternallyVisible]`.",
+    "title": "Networked jukebox track picker"
+  },
+  "combine": [
+    "TMPro.TMP_Dropdown.OptionData",
+    "UnityEngine.AudioSource",
+    "CVR.Networking",
+    "TMPro.TMP_Text"
+  ],
+  "members": {
+    "AddOptions": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class FillFromClips : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`AddOptions` appends entries from a list of `TMP_Dropdown.OptionData` (or a list of sprites). Building the list from the clip names keeps the menu in sync with the tracks array.",
+      "combine": [
+        "TMPro.TMP_Dropdown.ClearOptions",
+        "TMPro.TMP_Dropdown.OptionData"
+      ]
+    },
+    "ClearOptions": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class RebuildMenu : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`ClearOptions` removes every entry. Call it before `AddOptions` when rebuilding, or the new tracks are added after the old ones.",
+      "combine": [
+        "TMPro.TMP_Dropdown.AddOptions",
+        "TMPro.TMP_Dropdown.RefreshShownValue"
+      ]
+    },
+    "options": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class TrackNameLabel : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    public TextMeshProUGUI nowPlaying;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n        nowPlaying.text = \"Now playing: \" + dropdown.options[index].text;\n    }\n}\n",
+      "explanation": "`options` is the live list of entries. Reading `options[index].text` gives the picked name for a now playing label.",
+      "combine": [
+        "TMPro.TMP_Dropdown.OptionData",
+        "TMPro.TMP_Dropdown.AddOptions"
+      ]
+    },
+    "RefreshShownValue": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class RenameEntry : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n        dropdown.options[index].text = \"> \" + tracks[index].name;\n        dropdown.RefreshShownValue();\n    }\n}\n",
+      "explanation": "`RefreshShownValue` updates the caption after you edit `options` directly. Here the current entry gets a play marker.",
+      "combine": [
+        "TMPro.TMP_Dropdown.options",
+        "TMPro.TMP_Dropdown.captionText"
+      ]
+    },
+    "value": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class NextTrackButton : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void NextTrack()\n    {\n        dropdown.value = (dropdown.value + 1) % dropdown.options.Count;\n    }\n}\n",
+      "explanation": "`value` is the selected index. Setting it from a Next button fires On Value Changed, so the normal handler plays the track.",
+      "combine": [
+        "TMPro.TMP_Dropdown.SetValueWithoutNotify",
+        "TMPro.TMP_Dropdown.options"
+      ]
+    },
+    "SetValueWithoutNotify": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class ShowCurrentTrack : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    public int startTrack = 0;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n        dropdown.SetValueWithoutNotify(startTrack);\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`SetValueWithoutNotify` selects an entry without invoking On Value Changed. `Start` shows the default track as selected without starting playback.",
+      "combine": [
+        "TMPro.TMP_Dropdown.value",
+        "CVR.Networking"
+      ]
+    },
+    "Show": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class OpenMenu : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n    }\n\n    // Wire a Button's onClick to this method.\n    [ExternallyVisible]\n    public void OpenList()\n    {\n        dropdown.Show();\n    }\n}\n",
+      "explanation": "`Show` opens the list as if the player clicked the dropdown, handy for a big physical button on a jukebox prop.",
+      "combine": [
+        "TMPro.TMP_Dropdown.Hide",
+        "TMPro.TMP_Dropdown.IsExpanded"
+      ]
+    },
+    "Hide": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class CloseOnPick : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n        dropdown.Hide();\n    }\n}\n",
+      "explanation": "`Hide` closes the open list. Calling it in the handler makes sure the menu closes after a pick.",
+      "combine": [
+        "TMPro.TMP_Dropdown.Show"
+      ]
+    },
+    "IsExpanded": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class DuckWhileOpen : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n    }\n\n    void Update()\n    {\n        speaker.volume = dropdown.IsExpanded ? 0.3f : 1f;\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`IsExpanded` is true while the list is open. `Update` lowers the music while the player browses.",
+      "combine": [
+        "TMPro.TMP_Dropdown.Show",
+        "UnityEngine.AudioSource.volume"
+      ]
+    },
+    "captionText": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class CaptionStyle : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n        dropdown.captionText.fontStyle = FontStyles.Bold;\n    }\n}\n",
+      "explanation": "`captionText` is the TMP_Text that shows the selected entry on the closed dropdown. Restyle it, here bold while something plays.",
+      "combine": [
+        "TMPro.TMP_Dropdown.itemText",
+        "TMPro.TMP_Text.fontStyle"
+      ]
+    },
+    "captionImage": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class CoverArt : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    public Sprite[] covers;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        for (int i = 0; i < tracks.Length; i++) list.Add(new TMP_Dropdown.OptionData(tracks[i].name, covers[i]));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n        dropdown.captionImage.preserveAspect = true;\n    }\n}\n",
+      "explanation": "`captionImage` is the Image that shows the selected entry's sprite. Options built with a name and a sprite give each track a cover.",
+      "combine": [
+        "TMPro.TMP_Dropdown.itemImage",
+        "TMPro.TMP_Dropdown.OptionData"
+      ]
+    },
+    "itemImage": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class ItemIcons : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        dropdown.itemImage.preserveAspect = true;\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`itemImage` is the Image in the template item that shows each entry's sprite when the list opens.",
+      "combine": [
+        "TMPro.TMP_Dropdown.captionImage",
+        "TMPro.TMP_Dropdown.template"
+      ]
+    },
+    "itemText": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class ItemFontSize : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n        dropdown.itemText.fontSize = 28f;\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`itemText` is the TMP_Text in the template item. Changing it before the list opens styles every entry, here with larger text for VR.",
+      "combine": [
+        "TMPro.TMP_Dropdown.captionText",
+        "TMPro.TMP_Dropdown.template"
+      ]
+    },
+    "placeholder": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class PickPrompt : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n        dropdown.SetValueWithoutNotify(-1);\n        ((TMP_Text)dropdown.placeholder).text = \"Pick a track\";\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`placeholder` is the Graphic shown when nothing is selected (value -1). Cast it to TMP_Text to set the prompt.",
+      "combine": [
+        "TMPro.TMP_Dropdown.SetValueWithoutNotify",
+        "TMPro.TMP_Dropdown.captionText"
+      ]
+    },
+    "template": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class TallList : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n        dropdown.template.sizeDelta = new Vector2(dropdown.template.sizeDelta.x, 400f);\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`template` is the RectTransform cloned into the open list. Making it taller shows more tracks without scrolling.",
+      "combine": [
+        "TMPro.TMP_Dropdown.itemText",
+        "UnityEngine.UI.ScrollRect"
+      ]
+    },
+    "alphaFadeSpeed": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing System.Collections.Generic;\n\npublic partial class InstantList : WasmBehaviour\n{\n    public TMP_Dropdown dropdown;\n    public AudioSource speaker;\n    public AudioClip[] tracks;\n\n    void Start()\n    {\n        var list = new List<TMP_Dropdown.OptionData>();\n        foreach (var t in tracks) list.Add(new TMP_Dropdown.OptionData(t.name));\n        dropdown.ClearOptions();\n        dropdown.AddOptions(list);\n        dropdown.alphaFadeSpeed = 0f;\n    }\n\n    // Wire TMP_Dropdown.onValueChanged (dynamic int) to this method.\n    [ExternallyVisible]\n    public void OnTrackPicked(int index)\n    {\n        speaker.clip = tracks[index];\n        speaker.Play();\n    }\n}\n",
+      "explanation": "`alphaFadeSpeed` is how long the list takes to fade in and out in seconds. 0 makes it appear instantly.",
+      "combine": [
+        "TMPro.TMP_Dropdown.Show"
+      ]
+    }
+  }
+}

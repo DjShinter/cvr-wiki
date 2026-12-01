@@ -1,0 +1,191 @@
+---
+title: "TMP_Sprite"
+description: "TMPro.TMP_Sprite for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "TMPro"]
+---
+
+TL;DR: A legacy TextMeshPro sprite entry with a name, unicode value, pivot and Unity sprite. Current sprite assets use glyph and character tables instead, and no bound member hands one out, so you mostly see this type when older code passes it around. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [TMPro.TMP_Sprite](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Sprite.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Describe a legacy sprite entry** (prop script). A helper that prints the name, unicode value and pivot of a legacy `TMP_Sprite`. For sprites in today's assets look them up through `TMP_SpriteAsset` instead.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LegacySpriteInfo : WasmBehaviour
+{
+    public TextMeshPro label;
+
+    // Older tools pass TMP_Sprite entries around; this shows what one holds.
+    public void Describe(TMP_Sprite entry)
+    {
+        if (entry == null) return;
+        string code = entry.unicode.ToString("X4");
+        label.text = entry.name + " (U+" + code + ")";
+        Debug.Log("Pivot " + entry.pivot + ", hash " + entry.hashCode);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`hashCode`](#hashcode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`name`](#name) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`pivot`](#pivot) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sprite`](#sprite) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`unicode`](#unicode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### hashCode
+
+A hash of the sprite name used for fast lookups. TMP_Sprite has no public constructor and nothing bound in the current game build returns one, so code like this only runs if another script hands an entry over. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpriteHash : WasmBehaviour
+{
+    public TextMeshPro label;
+    public Sprite icon;
+
+    public void Describe(TMP_Sprite entry)
+    {
+        if (entry == null) return;
+        entry.hashCode = TMP_TextUtilities.GetSimpleHashCode(entry.name);
+        Debug.Log($"{entry.name} hashes to {entry.hashCode}");
+    }
+}
+```
+
+Combine with [`TMP_Sprite.name`](/wasm/api/types/tmpro/tmp-sprite#name). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Sprite.html).
+
+### name
+
+The name used to reference the sprite in `<sprite name="...">` tags. TMP_Sprite has no public constructor and nothing bound in the current game build returns one, so code like this only runs if another script hands an entry over. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpriteName : WasmBehaviour
+{
+    public TextMeshPro label;
+    public Sprite icon;
+
+    public void Describe(TMP_Sprite entry)
+    {
+        if (entry == null) return;
+        label.text = $"Icon: {entry.name}";
+    }
+}
+```
+
+Combine with [`TMP_Sprite.unicode`](/wasm/api/types/tmpro/tmp-sprite#unicode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Sprite.html).
+
+### pivot
+
+The pivot of the sprite glyph as a normalized position. TMP_Sprite has no public constructor and nothing bound in the current game build returns one, so code like this only runs if another script hands an entry over. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpritePivot : WasmBehaviour
+{
+    public TextMeshPro label;
+    public Sprite icon;
+
+    public void Describe(TMP_Sprite entry)
+    {
+        if (entry == null) return;
+        entry.pivot = new Vector2(0.5f, 0.5f);
+        Debug.Log($"Pivot {entry.pivot}");
+    }
+}
+```
+
+Combine with [`TMP_Sprite.sprite`](/wasm/api/types/tmpro/tmp-sprite#sprite). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Sprite.html).
+
+### sprite
+
+The Unity Sprite the entry represents. TMP_Sprite has no public constructor and nothing bound in the current game build returns one, so code like this only runs if another script hands an entry over. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpriteRef : WasmBehaviour
+{
+    public TextMeshPro label;
+    public Sprite icon;
+
+    public void Describe(TMP_Sprite entry)
+    {
+        if (entry == null) return;
+        entry.sprite = icon;
+        Debug.Log($"Uses {entry.sprite.name}");
+    }
+}
+```
+
+Combine with [`TMP_Sprite.name`](/wasm/api/types/tmpro/tmp-sprite#name), [`Sprite`](/wasm/api/types/unityengine/sprite). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Sprite.html).
+
+### unicode
+
+The unicode value that maps to the sprite, often from the private use area. TMP_Sprite has no public constructor and nothing bound in the current game build returns one, so code like this only runs if another script hands an entry over. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpriteCode : WasmBehaviour
+{
+    public TextMeshPro label;
+    public Sprite icon;
+
+    public void Describe(TMP_Sprite entry)
+    {
+        if (entry == null) return;
+        entry.unicode = 0xE000;
+        label.text = $"{entry.name} is U+{entry.unicode:X4}";
+    }
+}
+```
+
+Combine with [`TMP_Sprite.name`](/wasm/api/types/tmpro/tmp-sprite#name). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Sprite.html).
+
+## Combine with
+
+These are often used together with this type: [`TMP_SpriteAsset`](/wasm/api/types/tmpro/tmp-spriteasset), [`TMP_SpriteAsset.GetSpriteIndexFromName`](/wasm/api/types/tmpro/tmp-spriteasset#getspriteindexfromname).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

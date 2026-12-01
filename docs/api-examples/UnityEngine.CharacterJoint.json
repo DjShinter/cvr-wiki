@@ -1,0 +1,107 @@
+{
+  "type": "UnityEngine.CharacterJoint",
+  "summary": "A ball and socket joint with twist and swing limits, made for ragdoll limbs.",
+  "example": {
+    "title": "Loosen a ragdoll after a hit",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FloppyRagdoll : WasmBehaviour\n{\n    public CharacterJoint[] limbs;\n    public float stiffSwing = 20f;\n    public float floppySwing = 70f;\n\n    [ExternallyVisible]\n    public void SetFloppy(bool floppy)\n    {\n        float swing = floppy ? floppySwing : stiffSwing;\n        foreach (CharacterJoint joint in limbs)\n        {\n            SoftJointLimit limit = joint.swing1Limit;\n            limit.limit = swing;\n            joint.swing1Limit = limit;\n\n            SoftJointLimitSpring spring = joint.swingLimitSpring;\n            spring.spring = floppy ? 0f : 50f;\n            joint.swingLimitSpring = spring;\n            joint.enableProjection = true;\n        }\n    }\n}\n",
+    "explanation": "Widens the swing limit and removes the limit spring on every limb joint so a training dummy prop goes floppy, and restores the stiff values on demand. Limits are structs, so copy, change and assign them back."
+  },
+  "combine": [
+    "UnityEngine.SoftJointLimit",
+    "UnityEngine.Joint",
+    "UnityEngine.Rigidbody"
+  ],
+  "members": {
+    "enableProjection": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoStretchRagdoll : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    void Start()\n    {\n        joint.enableProjection = true;\n        joint.projectionDistance = 0.05f;\n        joint.projectionAngle = 10f;\n    }\n}\n",
+      "explanation": "`enableProjection` snaps the joint back when it drifts too far, which stops ragdoll limbs from stretching apart after a hard hit.",
+      "combine": [
+        "UnityEngine.CharacterJoint.projectionDistance",
+        "UnityEngine.CharacterJoint.projectionAngle"
+      ]
+    },
+    "highTwistLimit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ElbowTwist : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    void Start()\n    {\n        SoftJointLimit high = joint.highTwistLimit;\n        high.limit = 60f;\n        joint.highTwistLimit = high;\n    }\n}\n",
+      "explanation": "`highTwistLimit` is the upper twist angle around the joint axis. Limits are structs, so copy, change and assign.",
+      "combine": [
+        "UnityEngine.CharacterJoint.lowTwistLimit",
+        "UnityEngine.SoftJointLimit"
+      ]
+    },
+    "lowTwistLimit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WristTwist : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    void Start()\n    {\n        SoftJointLimit low = joint.lowTwistLimit;\n        low.limit = -45f;\n        low.bounciness = 0.1f;\n        joint.lowTwistLimit = low;\n    }\n}\n",
+      "explanation": "`lowTwistLimit` is the lower twist angle, usually negative, with an optional bounce.",
+      "combine": [
+        "UnityEngine.CharacterJoint.highTwistLimit",
+        "UnityEngine.CharacterJoint.twistLimitSpring"
+      ]
+    },
+    "projectionAngle": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AngleProjection : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    void Start()\n    {\n        joint.enableProjection = true;\n        joint.projectionAngle = 5f;\n    }\n}\n",
+      "explanation": "`projectionAngle` is how far in degrees the joint may twist past its limits before projection corrects it.",
+      "combine": [
+        "UnityEngine.CharacterJoint.enableProjection",
+        "UnityEngine.CharacterJoint.projectionDistance"
+      ]
+    },
+    "projectionDistance": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DistanceProjection : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    void Start()\n    {\n        joint.enableProjection = true;\n        joint.projectionDistance = 0.02f;\n    }\n}\n",
+      "explanation": "`projectionDistance` is how far in metres the joint may separate before projection snaps it back.",
+      "combine": [
+        "UnityEngine.CharacterJoint.enableProjection",
+        "UnityEngine.CharacterJoint.projectionAngle"
+      ]
+    },
+    "swing1Limit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShoulderSwing : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    [ExternallyVisible]\n    public void SetLoose(bool loose)\n    {\n        SoftJointLimit s = joint.swing1Limit;\n        s.limit = loose ? 90f : 30f;\n        joint.swing1Limit = s;\n    }\n}\n",
+      "explanation": "`swing1Limit` is the swing range around the swing axis. A loose mode widens a puppet's shoulder.",
+      "combine": [
+        "UnityEngine.CharacterJoint.swing2Limit",
+        "UnityEngine.CharacterJoint.swingAxis"
+      ]
+    },
+    "swing2Limit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SecondSwing : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    void Start()\n    {\n        SoftJointLimit s = joint.swing2Limit;\n        s.limit = 20f;\n        joint.swing2Limit = s;\n    }\n}\n",
+      "explanation": "`swing2Limit` is the swing range around the axis perpendicular to both the main and swing axes, here kept narrow so a knee bends mostly one way.",
+      "combine": [
+        "UnityEngine.CharacterJoint.swing1Limit",
+        "UnityEngine.SoftJointLimit"
+      ]
+    },
+    "swingAxis": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TailSwing : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    void Start()\n    {\n        joint.swingAxis = Vector3.right;\n    }\n}\n",
+      "explanation": "`swingAxis` is the local axis that `swing1Limit` applies around. A tail swings side to side around X.",
+      "combine": [
+        "UnityEngine.CharacterJoint.swing1Limit",
+        "UnityEngine.Joint.axis"
+      ]
+    },
+    "swingLimitSpring": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpringySwing : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    void Start()\n    {\n        SoftJointLimitSpring spring = joint.swingLimitSpring;\n        spring.spring = 80f;\n        spring.damper = 5f;\n        joint.swingLimitSpring = spring;\n    }\n}\n",
+      "explanation": "`swingLimitSpring` makes the swing limits soft: past the limit, a spring pulls the limb back instead of a hard stop.",
+      "combine": [
+        "UnityEngine.CharacterJoint.twistLimitSpring",
+        "UnityEngine.SoftJointLimitSpring"
+      ]
+    },
+    "twistLimitSpring": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftTwist : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    void Start()\n    {\n        SoftJointLimitSpring spring = joint.twistLimitSpring;\n        spring.spring = 50f;\n        spring.damper = 2f;\n        joint.twistLimitSpring = spring;\n    }\n}\n",
+      "explanation": "`twistLimitSpring` softens the twist limits with a spring and damper, for a rubbery toy feel.",
+      "combine": [
+        "UnityEngine.CharacterJoint.swingLimitSpring",
+        "UnityEngine.CharacterJoint.lowTwistLimit"
+      ]
+    }
+  }
+}

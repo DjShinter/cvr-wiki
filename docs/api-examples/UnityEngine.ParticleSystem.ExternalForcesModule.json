@@ -1,0 +1,114 @@
+{
+  "type": "UnityEngine.ParticleSystem.ExternalForcesModule",
+  "summary": "Lets a particle system be pushed by ParticleSystemForceField components and wind zones. Get it from `particleSystem.externalForces`.",
+  "example": {
+    "title": "Pull leaves into a vortex on demand",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class VortexLeaves : WasmBehaviour\n{\n    public ParticleSystem leaves;\n    public ParticleSystemForceField vortex;\n\n    [ExternallyVisible]\n    public void ToggleVortex()\n    {\n        ParticleSystem.ExternalForcesModule forces = leaves.externalForces;\n        forces.enabled = true;\n        forces.influenceFilter = ParticleSystemGameObjectFilter.List;\n        if (forces.IsAffectedBy(vortex)) forces.RemoveInfluence(vortex);\n        else forces.AddInfluence(vortex);\n        forces.multiplier = 1.5f;\n        Debug.Log($\"Leaves now follow {forces.influenceCount} force field(s)\");\n    }\n}\n",
+    "explanation": "With `influenceFilter` set to `List`, only force fields added with `AddInfluence` move the particles. The button adds or removes the vortex field each time it is pressed."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystemForceField",
+    "UnityEngine.ParticleSystem.ForceOverLifetimeModule"
+  ],
+  "members": {
+    "AddInfluence": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FanOn : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public ParticleSystemForceField fan;\n\n    [ExternallyVisible]\n    public void TurnOnFan()\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        forces.enabled = true;\n        forces.influenceFilter = ParticleSystemGameObjectFilter.List;\n        if (!forces.IsAffectedBy(fan)) forces.AddInfluence(fan);\n    }\n}\n",
+      "explanation": "AddInfluence adds a force field to the list the particles react to when influenceFilter is List. A fan button blows the confetti around.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ExternalForcesModule.influenceFilter"
+      ]
+    },
+    "GetInfluence": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FieldList : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        for (int i = 0; i < forces.influenceCount; i++)\n            Debug.Log(\"Influence \" + i + \": \" + forces.GetInfluence(i).name);\n    }\n}\n",
+      "explanation": "GetInfluence returns a force field from the influence list by index.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ExternalForcesModule.influenceCount"
+      ]
+    },
+    "IsAffectedBy": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FieldCheck : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public ParticleSystemForceField magnet;\n    public Renderer lamp;\n\n    void Update()\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        lamp.material.color = forces.IsAffectedBy(magnet) ? Color.green : Color.red;\n    }\n}\n",
+      "explanation": "IsAffectedBy says whether a force field affects these particles under the current filter and mask. A lamp shows whether the magnet field is active on the sparks.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ExternalForcesModule.AddInfluence"
+      ]
+    },
+    "RemoveAllInfluences": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CalmAir : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void Calm()\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        forces.RemoveAllInfluences();\n    }\n}\n",
+      "explanation": "RemoveAllInfluences empties the influence list, so with a List filter no force field affects the particles anymore.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ExternalForcesModule.AddInfluence"
+      ]
+    },
+    "RemoveInfluence": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FanOff : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public ParticleSystemForceField fan;\n\n    [ExternallyVisible]\n    public void TurnOffFan()\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        if (forces.IsAffectedBy(fan)) forces.RemoveInfluence(fan);\n    }\n}\n",
+      "explanation": "RemoveInfluence takes a field out of the list, by reference or by index. The fan switch stops it from pushing the particles.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ExternalForcesModule.AddInfluence"
+      ]
+    },
+    "SetInfluence": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwapField : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public ParticleSystemForceField[] modes;\n\n    [ExternallyVisible]\n    public void SetMode(int mode)\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        if (forces.influenceCount == 0) forces.AddInfluence(modes[mode]);\n        else forces.SetInfluence(0, modes[mode]);\n    }\n}\n",
+      "explanation": "SetInfluence replaces the field at an index in the list. A dial swaps between a vortex and a wind field for the same smoke.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ExternalForcesModule.GetInfluence"
+      ]
+    },
+    "enabled": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ForcesToggle : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void SetForces(bool on)\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        forces.enabled = on;\n    }\n}\n",
+      "explanation": "enabled turns the External Forces module on or off. Off, particles ignore every force field and wind zone.",
+      "combine": [
+        "UnityEngine.ParticleSystemForceField",
+        "UnityEngine.ParticleSystem.externalForces"
+      ]
+    },
+    "influenceCount": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FieldCounter : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public TMPro.TMP_Text readout;\n\n    void Update()\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        readout.text = forces.influenceCount + \" fields in the list\";\n    }\n}\n",
+      "explanation": "influenceCount is the length of the influence list, not the number of fields actually acting.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ExternalForcesModule.GetInfluence"
+      ]
+    },
+    "influenceFilter": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LayerFilter : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        forces.enabled = true;\n        forces.influenceFilter = ParticleSystemGameObjectFilter.LayerMask;\n    }\n}\n",
+      "explanation": "influenceFilter chooses whether fields are picked by layer mask, by the explicit list, or both.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ExternalForcesModule.influenceMask"
+      ]
+    },
+    "influenceMask": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaterFieldsOnly : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public LayerMask fieldLayers;\n\n    void Start()\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        forces.influenceFilter = ParticleSystemGameObjectFilter.LayerMask;\n        forces.influenceMask = fieldLayers;\n    }\n}\n",
+      "explanation": "influenceMask is the layer mask used when the filter includes LayerMask. Bubbles only react to force fields on the water layer.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ExternalForcesModule.influenceFilter"
+      ]
+    },
+    "multiplier": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindStrength : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void SetStorm(float amount)\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        forces.multiplier = Mathf.Lerp(0f, 3f, amount);\n    }\n}\n",
+      "explanation": "multiplier scales how strongly every field pushes the particles. A storm slider strengthens the effect of the existing wind.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ExternalForcesModule.multiplierCurve"
+      ]
+    },
+    "multiplierCurve": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FadeInForce : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.ExternalForcesModule forces = ps.externalForces;\n        AnimationCurve ramp = AnimationCurve.Linear(0f, 0f, 1f, 1f);\n        forces.multiplierCurve = new ParticleSystem.MinMaxCurve(2f, ramp);\n    }\n}\n",
+      "explanation": "multiplierCurve scales the force over each particle's lifetime. Young particles barely move and older ones get swept away.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxCurve",
+        "UnityEngine.AnimationCurve.Linear"
+      ]
+    }
+  }
+}

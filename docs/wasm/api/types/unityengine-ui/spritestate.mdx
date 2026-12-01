@@ -1,0 +1,201 @@
+---
+title: "SpriteState"
+description: "UnityEngine.UI.SpriteState for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: The sprites a Selectable swaps to when highlighted, pressed, selected or disabled, used when its transition is Sprite Swap. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.SpriteState](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.SpriteState.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Swap toggle sprites for a theme** (world script). The toggle switches to sprite swap transitions and gets the themed sprites. Like ColorBlock, the struct must be assigned back.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ToggleSkin : WasmBehaviour
+{
+    public Toggle toggle;
+    public Sprite hover;
+    public Sprite pressed;
+    public Sprite disabled;
+
+    void Start()
+    {
+        toggle.transition = Selectable.Transition.SpriteSwap;
+        SpriteState state = toggle.spriteState;
+        state.highlightedSprite = hover;
+        state.pressedSprite = pressed;
+        state.disabledSprite = disabled;
+        toggle.spriteState = state;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`disabledSprite`](#disabledsprite) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`Equals`](#equals) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`highlightedSprite`](#highlightedsprite) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`pressedSprite`](#pressedsprite) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`selectedSprite`](#selectedsprite) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+
+## Member examples
+
+### disabledSprite
+
+disabledSprite shows while the toggle is not interactable, here a padlock. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LockedSprite : WasmBehaviour
+{
+    public Toggle toggle;
+    public Sprite locked;
+
+    void Start()
+    {
+        toggle.transition = Selectable.Transition.SpriteSwap;
+        SpriteState state = toggle.spriteState;
+        state.disabledSprite = locked;
+        toggle.spriteState = state;
+    }
+}
+```
+
+Combine with [`Selectable.interactable`](/wasm/api/types/unityengine-ui/selectable#interactable). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.SpriteState.html).
+
+### Equals
+
+Equals compares two SpriteStates sprite by sprite. The toggle only copies a reference skin when it differs. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SkinCheck : WasmBehaviour
+{
+    public Toggle toggle;
+    public Toggle reference;
+
+    void Start()
+    {
+        toggle.transition = Selectable.Transition.SpriteSwap;
+        SpriteState state = toggle.spriteState;
+        if (!state.Equals(reference.spriteState)) state = reference.spriteState;
+        toggle.spriteState = state;
+    }
+}
+```
+
+Combine with [`SpriteState.highlightedSprite`](/wasm/api/types/unityengine-ui/spritestate#highlightedsprite). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.SpriteState.html).
+
+### highlightedSprite
+
+highlightedSprite shows while a pointer hovers over the toggle. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class HoverSprite : WasmBehaviour
+{
+    public Toggle toggle;
+    public Sprite hover;
+
+    void Start()
+    {
+        toggle.transition = Selectable.Transition.SpriteSwap;
+        SpriteState state = toggle.spriteState;
+        state.highlightedSprite = hover;
+        toggle.spriteState = state;
+    }
+}
+```
+
+Combine with [`SpriteState.pressedSprite`](/wasm/api/types/unityengine-ui/spritestate#pressedsprite). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.SpriteState.html).
+
+### pressedSprite
+
+pressedSprite shows while the toggle is held down. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class PressSprite : WasmBehaviour
+{
+    public Toggle toggle;
+    public Sprite pressed;
+
+    void Start()
+    {
+        toggle.transition = Selectable.Transition.SpriteSwap;
+        SpriteState state = toggle.spriteState;
+        state.pressedSprite = pressed;
+        toggle.spriteState = state;
+    }
+}
+```
+
+Combine with [`SpriteState.highlightedSprite`](/wasm/api/types/unityengine-ui/spritestate#highlightedsprite). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.SpriteState.html).
+
+### selectedSprite
+
+selectedSprite shows while the toggle is the selected UI element. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SelectSprite : WasmBehaviour
+{
+    public Toggle toggle;
+    public Sprite selected;
+
+    void Start()
+    {
+        toggle.transition = Selectable.Transition.SpriteSwap;
+        SpriteState state = toggle.spriteState;
+        state.selectedSprite = selected;
+        toggle.spriteState = state;
+    }
+}
+```
+
+Combine with [`SpriteState.highlightedSprite`](/wasm/api/types/unityengine-ui/spritestate#highlightedsprite). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.SpriteState.html).
+
+## Combine with
+
+These are often used together with this type: [`ColorBlock`](/wasm/api/types/unityengine-ui/colorblock), [`Selectable.spriteState`](/wasm/api/types/unityengine-ui/selectable#spritestate), [`Toggle`](/wasm/api/types/unityengine-ui/toggle).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

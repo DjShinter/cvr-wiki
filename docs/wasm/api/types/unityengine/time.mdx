@@ -1,0 +1,781 @@
+---
+title: "Time"
+description: "UnityEngine.Time for ChilloutVR WASM scripts: 25 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Static clock values for the current frame: how long the last frame took, how long the game has run and how many frames have passed. Every prop and world script uses Time.deltaTime for frame rate independent motion and Time.time for cooldowns and timers. It has 25 bound members and works in worlds and props. In avatars, 24 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="limited" avatar="limited" />
+
+Unity reference: [UnityEngine.Time](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Hover and spin a pickup with a cooldown** (prop script). Time.deltaTime scales the spin so it turns at the same speed on a 72 Hz headset and a 144 Hz monitor, Time.time drives the bobbing and the cooldown, and Time.frameCount tags the log line. Wire Use to a CVR Interactable on the prop.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoverPickup : WasmBehaviour
+{
+    public float spinSpeed = 90f;
+    public float bobHeight = 0.05f;
+    public float cooldown = 2f;
+
+    private Vector3 basePosition;
+    private float nextUseTime;
+
+    void Start()
+    {
+        basePosition = transform.localPosition;
+    }
+
+    void Update()
+    {
+        transform.Rotate(0f, spinSpeed * Time.deltaTime, 0f);
+        float offset = Mathf.Sin(Time.time * 2f) * bobHeight;
+        transform.localPosition = basePosition + Vector3.up * offset;
+    }
+
+    [ExternallyVisible]
+    public void Use()
+    {
+        if (Time.time < nextUseTime) return;
+        nextUseTime = Time.time + cooldown;
+        Debug.Log("Pickup used at frame " + Time.frameCount);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`captureDeltaTime`](#capturedeltatime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`captureFramerate`](#captureframerate) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`deltaTime`](#deltatime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fixedDeltaTime`](#fixeddeltatime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fixedTime`](#fixedtime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fixedTimeAsDouble`](#fixedtimeasdouble) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fixedUnscaledDeltaTime`](#fixedunscaleddeltatime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fixedUnscaledTime`](#fixedunscaledtime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`fixedUnscaledTimeAsDouble`](#fixedunscaledtimeasdouble) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`frameCount`](#framecount) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`inFixedTimeStep`](#infixedtimestep) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`maximumDeltaTime`](#maximumdeltatime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`maximumParticleDeltaTime`](#maximumparticledeltatime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`realtimeSinceStartup`](#realtimesincestartup) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`realtimeSinceStartupAsDouble`](#realtimesincestartupasdouble) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`renderedFrameCount`](#renderedframecount) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`smoothDeltaTime`](#smoothdeltatime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`time`](#time) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`timeAsDouble`](#timeasdouble) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`timeScale`](#timescale) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
+| [`timeSinceLevelLoad`](#timesincelevelload) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`timeSinceLevelLoadAsDouble`](#timesincelevelloadasdouble) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`unscaledDeltaTime`](#unscaleddeltatime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`unscaledTime`](#unscaledtime) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`unscaledTimeAsDouble`](#unscaledtimeasdouble) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### captureDeltaTime
+
+Time.captureDeltaTime is read only for scripts and is 0 unless a fixed capture step is active. Checking it is a defensive way to keep an animation steady if the game ever runs at a locked recording rate. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CaptureModeCheck : WasmBehaviour
+{
+    public float speed = 1f;
+
+    void Update()
+    {
+        // captureDeltaTime is 0 unless something locks the frame step for recording.
+        float step = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.deltaTime;
+        transform.Rotate(0f, 0f, speed * 360f * step);
+    }
+}
+```
+
+Combine with [`Time.captureFramerate`](/wasm/api/types/unityengine/time#captureframerate), [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/capturedeltatime).
+
+### captureFramerate
+
+Time.captureFramerate is the locked frame rate used for offline capture, 0 in normal play. Scripts can only read it, so it is mainly useful for logging. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FrameRateInfo : WasmBehaviour
+{
+    void Start()
+    {
+        if (Time.captureFramerate > 0)
+            Debug.Log("Game is in capture mode at " + Time.captureFramerate + " fps");
+        else
+            Debug.Log("Normal frame timing, last frame took " + Time.unscaledDeltaTime + " s");
+    }
+}
+```
+
+Combine with [`Time.captureDeltaTime`](/wasm/api/types/unityengine/time#capturedeltatime), [`Time.unscaledDeltaTime`](/wasm/api/types/unityengine/time#unscaleddeltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/captureframerate).
+
+### deltaTime
+
+Time.deltaTime is the duration of the last frame in seconds, scaled by timeScale. Multiplying speeds by it keeps motion the same for players at very different frame rates, which matters a lot in VR. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ConveyorMover : WasmBehaviour
+{
+    public Transform belt;
+    public Vector3 start;
+    public Vector3 end;
+    public float speed = 0.5f;
+
+    void Update()
+    {
+        // Move a fixed distance per second, whatever the frame rate.
+        belt.localPosition = Vector3.MoveTowards(belt.localPosition, end, speed * Time.deltaTime);
+        if (belt.localPosition == end)
+            belt.localPosition = start;
+    }
+}
+```
+
+Combine with [`Transform.localPosition`](/wasm/api/types/unityengine/transform#localposition), [`Time.smoothDeltaTime`](/wasm/api/types/unityengine/time#smoothdeltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/deltatime).
+
+### fixedDeltaTime
+
+Time.fixedDeltaTime is the length of one physics step. ChilloutVR ties the physics rate to the display refresh rate, so never assume 0.02; scale per step forces by this value instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoverThruster : WasmBehaviour
+{
+    public Rigidbody body;
+    public float liftPerSecond = 12f;
+
+    void FixedUpdate()
+    {
+        // fixedDeltaTime follows the display rate in ChilloutVR, so scale by it.
+        Vector3 impulse = Vector3.up * liftPerSecond * Time.fixedDeltaTime;
+        body.AddForce(impulse, ForceMode.VelocityChange);
+    }
+}
+```
+
+Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce), [`Time.fixedTime`](/wasm/api/types/unityengine/time#fixedtime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/fixeddeltatime).
+
+### fixedTime
+
+Time.fixedTime is the time at the start of the current physics step. Using it inside FixedUpdate keeps a kinematic bumper in step with the physics simulation instead of the render frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PulsingBumper : WasmBehaviour
+{
+    public Rigidbody bumper;
+    public Vector3 axis = Vector3.forward;
+    public float amplitude = 0.2f;
+    private Vector3 origin;
+
+    void Start() { origin = bumper.position; }
+
+    void FixedUpdate()
+    {
+        float offset = Mathf.Sin(Time.fixedTime * 3f) * amplitude;
+        bumper.MovePosition(origin + axis * offset);
+    }
+}
+```
+
+Combine with [`Rigidbody.MovePosition`](/wasm/api/types/unityengine/rigidbody#moveposition), [`Time.fixedDeltaTime`](/wasm/api/types/unityengine/time#fixeddeltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/fixedtime).
+
+### fixedTimeAsDouble
+
+Time.fixedTimeAsDouble is fixedTime with double precision, which avoids rounding drift in long running world instances. This world script reports how many physics steps ran every ten seconds. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PhysicsTickCounter : WasmBehaviour
+{
+    private double lastTick;
+    private int ticks;
+
+    void FixedUpdate()
+    {
+        ticks++;
+        double now = Time.fixedTimeAsDouble;
+        if (now - lastTick >= 10.0)
+        {
+            Debug.Log("Physics ran " + ticks + " steps in the last 10 s");
+            lastTick = now;
+            ticks = 0;
+        }
+    }
+}
+```
+
+Combine with [`Time.fixedTime`](/wasm/api/types/unityengine/time#fixedtime), [`Time.fixedDeltaTime`](/wasm/api/types/unityengine/time#fixeddeltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/fixedtimeasdouble).
+
+### fixedUnscaledDeltaTime
+
+Time.fixedUnscaledDeltaTime is the physics step length without timeScale applied. Use it when something on your prop should keep its pace even if the world slows time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SteadySpinner : WasmBehaviour
+{
+    public Rigidbody wheel;
+    public float degreesPerSecond = 120f;
+
+    void FixedUpdate()
+    {
+        // Ignores timeScale, so slow motion in a world does not slow this wheel.
+        Quaternion step = Quaternion.Euler(0f, degreesPerSecond * Time.fixedUnscaledDeltaTime, 0f);
+        wheel.MoveRotation(wheel.rotation * step);
+    }
+}
+```
+
+Combine with [`Rigidbody.MoveRotation`](/wasm/api/types/unityengine/rigidbody#moverotation), [`Time.timeScale`](/wasm/api/types/unityengine/time#timescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/fixedunscaleddeltatime).
+
+### fixedUnscaledTime
+
+Time.fixedUnscaledTime is the physics step time ignoring timeScale. The launcher fires every five real seconds even inside a world that uses slow motion. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class UnscaledPhysicsTimer : WasmBehaviour
+{
+    public Rigidbody ball;
+    public float launchEvery = 5f;
+    private float nextLaunch;
+
+    void FixedUpdate()
+    {
+        if (Time.fixedUnscaledTime < nextLaunch) return;
+        nextLaunch = Time.fixedUnscaledTime + launchEvery;
+        ball.AddForce(Vector3.up * 4f, ForceMode.VelocityChange);
+    }
+}
+```
+
+Combine with [`Time.fixedUnscaledDeltaTime`](/wasm/api/types/unityengine/time#fixedunscaleddeltatime), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/fixedunscaledtime).
+
+### fixedUnscaledTimeAsDouble
+
+Time.fixedUnscaledTimeAsDouble is the double precision version of fixedUnscaledTime. Doubles stay exact over sessions that run for many hours, which floats do not. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PhysicsUptime : WasmBehaviour
+{
+    private double startedAt;
+
+    void Start()
+    {
+        startedAt = Time.fixedUnscaledTimeAsDouble;
+    }
+
+    [ExternallyVisible]
+    public void ReportUptime()
+    {
+        double seconds = Time.fixedUnscaledTimeAsDouble - startedAt;
+        Debug.Log("Prop physics uptime " + seconds.ToString("F1") + " s");
+    }
+}
+```
+
+Combine with [`Time.fixedUnscaledTime`](/wasm/api/types/unityengine/time#fixedunscaledtime), [`Time.realtimeSinceStartupAsDouble`](/wasm/api/types/unityengine/time#realtimesincestartupasdouble). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/fixedunscaledtimeasdouble).
+
+### frameCount
+
+Time.frameCount counts frames since the game started. Taking it modulo a number is a cheap way to run heavy checks only every few frames, which keeps WASM call overhead down. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EveryNthFrame : WasmBehaviour
+{
+    public Transform target;
+    public int interval = 10;
+
+    void Update()
+    {
+        // Spread expensive work over frames instead of doing it every frame.
+        if (Time.frameCount % interval != 0) return;
+        float distance = Vector3.Distance(transform.position, target.position);
+        Debug.Log("Distance to target: " + distance.ToString("F2"));
+    }
+}
+```
+
+Combine with [`Time.renderedFrameCount`](/wasm/api/types/unityengine/time#renderedframecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/framecount).
+
+### inFixedTimeStep
+
+Time.inFixedTimeStep is true while code runs inside FixedUpdate. A helper shared between both loops can use it to choose the matching delta or skip work in one of them. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SharedStep : WasmBehaviour
+{
+    public float speed = 1f;
+
+    void Update() { Advance(); }
+    void FixedUpdate() { Advance(); }
+
+    private void Advance()
+    {
+        // One helper shared by both loops picks the step for the phase it runs in.
+        float dt = Time.inFixedTimeStep ? Time.fixedDeltaTime : Time.deltaTime;
+        if (Time.inFixedTimeStep)
+            transform.Rotate(0f, speed * 90f * dt, 0f);
+        else
+            transform.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(Time.time * 4f));
+    }
+}
+```
+
+Combine with [`Time.fixedDeltaTime`](/wasm/api/types/unityengine/time#fixeddeltatime), [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/infixedtimestep).
+
+### maximumDeltaTime
+
+Time.maximumDeltaTime is the cap Unity applies to deltaTime after a long frame, read only for scripts. Comparing the real frame time against it shows when a loading hitch made your motion jump less than real time passed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HitchDetector : WasmBehaviour
+{
+    void Update()
+    {
+        // deltaTime is clamped to maximumDeltaTime, so compare with the real frame time.
+        if (Time.unscaledDeltaTime > Time.maximumDeltaTime)
+            Debug.LogWarning("Frame hitch: " + Time.unscaledDeltaTime.ToString("F3")
+                + " s, capped at " + Time.maximumDeltaTime + " s");
+    }
+}
+```
+
+Combine with [`Time.unscaledDeltaTime`](/wasm/api/types/unityengine/time#unscaleddeltatime), [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/maximumdeltatime).
+
+### maximumParticleDeltaTime
+
+Time.maximumParticleDeltaTime is the largest step particle systems take in one update; longer frames are split. It is read only and helps explain particle behavior after a frame hitch. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ParticleStepInfo : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    void Start()
+    {
+        Debug.Log("Particles simulate in steps of at most " + Time.maximumParticleDeltaTime + " s");
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem`](/wasm/api/types/unityengine/particlesystem), [`Time.maximumDeltaTime`](/wasm/api/types/unityengine/time#maximumdeltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/maximumparticledeltatime).
+
+### realtimeSinceStartup
+
+Time.realtimeSinceStartup is wall clock time since the game started and ignores timeScale and pauses. It suits measuring real durations, like a reaction game on a prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ReactionTimer : WasmBehaviour
+{
+    private float shownAt = -1f;
+
+    [ExternallyVisible]
+    public void ShowSignal()
+    {
+        shownAt = Time.realtimeSinceStartup;
+    }
+
+    [ExternallyVisible]
+    public void PlayerPressed()
+    {
+        if (shownAt < 0f) return;
+        float ms = (Time.realtimeSinceStartup - shownAt) * 1000f;
+        Debug.Log("Reaction time " + ms.ToString("F0") + " ms");
+        shownAt = -1f;
+    }
+}
+```
+
+Combine with [`Time.realtimeSinceStartupAsDouble`](/wasm/api/types/unityengine/time#realtimesincestartupasdouble), [`Time.unscaledTime`](/wasm/api/types/unityengine/time#unscaledtime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/realtimesincestartup).
+
+### realtimeSinceStartupAsDouble
+
+Time.realtimeSinceStartupAsDouble is real time in double precision, precise enough to time short blocks of code. This shows how much reading many transforms from WASM costs. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CostProfiler : WasmBehaviour
+{
+    public Transform[] items;
+
+    [ExternallyVisible]
+    public void Measure()
+    {
+        double start = Time.realtimeSinceStartupAsDouble;
+        Vector3 sum = Vector3.zero;
+        foreach (Transform t in items) sum += t.position;
+        double ms = (Time.realtimeSinceStartupAsDouble - start) * 1000.0;
+        Debug.Log("Read " + items.Length + " positions in " + ms.ToString("F3") + " ms");
+    }
+}
+```
+
+Combine with [`Time.realtimeSinceStartup`](/wasm/api/types/unityengine/time#realtimesincestartup), [`Transform.position`](/wasm/api/types/unityengine/transform#position). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/realtimesincestartupasdouble).
+
+### renderedFrameCount
+
+Time.renderedFrameCount counts frames that were actually rendered. Dividing the change by elapsed unscaled time gives a frame rate readout for a debug prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FpsMeter : WasmBehaviour
+{
+    private int startFrame;
+    private float startTime;
+
+    void Update()
+    {
+        float elapsed = Time.unscaledTime - startTime;
+        if (elapsed < 1f) return;
+        int frames = Time.renderedFrameCount - startFrame;
+        Debug.Log("FPS " + (frames / elapsed).ToString("F0"));
+        startFrame = Time.renderedFrameCount;
+        startTime = Time.unscaledTime;
+    }
+}
+```
+
+Combine with [`Time.frameCount`](/wasm/api/types/unityengine/time#framecount), [`Time.unscaledTime`](/wasm/api/types/unityengine/time#unscaledtime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/renderedframecount).
+
+### smoothDeltaTime
+
+Time.smoothDeltaTime is a smoothed average of recent frame times. It keeps an easing follower, like a floating name tag on a prop, from twitching when one frame takes longer. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmoothFollow : WasmBehaviour
+{
+    public Transform target;
+    public float sharpness = 6f;
+
+    void LateUpdate()
+    {
+        // smoothDeltaTime hides single frame spikes that would make the follow jitter.
+        float t = 1f - Mathf.Exp(-sharpness * Time.smoothDeltaTime);
+        transform.position = Vector3.Lerp(transform.position, target.position, t);
+    }
+}
+```
+
+Combine with [`Time.deltaTime`](/wasm/api/types/unityengine/time#deltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/smoothdeltatime).
+
+### time
+
+Time.time is scaled seconds since the game started. Taking it modulo a cycle length gives a simple repeating pattern such as a blinking beacon on a prop. Each player's clock differs, so sync with networking if everyone must see the same phase. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlinkingLight : WasmBehaviour
+{
+    public Light lamp;
+    public float onSeconds = 0.5f;
+    public float offSeconds = 1.5f;
+
+    void Update()
+    {
+        float cycle = onSeconds + offSeconds;
+        lamp.enabled = (Time.time % cycle) < onSeconds;
+    }
+}
+```
+
+Combine with [`Light`](/wasm/api/types/unityengine/light), [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled), [`Networking`](/wasm/api/types/cvr/networking). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/time).
+
+### timeAsDouble
+
+Time.timeAsDouble is Time.time in double precision. Use it for anything that keeps counting for hours, where float time loses precision and animation starts to stutter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LongRunningClock : WasmBehaviour
+{
+    public Transform hand;
+
+    void Update()
+    {
+        // Doubles keep the angle exact even after a 20 hour instance.
+        double angle = (Time.timeAsDouble * 6.0) % 360.0;
+        hand.localRotation = Quaternion.Euler(0f, 0f, -(float)angle);
+    }
+}
+```
+
+Combine with [`Time.time`](/wasm/api/types/unityengine/time#time), [`Transform.localRotation`](/wasm/api/types/unityengine/transform#localrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/timeasdouble).
+
+### timeScale
+
+Time.timeScale scales deltaTime and time; reading works everywhere but setting it is world only. This world trigger slows time for the local player only while they stand inside it, since each client changes its own time scale. (world script)
+
+<ApiAvailability world="works" prop="limited" avatar="limited" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlowMotionZone : WasmBehaviour
+{
+    public float slowScale = 0.3f;
+
+    void OnPlayerTriggerEnter(CVR.Player player)
+    {
+        if (player != CVR.LocalPlayer.PlayerObject) return;
+        Time.timeScale = slowScale;
+        Debug.Log("Slow motion at " + Time.timeScale + "x");
+    }
+
+    void OnPlayerTriggerExit(CVR.Player player)
+    {
+        if (player != CVR.LocalPlayer.PlayerObject) return;
+        Time.timeScale = 1f;
+    }
+}
+```
+
+Combine with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#playerobject), [`Time.unscaledDeltaTime`](/wasm/api/types/unityengine/time#unscaleddeltatime). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/timescale).
+
+### timeSinceLevelLoad
+
+Time.timeSinceLevelLoad is scaled time since the last scene load, which for a world is roughly how long the local player has been in it. The label refreshes every 30 frames to keep text updates cheap. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SessionTimer : WasmBehaviour
+{
+    public TextMeshProUGUI label;
+
+    void Update()
+    {
+        if (Time.frameCount % 30 != 0) return;
+        int seconds = (int)Time.timeSinceLevelLoad;
+        label.text = "In world for " + (seconds / 60) + ":" + (seconds % 60).ToString("00");
+    }
+}
+```
+
+Combine with [`Time.timeSinceLevelLoadAsDouble`](/wasm/api/types/unityengine/time#timesincelevelloadasdouble), [`TextMeshProUGUI`](/wasm/api/types/tmpro/textmeshprougui). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/timesincelevelload).
+
+### timeSinceLevelLoadAsDouble
+
+Time.timeSinceLevelLoadAsDouble is the double precision time since the world loaded. It drives a slow day night rotation that stays smooth however long the player stays. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DayNightCycle : WasmBehaviour
+{
+    public Transform sun;
+    public double dayLengthSeconds = 1200.0;
+
+    void Update()
+    {
+        double phase = (Time.timeSinceLevelLoadAsDouble % dayLengthSeconds) / dayLengthSeconds;
+        sun.rotation = Quaternion.Euler((float)(phase * 360.0) - 90f, 30f, 0f);
+    }
+}
+```
+
+Combine with [`Time.timeSinceLevelLoad`](/wasm/api/types/unityengine/time#timesincelevelload), [`Transform.rotation`](/wasm/api/types/unityengine/transform#rotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/timesincelevelloadasdouble).
+
+### unscaledDeltaTime
+
+Time.unscaledDeltaTime is the last frame's real duration, ignoring timeScale. Menu animations on a prop should use it so they do not freeze in a world that pauses or slows time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MenuFadeIn : WasmBehaviour
+{
+    public CanvasGroup group;
+    public float fadeSeconds = 0.4f;
+
+    void OnEnable() { group.alpha = 0f; }
+
+    void Update()
+    {
+        // UI should fade at real speed even if a world slows time down.
+        if (group.alpha < 1f)
+            group.alpha = Mathf.Min(1f, group.alpha + Time.unscaledDeltaTime / fadeSeconds);
+    }
+}
+```
+
+Combine with [`CanvasGroup.alpha`](/wasm/api/types/unityengine/canvasgroup#alpha), [`Time.timeScale`](/wasm/api/types/unityengine/time#timescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/unscaleddeltatime).
+
+### unscaledTime
+
+Time.unscaledTime is real seconds since startup at the start of the frame. Input timing like a double tap window should use it so slow motion does not stretch the window. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoubleTapButton : WasmBehaviour
+{
+    public float window = 0.35f;
+    private float lastTap = -10f;
+
+    [ExternallyVisible]
+    public void Tap()
+    {
+        float now = Time.unscaledTime;
+        if (now - lastTap <= window)
+            Debug.Log("Double tap");
+        lastTap = now;
+    }
+}
+```
+
+Combine with [`Time.unscaledDeltaTime`](/wasm/api/types/unityengine/time#unscaleddeltatime), [`Time.realtimeSinceStartup`](/wasm/api/types/unityengine/time#realtimesincestartup). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/unscaledtime).
+
+### unscaledTimeAsDouble
+
+Time.unscaledTimeAsDouble is unscaled time in double precision. A stopwatch prop uses it so long laps stay accurate and time scale changes in the world do not affect the result. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StopwatchProp : WasmBehaviour
+{
+    private double startedAt = -1.0;
+
+    [ExternallyVisible]
+    public void StartStop()
+    {
+        if (startedAt < 0.0)
+        {
+            startedAt = Time.unscaledTimeAsDouble;
+            return;
+        }
+        double lap = Time.unscaledTimeAsDouble - startedAt;
+        Debug.Log("Lap " + lap.ToString("F2") + " s");
+        startedAt = -1.0;
+    }
+}
+```
+
+Combine with [`Time.unscaledTime`](/wasm/api/types/unityengine/time#unscaledtime), [`Time.realtimeSinceStartupAsDouble`](/wasm/api/types/unityengine/time#realtimesincestartupasdouble). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/unscaledtimeasdouble).
+
+## Combine with
+
+These are often used together with this type: [`Transform`](/wasm/api/types/unityengine/transform), [`Networking`](/wasm/api/types/cvr/networking).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,49 @@
+---
+title: "CVR Pointer"
+description: "Marks a transform as an interaction pointer that triggers advanced avatar settings triggers, toggle triggers, interactables, and contacts."
+source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
+---
+
+TL;DR: Tags a GameObject as a pointer with a `type` string and a `value`. Triggers and interactables that list that type react when the pointer enters, stays in, or leaves them.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Only one CVR Pointer is allowed per GameObject (`DisallowMultipleComponent`). In the editor it's drawn as a small blue sphere.
+
+## Fields
+
+| Name    | Type     | Default | Description |
+|---------|----------|---------|-------------|
+| `type`  | `string` |         | Free-form label. Triggers list allowed pointer types and only react to matching pointers. |
+| `value` | `float`  | `0`     | Value carried by the pointer. Triggers and contact receivers can read it. You can animate it; the game picks up animated changes. |
+
+## Behaviour
+
+On `Start` the game converts the pointer into one or more contact senders (`PointerToContact.Create`). The sender is tagged with the pointer's `type` and carries its `value`.
+
+If the GameObject has a collider, the sender takes its shape and the collider is disabled unless another component may still need it. Without a collider a small point sender is used. If the GameObject has a Particle System, its particles act as the pointer through a pool of two sphere senders (radius `0.5`). Under a [CVR Spawnable](cvr-spawnable), the pointer's owner is linked to that spawnable.
+
+When the pointer's `value` changes (for example from an animation), the new value is pushed to its senders.
+
+`OwnerId` and `SourceContentType` are runtime properties the game sets when the pointer is created. Don't set them yourself.
+
+:::caution[MagicaCloth]
+The CCK inspector shows an error when a MagicaCloth component sits on the pointer's GameObject or a parent, because pointers may then not work as intended.
+:::
+
+## Consumers
+
+| Component | How it uses pointers |
+|-----------|----------------------|
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Filters by allowed pointer types. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Works the same for toggle-based interactions. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Does the same for spawnable sync values. |
+| [CVR Interactable](cvr-interactable) | Pointer triggers can restrict to an `allowedPointer` list. |
+
+## Related
+
+See [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) and [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRPointer` and `NAK.Contacts.PointerToContact` in `Assembly-CSharp.dll`.

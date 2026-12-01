@@ -1,0 +1,88 @@
+---
+title: "CVR Data Store"
+description: "Key-value store you fill in the inspector; the game loads it into a typed runtime dictionary that code can read and change."
+tags: [cck, components, data, scripting]
+source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
+---
+
+TL;DR: `CVRDataStore` holds named, typed values (numbers, strings, vectors, colors, object references, and arrays of them) that you set up in the inspector. At runtime they live in a per-component dictionary that code can query and change. Nothing is saved or synced.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Inspector
+
+The inspector shows a reorderable list titled **Data Store Items**. Each entry has:
+
+| Field     | Description                                                                      |
+|-----------|----------------------------------------------------------------------------------|
+| `key`     | Name of the value. New entries start as `NewKey`.                                |
+| `type`    | One of the supported types below.                                                |
+| `isArray` | **Array** toggle. Off stores a single value, on stores an array of that type.    |
+| value     | The value or array elements. For Unity objects there's a picker for the GameObject or one of its components. |
+
+When the component is validated, the entries are packed into the component's serialized data (`serializedBytes` plus `serializedUnityObjects` for object references). The editor list itself is editor-only.
+
+### Supported types
+
+| Type          | Single         | Array            |
+|---------------|----------------|------------------|
+| `UnityObject` | `Object`       | `Object[]`       |
+| `String`      | `string`       | `string[]`       |
+| `Int`         | `int`          | `int[]`          |
+| `Float`       | `float`        | `float[]`        |
+| `Bool`        | `bool`         | `bool[]`         |
+| `Vector2`     | `Vector2`      | `Vector2[]`      |
+| `Vector2Int`  | `Vector2Int`   | `Vector2Int[]`   |
+| `Vector3`     | `Vector3`      | `Vector3[]`      |
+| `Vector3Int`  | `Vector3Int`   | `Vector3Int[]`   |
+| `Vector4`     | `Vector4`      | `Vector4[]`      |
+| `Quaternion`  | `Quaternion`   | `Quaternion[]`   |
+| `Rect`        | `Rect`         | `Rect[]`         |
+| `RectInt`     | `RectInt`      | `RectInt[]`      |
+| `Bounds`      | `Bounds`       | `Bounds[]`       |
+| `BoundsInt`   | `BoundsInt`    | `BoundsInt[]`    |
+| `Color`       | `Color`        | `Color[]`        |
+| `LayerMask`   | `LayerMask`    | `LayerMask[]`    |
+
+## Runtime API
+
+When the component deserializes, the packed data is unpacked into a dictionary of typed values. These methods are public on the component:
+
+| Method                                       | Description                                                                                       |
+|----------------------------------------------|---------------------------------------------------------------------------------------------------|
+| `bool SetValue<T>(string key, T value)`      | Adds the key, or updates it if the stored type is exactly `T`. Returns `false` on a type mismatch. |
+| `bool SetValueForce<T>(string key, T value)` | Sets the key, replacing the stored type if it differs.                                            |
+| `bool TryGetValue<T>(string key, out T value)` | Reads the value if the key exists and the type matches.                                         |
+| `bool HasKey(string key)`                    | Whether the key exists.                                                                           |
+| `bool HasKey<T>(string key)`                 | Whether the key exists with type `T`.                                                             |
+| `bool RemoveKey(string key)`                 | Removes the key.                                                                                  |
+| `void Clear()`                               | Removes every key.                                                                                |
+| `string[] GetAllKeys()`                      | All current keys.                                                                                 |
+| `Type GetValueType(string key)`              | Stored type of a key, or `null` if it doesn't exist.                                              |
+
+Unity object values match any `UnityEngine.Object` type, so you can read a stored object back as the specific type you need.
+
+```csharp
+if (store.TryGetValue("spawnHeight", out float height))
+    target.position += Vector3.up * height;
+
+store.SetValue("score", 10);      // creates an int key
+store.SetValue("score", 10f);     // false: stored type is int
+store.SetValueForce("score", 10f); // replaces it with a float
+```
+
+## Behaviour
+
+Values are local to the component instance. Changes are not networked and are lost when the content unloads.
+
+Content descriptors expose the store on the same GameObject: `CVRAvatar`, `CVRSpawnable`, and `CVRWorld` have a `DataStore` property that returns the `CVRDataStore` on their GameObject, or `null`.
+
+The game has Lua-facing overloads (`TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys`, `Clear`) that convert between Lua values and stored types; Lua arrays come back as tables. In this build the Lua wrapper type for `CVRDataStore` only exposes the standard component members, so check the Lua bindings before relying on them.
+
+## Related
+
+See [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) and [CVR Avatar](cvr-avatar).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRDataStore` and `ABI_RC.Core.Base.UGCDescriptor` in `Assembly-CSharp.dll`, and `CVRDataStoreEditor` in `Assembly-CSharp-Editor.dll`.

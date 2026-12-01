@@ -1,0 +1,280 @@
+{
+  "type": "UnityEngine.ParticleSystemRenderer",
+  "summary": "Draws a particle system: billboards, stretched particles or meshes, plus the trail material and sorting. Get it with `GetComponent<ParticleSystemRenderer>()`.",
+  "example": {
+    "title": "Switch particles between sprites and meshes",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParticleLook : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Mesh rockMesh;\n    private ParticleSystemRenderer psRenderer;\n\n    void Start()\n    {\n        psRenderer = ps.GetComponent<ParticleSystemRenderer>();\n    }\n\n    [ExternallyVisible]\n    public void UseRocks(bool rocks)\n    {\n        psRenderer.renderMode = rocks ? ParticleSystemRenderMode.Mesh : ParticleSystemRenderMode.Billboard;\n        if (rocks) psRenderer.mesh = rockMesh;\n        psRenderer.maxParticleSize = rocks ? 1f : 0.5f;\n        psRenderer.sortMode = ParticleSystemSortMode.Distance;\n    }\n}\n",
+    "explanation": "A toggle switches the effect between flat billboards and 3D rock meshes, and sorts particles by distance so transparent ones overlap correctly."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem",
+    "UnityEngine.Renderer.material",
+    "UnityEngine.ParticleSystem.TrailModule"
+  ],
+  "members": {
+    "BakeMesh": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SnapshotSparks : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public MeshFilter frozenCopy;\n    public Camera viewCamera;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n\n    }\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        Mesh snapshot = new Mesh();\n        psr.BakeMesh(snapshot, viewCamera, ParticleSystemBakeMeshOptions.Default);\n        frozenCopy.mesh = snapshot;\n        ps.Clear();\n    }\n}\n",
+      "explanation": "BakeMesh writes the current particles into a mesh as seen from a camera. The button freezes a spark burst into a static mesh shown on another object; creating the Mesh makes this a world script.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.BakeTrailsMesh",
+        "UnityEngine.MeshFilter.mesh"
+      ]
+    },
+    "BakeTrailsMesh": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SnapshotTrails : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public MeshFilter trailCopy;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n\n    }\n\n    [ExternallyVisible]\n    public void FreezeTrails()\n    {\n        Mesh trails = new Mesh();\n        psr.BakeTrailsMesh(trails, ParticleSystemBakeMeshOptions.Default);\n        trailCopy.mesh = trails;\n    }\n}\n",
+      "explanation": "BakeTrailsMesh is the same as BakeMesh but for the trail module's ribbons. The overload without a camera uses the main camera; the Mesh is created in code so the script targets world.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TrailModule",
+        "UnityEngine.ParticleSystemRenderer.trailMaterial"
+      ]
+    },
+    "GetMeshWeightings": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DebrisMix : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        float[] weights = new float[psr.meshCount];\n        int count = psr.GetMeshWeightings(weights);\n        for (int i = 0; i < count; i++) Debug.Log(\"Debris mesh \" + i + \" weight \" + weights[i]);\n    }\n}\n",
+      "explanation": "GetMeshWeightings fills an array with the spawn weight of each mesh when meshDistribution is NonUniformRandom, and returns how many it wrote.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.SetMeshWeightings",
+        "UnityEngine.ParticleSystemRenderer.meshCount"
+      ]
+    },
+    "SetActiveTrailVertexStreams": {
+      "target": "prop",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailStreams : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        List<ParticleSystemVertexStream> streams = new List<ParticleSystemVertexStream>();\n        streams.Add(ParticleSystemVertexStream.Position);\n        streams.Add(ParticleSystemVertexStream.Color);\n        streams.Add(ParticleSystemVertexStream.UV);\n        psr.SetActiveTrailVertexStreams(streams);\n        Debug.Log(\"Trail streams: \" + psr.activeTrailVertexStreamsCount);\n    }\n}\n",
+      "explanation": "SetActiveTrailVertexStreams chooses which per vertex data the trail mesh sends to its shader. Only send what your custom trail shader reads.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.activeTrailVertexStreamsCount"
+      ]
+    },
+    "SetActiveVertexStreams": {
+      "target": "prop",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ShaderStreams : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        List<ParticleSystemVertexStream> streams = new List<ParticleSystemVertexStream>();\n        streams.Add(ParticleSystemVertexStream.Position);\n        streams.Add(ParticleSystemVertexStream.Color);\n        streams.Add(ParticleSystemVertexStream.UV);\n        streams.Add(ParticleSystemVertexStream.AgePercent);\n        psr.SetActiveVertexStreams(streams);\n    }\n}\n",
+      "explanation": "SetActiveVertexStreams picks the vertex streams the particle shader receives. Adding AgePercent lets a custom shader fade particles by age without a color over lifetime module.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.activeVertexStreamsCount"
+      ]
+    },
+    "SetMeshes": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ConfettiShapes : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Mesh star;\n    public Mesh heart;\n    public Mesh circle;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Mesh;\n        psr.SetMeshes(new Mesh[] { star, heart, circle });\n        psr.meshDistribution = ParticleSystemMeshDistribution.UniformRandom;\n    }\n}\n",
+      "explanation": "SetMeshes gives the renderer several meshes to pick from per particle. Confetti then spawns as a random mix of stars, hearts and circles.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.meshDistribution",
+        "UnityEngine.ParticleSystemRenderer.SetMeshWeightings"
+      ]
+    },
+    "SetMeshWeightings": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RareGem : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Mesh rock;\n    public Mesh gem;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Mesh;\n        psr.SetMeshes(new Mesh[] { rock, gem });\n        psr.meshDistribution = ParticleSystemMeshDistribution.NonUniformRandom;\n        psr.SetMeshWeightings(new float[] { 0.95f, 0.05f });\n    }\n}\n",
+      "explanation": "SetMeshWeightings sets how likely each mesh is when meshDistribution is NonUniformRandom. A mining prop shows a gem in roughly one of twenty debris pieces.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.GetMeshWeightings"
+      ]
+    },
+    "activeTrailVertexStreamsCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailStreamCount : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        Debug.Log(\"Trail shader gets \" + psr.activeTrailVertexStreamsCount + \" vertex streams\");\n    }\n}\n",
+      "explanation": "activeTrailVertexStreamsCount reports how many vertex streams the trail mesh currently sends. Log it when a custom trail shader looks wrong.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.SetActiveTrailVertexStreams"
+      ]
+    },
+    "activeVertexStreamsCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StreamCount : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        if (psr.activeVertexStreamsCount < 3)\n            Debug.LogWarning(\"Particle shader expects at least 3 streams, has \" + psr.activeVertexStreamsCount);\n    }\n}\n",
+      "explanation": "activeVertexStreamsCount is the number of vertex streams the particle mesh sends. A quick check warns when someone removed streams the shader needs.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.SetActiveVertexStreams"
+      ]
+    },
+    "alignment": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GroundRipples : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.HorizontalBillboard;\n        psr.alignment = ParticleSystemRenderSpace.World;\n    }\n}\n",
+      "explanation": "alignment sets which space billboards face: the view, the world, local axes or their velocity. Ripples on a puddle use world alignment so they lie flat.",
+      "combine": [
+        "UnityEngine.ParticleSystem",
+        "UnityEngine.ParticleSystemRenderer.renderMode"
+      ]
+    },
+    "allowRoll": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoRollSnow : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.allowRoll = false;\n    }\n}\n",
+      "explanation": "allowRoll lets camera facing particles roll with the viewer's head tilt. Turning it off keeps snowflakes upright when a VR player tilts their head.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.alignment"
+      ]
+    },
+    "cameraVelocityScale": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WarpStreaks : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Stretch;\n        psr.cameraVelocityScale = 0.5f;\n        psr.velocityScale = 0f;\n    }\n}\n",
+      "explanation": "cameraVelocityScale stretches particles by how fast the camera moves. A warp tunnel stretches stars only while the player flies through it.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.velocityScale"
+      ]
+    },
+    "enableGPUInstancing": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class InstancedRocks : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Mesh rock;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Mesh;\n        psr.mesh = rock;\n        psr.enableGPUInstancing = true;\n    }\n}\n",
+      "explanation": "enableGPUInstancing draws mesh particles with GPU instancing when the material supports it, which keeps hundreds of rock particles cheap.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.mesh"
+      ]
+    },
+    "flip": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MirroredLeaves : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.flip = new Vector3(0.5f, 0f, 0f);\n    }\n}\n",
+      "explanation": "flip is the fraction of particles mirrored on each axis. Flipping half the leaves horizontally hides that they all use one sprite.",
+      "combine": [
+        "UnityEngine.ParticleSystem",
+        "UnityEngine.ParticleSystemRenderer.renderMode"
+      ]
+    },
+    "freeformStretching": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SparkStretch : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Stretch;\n        psr.freeformStretching = true;\n        psr.rotateWithStretchDirection = true;\n    }\n}\n",
+      "explanation": "freeformStretching stretches particles along their velocity in 3D instead of keeping them facing the camera, so sparks keep their width when seen head on.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.rotateWithStretchDirection"
+      ]
+    },
+    "lengthScale": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RainLength : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Stretch;\n    }\n\n    [ExternallyVisible]\n    public void SetStorm(float amount)\n    {\n        psr.lengthScale = Mathf.Lerp(1f, 4f, amount);\n    }\n}\n",
+      "explanation": "lengthScale stretches particles along their direction of travel by a fixed amount. A slider makes the rain streaks longer for a heavier storm.",
+      "combine": [
+        "UnityEngine.ParticleSystem",
+        "UnityEngine.ParticleSystemRenderer.renderMode"
+      ]
+    },
+    "maskInteraction": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MaskedMagic : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;\n    }\n}\n",
+      "explanation": "maskInteraction makes particles respect a SpriteMask, so magic sparkles only show inside a portal window shape.",
+      "combine": [
+        "UnityEngine.ParticleSystem",
+        "UnityEngine.ParticleSystemRenderer.renderMode"
+      ]
+    },
+    "maxParticleSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ScreenSizeCap : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.maxParticleSize = 0.2f;\n    }\n}\n",
+      "explanation": "maxParticleSize caps how much of the screen one particle can cover, as a fraction of the view. Capping it stops smoke from filling a VR headset when a player walks into it.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.minParticleSize"
+      ]
+    },
+    "mesh": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MeshSwap : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Mesh[] shapes;\n    private int shape;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Mesh;\n    }\n\n    [ExternallyVisible]\n    public void NextShape()\n    {\n        shape = (shape + 1) % shapes.Length;\n        psr.mesh = shapes[shape];\n    }\n}\n",
+      "explanation": "mesh is the single mesh used in Mesh render mode. A button cycles a fountain between droplet, coin and petal meshes.",
+      "combine": [
+        "UnityEngine.ParticleSystem",
+        "UnityEngine.ParticleSystemRenderer.renderMode"
+      ]
+    },
+    "meshCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MeshCountCheck : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        if (psr.renderMode == ParticleSystemRenderMode.Mesh && psr.meshCount == 0)\n            Debug.LogWarning(ps.name + \" is in mesh mode without any mesh\");\n    }\n}\n",
+      "explanation": "meshCount is how many meshes the renderer has to choose from. Checking it at start catches a mesh mode system with nothing assigned.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.SetMeshes"
+      ]
+    },
+    "meshDistribution": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RandomPebbles : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Mesh[] pebbles;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Mesh;\n        psr.SetMeshes(pebbles);\n        psr.meshDistribution = ParticleSystemMeshDistribution.UniformRandom;\n    }\n}\n",
+      "explanation": "meshDistribution decides how a particle picks one of several meshes: evenly at random, or by the weights from SetMeshWeightings.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.SetMeshWeightings"
+      ]
+    },
+    "minParticleSize": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DistantStars : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.minParticleSize = 0.002f;\n    }\n}\n",
+      "explanation": "minParticleSize keeps particles at least this fraction of the screen, so distant stars in a skybox effect never shrink to nothing.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.maxParticleSize"
+      ]
+    },
+    "normalDirection": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftLitSmoke : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.normalDirection = 0.5f;\n    }\n}\n",
+      "explanation": "normalDirection bends billboard normals between flat (1) and spherical (0). A middle value makes lit smoke look rounder under world lights.",
+      "combine": [
+        "UnityEngine.ParticleSystem",
+        "UnityEngine.ParticleSystemRenderer.renderMode"
+      ]
+    },
+    "pivot": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrassTufts : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.pivot = new Vector3(0f, 0.5f, 0f);\n    }\n}\n",
+      "explanation": "pivot offsets the point particles scale and rotate around, in particle size units. Moving it up half a unit makes grass tufts grow up from the ground instead of from their middle.",
+      "combine": [
+        "UnityEngine.ParticleSystem",
+        "UnityEngine.ParticleSystemRenderer.renderMode"
+      ]
+    },
+    "renderMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ModeSwitch : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n\n    }\n\n    [ExternallyVisible]\n    public void SetBoost(bool boost)\n    {\n        psr.renderMode = boost ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;\n        psr.velocityScale = boost ? 0.1f : 0f;\n    }\n}\n",
+      "explanation": "renderMode chooses billboards, stretched particles, flat horizontal or vertical quads, or meshes. The toggle switches a jet between round puffs and stretched streaks.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.velocityScale",
+        "UnityEngine.ParticleSystemRenderer.mesh"
+      ]
+    },
+    "rotateWithStretchDirection": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ArrowRain : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Stretch;\n        psr.rotateWithStretchDirection = true;\n    }\n}\n",
+      "explanation": "rotateWithStretchDirection turns stretched particles to point along their travel direction, so arrow sprites fly tip first.",
+      "combine": [
+        "UnityEngine.ParticleSystem",
+        "UnityEngine.ParticleSystemRenderer.renderMode"
+      ]
+    },
+    "shadowBias": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ShadowLeaves : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        ps.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;\n        psr.shadowBias = 0.5f;\n    }\n}\n",
+      "explanation": "shadowBias pushes particle shadows away from the light to hide acne caused by camera facing quads. It only matters when the particles cast shadows.",
+      "combine": [
+        "UnityEngine.ParticleSystem",
+        "UnityEngine.ParticleSystemRenderer.renderMode"
+      ]
+    },
+    "sortingFudge": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmokeInFront : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.sortingFudge = -10f;\n    }\n}\n",
+      "explanation": "sortingFudge biases sorting against other transparent objects. A negative value draws the smoke in front of a glass window it would otherwise hide behind.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.sortMode"
+      ]
+    },
+    "sortMode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class YoungestOnTop : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.sortMode = ParticleSystemSortMode.YoungestInFront;\n    }\n}\n",
+      "explanation": "sortMode orders particles inside one system. YoungestInFront keeps fresh sparks drawn over older fading ones.",
+      "combine": [
+        "UnityEngine.ParticleSystemRenderer.sortingFudge"
+      ]
+    },
+    "trailMaterial": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeamTrail : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Material redTrail;\n    public Material blueTrail;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n\n    }\n\n    [ExternallyVisible]\n    public void SetTeam(bool blue)\n    {\n        psr.trailMaterial = blue ? blueTrail : redTrail;\n    }\n}\n",
+      "explanation": "trailMaterial is the material for the trail module's ribbons. A team switch swaps the comet trail between red and blue materials.",
+      "combine": [
+        "UnityEngine.ParticleSystem.TrailModule"
+      ]
+    },
+    "velocityScale": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedStreaks : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Rigidbody vehicle;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Stretch;\n    }\n\n    void Update()\n    {\n        psr.velocityScale = Mathf.Clamp(vehicle.GetPointVelocity(vehicle.worldCenterOfMass).magnitude * 0.02f, 0f, 0.5f);\n    }\n}\n",
+      "explanation": "velocityScale stretches particles in proportion to their speed. The script stretches dust more the faster the vehicle prop moves.",
+      "combine": [
+        "UnityEngine.Rigidbody.GetPointVelocity",
+        "UnityEngine.ParticleSystemRenderer.lengthScale"
+      ]
+    }
+  }
+}

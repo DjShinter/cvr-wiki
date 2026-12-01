@@ -1,0 +1,71 @@
+---
+title: "CVR Wheel Controller"
+description: "Drives a single WheelCollider and keeps the wheel model, axle, and contact point transforms in sync with it."
+tags: [cck, components, vehicles, physics]
+source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
+---
+
+TL;DR: Sits next to a `WheelCollider` (required) and passes motor torque, brake torque, and steer angle into it, then moves your visual wheel, axle, and contact point to match. A [CVR Wheel Hub Controller](cvr-wheel-hub-controller) normally sets the drive values for you.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Control
+
+Managed by the Wheel Hub Controller when one is assigned.
+
+| Name                        | Type    | Default | Description                                                          |
+|-----------------------------|---------|---------|----------------------------------------------------------------------|
+| `motorTorque`               | `float` | `0`     | Written to `WheelCollider.motorTorque`.                              |
+| `brakeTorque`               | `float` | `0`     | Written to `WheelCollider.brakeTorque`.                              |
+| `steerAngle`                | `float` | `0`     | Degrees, written to `WheelCollider.steerAngle`.                      |
+| `applyMinimalHoldingTorque` | `bool`  | `false` | When motor torque is about zero, raise the brake torque to at least `1` so the wheel holds still. |
+| `stopTorqueInMidAir`        | `bool`  | `false` | CCK editor preview only: no motor torque while the wheel is off the ground. The game build has no such field, so it has no effect in game. |
+
+## Linked display transforms
+
+| Name                      | Type        | Description                                                         |
+|---------------------------|-------------|---------------------------------------------------------------------|
+| `viewModel`               | `Transform` | Visual wheel. Gets the wheel's world position and rotation.        |
+| `viewModelRotationOffset` | `Vector3`   | Euler offset applied on top, to fix model orientation.             |
+| `axle`                    | `Transform` | Gets the wheel's position only.                                    |
+| `contactPoint`            | `Transform` | Placed at the ground hit point, or at the wheel position when airborne. |
+
+## Settings for the wheel hub
+
+The hub reads these; they don't change the wheel on their own.
+
+| Name                        | Type    | Default | Description                                                     |
+|-----------------------------|---------|---------|-----------------------------------------------------------------|
+| `isSteerable`               | `bool`  | `false` | The hub may steer this wheel.                                   |
+| `steerMultiplier`           | `float` | `1`     | Multiplier on the hub's steering. Negative values steer the other way, for example on a rear axle. |
+| `isMotorized`               | `bool`  | `false` | The hub sends motor torque to this wheel.                       |
+| `isBraking`                 | `bool`  | `false` | The hub sends brake torque to this wheel.                       |
+| `isOnLeftSide`              | `bool`  | `false` | Marks the left side for skid steering.                          |
+| `sidewaysFriction`          | `float` | `1`     | Sideways friction stiffness in normal driving.                  |
+| `skidSteerSidewaysFriction` | `float` | `0.2`   | Sideways friction stiffness below the hub's low skid steering speed. |
+
+At runtime the game also has a `managingHub` reference that the hub fills in.
+
+## Behaviour
+
+Every physics step the drive values are copied into the `WheelCollider`. The vehicle substep count follows the physics rate (about 250 substeps per second, clamped to 1 to 20 per step).
+
+Every frame the display transforms follow the wheel pose. This is skipped while the managing hub's Rigidbody is kinematic, so animated vehicles aren't overwritten.
+
+With runtime gizmos on, the game draws the wheel and labels with motor, brake, angle, RPM, and grounded state.
+
+## Methods and properties
+
+| Member                      | Description                                                              |
+|-----------------------------|--------------------------------------------------------------------------|
+| `IsGrounded()`              | `true` while the wheel touches a surface.                                |
+| `GetRPM()`                  | Current wheel RPM.                                                       |
+| `sidewaysFrictionStiffness` | Property that reads or sets the WheelCollider's sideways friction stiffness. |
+
+## Related
+
+See [CVR Wheel Hub Controller](cvr-wheel-hub-controller) and [CVR Parameter Stream](cvr-parameter-stream).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRWheelController` in `Assembly-CSharp.dll`.

@@ -1,0 +1,195 @@
+---
+title: "NavMeshPath"
+description: "UnityEngine.AI.NavMeshPath for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.AI"]
+---
+
+TL;DR: A list of corner points from a path query. Create one, fill it with `NavMesh.CalculatePath` or `NavMeshAgent.CalculatePath`, then check `status` and read the corners. It has 5 bound members and works in worlds and props. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AI.NavMeshPath](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshpath) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Guide line to a destination** (prop script). Calculates a path from the prop to a target every frame and draws its corners with a `LineRenderer`, reusing one corner array with `GetCornersNonAlloc`. Use a world space line renderer on the prop.
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class GuideLine : WasmBehaviour
+{
+    public LineRenderer line;
+    public Transform target;
+    private NavMeshPath path;
+    private Vector3[] corners = new Vector3[32];
+
+    void Start()
+    {
+        path = new NavMeshPath();
+    }
+
+    void Update()
+    {
+        bool found = NavMesh.CalculatePath(transform.position, target.position, NavMesh.AllAreas, path);
+        if (!found || path.status == NavMeshPathStatus.PathInvalid)
+        {
+            line.positionCount = 0;
+            return;
+        }
+        int count = path.GetCornersNonAlloc(corners);
+        line.positionCount = count;
+        for (int i = 0; i < count; i++)
+            line.SetPosition(i, corners[i] + Vector3.up * 0.1f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshpath) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ClearCorners`](#clearcorners) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`corners`](#corners) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetCornersNonAlloc`](#getcornersnonalloc) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`status`](#status) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### ClearCorners
+
+Empties the path's corner list, here when a guide line is cancelled. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class PathReset : WasmBehaviour
+{
+    public LineRenderer line;
+    private NavMeshPath path;
+
+    void Start()
+    {
+        path = new NavMeshPath();
+    }
+
+    [ExternallyVisible]
+    public void Cancel()
+    {
+        path.ClearCorners();
+        line.positionCount = 0;
+    }
+}
+```
+
+Combine with [`NavMeshPath.corners`](/wasm/api/types/unityengine-ai/navmeshpath#corners), [`NavMesh.CalculatePath`](/wasm/api/types/unityengine-ai/navmesh#calculatepath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshpath/clearcorners).
+
+### corners
+
+The corner points of the path as a new array, starting at the source. The second corner is where the first turn is, so a marker can point players there. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class Waypoints : WasmBehaviour
+{
+    public Transform target;
+    public Transform marker;
+
+    [ExternallyVisible]
+    public void ShowNextTurn()
+    {
+        NavMeshPath path = new NavMeshPath();
+        NavMesh.CalculatePath(transform.position, target.position, NavMesh.AllAreas, path);
+        Vector3[] pts = path.corners;
+        if (pts.Length > 1) marker.position = pts[1];
+    }
+}
+```
+
+Combine with [`NavMeshPath.GetCornersNonAlloc`](/wasm/api/types/unityengine-ai/navmeshpath#getcornersnonalloc). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshpath/corners).
+
+### GetCornersNonAlloc
+
+Copies the corners into an array you reuse and returns how many it wrote, so calculating paths every frame doesn't allocate. Here it gives the walking distance to a target. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class PathLength : WasmBehaviour
+{
+    public Transform target;
+    public TMP_Text label;
+    private NavMeshPath path;
+    private Vector3[] buf = new Vector3[32];
+
+    void Start()
+    {
+        path = new NavMeshPath();
+    }
+
+    void Update()
+    {
+        if (!NavMesh.CalculatePath(transform.position, target.position, NavMesh.AllAreas, path)) return;
+        int n = path.GetCornersNonAlloc(buf);
+        float length = 0f;
+        for (int i = 1; i < n; i++) length += Vector3.Distance(buf[i - 1], buf[i]);
+        label.text = $"{length:F0} m to go";
+    }
+}
+```
+
+Combine with [`NavMeshPath.corners`](/wasm/api/types/unityengine-ai/navmeshpath#corners), [`NavMesh.CalculatePath`](/wasm/api/types/unityengine-ai/navmesh#calculatepath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshpath/getcornersnonalloc).
+
+### status
+
+Whether the path is complete, partial or invalid. A partial path means the target can't be reached, so the indicator turns red. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class Reachable : WasmBehaviour
+{
+    public Transform target;
+    public Renderer indicator;
+
+    void Update()
+    {
+        NavMeshPath path = new NavMeshPath();
+        NavMesh.CalculatePath(transform.position, target.position, NavMesh.AllAreas, path);
+        indicator.material.color = path.status == NavMeshPathStatus.PathComplete ? Color.green : Color.red;
+    }
+}
+```
+
+Combine with [`NavMesh.CalculatePath`](/wasm/api/types/unityengine-ai/navmesh#calculatepath), [`NavMeshAgent.pathStatus`](/wasm/api/types/unityengine-ai/navmeshagent#pathstatus). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshpath/status).
+
+## Combine with
+
+These are often used together with this type: [`NavMesh.CalculatePath`](/wasm/api/types/unityengine-ai/navmesh#calculatepath), [`LineRenderer.SetPosition`](/wasm/api/types/unityengine/linerenderer#setposition), [`NavMeshQueryFilter`](/wasm/api/types/unityengine-ai/navmeshqueryfilter).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

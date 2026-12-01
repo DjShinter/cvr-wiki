@@ -1,0 +1,58 @@
+---
+title: "Damage"
+description: "Adds damage output to a collider or particle system for the Combat System, with multipliers, falloff, and damage over time."
+tags: [cck, components, gameplay, combat]
+source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
+---
+
+TL;DR: Put `Damage` on a trigger collider, a particle system with collisions, or next to a [CVR Damage Raycaster](cvr-damage-raycaster) (which requires it), and anything with health ([Combat System](combat-system) player or [Object Health](object-health)) that it touches takes damage.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+## Fields
+
+| Name                          | Type             | Default            | Description                                                         |
+|-------------------------------|------------------|--------------------|---------------------------------------------------------------------|
+| `damageType`                  | `DamageType`     | `Stack`            | Which pool the damage hits, see below.                              |
+| `damageAmount`                | `float`          | `10`               | Damage dealt once on contact. A negative value heals.               |
+| `damageOverTimeAmount`        | `float`          | `0`                | Damage per second.                                                  |
+| `damageOverTimeDuration`      | `float`          | `0`                | Seconds the damage over time keeps running after contact.           |
+| `damageOverTimeContact`       | `bool`           | `false`            | Also apply damage over time every frame while the trigger stays in contact. |
+| `healthMultiplier`            | `float`          | `1`                | Multiplier on damage to health.                                     |
+| `armorMultiplier`             | `float`          | `1`                | Multiplier on damage to armor.                                      |
+| `shieldMultiplier`            | `float`          | `1`                | Multiplier on damage to shield.                                     |
+| `enableFalloff`               | `bool`           | `false`            | Reduce damage with distance.                                        |
+| `falloffDistance`             | `float`          | `5`                | Distance at which the falloff curve reaches its end.                |
+| `falloffCurve`                | `AnimationCurve` | linear 1 to 0      | Multiplier sampled at `distance / falloffDistance`.                 |
+| `falloffEffectDamageOverTime` | `bool`           | `false`            | Apply falloff to damage over time too.                              |
+
+### Damage types
+
+| Value        | Effect                                                                                  |
+|--------------|-----------------------------------------------------------------------------------------|
+| `Stack` (0)  | Hits shield first, then armor, then health, each with its own multiplier.               |
+| `Shield` (1) | Only shield.                                                                            |
+| `Armor` (2)  | Only armor.                                                                             |
+| `Health` (3) | Only health.                                                                            |
+
+## Behaviour
+
+Damage is applied by the receiving `Health` component (the Combat System or an Object Health), which looks up `Damage` with `GetComponentInParent` on the other collider or particle system.
+
+| Event | Effect |
+|-------|--------|
+| Trigger enter | Deals `damageAmount` once, and starts damage over time for `damageOverTimeDuration` seconds if `damageOverTimeAmount` is not zero. |
+| Trigger stay | With `damageOverTimeContact` on, deals `damageOverTimeAmount * deltaTime` every frame. |
+| Particle collision | Particles that collide with the receiver deal damage at the collision point. |
+
+Falloff measures the distance from the damage source to the receiver (the local player's position when the receiver is the Combat System), clamped to `falloffDistance`.
+
+A downed receiver takes no damage. With the Combat System, damage from players on your own team is ignored unless friendly fire is on.
+
+## Related
+
+See [Combat System](combat-system), [Object Health](object-health), [CVR Damage Raycaster](cvr-damage-raycaster) and [Gun Controller](gun-controller).
+
+## Source
+
+`ABI.CCK.Components.Damage` in `Assembly-CSharp.dll` and `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.

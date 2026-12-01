@@ -1,0 +1,38 @@
+---
+title: "CVR Snapping Point"
+description: "Marker that held pickups and attachments snap to, with on-snapped and on-released events."
+source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
+---
+
+TL;DR: A point in space that a held [CVR Pickup Object](cvr-pickup-object) snaps to when one of its snapping references of the same type comes close. It fires events when something snaps to it and when it lets go.
+
+<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+## Fields
+
+| Name         | Type         | Default | Description |
+|--------------|--------------|---------|-------------|
+| `type`       | `string`     |         | Free-form tag. Only snapping references whose `allowedType` matches are considered. |
+| `distance`   | `float`      | `0.05`  | Snap radius in meters. |
+| `onSnapped`  | `UnityEvent` |         | Invoked when a pickup or attachment snaps to this point. |
+| `onReleased` | `UnityEvent` |         | Invoked when the snapped object leaves this point. |
+
+The editor draws the radius as a white wire sphere with axis lines, plus a dark sphere at 1.25 times the radius, when the point is selected.
+
+## Behaviour
+
+On `Start` the point registers with the game's `CVRSnappingPointManager`. Enabling or disabling the GameObject makes the manager refresh its list, and destroying it unregisters the point.
+
+While you hold a pickup, the closest matching snapping point within its `distance` of a snapping reference pulls the pickup so the reference point lines up with it. The pickup stays snapped until the reference moves more than `1.25 * distance` away.
+
+`onSnapped` fires when snapping to a new point starts. `onReleased` fires on the previous point when the pickup moves away or snaps somewhere else. A [CVR Attachment](cvr-attachment) using the snapping point attachment type also fires `onSnapped` when it attaches to a GameObject with this component and `onReleased` when it detaches.
+
+As with other CCK events, the game filters `onSnapped` and `onReleased` when content loads and drops calls that aren't allowed or that target objects outside the content.
+
+## Related
+
+See [CVR Pickup Object](cvr-pickup-object) and [CVR Attachment](cvr-attachment).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRSnappingPoint` and `ABI_RC.Core.InteractionSystem.BasePickupHandler` in `Assembly-CSharp.dll`.

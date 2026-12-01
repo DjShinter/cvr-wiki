@@ -1,0 +1,57 @@
+{
+  "type": "UnityEngine.UI.SpriteState",
+  "summary": "The sprites a Selectable swaps to when highlighted, pressed, selected or disabled, used when its transition is Sprite Swap.",
+  "example": {
+    "title": "Swap toggle sprites for a theme",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ToggleSkin : WasmBehaviour\n{\n    public Toggle toggle;\n    public Sprite hover;\n    public Sprite pressed;\n    public Sprite disabled;\n\n    void Start()\n    {\n        toggle.transition = Selectable.Transition.SpriteSwap;\n        SpriteState state = toggle.spriteState;\n        state.highlightedSprite = hover;\n        state.pressedSprite = pressed;\n        state.disabledSprite = disabled;\n        toggle.spriteState = state;\n    }\n}\n",
+    "explanation": "The toggle switches to sprite swap transitions and gets the themed sprites. Like ColorBlock, the struct must be assigned back."
+  },
+  "combine": [
+    "UnityEngine.UI.ColorBlock",
+    "UnityEngine.UI.Selectable.spriteState",
+    "UnityEngine.UI.Toggle"
+  ],
+  "members": {
+    "Equals": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SkinCheck : WasmBehaviour\n{\n    public Toggle toggle;\n    public Toggle reference;\n\n    void Start()\n    {\n        toggle.transition = Selectable.Transition.SpriteSwap;\n        SpriteState state = toggle.spriteState;\n        if (!state.Equals(reference.spriteState)) state = reference.spriteState;\n        toggle.spriteState = state;\n    }\n}\n",
+      "explanation": "Equals compares two SpriteStates sprite by sprite. The toggle only copies a reference skin when it differs.",
+      "combine": [
+        "UnityEngine.UI.SpriteState.highlightedSprite"
+      ]
+    },
+    "disabledSprite": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class LockedSprite : WasmBehaviour\n{\n    public Toggle toggle;\n    public Sprite locked;\n\n    void Start()\n    {\n        toggle.transition = Selectable.Transition.SpriteSwap;\n        SpriteState state = toggle.spriteState;\n        state.disabledSprite = locked;\n        toggle.spriteState = state;\n    }\n}\n",
+      "explanation": "disabledSprite shows while the toggle is not interactable, here a padlock.",
+      "combine": [
+        "UnityEngine.UI.Selectable.interactable"
+      ]
+    },
+    "highlightedSprite": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class HoverSprite : WasmBehaviour\n{\n    public Toggle toggle;\n    public Sprite hover;\n\n    void Start()\n    {\n        toggle.transition = Selectable.Transition.SpriteSwap;\n        SpriteState state = toggle.spriteState;\n        state.highlightedSprite = hover;\n        toggle.spriteState = state;\n    }\n}\n",
+      "explanation": "highlightedSprite shows while a pointer hovers over the toggle.",
+      "combine": [
+        "UnityEngine.UI.SpriteState.pressedSprite"
+      ]
+    },
+    "pressedSprite": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class PressSprite : WasmBehaviour\n{\n    public Toggle toggle;\n    public Sprite pressed;\n\n    void Start()\n    {\n        toggle.transition = Selectable.Transition.SpriteSwap;\n        SpriteState state = toggle.spriteState;\n        state.pressedSprite = pressed;\n        toggle.spriteState = state;\n    }\n}\n",
+      "explanation": "pressedSprite shows while the toggle is held down.",
+      "combine": [
+        "UnityEngine.UI.SpriteState.highlightedSprite"
+      ]
+    },
+    "selectedSprite": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class SelectSprite : WasmBehaviour\n{\n    public Toggle toggle;\n    public Sprite selected;\n\n    void Start()\n    {\n        toggle.transition = Selectable.Transition.SpriteSwap;\n        SpriteState state = toggle.spriteState;\n        state.selectedSprite = selected;\n        toggle.spriteState = state;\n    }\n}\n",
+      "explanation": "selectedSprite shows while the toggle is the selected UI element.",
+      "combine": [
+        "UnityEngine.UI.SpriteState.highlightedSprite"
+      ]
+    }
+  }
+}

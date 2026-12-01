@@ -1,0 +1,294 @@
+---
+title: "Networking"
+description: "CVR.Networking for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: Send byte messages to other players running the same world, prop or avatar script, and read network health. Incoming messages arrive through the `Networking.OnReceiveMessage` delegate. It has 7 bound members and works in worlds and props.
+
+<ApiAvailability world="works" prop="works" avatar="works" />
+
+## Example
+
+**Networked score counter** (world script). A button adds a point and sends the new score reliably to everyone, itself included through loopback. Wire `AddPoint` to a UnityEvent and assign the label.
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScoreSync : WasmBehaviour
+{
+    public TMP_Text label;
+    int score;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += (sender, message) =>
+        {
+            var reader = new BufferReader(message);
+            reader.Read(out score);
+            label.text = score.ToString();
+        };
+    }
+
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        using var writer = new BufferWriter();
+        writer.Write(score + 1);
+        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetInstanceOwner`](#getinstanceowner) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetServerStartTime`](#getserverstarttime) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetServerUptime`](#getserveruptime) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`NetworkCloggedPercentage`](#networkcloggedpercentage) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`Ping`](#ping) | static property (read) | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`SendMessage`](#sendmessage) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`WillMessageBeDropped`](#willmessagebedropped) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+
+## Member examples
+
+### GetInstanceOwner
+
+`GetInstanceOwner()` returns the instance owner's `Player`. Letting only that client start rounds avoids every player sending the same event; `OnInstanceOwnerChange` covers handoff. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RoundTimer : WasmBehaviour
+{
+    public float roundLength = 120f;
+    float endsAt;
+
+    bool IsAuthority() => Networking.GetInstanceOwner() == LocalPlayer.PlayerObject;
+
+    void Update()
+    {
+        if (!IsAuthority() || Time.time < endsAt) return;
+        endsAt = Time.time + roundLength;
+        using var writer = new BufferWriter();
+        writer.Write(roundLength);
+        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
+    }
+
+    void OnInstanceOwnerChange(Player newOwner) => endsAt = Time.time + roundLength;
+}
+```
+
+Combine with [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#playerobject), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage).
+
+### GetServerStartTime
+
+`GetServerStartTime()` is meant to return the server start as Unix milliseconds, but it returns 0 in the current game build. Handle the zero case so the sign still makes sense. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class InstanceAge : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Start()
+    {
+        long start = Networking.GetServerStartTime();
+        if (start == 0)
+        {
+            label.text = "Server start time not reported";
+            return;
+        }
+        var started = System.DateTimeOffset.FromUnixTimeMilliseconds(start);
+        label.text = "Server up since " + started.UtcDateTime.ToString("HH:mm") + " UTC";
+    }
+}
+```
+
+Combine with [`Networking.GetServerUptime`](/wasm/api/types/cvr/networking#getserveruptime).
+
+### GetServerUptime
+
+`GetServerUptime()` returns milliseconds since the server start time. Because that start time is 0 in the current game build, the value is effectively the current Unix time, which still gives every client the same clock. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SharedClock : WasmBehaviour
+{
+    public Transform hand;
+    public float secondsPerTurn = 60f;
+
+    void Update()
+    {
+        long ms = Networking.GetServerUptime() - Networking.GetServerStartTime();
+        float turns = (ms % (long)(secondsPerTurn * 1000f)) / (secondsPerTurn * 1000f);
+        hand.localRotation = Quaternion.Euler(0f, 0f, -360f * turns);
+    }
+}
+```
+
+Combine with [`Networking.GetServerStartTime`](/wasm/api/types/cvr/networking#getserverstarttime).
+
+### NetworkCloggedPercentage
+
+`NetworkCloggedPercentage()` reports how much of the burst budget is used (it can go above 1). The spawner's copy sends position updates less often while the network is busy. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PositionSync : WasmBehaviour
+{
+    public float interval = 0.1f;
+    float next;
+
+    void Update()
+    {
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+        if (Time.time < next) return;
+        float clog = Networking.NetworkCloggedPercentage();
+        float wait = interval;
+        if (clog > 0.5f) wait *= 4f;
+        next = Time.time + wait;
+        using var writer = new BufferWriter();
+        writer.Write(transform.position);
+        Networking.SendMessage(writer);
+    }
+}
+```
+
+Combine with [`Networking.WillMessageBeDropped`](/wasm/api/types/cvr/networking#willmessagebedropped), [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext).
+
+### Ping
+
+`Networking.Ping` is the local client's round trip time to the game server in milliseconds. A wrist display colors it by quality. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PingDisplay : WasmBehaviour
+{
+    public TMP_Text label;
+
+    void Update()
+    {
+        int ping = Networking.Ping;
+        label.text = ping + " ms";
+        label.color = ping < 80 ? Color.green : ping < 200 ? Color.yellow : Color.red;
+    }
+}
+```
+
+Combine with [`Networking.NetworkCloggedPercentage`](/wasm/api/types/cvr/networking#networkcloggedpercentage), [`TMP_Text`](/wasm/api/types/tmpro/tmp-text).
+
+### SendMessage
+
+`SendMessage` queues a payload for every other player, or for a list of network IDs. With `loopback: true` the sender's own handler runs too, so everyone hears the same pitch. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SharedBell : WasmBehaviour
+{
+    public AudioSource bell;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += (sender, message) =>
+        {
+            var reader = new BufferReader(message);
+            reader.Read(out float pitch);
+            bell.pitch = pitch;
+            bell.Play();
+        };
+    }
+
+    [ExternallyVisible]
+    public void Ring()
+    {
+        using var writer = new BufferWriter();
+        writer.Write(UnityEngine.Random.Range(0.9f, 1.1f));
+        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
+    }
+}
+```
+
+Combine with [`Networking.WillMessageBeDropped`](/wasm/api/types/cvr/networking#willmessagebedropped), [`Player.GetNetworkId`](/wasm/api/types/cvr/player#getnetworkid).
+
+### WillMessageBeDropped
+
+`WillMessageBeDropped(int)` is true when a message of that size would overflow the queue or exceed the single message limit. Check it before each chunk of a large transfer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChunkedSender : WasmBehaviour
+{
+    public int chunkSize = 4000;
+
+    public void SendBlob(byte[] data)
+    {
+        for (int offset = 0; offset < data.Length; offset += chunkSize)
+        {
+            int len = Mathf.Min(chunkSize, data.Length - offset);
+            using var writer = new BufferWriter(len + 8);
+            writer.Write(offset);
+            writer.Write(new System.ReadOnlySpan<byte>(data, offset, len));
+            if (Networking.WillMessageBeDropped(writer.Length))
+            {
+                Debug.LogWarning("Queue full, stopping at " + offset);
+                return;
+            }
+            Networking.SendMessage(writer, null, SendType.Reliable);
+        }
+    }
+}
+```
+
+Combine with [`Networking.NetworkCloggedPercentage`](/wasm/api/types/cvr/networking#networkcloggedpercentage), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage).
+
+## Combine with
+
+These are often used together with this type: [`Player.GetNetworkId`](/wasm/api/types/cvr/player#getnetworkid), [`Networking.GetInstanceOwner`](/wasm/api/types/cvr/networking#getinstanceowner).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

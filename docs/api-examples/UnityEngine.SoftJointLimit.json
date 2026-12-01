@@ -1,0 +1,43 @@
+{
+  "type": "UnityEngine.SoftJointLimit",
+  "summary": "An angle or distance limit for character and configurable joints, with bounciness. It is a struct: copy it from the joint, change it and assign it back.",
+  "example": {
+    "title": "Loosen a ragdoll joint",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LooseLimb : WasmBehaviour\n{\n    public CharacterJoint joint;\n    public float swingDegrees = 60f;\n\n    [ExternallyVisible]\n    public void Loosen()\n    {\n        SoftJointLimit swing = joint.swing1Limit;\n        swing.limit = swingDegrees;\n        swing.bounciness = 0.2f;\n        swing.contactDistance = 5f;\n        joint.swing1Limit = swing;\n        joint.swing2Limit = swing;\n    }\n}\n",
+    "explanation": "A world ragdoll limb gets a wider swing range on both axes with a small bounce at the limit. `contactDistance` starts the limit a little early to reduce jitter."
+  },
+  "combine": [
+    "UnityEngine.SoftJointLimitSpring",
+    "UnityEngine.CharacterJoint",
+    "UnityEngine.ConfigurableJoint"
+  ],
+  "members": {
+    "bounciness": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BouncyLimb : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    [ExternallyVisible]\n    public void Apply(float amount)\n    {\n        SoftJointLimit limit = joint.swing1Limit;\n        limit.bounciness = Mathf.Clamp01(amount);\n        joint.swing1Limit = limit;\n        joint.swing2Limit = limit;\n    }\n}\n",
+      "explanation": "bounciness is how much the joint bounces back when it hits the limit, from 0 to 1. A ragdoll arm on a prop rebounds a little from its swing limit.",
+      "combine": [
+        "UnityEngine.SoftJointLimit.limit",
+        "UnityEngine.CharacterJoint.swing1Limit"
+      ]
+    },
+    "contactDistance": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SmoothLimit : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    [ExternallyVisible]\n    public void Apply(float degrees)\n    {\n        SoftJointLimit limit = joint.swing1Limit;\n        limit.contactDistance = Mathf.Max(0f, degrees);\n        joint.swing1Limit = limit;\n        joint.swing2Limit = limit;\n    }\n}\n",
+      "explanation": "contactDistance is how far before the limit the solver starts enforcing it, which reduces jitter on fast moving joints.",
+      "combine": [
+        "UnityEngine.SoftJointLimit.limit"
+      ]
+    },
+    "limit": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwingRange : WasmBehaviour\n{\n    public CharacterJoint joint;\n\n    [ExternallyVisible]\n    public void Apply(float degrees)\n    {\n        SoftJointLimit limit = joint.swing1Limit;\n        limit.limit = Mathf.Clamp(degrees, 0f, 177f);\n        joint.swing1Limit = limit;\n        joint.swing2Limit = limit;\n    }\n}\n",
+      "explanation": "limit is the limit angle in degrees for angular limits (or a distance for linear ones). A slider sets how far the tail of a prop may swing.",
+      "combine": [
+        "UnityEngine.SoftJointLimit.bounciness",
+        "UnityEngine.CharacterJoint"
+      ]
+    }
+  }
+}

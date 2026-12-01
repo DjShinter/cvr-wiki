@@ -1,0 +1,195 @@
+---
+title: "LocalPlayer"
+description: "CVR.LocalPlayer for ChilloutVR WASM scripts: 5 bound members, usable in worlds and props."
+tags: [wasm, api, "CVR"]
+---
+
+TL;DR: Static access to the player running the script: their `Player` handle, play space data, head hiding for cameras and respawn. Movement lives in the nested `LocalPlayer.CharacterController`. It has 5 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and 3 members run.
+
+<ApiAvailability world="works" prop="works" avatar="limited" />
+
+## Example
+
+**Respawn the local player from a button** (world script). A world panel that shows the local player's name and play space scale, with a button that calls `RespawnMe` through a UnityEvent.
+
+```csharp
+using CVR;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class RespawnPanel : WasmBehaviour
+{
+    public TMP_Text info;
+
+    void Update()
+    {
+        Player me = LocalPlayer.PlayerObject;
+        info.text = me.GetUsername() + "  scale " + LocalPlayer.GetPlaySpaceScale().ToString("0.00");
+    }
+
+    [ExternallyVisible]
+    public void RespawnMe() => LocalPlayer.Respawn();
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetPlaySpaceOffset`](#getplayspaceoffset) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`GetPlaySpaceScale`](#getplayspacescale) | static method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`PlayerObject`](#playerobject) | static property (read) | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
+| [`Respawn`](#respawn) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`SetHeadHiddenCamera`](#setheadhiddencamera) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### GetPlaySpaceOffset
+
+`GetPlaySpaceOffset()` returns how far the player has walked from the center of their room scale play space. The marker shows that center on the floor so VR users can find it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlaySpaceMarker : WasmBehaviour
+{
+    public Transform marker;
+
+    void Update()
+    {
+        Vector3 feet = LocalPlayer.PlayerObject.GetGameObject().transform.position;
+        Vector3 offset = LocalPlayer.GetPlaySpaceOffset();
+        marker.position = feet - new Vector3(offset.x, 0f, offset.z);
+    }
+}
+```
+
+Combine with [`LocalPlayer.GetPlaySpaceScale`](/wasm/api/types/cvr/localplayer#getplayspacescale), [`Player.GetGameObject`](/wasm/api/types/cvr/player#getgameobject).
+
+### GetPlaySpaceScale
+
+`GetPlaySpaceScale()` is the local player's play space scale, which grows when the avatar is larger. A handle keeps a comfortable grab size for big and small avatars. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScaledGrabHandle : WasmBehaviour
+{
+    public Transform handle;
+    public float baseSize = 0.08f;
+
+    void Update()
+    {
+        float scale = LocalPlayer.GetPlaySpaceScale();
+        handle.localScale = Vector3.one * baseSize * scale;
+    }
+}
+```
+
+Combine with [`Player.GetCurrentHeight`](/wasm/api/types/cvr/player#getcurrentheight), [`LocalPlayer.GetPlaySpaceOffset`](/wasm/api/types/cvr/localplayer#getplayspaceoffset).
+
+### PlayerObject
+
+`LocalPlayer.PlayerObject` is the `Player` handle for the person running this copy of the script. Comparing it with the prop's spawner shows a control panel only to the spawner. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="works" access="none" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class OwnerOnlyButton : WasmBehaviour
+{
+    public GameObject panel;
+
+    void Start()
+    {
+        Player me = LocalPlayer.PlayerObject;
+        Player spawner = Prop.GetCurrentProp().GetSpawner();
+        panel.SetActive(me == spawner);
+    }
+}
+```
+
+Combine with [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`WasmUtils.GetOwnerContext`](/wasm/api/types/cvr/wasmutils#getownercontext).
+
+### Respawn
+
+`LocalPlayer.Respawn()` sends the local player back to the world spawn. This world respawns anyone who falls below a height and resets movement tuning after the respawn. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class KillPlane : WasmBehaviour
+{
+    public float minY = -50f;
+
+    void Update()
+    {
+        if (LocalPlayer.CharacterController.GetPosition().y < minY)
+            LocalPlayer.Respawn();
+    }
+
+    void OnPlayerRespawned(Player player)
+    {
+        if (player == LocalPlayer.PlayerObject) LocalPlayer.CharacterController.Reset();
+    }
+}
+```
+
+Combine with [`CharacterController.GetPosition`](/wasm/api/types/cvr/charactercontroller#getposition), [`CharacterController.Reset`](/wasm/api/types/cvr/charactercontroller#reset).
+
+### SetHeadHiddenCamera
+
+`SetHeadHiddenCamera(Camera, bool)` controls whether the local avatar's head is hidden for one camera. The camera must belong to your own content, so use a camera inside this prop. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SelfieStick : WasmBehaviour
+{
+    public Camera selfieCamera;
+    public bool showHead = true;
+
+    void Start() => Apply();
+
+    [ExternallyVisible]
+    public void ToggleHead()
+    {
+        showHead = !showHead;
+        Apply();
+    }
+
+    void Apply() => LocalPlayer.SetHeadHiddenCamera(selfieCamera, !showHead);
+}
+```
+
+Combine with [`Camera`](/wasm/api/types/unityengine/camera), [`LocalPlayer.PlayerObject`](/wasm/api/types/cvr/localplayer#playerobject).
+
+## Combine with
+
+These are often used together with this type: [`Player`](/wasm/api/types/cvr/player), [`CharacterController`](/wasm/api/types/cvr/charactercontroller).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

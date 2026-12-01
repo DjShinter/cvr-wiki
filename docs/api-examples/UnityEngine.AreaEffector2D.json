@@ -1,0 +1,80 @@
+{
+  "type": "UnityEngine.AreaEffector2D",
+  "summary": "A 2D effector that pushes 2D bodies inside its trigger collider in one direction, with drag. Use it for wind zones and conveyor style areas in 2D minigames; 2D physics components are only kept in worlds.",
+  "example": {
+    "title": "Gusting wind in a 2D arcade game",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindGusts : WasmBehaviour\n{\n    public AreaEffector2D wind;\n    public float baseForce = 3f;\n    public float gustForce = 8f;\n    public float gustPeriod = 4f;\n\n    void Start()\n    {\n        wind.useGlobalAngle = true;\n        wind.forceAngle = 0f;\n        wind.forceTarget = EffectorSelection2D.Rigidbody;\n    }\n\n    void Update()\n    {\n        float gust = Mathf.PingPong(Time.time / gustPeriod, 1f);\n        wind.forceMagnitude = Mathf.Lerp(baseForce, gustForce, gust * gust);\n        wind.forceVariation = gust;\n    }\n}\n",
+    "explanation": "Blows everything in the trigger area to the right with a strength that swells and fades over a few seconds. The effector's collider needs Used By Effector and Is Trigger turned on. Set the effector's Linear Drag in the inspector, because `drag` is not bound in the current game build."
+  },
+  "combine": [
+    "UnityEngine.Effector2D",
+    "UnityEngine.Collider2D",
+    "UnityEngine.Rigidbody2D"
+  ],
+  "members": {
+    "angularDrag": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaterSpin : WasmBehaviour\n{\n    public float spinDamping = 3f;\n\n    void OnTriggerStay2D(Collider2D other)\n    {\n        Rigidbody2D body = other.attachedRigidbody;\n        if (body == null) return;\n        body.angularVelocity *= Mathf.Clamp01(1f - spinDamping * Time.fixedDeltaTime);\n    }\n}\n",
+      "explanation": "`angularDrag` is not bound in the current game build, so the call does nothing and returns a default value. Set Angular Drag on the effector in the inspector, or damp rotation from a script on the trigger object by scaling each body's `angularVelocity` down while it stays inside, so floating crates in a water zone stop spinning quickly.",
+      "combine": [
+        "UnityEngine.Rigidbody2D.angularVelocity",
+        "UnityEngine.BuoyancyEffector2D"
+      ]
+    },
+    "drag": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MudZone : WasmBehaviour\n{\n    public AreaEffector2D wetMud;\n    public AreaEffector2D dryMud;\n\n    [ExternallyVisible]\n    public void SetWet(bool wet)\n    {\n        wetMud.enabled = wet;\n        dryMud.enabled = !wet;\n    }\n}\n",
+      "explanation": "`drag` is not bound in the current game build, so the call does nothing and returns a default value. Set Linear Drag in the inspector instead: here two effectors on the same patch of ground have a force of zero and different drag values, and the script enables one of them to turn the ground into slow mud.",
+      "combine": [
+        "UnityEngine.Behaviour.enabled",
+        "UnityEngine.AreaEffector2D.forceMagnitude"
+      ]
+    },
+    "forceAngle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RotatingWind : WasmBehaviour\n{\n    public AreaEffector2D wind;\n    public float degreesPerSecond = 20f;\n\n    void Update()\n    {\n        wind.useGlobalAngle = true;\n        wind.forceAngle = (wind.forceAngle + degreesPerSecond * Time.deltaTime) % 360f;\n    }\n}\n",
+      "explanation": "`forceAngle` is the direction of the force in degrees. Turning it slowly makes the wind sweep around the arena.",
+      "combine": [
+        "UnityEngine.AreaEffector2D.useGlobalAngle",
+        "UnityEngine.AreaEffector2D.forceMagnitude"
+      ]
+    },
+    "forceMagnitude": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Conveyor : WasmBehaviour\n{\n    public AreaEffector2D belt;\n\n    [ExternallyVisible]\n    public void SetSpeed(float speed)\n    {\n        belt.forceMagnitude = speed;\n    }\n}\n",
+      "explanation": "`forceMagnitude` is the force applied along `forceAngle`. A slider wired to `SetSpeed` controls a conveyor belt; negative values run it backwards.",
+      "combine": [
+        "UnityEngine.AreaEffector2D.forceAngle",
+        "UnityEngine.UI.Slider"
+      ]
+    },
+    "forceTarget": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TumbleWind : WasmBehaviour\n{\n    public AreaEffector2D wind;\n\n    void Start()\n    {\n        wind.forceTarget = EffectorSelection2D.Collider;\n    }\n}\n",
+      "explanation": "`forceTarget` applies force at the collider position instead of the centre of mass, so the wind also spins boxes it pushes.",
+      "combine": [
+        "UnityEngine.EffectorSelection2D",
+        "UnityEngine.AreaEffector2D.forceMagnitude"
+      ]
+    },
+    "forceVariation": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GustyUpdraft : WasmBehaviour\n{\n    public AreaEffector2D updraft;\n\n    void Start()\n    {\n        updraft.forceAngle = 90f;\n        updraft.forceMagnitude = 12f;\n        updraft.forceVariation = 4f;\n    }\n}\n",
+      "explanation": "`forceVariation` randomises the force by up to the given amount each step, making an updraft gusty.",
+      "combine": [
+        "UnityEngine.AreaEffector2D.forceMagnitude",
+        "UnityEngine.AreaEffector2D.forceAngle"
+      ]
+    },
+    "useGlobalAngle": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LocalFan : WasmBehaviour\n{\n    public AreaEffector2D fan;\n\n    void Start()\n    {\n        fan.useGlobalAngle = false;\n        fan.forceAngle = 0f;\n    }\n}\n",
+      "explanation": "With `useGlobalAngle` off, `forceAngle` is relative to the effector's rotation, so rotating the fan object turns its airflow with it.",
+      "combine": [
+        "UnityEngine.AreaEffector2D.forceAngle",
+        "UnityEngine.Transform.rotation"
+      ]
+    }
+  }
+}

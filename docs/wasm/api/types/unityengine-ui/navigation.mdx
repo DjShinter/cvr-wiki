@@ -1,0 +1,283 @@
+---
+title: "Navigation"
+description: "UnityEngine.UI.Navigation for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: How a Selectable passes focus to neighbours with a gamepad or keyboard. Copy `selectable.navigation`, change it and assign it back. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.Navigation](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Explicit navigation between two sliders** (world script). Down from the volume slider goes to brightness and up comes back, regardless of where the sliders sit on screen.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SliderNavigation : WasmBehaviour
+{
+    public Slider volume;
+    public Slider brightness;
+
+    void Start()
+    {
+        Navigation nav = volume.navigation;
+        nav.mode = Navigation.Mode.Explicit;
+        nav.selectOnDown = brightness;
+        volume.navigation = nav;
+
+        Navigation back = Navigation.defaultNavigation;
+        back.mode = Navigation.Mode.Explicit;
+        back.selectOnUp = volume;
+        brightness.navigation = back;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`defaultNavigation`](#defaultnavigation) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`Equals`](#equals) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`mode`](#mode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`selectOnDown`](#selectondown) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`selectOnLeft`](#selectonleft) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`selectOnRight`](#selectonright) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`selectOnUp`](#selectonup) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`wrapAround`](#wraparound) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### defaultNavigation
+
+`defaultNavigation` is automatic navigation with default settings. Assigning it undoes custom wiring on a menu. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ResetNav : WasmBehaviour
+{
+    public Selectable[] items;
+
+    [ExternallyVisible]
+    public void ResetAll()
+    {
+        foreach (Selectable s in items) s.navigation = Navigation.defaultNavigation;
+    }
+}
+```
+
+Combine with [`Navigation.mode`](/wasm/api/types/unityengine-ui/navigation#mode), [`Selectable.navigation`](/wasm/api/types/unityengine-ui/selectable#navigation). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html).
+
+### Equals
+
+`Equals` compares every navigation field. It tells whether a selectable still uses default automatic navigation. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NavChanged : WasmBehaviour
+{
+    public Selectable button;
+
+    void Start()
+    {
+        if (!button.navigation.Equals(Navigation.defaultNavigation))
+            Debug.Log(button.name + " uses custom navigation");
+    }
+}
+```
+
+Combine with [`Navigation.defaultNavigation`](/wasm/api/types/unityengine-ui/navigation#defaultnavigation), [`Selectable.navigation`](/wasm/api/types/unityengine-ui/selectable#navigation). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html).
+
+### mode
+
+`mode` chooses None, Horizontal, Vertical, Automatic or Explicit. None keeps a slider from stealing controller input. Navigation is a struct, so copy, change and assign it back. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NoNavigation : WasmBehaviour
+{
+    public Selectable slider;
+
+    void Start()
+    {
+        Navigation nav = slider.navigation;
+        nav.mode = Navigation.Mode.None;
+        slider.navigation = nav;
+    }
+}
+```
+
+Combine with [`Navigation.selectOnDown`](/wasm/api/types/unityengine-ui/navigation#selectondown). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html).
+
+### selectOnDown
+
+`selectOnDown` is the selectable reached by pressing down in Explicit mode. Link the reverse with `selectOnUp` on the other control. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LinkDown : WasmBehaviour
+{
+    public Selectable from;
+    public Selectable to;
+
+    void Start()
+    {
+        Navigation nav = from.navigation;
+        nav.mode = Navigation.Mode.Explicit;
+        nav.selectOnDown = to;
+        from.navigation = nav;
+    }
+}
+```
+
+Combine with [`Navigation.selectOnUp`](/wasm/api/types/unityengine-ui/navigation#selectonup), [`Navigation.mode`](/wasm/api/types/unityengine-ui/navigation#mode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html).
+
+### selectOnLeft
+
+`selectOnLeft` is the selectable reached by pressing left in Explicit mode. Link the reverse with `selectOnRight` on the other control. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LinkLeft : WasmBehaviour
+{
+    public Selectable from;
+    public Selectable to;
+
+    void Start()
+    {
+        Navigation nav = from.navigation;
+        nav.mode = Navigation.Mode.Explicit;
+        nav.selectOnLeft = to;
+        from.navigation = nav;
+    }
+}
+```
+
+Combine with [`Navigation.selectOnRight`](/wasm/api/types/unityengine-ui/navigation#selectonright), [`Navigation.mode`](/wasm/api/types/unityengine-ui/navigation#mode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html).
+
+### selectOnRight
+
+`selectOnRight` is the selectable reached by pressing right in Explicit mode. Link the reverse with `selectOnLeft` on the other control. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LinkRight : WasmBehaviour
+{
+    public Selectable from;
+    public Selectable to;
+
+    void Start()
+    {
+        Navigation nav = from.navigation;
+        nav.mode = Navigation.Mode.Explicit;
+        nav.selectOnRight = to;
+        from.navigation = nav;
+    }
+}
+```
+
+Combine with [`Navigation.selectOnLeft`](/wasm/api/types/unityengine-ui/navigation#selectonleft), [`Navigation.mode`](/wasm/api/types/unityengine-ui/navigation#mode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html).
+
+### selectOnUp
+
+`selectOnUp` is the selectable reached by pressing up in Explicit mode. Link the reverse with `selectOnDown` on the other control. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LinkUp : WasmBehaviour
+{
+    public Selectable from;
+    public Selectable to;
+
+    void Start()
+    {
+        Navigation nav = from.navigation;
+        nav.mode = Navigation.Mode.Explicit;
+        nav.selectOnUp = to;
+        from.navigation = nav;
+    }
+}
+```
+
+Combine with [`Navigation.selectOnDown`](/wasm/api/types/unityengine-ui/navigation#selectondown), [`Navigation.mode`](/wasm/api/types/unityengine-ui/navigation#mode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html).
+
+### wrapAround
+
+`wrapAround` lets Horizontal or Vertical navigation loop from the last item back to the first. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class WrapMenu : WasmBehaviour
+{
+    public Selectable[] buttons;
+
+    void Start()
+    {
+        foreach (Selectable s in buttons)
+        {
+            Navigation nav = s.navigation;
+            nav.mode = Navigation.Mode.Vertical;
+            nav.wrapAround = true;
+            s.navigation = nav;
+        }
+    }
+}
+```
+
+Combine with [`Navigation.mode`](/wasm/api/types/unityengine-ui/navigation#mode), [`Selectable`](/wasm/api/types/unityengine-ui/selectable). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Navigation.html).
+
+## Combine with
+
+These are often used together with this type: [`Selectable.navigation`](/wasm/api/types/unityengine-ui/selectable#navigation), [`Slider`](/wasm/api/types/unityengine-ui/slider).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

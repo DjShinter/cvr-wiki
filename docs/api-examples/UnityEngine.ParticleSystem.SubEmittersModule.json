@@ -1,0 +1,115 @@
+{
+  "type": "UnityEngine.ParticleSystem.SubEmittersModule",
+  "summary": "Spawns other particle systems when particles are born, collide or die, as with fireworks. Get it from `particleSystem.subEmitters`.",
+  "example": {
+    "title": "Add a death burst to rockets",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireworkSetup : WasmBehaviour\n{\n    public ParticleSystem rockets;\n    public ParticleSystem explosion;\n\n    void Start()\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        subs.enabled = true;\n        if (subs.subEmittersCount == 0)\n        {\n            subs.AddSubEmitter(explosion, ParticleSystemSubEmitterType.Death,\n                ParticleSystemSubEmitterProperties.InheritColor, 0.9f);\n        }\n        Debug.Log($\"Sub emitter 0 fires on {subs.GetSubEmitterType(0)}\");\n    }\n}\n",
+    "explanation": "Each rocket particle triggers the explosion system when it dies, with a 90 percent chance, and the explosion inherits the rocket color. The explosion system should be a child of the rockets."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.TriggerSubEmitter",
+    "UnityEngine.ParticleSystem.EmissionModule"
+  ],
+  "members": {
+    "AddSubEmitter": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SplashOnImpact : WasmBehaviour\n{\n    public ParticleSystem rockets;\n    public ParticleSystem splash;\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        subs.enabled = true;\n        subs.AddSubEmitter(splash, ParticleSystemSubEmitterType.Collision, ParticleSystemSubEmitterProperties.InheritColor);\n    }\n}\n",
+      "explanation": "AddSubEmitter adds a child particle system that fires on birth, collision, death, trigger or manually. Here each raindrop spawns a splash when it collides; the overload with a probability fires only some of the time. The child must be a child of the parent system in the hierarchy.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.RemoveSubEmitter",
+        "UnityEngine.ParticleSystem.SubEmittersModule.subEmittersCount"
+      ]
+    },
+    "GetSubEmitterEmitProbability": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SubEmitterInspector : WasmBehaviour\n{\n    public ParticleSystem rockets;\n\n    [ExternallyVisible]\n    public void Log()\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        for (int i = 0; i < subs.subEmittersCount; i++)\n            Debug.Log($\"Sub {i} fires {subs.GetSubEmitterEmitProbability(i) * 100f:F0}% of the time\");\n    }\n}\n",
+      "explanation": "GetSubEmitterEmitProbability returns the chance, from 0 to 1, that the sub emitter at an index fires.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.SetSubEmitterEmitProbability"
+      ]
+    },
+    "GetSubEmitterProperties": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class InheritCheck : WasmBehaviour\n{\n    public ParticleSystem rockets;\n\n    [ExternallyVisible]\n    public void Log()\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        ParticleSystemSubEmitterProperties p = subs.GetSubEmitterProperties(0);\n        bool colored = (p & ParticleSystemSubEmitterProperties.InheritColor) != 0;\n        Debug.Log(\"Sparks take the rocket color: \" + colored);\n    }\n}\n",
+      "explanation": "GetSubEmitterProperties returns the flags that say what the child inherits from the parent particle, such as color, size or rotation.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.SetSubEmitterProperties"
+      ]
+    },
+    "GetSubEmitterSystem": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PauseAllChildren : WasmBehaviour\n{\n    public ParticleSystem rockets;\n\n    [ExternallyVisible]\n    public void ClearChildren()\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        for (int i = 0; i < subs.subEmittersCount; i++)\n        {\n            ParticleSystem child = subs.GetSubEmitterSystem(i);\n            if (child != null) child.Clear();\n        }\n    }\n}\n",
+      "explanation": "GetSubEmitterSystem returns the child particle system at an index. The cleanup button clears every child so leftover sparks vanish.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.SetSubEmitterSystem",
+        "UnityEngine.ParticleSystem.Clear"
+      ]
+    },
+    "GetSubEmitterType": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SubEmitterTypeLabel : WasmBehaviour\n{\n    public ParticleSystem rockets;\n    public TMPro.TMP_Text label;\n\n    [ExternallyVisible]\n    public void Show()\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        label.text = subs.subEmittersCount > 0 ? \"Fires on \" + subs.GetSubEmitterType(0) : \"No sub emitters\";\n    }\n}\n",
+      "explanation": "GetSubEmitterType returns when the sub emitter fires: Birth, Collision, Death, Trigger or Manual.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.SetSubEmitterType"
+      ]
+    },
+    "RemoveSubEmitter": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DisarmFireworks : WasmBehaviour\n{\n    public ParticleSystem rockets;\n    public ParticleSystem explosion;\n\n    [ExternallyVisible]\n    public void Disarm()\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        subs.RemoveSubEmitter(explosion);\n    }\n}\n",
+      "explanation": "RemoveSubEmitter removes a sub emitter by its particle system or by index. Disarming the fireworks removes the explosion so rockets just fizzle out.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.AddSubEmitter"
+      ]
+    },
+    "SetSubEmitterEmitProbability": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChainReactionChance : WasmBehaviour\n{\n    public ParticleSystem rockets;\n\n    [ExternallyVisible]\n    public void SetChance(float chance)\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        for (int i = 0; i < subs.subEmittersCount; i++)\n            subs.SetSubEmitterEmitProbability(i, Mathf.Clamp01(chance));\n    }\n}\n",
+      "explanation": "SetSubEmitterEmitProbability sets the chance that each sub emitter fires. A slider controls how often rockets burst into a second stage.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.GetSubEmitterEmitProbability"
+      ]
+    },
+    "SetSubEmitterProperties": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FullInherit : WasmBehaviour\n{\n    public ParticleSystem rockets;\n\n    [ExternallyVisible]\n    public void SetInherit(bool inherit)\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        subs.SetSubEmitterProperties(0, inherit ? ParticleSystemSubEmitterProperties.InheritEverything : ParticleSystemSubEmitterProperties.InheritNothing);\n    }\n}\n",
+      "explanation": "SetSubEmitterProperties changes what the child takes over from the parent particle. Inheriting everything makes the burst match the rocket's color, size, rotation and lifetime.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.GetSubEmitterProperties"
+      ]
+    },
+    "SetSubEmitterSystem": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SwapBurstEffect : WasmBehaviour\n{\n    public ParticleSystem rockets;\n    public ParticleSystem[] bursts;\n\n    [ExternallyVisible]\n    public void SelectBurst(int index)\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        if (index < 0 || index >= bursts.Length || subs.subEmittersCount == 0) return;\n        subs.SetSubEmitterSystem(0, bursts[index]);\n    }\n}\n",
+      "explanation": "SetSubEmitterSystem replaces the particle system in an existing slot. A selector swaps between several prepared burst styles for the same rocket.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.GetSubEmitterSystem"
+      ]
+    },
+    "SetSubEmitterType": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BurstTiming : WasmBehaviour\n{\n    public ParticleSystem rockets;\n\n    [ExternallyVisible]\n    public void SetOnDeath(bool onDeath)\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        subs.SetSubEmitterType(0, onDeath ? ParticleSystemSubEmitterType.Death : ParticleSystemSubEmitterType.Birth);\n    }\n}\n",
+      "explanation": "SetSubEmitterType changes when a sub emitter fires. Switching between Birth and Death moves the sparkle from launch to the end of the flight.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.GetSubEmitterType"
+      ]
+    },
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SubEmitterSwitch : WasmBehaviour\n{\n    public ParticleSystem rockets;\n\n    [ExternallyVisible]\n    public void SetEnabled(bool on)\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        subs.enabled = on;\n    }\n}\n",
+      "explanation": "enabled turns all sub emitters of the system on or off at once without removing them.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.subEmittersCount"
+      ]
+    },
+    "subEmittersCount": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SubEmitterList : WasmBehaviour\n{\n    public ParticleSystem rockets;\n\n    [ExternallyVisible]\n    public void Log()\n    {\n        ParticleSystem.SubEmittersModule subs = rockets.subEmitters;\n        Debug.Log($\"{rockets.name} has {subs.subEmittersCount} sub emitters\");\n        for (int i = 0; i < subs.subEmittersCount; i++)\n            Debug.Log($\"{i}: {subs.GetSubEmitterSystem(i).name} on {subs.GetSubEmitterType(i)}\");\n    }\n}\n",
+      "explanation": "subEmittersCount is the number of sub emitter slots, the upper bound for every index based method.",
+      "combine": [
+        "UnityEngine.ParticleSystem.SubEmittersModule.GetSubEmitterSystem",
+        "UnityEngine.ParticleSystem.SubEmittersModule.GetSubEmitterType"
+      ]
+    }
+  }
+}

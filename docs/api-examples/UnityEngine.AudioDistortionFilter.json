@@ -1,0 +1,26 @@
+{
+  "type": "UnityEngine.AudioDistortionFilter",
+  "summary": "An audio filter that clips and distorts the sound of the `AudioSource` on the same object. One value, `distortionLevel`, from 0 to 1.",
+  "example": {
+    "title": "Guitar amp with a gain knob",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class AmpGainKnob : WasmBehaviour\n{\n    public AudioDistortionFilter overdrive;\n    public AudioSource guitar;\n    public Transform knob;\n\n    void Update()\n    {\n        float angle = knob.localEulerAngles.z;\n        if (angle > 180f) angle -= 360f;\n        float gain = Mathf.InverseLerp(135f, -135f, angle);\n\n        overdrive.distortionLevel = gain * 0.9f;\n        guitar.volume = Mathf.Lerp(1f, 0.6f, gain);\n    }\n}\n",
+    "explanation": "Turns the rotation of a grabbable knob into a distortion level and lowers the volume a little as the gain goes up, since distortion makes the sound louder. Put the filter on the same object as the guitar's `AudioSource`."
+  },
+  "combine": [
+    "UnityEngine.AudioSource",
+    "UnityEngine.AudioEchoFilter",
+    "UnityEngine.AudioChorusFilter"
+  ],
+  "members": {
+    "distortionLevel": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DamagedRadio : WasmBehaviour\n{\n    public AudioDistortionFilter fuzz;\n    public AudioSource radio;\n    [Range(0f, 1f)] public float damage;\n\n    [ExternallyVisible]\n    public void Hit()\n    {\n        damage = Mathf.Clamp01(damage + 0.2f);\n        fuzz.distortionLevel = damage;\n        if (damage >= 1f) radio.Stop();\n    }\n}\n",
+      "explanation": "The amount of distortion from 0 to 1. Each hit makes a radio crackle more until it cuts out.",
+      "combine": [
+        "UnityEngine.AudioSource",
+        "UnityEngine.AudioEchoFilter"
+      ]
+    }
+  }
+}

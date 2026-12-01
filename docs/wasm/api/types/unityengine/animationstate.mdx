@@ -1,0 +1,431 @@
+---
+title: "AnimationState"
+description: "UnityEngine.AnimationState for ChilloutVR WASM scripts: 15 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Playback state of one clip inside a legacy `Animation` component: speed, time, weight and blend mode. You only get one from an `Animation`, which the current game build strips from all content, so in practice you control the same things on an `Animator`. It has 15 bound members and works in worlds and props. In avatars, 15 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AnimationState](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Speed and time control without AnimationState** (prop script). Where legacy code would change an `AnimationState`'s speed or rewind it, this uses `Animator.speed` and `Animator.Play` with a normalized time of zero on the current state.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TurntableSpeed : WasmBehaviour
+{
+    // AnimationState.speed and .normalizedTime belong to the legacy
+    // Animation component, which is stripped on load. The Animator equivalents:
+    public Animator turntable;
+    public float speedStep = 0.25f;
+
+    [ExternallyVisible]
+    public void Faster()
+    {
+        turntable.speed = Mathf.Min(3f, turntable.speed + speedStep);
+    }
+
+    [ExternallyVisible]
+    public void Slower()
+    {
+        turntable.speed = Mathf.Max(0f, turntable.speed - speedStep);
+    }
+
+    [ExternallyVisible]
+    public void Restart()
+    {
+        AnimatorStateInfo state = turntable.GetCurrentAnimatorStateInfo(0);
+        turntable.Play(state.shortNameHash, 0, 0f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`AddMixingTransform`](#addmixingtransform) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`blendMode`](#blendmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`clip`](#clip) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`enabled`](#enabled) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`layer`](#layer) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`length`](#length) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`name`](#name) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`normalizedSpeed`](#normalizedspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`normalizedTime`](#normalizedtime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RemoveMixingTransform`](#removemixingtransform) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`speed`](#speed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`time`](#time) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`weight`](#weight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wrapMode`](#wrapmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddMixingTransform
+
+`AddMixingTransform` limits a clip to part of the body. In an Animator, put the wave on a layer with an arm Avatar Mask and fade that layer in. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WaveUpperBody : WasmBehaviour
+{
+    // Legacy: state.AddMixingTransform(shoulder) masks a clip to a bone.
+    public Animator animator;
+
+    [ExternallyVisible]
+    public void SetWaving(bool on)
+    {
+        animator.SetLayerWeight(1, on ? 1f : 0f);
+    }
+}
+```
+
+Combine with [`AnimationState.RemoveMixingTransform`](/wasm/api/types/unityengine/animationstate#removemixingtransform), [`Animator.SetLayerWeight`](/wasm/api/types/unityengine/animator#setlayerweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/addmixingtransform).
+
+### blendMode
+
+`blendMode` Additive adds a clip on top of others. Set the Animator layer's blending to Additive in the controller and play the clip on it. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AdditiveNod : WasmBehaviour
+{
+    // Legacy: state.blendMode = AnimationBlendMode.Additive.
+    public Animator animator;
+
+    [ExternallyVisible]
+    public void Nod()
+    {
+        animator.SetLayerWeight(2, 1f);
+        animator.Play("Nod", 2, 0f);
+    }
+}
+```
+
+Combine with [`AnimationState.weight`](/wasm/api/types/unityengine/animationstate#weight), [`Animator.SetLayerWeight`](/wasm/api/types/unityengine/animator#setlayerweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/blendmode).
+
+### clip
+
+`clip` is the clip the state plays. `GetCurrentAnimatorClipInfo` gives the clips of the current Animator state. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StateClipName : WasmBehaviour
+{
+    // Legacy: state.clip is the clip a state plays.
+    public Animator animator;
+
+    void Start()
+    {
+        AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
+        if (clips.Length > 0) Debug.Log("Playing " + clips[0].clip.name);
+    }
+}
+```
+
+Combine with [`AnimationState.length`](/wasm/api/types/unityengine/animationstate#length), [`AnimatorClipInfo.clip`](/wasm/api/types/unityengine/animatorclipinfo#clip). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/clip).
+
+### enabled
+
+`enabled` on a state pauses it. Setting `Animator.speed` to zero freezes the Animator in place. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PauseDance : WasmBehaviour
+{
+    // Legacy: state.enabled = false pauses a clip.
+    public Animator animator;
+
+    [ExternallyVisible]
+    public void SetPaused(bool paused)
+    {
+        animator.speed = paused ? 0f : 1f;
+    }
+}
+```
+
+Combine with [`AnimationState.speed`](/wasm/api/types/unityengine/animationstate#speed), [`Animator.speed`](/wasm/api/types/unityengine/animator#speed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/enabled).
+
+### layer
+
+`layer` picks which layer a state lives on. Animator layers are set in the controller, and `GetLayerIndex` finds one by name. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerIndex : WasmBehaviour
+{
+    // Legacy: state.layer = 1 puts a clip on a layer.
+    public Animator animator;
+
+    void Start()
+    {
+        int layer = animator.GetLayerIndex("Arms");
+        Debug.Log("Arms layer is " + layer + " of " + animator.layerCount);
+    }
+}
+```
+
+Combine with [`AnimationState.weight`](/wasm/api/types/unityengine/animationstate#weight), [`Animator.GetLayerIndex`](/wasm/api/types/unityengine/animator#getlayerindex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/layer).
+
+### length
+
+`length` is the clip length in seconds. `AnimatorStateInfo.length` gives it for the current state. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StateDuration : WasmBehaviour
+{
+    // Legacy: state.length is the clip length.
+    public Animator animator;
+
+    void Start()
+    {
+        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
+        Debug.Log("Current state lasts " + info.length + "s");
+    }
+}
+```
+
+Combine with [`AnimationState.time`](/wasm/api/types/unityengine/animationstate#time), [`AnimatorStateInfo.length`](/wasm/api/types/unityengine/animatorstateinfo#length). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/length).
+
+### name
+
+`name` is the state's name. Animator states are compared by name with `AnimatorStateInfo.IsName`. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StateNameCheck : WasmBehaviour
+{
+    // Legacy: state.name is the registered clip name.
+    public Animator animator;
+
+    void Update()
+    {
+        if (animator.GetCurrentAnimatorStateInfo(0).IsName("Dance")) Debug.Log("Dancing");
+    }
+}
+```
+
+Combine with [`AnimationState.clip`](/wasm/api/types/unityengine/animationstate#clip), [`AnimatorStateInfo.IsName`](/wasm/api/types/unityengine/animatorstateinfo#isname). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/name).
+
+### normalizedSpeed
+
+`normalizedSpeed` sets playback in clip lengths per second. With an Animator, scale `speed` by the state length to fit it into three seconds. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FitToDuration : WasmBehaviour
+{
+    // Legacy: state.normalizedSpeed = 1f / 3f plays a clip in three seconds.
+    public Animator animator;
+
+    void Start()
+    {
+        float len = animator.GetCurrentAnimatorStateInfo(0).length;
+        animator.speed = len / 3f;
+    }
+}
+```
+
+Combine with [`AnimationState.speed`](/wasm/api/types/unityengine/animationstate#speed), [`Animator.speed`](/wasm/api/types/unityengine/animator#speed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/normalizedspeed).
+
+### normalizedTime
+
+`normalizedTime` is the position in the clip from 0 to 1. `Animator.Play` with a normalized time and zero speed scrubs a state from a slider. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScrubDoor : WasmBehaviour
+{
+    // Legacy: state.normalizedTime scrubs a clip from 0 to 1.
+    public Animator animator;
+
+    [ExternallyVisible]
+    public void Scrub(float t)
+    {
+        animator.speed = 0f;
+        animator.Play("Door", 0, Mathf.Clamp01(t));
+    }
+}
+```
+
+Combine with [`AnimationState.time`](/wasm/api/types/unityengine/animationstate#time), [`Animator.Play`](/wasm/api/types/unityengine/animator#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/normalizedtime).
+
+### RemoveMixingTransform
+
+`RemoveMixingTransform` takes a bone out of the mask. With an Animator, stop the masked layer and play the full body version on the base layer. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FullBodyWave : WasmBehaviour
+{
+    // Legacy: state.RemoveMixingTransform(shoulder) unmasks a bone.
+    public Animator animator;
+
+    [ExternallyVisible]
+    public void UseFullBody()
+    {
+        animator.SetLayerWeight(1, 0f);
+        animator.Play("Wave", 0, 0f);
+    }
+}
+```
+
+Combine with [`AnimationState.AddMixingTransform`](/wasm/api/types/unityengine/animationstate#addmixingtransform), [`Animator.Play`](/wasm/api/types/unityengine/animator#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/removemixingtransform).
+
+### speed
+
+`speed` changes how fast one clip plays. In an Animator, use a float parameter as the state's speed multiplier. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlowDance : WasmBehaviour
+{
+    // Legacy: state.speed scales one clip's playback.
+    public Animator animator;
+
+    [ExternallyVisible]
+    public void SetSpeed(float v)
+    {
+        animator.SetFloat("DanceSpeed", Mathf.Lerp(0.25f, 2f, v));
+    }
+}
+```
+
+Combine with [`AnimationState.normalizedSpeed`](/wasm/api/types/unityengine/animationstate#normalizedspeed), [`Animator.SetFloat`](/wasm/api/types/unityengine/animator#setfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/speed).
+
+### time
+
+`time` is the position in seconds. `Animator.Play` takes a normalized time, so divide by the state length to start 1.5 seconds in. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SkipIntro : WasmBehaviour
+{
+    // Legacy: state.time = 1.5f skips into a clip.
+    public Animator animator;
+
+    void Start()
+    {
+        float len = animator.GetCurrentAnimatorStateInfo(0).length;
+        animator.Play("Intro", 0, 1.5f / Mathf.Max(len, 0.01f));
+    }
+}
+```
+
+Combine with [`AnimationState.normalizedTime`](/wasm/api/types/unityengine/animationstate#normalizedtime), [`AnimatorStateInfo.length`](/wasm/api/types/unityengine/animatorstateinfo#length). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/time).
+
+### weight
+
+`weight` is how much a state contributes. For an Animator, weight is per layer through `SetLayerWeight`, or per motion inside a blend tree. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerWeight : WasmBehaviour
+{
+    // Legacy: state.weight sets a clip's blend weight.
+    public Animator animator;
+
+    [ExternallyVisible]
+    public void SetWeight(float w)
+    {
+        animator.SetLayerWeight(1, Mathf.Clamp01(w));
+    }
+}
+```
+
+Combine with [`AnimationState.layer`](/wasm/api/types/unityengine/animationstate#layer), [`Animator.SetLayerWeight`](/wasm/api/types/unityengine/animator#setlayerweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/weight).
+
+### wrapMode
+
+`wrapMode` controls what a clip does at its end. Animator states without Loop Time hold their last frame, and `AnimatorStateInfo.loop` tells which kind is playing. An `AnimationState` only comes from the legacy Animation component, which the game strips from loaded content, so the code shows the Animator equivalent. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoldLastFrame : WasmBehaviour
+{
+    // Legacy: state.wrapMode = WrapMode.ClampForever holds the last frame.
+    public Animator animator;
+
+    void Update()
+    {
+        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
+        if (!info.loop && info.normalizedTime >= 1f) Debug.Log("Holding last frame");
+    }
+}
+```
+
+Combine with [`Animation.wrapMode`](/wasm/api/types/unityengine/animation#wrapmode), [`AnimatorStateInfo.loop`](/wasm/api/types/unityengine/animatorstateinfo#loop). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationstate/wrapmode).
+
+## Combine with
+
+These are often used together with this type: [`Animator`](/wasm/api/types/unityengine/animator), [`AnimatorStateInfo`](/wasm/api/types/unityengine/animatorstateinfo), [`Animation`](/wasm/api/types/unityengine/animation).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

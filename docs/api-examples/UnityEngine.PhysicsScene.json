@@ -1,0 +1,125 @@
+{
+  "type": "UnityEngine.PhysicsScene",
+  "summary": "The 3D physics world of a scene. `Physics.defaultPhysicsScene` gives the main one, and its query methods match the `Physics` ones.",
+  "example": {
+    "title": "Raycast through the default physics scene",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LaserPointer : WasmBehaviour\n{\n    public Transform tip;\n    public LineRenderer beam;\n    public LayerMask hitLayers;\n\n    void Update()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        if (!scene.IsValid()) return;\n        Vector3 end = tip.position + tip.forward * 20f;\n        if (scene.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f, hitLayers, QueryTriggerInteraction.Ignore))\n            end = hit.point;\n        beam.SetPosition(0, tip.position);\n        beam.SetPosition(1, end);\n    }\n}\n",
+    "explanation": "A laser pointer prop casts through the default physics scene and ends its line at the first hit. The call takes the same arguments as `Physics.Raycast` but always needs the full parameter list."
+  },
+  "combine": [
+    "UnityEngine.Physics.defaultPhysicsScene",
+    "UnityEngine.RaycastHit",
+    "UnityEngine.LineRenderer"
+  ],
+  "members": {
+    "BoxCast": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DropZoneCheck : WasmBehaviour\n{\n    public Transform box;\n    public Vector3 halfExtents = new Vector3(0.25f, 0.25f, 0.25f);\n    public LineRenderer marker;\n\n    void Update()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        if (!scene.BoxCast(box.position, halfExtents, Vector3.down, out RaycastHit hit)) return;\n        marker.SetPosition(0, box.position);\n        marker.SetPosition(1, hit.point);\n    }\n}\n",
+      "explanation": "`BoxCast` sweeps a box through the scene. Casting the carried box down shows where it would land if dropped, drawn with a LineRenderer.",
+      "combine": [
+        "UnityEngine.RaycastHit",
+        "UnityEngine.PhysicsScene.SphereCast"
+      ]
+    },
+    "CapsuleCast": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeleportCheck : WasmBehaviour\n{\n    public Transform marker;\n    public LayerMask blockers;\n    public Renderer markerRenderer;\n\n    void Update()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        Vector3 feet = marker.position + Vector3.up * 0.3f;\n        Vector3 head = marker.position + Vector3.up * 1.5f;\n        bool blocked = scene.CapsuleCast(feet, head, 0.3f, Vector3.up, out RaycastHit hit, 0.1f, blockers, QueryTriggerInteraction.Ignore);\n        markerRenderer.material.color = blocked ? Color.red : Color.green;\n    }\n}\n",
+      "explanation": "`CapsuleCast` sweeps a capsule between two points, roughly a standing player. The marker turns red when something occupies the space a player would need.",
+      "combine": [
+        "UnityEngine.PhysicsScene.SphereCast",
+        "UnityEngine.QueryTriggerInteraction"
+      ]
+    },
+    "Equals": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SceneMatch : WasmBehaviour\n{\n    private PhysicsScene cached;\n\n    void Start()\n    {\n        cached = Physics.defaultPhysicsScene;\n    }\n\n    [ExternallyVisible]\n    public void Check()\n    {\n        Debug.Log($\"Cached physics scene is the default: {cached.Equals(Physics.defaultPhysicsScene)}\");\n    }\n}\n",
+      "explanation": "`Equals` compares two physics scene handles. Scripts only reach the default scene through `Physics.defaultPhysicsScene`, so this mostly confirms a cached handle still matches it.",
+      "combine": [
+        "UnityEngine.Physics.defaultPhysicsScene",
+        "UnityEngine.PhysicsScene.IsValid"
+      ]
+    },
+    "GetHashCode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SceneKey : WasmBehaviour\n{\n    void Start()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        int key = scene.GetHashCode();\n        Debug.Log($\"Default physics scene key {key} ({scene})\");\n    }\n}\n",
+      "explanation": "`GetHashCode` returns a number that identifies the physics scene handle, handy as a key when caching per scene data.",
+      "combine": [
+        "UnityEngine.PhysicsScene.Equals",
+        "UnityEngine.PhysicsScene.ToString"
+      ]
+    },
+    "InterpolateBodies": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ManualInterpolation : WasmBehaviour\n{\n    void Update()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        if (scene.IsValid()) scene.InterpolateBodies();\n    }\n}\n",
+      "explanation": "`InterpolateBodies` moves interpolated Rigidbodies between their last two physics poses. Unity does this itself for the default scene, so calling it by hand only matters when you step a scene yourself.",
+      "combine": [
+        "UnityEngine.PhysicsScene.ResetInterpolationPoses",
+        "UnityEngine.PhysicsScene.Simulate"
+      ]
+    },
+    "IsEmpty": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PhysicsPresence : WasmBehaviour\n{\n    void Start()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        Debug.Log(scene.IsEmpty() ? \"No physics objects loaded\" : \"Physics scene has objects\");\n    }\n}\n",
+      "explanation": "`IsEmpty` reports whether the physics scene holds no colliders or bodies at all.",
+      "combine": [
+        "UnityEngine.PhysicsScene.IsValid",
+        "UnityEngine.Physics"
+      ]
+    },
+    "IsValid": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeRaycast : WasmBehaviour\n{\n    public Transform tip;\n\n    [ExternallyVisible]\n    public void Ping()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        if (!scene.IsValid()) return;\n        bool hit = scene.Raycast(tip.position, tip.forward, 5f, ~0, QueryTriggerInteraction.Ignore);\n        Debug.Log(hit ? \"Something ahead\" : \"Clear\");\n    }\n}\n",
+      "explanation": "`IsValid` checks the handle points to a live physics scene before querying it, then a simple raycast says whether anything is within five metres.",
+      "combine": [
+        "UnityEngine.PhysicsScene.Raycast",
+        "UnityEngine.PhysicsScene.IsEmpty"
+      ]
+    },
+    "Raycast": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MultiHitScanner : WasmBehaviour\n{\n    public Transform scanner;\n    public TMPro.TMP_Text readout;\n    private RaycastHit[] hits = new RaycastHit[8];\n\n    [ExternallyVisible]\n    public void Scan()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        int count = scene.Raycast(scanner.position, scanner.forward, hits, 20f, ~0, QueryTriggerInteraction.Collide);\n        readout.text = count + \" objects in the beam\";\n    }\n}\n",
+      "explanation": "The `Raycast` overload with a `RaycastHit[]` fills a reusable array with every hit along the ray, including triggers here, and returns the count.",
+      "combine": [
+        "UnityEngine.RaycastHit",
+        "UnityEngine.PhysicsScene.SphereCast"
+      ]
+    },
+    "ResetInterpolationPoses": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeleportReset : WasmBehaviour\n{\n    public Rigidbody cart;\n    public Transform start;\n\n    [ExternallyVisible]\n    public void ResetCart()\n    {\n        cart.position = start.position;\n        cart.AddForce(-cart.GetPointVelocity(cart.worldCenterOfMass), ForceMode.VelocityChange);\n        Physics.defaultPhysicsScene.ResetInterpolationPoses();\n    }\n}\n",
+      "explanation": "`ResetInterpolationPoses` clears the stored poses interpolation blends between, so a teleported Rigidbody does not visibly slide from its old spot.",
+      "combine": [
+        "UnityEngine.PhysicsScene.InterpolateBodies",
+        "UnityEngine.Rigidbody.position"
+      ]
+    },
+    "Simulate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PhysicsStepper : WasmBehaviour\n{\n    public Rigidbody ball;\n\n    [ExternallyVisible]\n    public void Step()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        scene.Simulate(Time.fixedDeltaTime);\n        Debug.Log($\"Ball at {ball.position}\");\n    }\n}\n",
+      "explanation": "`Simulate` advances the physics scene by a time step. ChilloutVR runs the default scene's simulation automatically, so a manual step simply adds one more step on top.",
+      "combine": [
+        "UnityEngine.PhysicsScene.InterpolateBodies",
+        "UnityEngine.Time.fixedDeltaTime"
+      ]
+    },
+    "SphereCast": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallLanding : WasmBehaviour\n{\n    public Transform ball;\n    public Transform shadow;\n    public LayerMask ground;\n\n    void Update()\n    {\n        PhysicsScene scene = Physics.defaultPhysicsScene;\n        if (scene.SphereCast(ball.position, 0.1f, Vector3.down, out RaycastHit hit, 30f, ground, QueryTriggerInteraction.Ignore))\n            shadow.position = hit.point + hit.normal * 0.01f;\n    }\n}\n",
+      "explanation": "`SphereCast` sweeps a sphere the size of the ball downward. The fake shadow sits where the ball would touch the ground.",
+      "combine": [
+        "UnityEngine.RaycastHit.normal",
+        "UnityEngine.PhysicsScene.Raycast"
+      ]
+    },
+    "ToString": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SceneName : WasmBehaviour\n{\n    public TMPro.TMP_Text debug;\n\n    void Start()\n    {\n        debug.text = \"Physics: \" + Physics.defaultPhysicsScene.ToString();\n    }\n}\n",
+      "explanation": "`ToString` returns a short description of the physics scene handle, useful on a debug panel.",
+      "combine": [
+        "UnityEngine.PhysicsScene.GetHashCode",
+        "TMPro.TMP_Text.text"
+      ]
+    }
+  }
+}

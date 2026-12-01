@@ -1,0 +1,114 @@
+---
+title: "CapsuleCollider2D"
+description: "UnityEngine.CapsuleCollider2D for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A capsule collider for 2D physics, vertical or horizontal. Only kept on world content. It has 2 bound members and works in worlds and props. In avatars, 2 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.CapsuleCollider2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/capsulecollider2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Crouching 2D character** (world script). Shrinks the capsule and moves its offset so the feet stay on the ground when the player character in a 2D arcade cabinet crouches.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Crouch2D : WasmBehaviour
+{
+    public CapsuleCollider2D body;
+    public Vector2 standingSize = new Vector2(0.6f, 1.8f);
+    public Vector2 crouchSize = new Vector2(0.6f, 1.0f);
+
+    void Start()
+    {
+        body.direction = CapsuleDirection2D.Vertical;
+        body.size = standingSize;
+    }
+
+    [ExternallyVisible]
+    public void SetCrouching(bool crouching)
+    {
+        Vector2 size = crouching ? crouchSize : standingSize;
+        body.size = size;
+        body.offset = new Vector2(0f, size.y * 0.5f);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`direction`](#direction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`size`](#size) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### direction
+
+direction sets which axis the capsule's rounded ends lie on. A 2D character lies down by turning the capsule horizontal. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LieDown : WasmBehaviour
+{
+    public CapsuleCollider2D body;
+
+
+    [ExternallyVisible]
+    public void SetLying(bool lying)
+    {
+        body.direction = lying ? CapsuleDirection2D.Horizontal : CapsuleDirection2D.Vertical;
+        body.size = lying ? new Vector2(1.8f, 0.6f) : new Vector2(0.6f, 1.8f);
+    }
+}
+```
+
+Combine with [`CapsuleCollider2D.size`](/wasm/api/types/unityengine/capsulecollider2d#size). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/capsulecollider2d/direction).
+
+### size
+
+size is the capsule's width and height in local space. A power up grows the character and its collider together. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GrowPickup : WasmBehaviour
+{
+    public CapsuleCollider2D body;
+
+
+    [ExternallyVisible]
+    public void Grow()
+    {
+        body.size *= 1.25f;
+        body.transform.localScale *= 1.25f;
+    }
+}
+```
+
+Combine with [`CapsuleCollider2D.direction`](/wasm/api/types/unityengine/capsulecollider2d#direction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/capsulecollider2d/size).
+
+## Combine with
+
+These are often used together with this type: [`Collider2D.offset`](/wasm/api/types/unityengine/collider2d#offset), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d), [`BoxCollider2D`](/wasm/api/types/unityengine/boxcollider2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

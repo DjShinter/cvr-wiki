@@ -1,0 +1,45 @@
+---
+title: "CVR Audio Driver"
+description: "Switches between multiple audio clips on a single AudioSource and can play on switch."
+source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
+---
+
+TL;DR: Lets one [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) switch between a list of clips. You can select a clip by animating an index or by calling methods from animation events, interactables or Lua.
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+Use it when you need many clips at the same location with the same audio settings.
+
+## Fields
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| `audioSource` | `AudioSource` | | Source the clips play on. The selected clip is assigned to `audioSource.clip`. |
+| `audioClips` | `List<AudioClip>` | empty | Clips to switch between. |
+| `selectedAudioClip` | `int` | `0` | Index of the selected clip. When an animation changes it, the component picks up the change in `OnDidApplyAnimationProperties` (and in `OnValidate` in the editor) and switches clips. |
+| `playOnSwitch` | `bool` | `true` | Plays the new clip as soon as the selection changes. |
+
+## Methods
+
+`PlaySound`, `PlayNext`, `PlayPrev` and `SelectRandomSound` are exposed to Lua under the `CVR.CCK` module.
+
+| Method | Description |
+|--------|-------------|
+| `PlaySound(int index)` | Selects clip `index`, and plays it if `playOnSwitch` is on. |
+| `PlaySound()` | Plays the current clip if the AudioSource is active and enabled. |
+| `PlayNext()` | Selects the next clip, wrapping to `0`. Plays it if `playOnSwitch` is on. |
+| `PlayPrev()` | Selects the previous clip, wrapping to the last one. Plays it if `playOnSwitch` is on. |
+| `SelectRandomSound()` | Selects a random clip. Plays it if `playOnSwitch` is on. |
+| `SetAudioClip(int index)` | Selects a clip without playing it. Returns `false` if the index is out of range or the clip or source is missing. Not exposed to Lua. |
+
+## Animation events
+
+`AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` and `AnimEventSelectRandomSound` can be used as [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) targets. The game still has `AnimEventSetAudioClip`, but it is marked `[Obsolete]` and is "no longer exposed on the CCK". It exists only for older content.
+
+## Related
+
+See [CVR Audio Material Parser](cvr-audio-material-parser) and [CVR Particle Sound](cvr-particle-sound).
+
+## Source
+
+`ABI.CCK.Components.CVRAudioDriver` in `Assembly-CSharp.dll`.

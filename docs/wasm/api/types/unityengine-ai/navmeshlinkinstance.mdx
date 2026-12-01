@@ -1,0 +1,195 @@
+---
+title: "NavMeshLinkInstance"
+description: "UnityEngine.AI.NavMeshLinkInstance for ChilloutVR WASM scripts: 3 bound members, usable in worlds only."
+tags: [wasm, api, "UnityEngine.AI"]
+---
+
+TL;DR: The handle `NavMesh.AddLink` returns; adding links is world only. Its own `valid`, `Remove` and `owner` members are not bound in the current game build, so pass the handle to `NavMesh.RemoveLink` and track whether a link exists yourself. It has 3 bound members and works in worlds only.
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" />
+
+Unity reference: [UnityEngine.AI.NavMeshLinkInstance](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkinstance) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Drawbridge that opens and closes a path** (world script). Captures the handle of the bridge crossing in a remove action, so raising the bridge removes the path with `NavMesh.RemoveLink` and NPCs stop trying to walk over the moat. Wire the lever's two positions to `Lower` and `Raise`.
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class DrawbridgePath : WasmBehaviour
+{
+    public Transform nearEnd;
+    public Transform farEnd;
+    public Animator bridge;
+    private Action removeCrossing;
+
+    [ExternallyVisible]
+    public void Lower()
+    {
+        bridge.SetBool("Down", true);
+        if (removeCrossing != null) return;
+
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = nearEnd.position;
+        data.endPosition = farEnd.position;
+        data.width = 2f;
+        data.bidirectional = true;
+        var added = NavMesh.AddLink(data);
+        removeCrossing = () => NavMesh.RemoveLink(added);
+    }
+
+    [ExternallyVisible]
+    public void Raise()
+    {
+        bridge.SetBool("Down", false);
+        if (removeCrossing != null) { removeCrossing(); removeCrossing = null; }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`owner`](#owner) | static property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`Remove`](#remove) | static method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`valid`](#valid) | static property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+
+## Member examples
+
+### owner
+
+`owner` is not bound in the current game build, so the call does nothing and returns a default value. Tie the link to the script's own lifetime instead: it adds the link when the object is enabled and removes it with `NavMesh.RemoveLink` when the object is disabled or destroyed. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class OwnedLink : WasmBehaviour
+{
+    public Transform a;
+    public Transform b;
+    private Action removeLink;
+
+    void OnEnable()
+    {
+        if (removeLink != null) return;
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = a.position;
+        data.endPosition = b.position;
+        data.width = 1f;
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+    }
+
+    void OnDisable()
+    {
+        if (removeLink == null) return;
+        removeLink();
+        removeLink = null;
+    }
+}
+```
+
+Combine with [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#removelink), [`NavMesh.AddLink`](/wasm/api/types/unityengine-ai/navmesh#addlink). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkinstance/owner).
+
+### Remove
+
+`Remove` is not bound in the current game build, so the call does nothing and returns a default value. Pass the handle to `NavMesh.RemoveLink` instead, here captured in a remove action, so agents stop routing across the plank once it breaks. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class PlankLink : WasmBehaviour
+{
+    public Transform a;
+    public Transform b;
+    private Action removeLink;
+
+    void Start()
+    {
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = a.position;
+        data.endPosition = b.position;
+        data.width = 1f;
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+    }
+
+    [ExternallyVisible]
+    public void BreakPlank()
+    {
+        if (removeLink != null) { removeLink(); removeLink = null; }
+    }
+}
+```
+
+Combine with [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#removelink), [`NavMesh.AddLink`](/wasm/api/types/unityengine-ai/navmesh#addlink). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkinstance/remove).
+
+### valid
+
+`valid` is not bound in the current game build, so the call does nothing and returns a default value. Track the link state yourself instead: here a remove action is set while the link exists and cleared after `NavMesh.RemoveLink`, and the status text follows it. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class LinkStatus : WasmBehaviour
+{
+    public Transform a;
+    public Transform b;
+    public TMPro.TMP_Text status;
+    private Action removeLink;
+
+    [ExternallyVisible]
+    public void Open()
+    {
+        if (removeLink != null) return;
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = a.position;
+        data.endPosition = b.position;
+        data.width = 1f;
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+        status.text = "Bridge open";
+    }
+
+    [ExternallyVisible]
+    public void Close()
+    {
+        if (removeLink == null) return;
+        removeLink();
+        removeLink = null;
+        status.text = "Bridge closed";
+    }
+}
+```
+
+Combine with [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#removelink), [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkinstance/valid).
+
+## Combine with
+
+These are often used together with this type: [`NavMeshLinkData`](/wasm/api/types/unityengine-ai/navmeshlinkdata), [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#removelink), [`Animator.SetBool`](/wasm/api/types/unityengine/animator#setbool).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

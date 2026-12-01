@@ -1,0 +1,361 @@
+---
+title: "Collision"
+description: "UnityEngine.Collision for ChilloutVR WASM scripts: 13 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Details of a 3D physics contact passed to `OnCollisionEnter`, `OnCollisionStay` and `OnCollisionExit`: the other collider and body, relative velocity, impulse and contact points. It has 13 bound members and works in worlds and props. In avatars, 13 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Collision](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Breakable vase** (prop script). Breaks the vase when it hits something faster than three meters per second, plays the smash sound at the first contact point and swaps the model for shards. The prop needs a `Rigidbody` and collider on the same object as the script.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BreakableVase : WasmBehaviour
+{
+    public GameObject intact;
+    public GameObject shards;
+    public AudioSource smash;
+    public float breakSpeed = 3f;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (!intact.activeSelf) return;
+        float speed = collision.relativeVelocity.magnitude;
+        if (speed < breakSpeed) return;
+
+        ContactPoint contact = collision.GetContact(0);
+        smash.transform.position = contact.point;
+        smash.Play();
+        intact.SetActive(false);
+        shards.SetActive(true);
+        Debug.Log("Broken by " + collision.gameObject.name + " at " + speed.ToString("F1") + " m/s");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision) | constructor | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`articulationBody`](#articulationbody) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`body`](#body) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`collider`](#collider) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`contactCount`](#contactcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`contacts`](#contacts) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`gameObject`](#gameobject) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetContact`](#getcontact) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetContacts`](#getcontacts) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`impulse`](#impulse) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`relativeVelocity`](#relativevelocity) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`rigidbody`](#rigidbody) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`transform`](#transform) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+
+## Member examples
+
+### articulationBody
+
+The ArticulationBody of the object hit, or null. Articulation bodies only exist in worlds, so this is a world example. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ArmHit : WasmBehaviour
+{
+    void OnCollisionEnter(Collision collision)
+    {
+        if (collision.articulationBody != null) Debug.Log($"Hit robot arm link {collision.articulationBody.name}");
+    }
+}
+```
+
+Combine with [`Collision.body`](/wasm/api/types/unityengine/collision#body), [`ArticulationBody`](/wasm/api/types/unityengine/articulationbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/articulationbody).
+
+### body
+
+The Rigidbody or ArticulationBody of the other object as a Component, or null for static colliders. Use it when you handle both kinds. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AnyBodyHit : WasmBehaviour
+{
+    void OnCollisionEnter(Collision collision)
+    {
+        Component other = collision.body;
+        Debug.Log(other != null ? $"Hit body {other.name}" : "Hit static geometry");
+    }
+}
+```
+
+Combine with [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigidbody), [`Collision.articulationBody`](/wasm/api/types/unityengine/collision#articulationbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/body).
+
+### collider
+
+The specific collider that was hit, which can be a child of the object. Its physics material makes a good key for impact sounds. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TagByCollider : WasmBehaviour
+{
+    public AudioSource metal;
+    public AudioSource wood;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (collision.collider.sharedMaterial != null && collision.collider.sharedMaterial.name.Contains("Metal")) metal.Play();
+        else wood.Play();
+    }
+}
+```
+
+Combine with [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sharedmaterial), [`Collision.gameObject`](/wasm/api/types/unityengine/collision#gameobject). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/collider).
+
+### contactCount
+
+The number of contacts in this collision. Check it before calling `GetContact`, here to decide whether a ball has landed on a floor. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GroundedCheck : WasmBehaviour
+{
+    private bool grounded;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        grounded = collision.contactCount > 0 && collision.GetContact(0).normal.y > 0.7f;
+    }
+}
+```
+
+Combine with [`Collision.GetContact`](/wasm/api/types/unityengine/collision#getcontact). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/contactcount).
+
+### contacts
+
+Every contact as a new array. It allocates each call, so prefer `GetContacts` in collisions that happen often. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AllContacts : WasmBehaviour
+{
+    void OnCollisionEnter(Collision collision)
+    {
+        foreach (ContactPoint c in collision.contacts)
+            Debug.DrawRay(c.point, c.normal * 0.2f, Color.red, 1f);
+    }
+}
+```
+
+Combine with [`Collision.GetContacts`](/wasm/api/types/unityengine/collision#getcontacts). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/contacts).
+
+### gameObject
+
+The GameObject that was hit, the usual way to identify what the object touched. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class BallInHoop : WasmBehaviour
+{
+    public TMP_Text score;
+    private int points;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (collision.gameObject.name.StartsWith("Ball"))
+        {
+            points++;
+            score.text = points.ToString();
+        }
+    }
+}
+```
+
+Combine with [`Collision.transform`](/wasm/api/types/unityengine/collision#transform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/gameobject).
+
+### GetContact
+
+Returns one contact point without allocating an array. The first contact is enough to place an impact effect facing out of the surface. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SparkAtHit : WasmBehaviour
+{
+    public ParticleSystem sparks;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        ContactPoint contact = collision.GetContact(0);
+        sparks.transform.position = contact.point;
+        sparks.transform.rotation = Quaternion.LookRotation(contact.normal);
+        sparks.Play();
+    }
+}
+```
+
+Combine with [`Collision.contactCount`](/wasm/api/types/unityengine/collision#contactcount), [`ContactPoint.normal`](/wasm/api/types/unityengine/contactpoint#normal). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/getcontact).
+
+### GetContacts
+
+Fills a reusable array with the contacts and returns how many were written, so collisions don't allocate every frame. Averaging them gives the middle of the contact patch. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FootprintMarks : WasmBehaviour
+{
+    public Transform marker;
+    private ContactPoint[] buffer = new ContactPoint[8];
+
+    void OnCollisionEnter(Collision collision)
+    {
+        int n = collision.GetContacts(buffer);
+        Vector3 sum = Vector3.zero;
+        for (int i = 0; i < n; i++) sum += buffer[i].point;
+        if (n > 0) marker.position = sum / n;
+    }
+}
+```
+
+Combine with [`Collision.GetContact`](/wasm/api/types/unityengine/collision#getcontact), [`Collision.contactCount`](/wasm/api/types/unityengine/collision#contactcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/getcontacts).
+
+### impulse
+
+The total impulse applied to resolve the collision. Unlike speed it accounts for mass, so a heavy crate does more damage than a light ball at the same speed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ImpactDamage : WasmBehaviour
+{
+    public float health = 100f;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        float hit = collision.impulse.magnitude;
+        health -= hit * 2f;
+        if (health <= 0f) gameObject.SetActive(false);
+    }
+}
+```
+
+Combine with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/impulse).
+
+### relativeVelocity
+
+The relative speed of the two objects at impact. Scaling a sound's volume with it makes soft bumps quiet and hard hits loud. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ThudVolume : WasmBehaviour
+{
+    public AudioSource thud;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        thud.volume = Mathf.Clamp01(collision.relativeVelocity.magnitude / 10f);
+        thud.Play();
+    }
+}
+```
+
+Combine with [`Collision.impulse`](/wasm/api/types/unityengine/collision#impulse), [`AudioSource.volume`](/wasm/api/types/unityengine/audiosource#volume). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/relativevelocity).
+
+### rigidbody
+
+The Rigidbody of the other object, or null if it has none. Here a bumper pushes whatever hits it away from the surface. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class KnockBack : WasmBehaviour
+{
+    public float push = 3f;
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (collision.rigidbody != null)
+            collision.rigidbody.AddForce(-collision.GetContact(0).normal * push, ForceMode.Impulse);
+    }
+}
+```
+
+Combine with [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce), [`Collision.body`](/wasm/api/types/unityengine/collision#body). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/rigidbody).
+
+### transform
+
+The transform of the object hit. Parenting to it makes a dart stick to static targets. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StickOnHit : WasmBehaviour
+{
+    void OnCollisionEnter(Collision collision)
+    {
+        if (collision.rigidbody == null) transform.SetParent(collision.transform, true);
+    }
+}
+```
+
+Combine with [`Collision.gameObject`](/wasm/api/types/unityengine/collision#gameobject), [`Transform.SetParent`](/wasm/api/types/unityengine/transform#setparent). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collision/transform).
+
+## Combine with
+
+These are often used together with this type: [`ContactPoint`](/wasm/api/types/unityengine/contactpoint), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody), [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

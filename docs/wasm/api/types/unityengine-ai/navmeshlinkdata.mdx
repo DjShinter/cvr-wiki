@@ -1,0 +1,338 @@
+---
+title: "NavMeshLinkData"
+description: "UnityEngine.AI.NavMeshLinkData for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.AI"]
+---
+
+TL;DR: A plain description of an off mesh link: start and end positions, width, cost, area and agent type. Pass it to `NavMesh.AddLink`, which is world only, to create a link without a component. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.AI.NavMeshLinkData](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkdata) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Jump pad link between two platforms** (world script). Fills a `NavMeshLinkData` with world positions of a jump pad and its landing spot, registers it with `NavMesh.AddLink` so NPCs can use the pad one way, and removes it with `NavMesh.RemoveLink` when the script goes away. The returned handle is kept inside a small remove action, because `NavMeshLinkInstance.valid` and `NavMeshLinkInstance.Remove` are not bound in the current game build.
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class JumpPadLink : WasmBehaviour
+{
+    public Transform launchPoint;
+    public Transform landingPoint;
+    private Action removeLink;
+
+    void Start()
+    {
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = launchPoint.position;
+        data.endPosition = landingPoint.position;
+        data.width = 1f;
+        data.bidirectional = false;
+        data.area = NavMesh.GetAreaFromName("Jump");
+        data.costModifier = 2f;
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+    }
+
+    void OnDestroy()
+    {
+        if (removeLink != null) { removeLink(); removeLink = null; }
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`agentTypeID`](#agenttypeid) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`area`](#area) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`bidirectional`](#bidirectional) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`costModifier`](#costmodifier) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`endPosition`](#endposition) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startPosition`](#startposition) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`width`](#width) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### agentTypeID
+
+Which agent type may use the runtime link. Copy it from the agent that should cross, here a large creature. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class BigAgentLink : WasmBehaviour
+{
+    public Transform from;
+    public Transform to;
+    public NavMeshAgent giant;
+    private Action removeLink;
+
+    void Start()
+    {
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = from.position;
+        data.endPosition = to.position;
+        data.agentTypeID = giant.agentTypeID;
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+    }
+
+    void OnDestroy()
+    {
+        if (removeLink != null) { removeLink(); removeLink = null; }
+    }
+}
+```
+
+Combine with [`NavMeshAgent.agentTypeID`](/wasm/api/types/unityengine-ai/navmeshagent#agenttypeid), [`NavMesh.AddLink`](/wasm/api/types/unityengine-ai/navmesh#addlink). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkdata/agenttypeid).
+
+### area
+
+The navmesh area of the link, which decides its cost and whether an agent's area mask allows it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class LadderArea : WasmBehaviour
+{
+    public Transform from;
+    public Transform to;
+
+    private Action removeLink;
+
+    void Start()
+    {
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = from.position;
+        data.endPosition = to.position;
+        data.area = NavMesh.GetAreaFromName("Ladder");
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+    }
+
+    void OnDestroy()
+    {
+        if (removeLink != null) { removeLink(); removeLink = null; }
+    }
+}
+```
+
+Combine with [`NavMesh.GetAreaFromName`](/wasm/api/types/unityengine-ai/navmesh#getareafromname), [`NavMeshLinkData.costModifier`](/wasm/api/types/unityengine-ai/navmeshlinkdata#costmodifier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkdata/area).
+
+### bidirectional
+
+Whether the link can be crossed both ways. A slide only goes down, so the link is one way from start to end. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class SlideDown : WasmBehaviour
+{
+    public Transform from;
+    public Transform to;
+
+    private Action removeLink;
+
+    void Start()
+    {
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = from.position;
+        data.endPosition = to.position;
+        data.bidirectional = false;
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+    }
+
+    void OnDestroy()
+    {
+        if (removeLink != null) { removeLink(); removeLink = null; }
+    }
+}
+```
+
+Combine with [`NavMeshLinkData.startPosition`](/wasm/api/types/unityengine-ai/navmeshlinkdata#startposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkdata/bidirectional).
+
+### costModifier
+
+Multiplies the area cost for this link. A high value means agents only take a shortcut when the alternative is much longer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class ExpensiveShortcut : WasmBehaviour
+{
+    public Transform from;
+    public Transform to;
+
+    private Action removeLink;
+
+    void Start()
+    {
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = from.position;
+        data.endPosition = to.position;
+        data.costModifier = 5f;
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+    }
+
+    void OnDestroy()
+    {
+        if (removeLink != null) { removeLink(); removeLink = null; }
+    }
+}
+```
+
+Combine with [`NavMeshLinkData.area`](/wasm/api/types/unityengine-ai/navmeshlinkdata#area). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkdata/costmodifier).
+
+### endPosition
+
+The world position where the link ends, set before passing the data to `NavMesh.AddLink`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class EndCheck : WasmBehaviour
+{
+    public Transform from;
+    public Transform to;
+
+    private Action removeLink;
+
+    void Start()
+    {
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = from.position;
+        data.endPosition = to.position;
+        Debug.Log($"Link ends {Vector3.Distance(data.startPosition, data.endPosition):F1} m away");
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+    }
+
+    void OnDestroy()
+    {
+        if (removeLink != null) { removeLink(); removeLink = null; }
+    }
+}
+```
+
+Combine with [`NavMeshLinkData.startPosition`](/wasm/api/types/unityengine-ai/navmeshlinkdata#startposition), [`NavMesh.AddLink`](/wasm/api/types/unityengine-ai/navmesh#addlink). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkdata/endposition).
+
+### startPosition
+
+The world position where the link starts. Both ends should be close to the navmesh or the link won't connect. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class GapLink : WasmBehaviour
+{
+    public Transform from;
+    public Transform to;
+
+    private Action removeLink;
+
+    void Start()
+    {
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = from.position;
+        data.endPosition = to.position;
+        data.width = 0f;
+        Debug.Log($"Link starts at {data.startPosition}");
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+    }
+
+    void OnDestroy()
+    {
+        if (removeLink != null) { removeLink(); removeLink = null; }
+    }
+}
+```
+
+Combine with [`NavMeshLinkData.endPosition`](/wasm/api/types/unityengine-ai/navmeshlinkdata#endposition), [`NavMesh.SamplePosition`](/wasm/api/types/unityengine-ai/navmesh#sampleposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkdata/startposition).
+
+### width
+
+The width of the link, so agents can cross anywhere along a wide gap instead of one point. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using WasmScripting;
+
+public partial class WideLink : WasmBehaviour
+{
+    public Transform from;
+    public Transform to;
+
+    private Action removeLink;
+
+    void Start()
+    {
+        NavMeshLinkData data = new NavMeshLinkData();
+        data.startPosition = from.position;
+        data.endPosition = to.position;
+        data.width = 2.5f;
+        var added = NavMesh.AddLink(data);
+        removeLink = () => NavMesh.RemoveLink(added);
+    }
+
+    void OnDestroy()
+    {
+        if (removeLink != null) { removeLink(); removeLink = null; }
+    }
+}
+```
+
+Combine with [`NavMeshLinkData.startPosition`](/wasm/api/types/unityengine-ai/navmeshlinkdata#startposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshlinkdata/width).
+
+## Combine with
+
+These are often used together with this type: [`NavMesh.AddLink`](/wasm/api/types/unityengine-ai/navmesh#addlink), [`NavMeshLinkInstance`](/wasm/api/types/unityengine-ai/navmeshlinkinstance), [`NavMeshLink`](/wasm/api/types/unity-ai-navigation/navmeshlink).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,237 @@
+---
+title: "PlatformEffector2D"
+description: "UnityEngine.PlatformEffector2D for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Makes a 2D collider a one way platform you can jump through from below. Scripts can flip or disable the one way side. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.PlatformEffector2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/platformeffector2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Drop through a platform** (world script). Turning the effector 180 degrees for a moment lets a 2D character fall through the platform, then it flips back. The collider needs Used By Effector enabled.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DropThroughPlatform : WasmBehaviour
+{
+    public PlatformEffector2D effector;
+    private float resetAt;
+
+    [ExternallyVisible]
+    public void DropDown()
+    {
+        effector.rotationalOffset = 180f;
+        resetAt = Time.time + 0.4f;
+    }
+
+    void Update()
+    {
+        if (resetAt > 0f && Time.time > resetAt)
+        {
+            effector.rotationalOffset = 0f;
+            resetAt = 0f;
+        }
+        effector.useOneWay = true;
+        effector.surfaceArc = 160f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`rotationalOffset`](#rotationaloffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`sideArc`](#sidearc) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`surfaceArc`](#surfacearc) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useOneWay`](#useoneway) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useOneWayGrouping`](#useonewaygrouping) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useSideBounce`](#usesidebounce) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useSideFriction`](#usesidefriction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### rotationalOffset
+
+rotationalOffset rotates the platform's one way direction. Flipping it by 180 degrees turns a floor you can jump through into a ceiling you can drop through. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FlipPlatform : WasmBehaviour
+{
+    public PlatformEffector2D platform;
+
+    [ExternallyVisible]
+    public void Flip()
+    {
+        platform.rotationalOffset = platform.rotationalOffset == 0f ? 180f : 0f;
+    }
+}
+```
+
+Combine with [`PlatformEffector2D.useOneWay`](/wasm/api/types/unityengine/platformeffector2d#useoneway). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/platformeffector2d/rotationaloffset).
+
+### sideArc
+
+sideArc is the angle that counts as the platform's sides. A small arc means only near horizontal contacts count as sides. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LedgeGrabArc : WasmBehaviour
+{
+    public PlatformEffector2D platform;
+
+    void Start()
+    {
+        platform.useSideFriction = false;
+        platform.sideArc = 10f;
+    }
+}
+```
+
+Combine with [`PlatformEffector2D.useSideFriction`](/wasm/api/types/unityengine/platformeffector2d#usesidefriction), [`PlatformEffector2D.useSideBounce`](/wasm/api/types/unityengine/platformeffector2d#usesidebounce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/platformeffector2d/sidearc).
+
+### surfaceArc
+
+surfaceArc is the angle around the platform's up direction that is solid for one way collisions. A wide arc makes the top solid even when landing at a steep angle. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WideTopSurface : WasmBehaviour
+{
+    public PlatformEffector2D platform;
+
+    void Start()
+    {
+        platform.useOneWay = true;
+        platform.surfaceArc = 170f;
+    }
+}
+```
+
+Combine with [`PlatformEffector2D.useOneWay`](/wasm/api/types/unityengine/platformeffector2d#useoneway). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/platformeffector2d/surfacearc).
+
+### useOneWay
+
+useOneWay makes the platform passable from below. Turning it off makes it solid from every side. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SolidToggle : WasmBehaviour
+{
+    public PlatformEffector2D platform;
+
+    [ExternallyVisible]
+    public void SetOneWay(bool oneWay)
+    {
+        platform.useOneWay = oneWay;
+    }
+}
+```
+
+Combine with [`PlatformEffector2D.surfaceArc`](/wasm/api/types/unityengine/platformeffector2d#surfacearc), [`PlatformEffector2D.rotationalOffset`](/wasm/api/types/unityengine/platformeffector2d#rotationaloffset). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/platformeffector2d/useoneway).
+
+### useOneWayGrouping
+
+useOneWayGrouping treats all contacts with one object together, so a character made of several colliders passes through the platform as one instead of getting caught half way. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MultiColliderPlatform : WasmBehaviour
+{
+    public PlatformEffector2D platform;
+
+    void Start()
+    {
+        platform.useOneWay = true;
+        platform.useOneWayGrouping = true;
+    }
+}
+```
+
+Combine with [`PlatformEffector2D.useOneWay`](/wasm/api/types/unityengine/platformeffector2d#useoneway). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/platformeffector2d/useonewaygrouping).
+
+### useSideBounce
+
+useSideBounce decides whether the bounciness of the physics material applies on the platform's sides. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BouncyWalls : WasmBehaviour
+{
+    public PlatformEffector2D platform;
+
+    [ExternallyVisible]
+    public void SetBounce(bool bounce)
+    {
+        platform.useSideBounce = bounce;
+    }
+}
+```
+
+Combine with [`PlatformEffector2D.useSideFriction`](/wasm/api/types/unityengine/platformeffector2d#usesidefriction), [`PlatformEffector2D.sideArc`](/wasm/api/types/unityengine/platformeffector2d#sidearc). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/platformeffector2d/usesidebounce).
+
+### useSideFriction
+
+useSideFriction decides whether friction applies on the sides. Turning it off keeps the player from sticking to the edge of a platform while jumping past it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlipperySides : WasmBehaviour
+{
+    public PlatformEffector2D platform;
+
+    void Start()
+    {
+        platform.useSideFriction = false;
+    }
+}
+```
+
+Combine with [`PlatformEffector2D.useSideBounce`](/wasm/api/types/unityengine/platformeffector2d#usesidebounce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/platformeffector2d/usesidefriction).
+
+## Combine with
+
+These are often used together with this type: [`SurfaceEffector2D`](/wasm/api/types/unityengine/surfaceeffector2d), [`PointEffector2D`](/wasm/api/types/unityengine/pointeffector2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

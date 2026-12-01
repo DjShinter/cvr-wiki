@@ -1,0 +1,98 @@
+---
+title: "CVR Video Player"
+description: "Networked video player with playlists, a built-in UI, audio playback modes, and lifecycle events."
+tags: [cck, components, video, audio, world, props]
+source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
+---
+
+TL;DR: A synced video player for worlds and props. It renders into a RenderTexture, can show the built-in library UI, plays audio in direct, Audio Source, or room scale mode, and fires UnityEvents on start, finish, pause, and URL change.
+
+<Badge text="Whitelisted: Props, Worlds" variant="success" />
+
+A prop can contain at most one video player; extra ones are removed at load. Players can also strip video players from props with their prop content filter.
+
+## General
+
+| Name                   | Type            | Default | Description                                                     |
+|------------------------|-----------------|---------|-----------------------------------------------------------------|
+| `playerId`             | `string`        | new GUID | Hidden. Generated in `Reset()`. Identifies the player for sync. |
+| `syncEnabled`          | `bool`          | `true`  | Inspector label **Network Sync**. Syncs URL, play state, and time with the instance. |
+| `autoplay`             | `bool`          | `false` | Inspector label **Play On Awake**. Plays `playOnAwakeObject` on start if nothing else is playing, or the first video of the first playlist if that is not set. |
+| `interactiveUI`        | `bool`          | `true`  | Show the built-in library UI. Needs `videoPlayerUIPosition`.    |
+| `videoPlayerUIPosition`| `Transform`     | none    | Parent of the UI. Move or scale it to place the UI. An empty GameObject is fine. The editor draws a wire outline of the UI here. |
+| `localPlaybackSpeed`   | `float`         | `1`     | Playback speed, 0.5 to 2. `2` plays two seconds of video per second. |
+| `ProjectionTexture`    | `RenderTexture` | none    | Output texture. The inspector's **Create Sample Render Texture** button makes one. The video is letterboxed to the texture's aspect ratio. |
+| `subtitleTextComponents` | `List<Text>`  | empty   | CCK field for subtitle labels. The current game build has no matching field and shows subtitles in its own UI. |
+
+## Audio
+
+| Name                    | Type                            | Default  | Description                                       |
+|-------------------------|---------------------------------|----------|---------------------------------------------------|
+| `playbackVolume`        | `float`                         | `1`      | Start volume, 0 to 1.                             |
+| `audioPlaybackMode`     | `AudioMode`                     | `Direct` | See below. Can be changed at runtime with `SetAudioMode`. |
+| `customAudioSource`     | `AudioSource`                   | none     | Template for the `AudioSource` mode.              |
+| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>`  | empty    | Speakers for `RoomScale`. Each entry has a `type` (channel) and an `audioSource`. |
+
+| `AudioMode`       | Behaviour                                                                                   |
+|-------------------|---------------------------------------------------------------------------------------------|
+| `Direct` (2)      | Plain 2D audio. No setup needed. (Value 1 was the old Direct2D mode.)                       |
+| `AudioSource` (3) | The game creates a child audio source at runtime and copies the settings (falloff, range, and so on) of `customAudioSource`, so the template can be disabled. |
+| `RoomScale` (4)   | Experimental. One speaker per channel for 5.1 or 7.1 audio. Stereo sounds worse in this mode. Start from the `VideoPlayerRoomScaleAudioPrefab` sample in `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+
+Channel types for room scale speakers (`AudioChannelMaskFlags`): `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft`, `SideRight`.
+
+## Playlists
+
+`entities` is a `List<CVRVideoPlayerPlaylist>`. Each playlist has `playlistTitle`, `playlistThumbnailUrl`, and `playlistVideos`. Each video (`CVRVideoPlayerPlaylistEntity`) has:
+
+| Name                    | Type     | Description                                 |
+|-------------------------|----------|---------------------------------------------|
+| `videoTitle`            | `string` | Title shown in the UI.                      |
+| `videoUrl`              | `string` | Video URL.                                  |
+| `thumbnailUrl`          | `string` | Thumbnail URL.                              |
+| `introEndInSeconds`     | `int`    | Where the intro ends.                       |
+| `creditsStartInSeconds` | `int`    | Where the credits start.                    |
+
+Use **Set as Play On Awake Object** on a video to store it in `playOnAwakeObject`, and **Remove Play On Awake Object** to clear it.
+
+## Events
+
+| Name               | When                                              |
+|--------------------|---------------------------------------------------|
+| `startedPlayback`  | Playback starts.                                  |
+| `finishedPlayback` | A video ends.                                     |
+| `pausedPlayback`   | Playback pauses.                                  |
+| `setUrl`           | A new URL is set.                                 |
+
+The game build also has a `subtitleChange` event that fires when the subtitle line changes; the CCK component doesn't expose it yet. All events go through the content filter's UnityEvent checks.
+
+## Methods
+
+CCK methods you can call from UnityEvents: `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)`, `SetAudioMode(int)`.
+
+The game build adds, among others:
+
+| Member                              | Description                                                         |
+|-------------------------------------|---------------------------------------------------------------------|
+| `SetVolume(float)`                  | Change the volume.                                                  |
+| `SetTime(double)`                   | Seek.                                                               |
+| `SetVideo(playlist, video)`         | Select a playlist entry.                                            |
+| `SetMaxResolution(int)`             | Cap the stream resolution (144 to 1440 and up; default 720p).       |
+| `SetYTAudioOnly(bool)`              | Audio-only streams.                                                 |
+| `SetBuiltinWhitelistUrl(string)`    | Set a URL, but fail if it is not on the built-in URL whitelist.     |
+| `SetControlPermission(permission)`  | Change who may control the player (`ControlPermission`).            |
+| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | State getters. Most return `null` until the player is initialized. |
+
+Setting a URL locally is rate limited to 10 calls per 20 seconds. URLs that are not trusted by the URL policy ask the user for confirmation before playing.
+
+## Supported media
+
+Playback uses AVPro Video. See the [AVPro supported media list](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) for formats and codecs.
+
+## Related
+
+See [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) and [CVR LTCGI Adapter](cvr-ltcgi-adapter).
+
+## Source
+
+The code behind this page is `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` and `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` in `Assembly-CSharp.dll`.

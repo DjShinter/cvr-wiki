@@ -1,0 +1,458 @@
+---
+title: "LookAtConstraint"
+description: "UnityEngine.Animations.LookAtConstraint for ChilloutVR WASM scripts: 14 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Animations"]
+---
+
+TL;DR: A simpler aim constraint that turns the object's forward axis toward its sources, with a roll angle and an optional up object. It has 14 bound members and works in worlds and props. In avatars, 14 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.Animations.LookAtConstraint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Statue that turns to watch the prop's spawner** (prop script). Moves the constraint's source to the head of the player who spawned the prop and locks the constraint (freezing the pose) once they walk more than ten meters away. Add `eyeTarget` as the constraint's source in the inspector.
+
+```csharp
+using CVR;
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class WatchingStatue : WasmBehaviour
+{
+    public LookAtConstraint head;
+    public Transform eyeTarget;
+    private Player owner;
+
+    void Start()
+    {
+        owner = Prop.GetCurrentProp().GetSpawner();
+        head.useUpObject = false;
+        head.roll = 0f;
+        head.weight = 0.8f;
+        head.constraintActive = true;
+    }
+
+    void Update()
+    {
+        if (owner == null) return;
+        Vector3 view = owner.GetViewPoint().GetPointPosition();
+        eyeTarget.position = view;
+        head.locked = Vector3.Distance(view, transform.position) > 10f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`AddSource`](#addsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`constraintActive`](#constraintactive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetSource`](#getsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`locked`](#locked) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`RemoveSource`](#removesource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`roll`](#roll) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationAtRest`](#rotationatrest) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationOffset`](#rotationoffset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetSource`](#setsource) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSources`](#setsources) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sourceCount`](#sourcecount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`useUpObject`](#useupobject) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`weight`](#weight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`worldUpObject`](#worldupobject) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### AddSource
+
+AddSource adds a transform to look at and returns its index. With several sources the constraint aims at their weighted average. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class AddLookTarget : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+    public Transform newTarget;
+
+    [ExternallyVisible]
+    public void Track()
+    {
+        ConstraintSource src = new ConstraintSource();
+        src.sourceTransform = newTarget;
+        src.weight = 1f;
+        int index = eyes.AddSource(src);
+        Debug.Log("Added look target at index " + index);
+    }
+}
+```
+
+Combine with [`LookAtConstraint.RemoveSource`](/wasm/api/types/unityengine-animations/lookatconstraint#removesource), [`ConstraintSource`](/wasm/api/types/unityengine-animations/constraintsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/addsource).
+
+### constraintActive
+
+constraintActive turns the constraint's evaluation on or off. When off, the object keeps whatever rotation it last had. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class EyesOnOff : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+
+    [ExternallyVisible]
+    public void SetWatching(bool watching)
+    {
+        eyes.constraintActive = watching;
+    }
+}
+```
+
+Combine with [`LookAtConstraint.weight`](/wasm/api/types/unityengine-animations/lookatconstraint#weight), [`LookAtConstraint.rotationAtRest`](/wasm/api/types/unityengine-animations/lookatconstraint#rotationatrest). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/constraintactive).
+
+### GetSource
+
+GetSource returns a copy of the source at an index. Change it and write it back with SetSource; here the first target's weight fades in and out. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class SourceWeightFade : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+
+    void Update()
+    {
+        if (eyes.sourceCount == 0) return;
+        ConstraintSource src = eyes.GetSource(0);
+        src.weight = Mathf.PingPong(Time.time * 0.5f, 1f);
+        eyes.SetSource(0, src);
+    }
+}
+```
+
+Combine with [`LookAtConstraint.SetSource`](/wasm/api/types/unityengine-animations/lookatconstraint#setsource), [`LookAtConstraint.sourceCount`](/wasm/api/types/unityengine-animations/lookatconstraint#sourcecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/getsource).
+
+### locked
+
+locked makes the constraint use rotationOffset and rotationAtRest as set instead of recalculating them from the current pose. Lock it after setting an offset, for example when the model faces backwards. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class LockedAim : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+
+    void Start()
+    {
+        eyes.rotationOffset = new Vector3(0f, 180f, 0f);
+        eyes.locked = true;
+    }
+}
+```
+
+Combine with [`LookAtConstraint.rotationOffset`](/wasm/api/types/unityengine-animations/lookatconstraint#rotationoffset), [`LookAtConstraint.rotationAtRest`](/wasm/api/types/unityengine-animations/lookatconstraint#rotationatrest). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/locked).
+
+### RemoveSource
+
+RemoveSource removes the source at an index; later sources move down by one. The button drops the most recently added target. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class StopTracking : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+
+    [ExternallyVisible]
+    public void Forget()
+    {
+        if (eyes.sourceCount > 0) eyes.RemoveSource(eyes.sourceCount - 1);
+    }
+}
+```
+
+Combine with [`LookAtConstraint.AddSource`](/wasm/api/types/unityengine-animations/lookatconstraint#addsource), [`LookAtConstraint.sourceCount`](/wasm/api/types/unityengine-animations/lookatconstraint#sourcecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/removesource).
+
+### roll
+
+roll spins the object around its aiming axis in degrees. A gentle sine gives a curious head tilt while it keeps looking at the target. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class TiltedHead : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+
+    void Update()
+    {
+        eyes.roll = Mathf.Sin(Time.time) * 15f;
+    }
+}
+```
+
+Combine with [`LookAtConstraint.useUpObject`](/wasm/api/types/unityengine-animations/lookatconstraint#useupobject). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/roll).
+
+### rotationAtRest
+
+rotationAtRest is the rotation used where the constraint has no influence, such as when weight is below 1 or there are no sources. With weight 0.5 the head turns half way from rest toward the target. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class RestPose : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+
+    void Start()
+    {
+        eyes.rotationAtRest = Vector3.zero;
+        eyes.locked = true;
+        eyes.weight = 0.5f;
+    }
+}
+```
+
+Combine with [`LookAtConstraint.weight`](/wasm/api/types/unityengine-animations/lookatconstraint#weight), [`LookAtConstraint.locked`](/wasm/api/types/unityengine-animations/lookatconstraint#locked). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/rotationatrest).
+
+### rotationOffset
+
+rotationOffset is added after aiming. A model whose front faces its negative Z axis needs a 180 degree offset to look at the target with its face. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class BackwardsModelFix : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+
+    void Start()
+    {
+        eyes.rotationOffset = new Vector3(0f, 180f, 0f);
+        eyes.locked = true;
+    }
+}
+```
+
+Combine with [`LookAtConstraint.locked`](/wasm/api/types/unityengine-animations/lookatconstraint#locked). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/rotationoffset).
+
+### SetSource
+
+SetSource replaces the source at an index. A picker on the statue chooses which of several points of interest it watches. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class RetargetEyes : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+    public Transform[] targets;
+
+    [ExternallyVisible]
+    public void LookAt(int index)
+    {
+        if (eyes.sourceCount == 0 || index < 0 || index >= targets.Length) return;
+        ConstraintSource src = eyes.GetSource(0);
+        src.sourceTransform = targets[index];
+        eyes.SetSource(0, src);
+    }
+}
+```
+
+Combine with [`LookAtConstraint.GetSource`](/wasm/api/types/unityengine-animations/lookatconstraint#getsource), [`LookAtConstraint.SetSources`](/wasm/api/types/unityengine-animations/lookatconstraint#setsources). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/setsource).
+
+### SetSources
+
+SetSources replaces every source at once from a list. Equal weights make the head aim at the middle of all targets. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class TrackAllTargets : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+    public Transform[] targets;
+    private readonly System.Collections.Generic.List<ConstraintSource> list = new System.Collections.Generic.List<ConstraintSource>();
+
+    void Start()
+    {
+        list.Clear();
+        foreach (Transform t in targets)
+        {
+            ConstraintSource src = new ConstraintSource();
+            src.sourceTransform = t;
+            src.weight = 1f / targets.Length;
+            list.Add(src);
+        }
+        eyes.SetSources(list);
+    }
+}
+```
+
+Combine with [`LookAtConstraint.AddSource`](/wasm/api/types/unityengine-animations/lookatconstraint#addsource), [`LookAtConstraint.sourceCount`](/wasm/api/types/unityengine-animations/lookatconstraint#sourcecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/setsources).
+
+### sourceCount
+
+sourceCount is how many sources the constraint has, the bound for index based methods. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class TargetCounter : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+    public TMPro.TMP_Text label;
+
+    void Update()
+    {
+        label.text = eyes.sourceCount + " targets";
+    }
+}
+```
+
+Combine with [`LookAtConstraint.GetSource`](/wasm/api/types/unityengine-animations/lookatconstraint#getsource), [`LookAtConstraint.AddSource`](/wasm/api/types/unityengine-animations/lookatconstraint#addsource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/sourcecount).
+
+### useUpObject
+
+useUpObject uses the worldUpObject's up direction to keep the object from rolling, which keeps a turret upright when its base is tilted. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class UprightTurret : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+    public Transform turretBase;
+
+    void Start()
+    {
+        eyes.worldUpObject = turretBase;
+        eyes.useUpObject = true;
+    }
+}
+```
+
+Combine with [`LookAtConstraint.worldUpObject`](/wasm/api/types/unityengine-animations/lookatconstraint#worldupobject), [`LookAtConstraint.roll`](/wasm/api/types/unityengine-animations/lookatconstraint#roll). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/useupobject).
+
+### weight
+
+weight blends between the rest rotation and the constrained one. Moving it smoothly makes the head turn toward a target gradually instead of snapping. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class AttentionLevel : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+    public float speed = 2f;
+    private bool interested;
+
+    void Update()
+    {
+        eyes.weight = Mathf.MoveTowards(eyes.weight, interested ? 1f : 0f, speed * Time.deltaTime);
+    }
+
+    [ExternallyVisible]
+    public void SetInterested(bool on)
+    {
+        interested = on;
+    }
+}
+```
+
+Combine with [`LookAtConstraint.rotationAtRest`](/wasm/api/types/unityengine-animations/lookatconstraint#rotationatrest), [`LookAtConstraint.constraintActive`](/wasm/api/types/unityengine-animations/lookatconstraint#constraintactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/weight).
+
+### worldUpObject
+
+worldUpObject provides the up direction when useUpObject is on. Using the ship as up keeps a compass needle aligned with the deck as the ship rolls. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using WasmScripting;
+
+public partial class ShipCompass : WasmBehaviour
+{
+    public LookAtConstraint eyes;
+    public Transform ship;
+
+    void Start()
+    {
+        eyes.worldUpObject = ship;
+        eyes.useUpObject = true;
+    }
+}
+```
+
+Combine with [`LookAtConstraint.useUpObject`](/wasm/api/types/unityengine-animations/lookatconstraint#useupobject). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animations/lookatconstraint/worldupobject).
+
+## Combine with
+
+These are often used together with this type: [`AimConstraint`](/wasm/api/types/unityengine-animations/aimconstraint), [`Prop.GetSpawner`](/wasm/api/types/cvr/prop#getspawner), [`Player.GetViewPoint`](/wasm/api/types/cvr/player#getviewpoint).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

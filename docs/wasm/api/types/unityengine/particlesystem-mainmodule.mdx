@@ -1,0 +1,1344 @@
+---
+title: "ParticleSystem.MainModule"
+description: "UnityEngine.ParticleSystem.MainModule for ChilloutVR WASM scripts: 45 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The main settings of a particle system: duration, looping, start speed, size, color, lifetime, gravity and simulation space. Get it from `particleSystem.main`. It has 45 bound members and works in worlds and props. In avatars, 45 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.ParticleSystem.MainModule](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Recolor and resize a prop effect** (prop script). Each press cycles the start color, gives particles a random size between 5 and 15 centimetres, adds light gravity and caps the particle count. Writes through the module apply to the system immediately.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EffectSettings : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Color[] palette = { Color.cyan, Color.magenta, Color.yellow };
+    private int index;
+
+    [ExternallyVisible]
+    public void NextColor()
+    {
+        index = (index + 1) % palette.Length;
+        ParticleSystem.MainModule main = effect.main;
+        main.startColor = new ParticleSystem.MinMaxGradient(palette[index]);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.15f);
+        main.gravityModifier = new ParticleSystem.MinMaxCurve(0.2f);
+        main.maxParticles = 500;
+        Debug.Log($"Loop {main.loop}, duration {main.duration}s");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`cullingMode`](#cullingmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`customSimulationSpace`](#customsimulationspace) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
+| [`duration`](#duration) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`emitterVelocity`](#emittervelocity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`emitterVelocityMode`](#emittervelocitymode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`flipRotation`](#fliprotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`gravityModifier`](#gravitymodifier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`gravityModifierMultiplier`](#gravitymodifiermultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`gravitySource`](#gravitysource) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`loop`](#loop) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`maxParticles`](#maxparticles) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`playOnAwake`](#playonawake) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`prewarm`](#prewarm) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ringBufferLoopRange`](#ringbufferlooprange) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ringBufferMode`](#ringbuffermode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`scalingMode`](#scalingmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`simulationSpace`](#simulationspace) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`simulationSpeed`](#simulationspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startColor`](#startcolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startDelay`](#startdelay) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startDelayMultiplier`](#startdelaymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startLifetime`](#startlifetime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startLifetimeMultiplier`](#startlifetimemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startRotation`](#startrotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startRotation3D`](#startrotation3d) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startRotationMultiplier`](#startrotationmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startRotationX`](#startrotationx) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startRotationXMultiplier`](#startrotationxmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startRotationY`](#startrotationy) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startRotationYMultiplier`](#startrotationymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startRotationZ`](#startrotationz) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startRotationZMultiplier`](#startrotationzmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSize`](#startsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSize3D`](#startsize3d) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSizeMultiplier`](#startsizemultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSizeX`](#startsizex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSizeXMultiplier`](#startsizexmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSizeY`](#startsizey) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSizeYMultiplier`](#startsizeymultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSizeZ`](#startsizez) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSizeZMultiplier`](#startsizezmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSpeed`](#startspeed) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`startSpeedMultiplier`](#startspeedmultiplier) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`stopAction`](#stopaction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`useUnscaledTime`](#useunscaledtime) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### cullingMode
+
+Setting `cullingMode` to `AlwaysSimulate` keeps a looping campfire simulating while nobody looks at it, so it is not visibly restarting when a player turns around. `Automatic` lets Unity pause it offscreen to save time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AlwaysSimulateFire : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public bool keepRunning = true;
+
+    [ExternallyVisible]
+    public void ApplyCulling()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.cullingMode = keepRunning ? ParticleSystemCullingMode.AlwaysSimulate : ParticleSystemCullingMode.Automatic;
+        Debug.Log($"Campfire culling mode is now {main.cullingMode}");
+        if (!effect.isPlaying) effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#play), [`ParticleSystem.isPlaying`](/wasm/api/types/unityengine/particlesystem#isplaying), [`ParticleSystem.MainModule.simulationSpace`](/wasm/api/types/unityengine/particlesystem-mainmodule#simulationspace). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### customSimulationSpace
+
+With `simulationSpace` set to `Custom`, particles move with the transform in `customSimulationSpace` instead of the emitter. Here smoke inside a moving train carriage stays with the carriage while the chimney itself can bob around. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrainSmoke : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Transform carriage;
+
+    [ExternallyVisible]
+    public void AttachToCarriage()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.simulationSpace = ParticleSystemSimulationSpace.Custom;
+        main.customSimulationSpace = carriage;
+        Debug.Log("Smoke now simulates relative to " + main.customSimulationSpace.name);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.simulationSpace`](/wasm/api/types/unityengine/particlesystem-mainmodule#simulationspace), [`Transform`](/wasm/api/types/unityengine/transform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### duration
+
+`duration` can only change while the system is stopped, so the script stops and clears it, sets the new length, turns looping off and plays it again together with a splash sound. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TimedFountain : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public AudioSource splash;
+
+    [ExternallyVisible]
+    public void RunFor(float seconds)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        main.duration = Mathf.Clamp(seconds, 0.5f, 30f);
+        main.loop = false;
+        effect.Play();
+        splash.Play();
+        Debug.Log($"Fountain runs for {main.duration} s");
+    }
+}
+```
+
+Combine with [`ParticleSystem.Stop`](/wasm/api/types/unityengine/particlesystem#stop), [`ParticleSystem.MainModule.loop`](/wasm/api/types/unityengine/particlesystem-mainmodule#loop), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### emitterVelocity
+
+In `Custom` mode the system uses `emitterVelocity` for inherited velocity instead of measuring the transform. Feeding it the rocket's Rigidbody velocity every frame, read with `GetPointVelocity` at its `worldCenterOfMass`, makes the exhaust inherit the real physics speed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RocketExhaust : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Rigidbody rocket;
+
+    void Update()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.emitterVelocityMode = ParticleSystemEmitterVelocityMode.Custom;
+        main.emitterVelocity = rocket.GetPointVelocity(rocket.worldCenterOfMass);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.emitterVelocityMode`](/wasm/api/types/unityengine/particlesystem-mainmodule#emittervelocitymode), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### emitterVelocityMode
+
+`emitterVelocityMode` decides where the emitter's own velocity comes from when particles inherit it: the Transform movement, an attached Rigidbody, or a `Custom` value you set yourself. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VelocitySourceSwitch : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public bool fromRigidbody = true;
+
+    [ExternallyVisible]
+    public void ApplyMode()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.emitterVelocityMode = fromRigidbody
+            ? ParticleSystemEmitterVelocityMode.Rigidbody
+            : ParticleSystemEmitterVelocityMode.Transform;
+        Debug.Log("Emitter velocity comes from " + main.emitterVelocityMode);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.emitterVelocity`](/wasm/api/types/unityengine/particlesystem-mainmodule#emittervelocity), [`ParticleSystem.InheritVelocityModule`](/wasm/api/types/unityengine/particlesystem-inheritvelocitymodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### flipRotation
+
+`flipRotation` is the share of particles (0 to 1) that rotate in the opposite direction, so half the falling leaves spin clockwise and half counterclockwise. Combined with a random start rotation it hides repetition. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FallingLeaves : WasmBehaviour
+{
+    public ParticleSystem effect;
+    [Range(0f, 1f)] public float flipped = 0.5f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.flipRotation = flipped;
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startRotation`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotation), [`ParticleSystem.RotationOverLifetimeModule`](/wasm/api/types/unityengine/particlesystem-rotationoverlifetimemodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### gravityModifier
+
+`gravityModifier` is a `MinMaxCurve` that scales gravity for every particle. The button switches debris between Earth gravity and a moon level of 0.16 for a low gravity room. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MoonGravity : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public bool lowGravity;
+
+    [ExternallyVisible]
+    public void ToggleGravity()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        lowGravity = !lowGravity;
+        main.gravityModifier = new ParticleSystem.MinMaxCurve(lowGravity ? 0.16f : 1f);
+        Debug.Log($"Debris gravity scale {main.gravityModifier.constant}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.gravityModifierMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#gravitymodifiermultiplier), [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### gravityModifierMultiplier
+
+`gravityModifierMultiplier` scales the gravity curve without replacing it, so a UI slider wired to `SetGravity` can push sparks down or make them float upward with negative values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GravitySlider : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetGravity(float value)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.gravityModifierMultiplier = Mathf.Clamp(value, -1f, 2f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.gravityModifier`](/wasm/api/types/unityengine/particlesystem-mainmodule#gravitymodifier), [`Slider`](/wasm/api/types/unityengine-ui/slider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### gravitySource
+
+`gravitySource` picks whether `gravityModifier` scales the 3D or the 2D physics gravity, which matters for a 2D arcade cabinet inside a world where `Physics2D.gravity` was changed. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Gravity2DSwitch : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public bool use2D;
+
+    [ExternallyVisible]
+    public void ApplySource()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.gravitySource = use2D ? ParticleSystemGravitySource.Physics2D : ParticleSystemGravitySource.Physics3D;
+        main.gravityModifier = new ParticleSystem.MinMaxCurve(1f);
+        Debug.Log("Particles follow " + main.gravitySource + " gravity");
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.gravityModifier`](/wasm/api/types/unityengine/particlesystem-mainmodule#gravitymodifier), [`Physics2D.gravity`](/wasm/api/types/unityengine/physics2d#gravity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### loop
+
+With `loop` on the cannon keeps firing for a party, with it off it plays one burst and the pop sound marks the single shot. Stop the system first so the change applies cleanly. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ConfettiCannon : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public AudioSource pop;
+
+    [ExternallyVisible]
+    public void SetParty(bool party)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        effect.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        main.loop = party;
+        effect.Play();
+        if (!main.loop) pop.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#play), [`ParticleSystem.MainModule.duration`](/wasm/api/types/unityengine/particlesystem-mainmodule#duration), [`AudioSource`](/wasm/api/types/unityengine/audiosource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### maxParticles
+
+`maxParticles` caps how many particles can be alive at once. A quality toggle in a world menu can lower it for players on weaker machines; `particleCount` shows how many are alive now. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EffectQuality : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public int lowLimit = 200;
+    public int highLimit = 2000;
+
+    [ExternallyVisible]
+    public void SetHighQuality(bool high)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.maxParticles = high ? highLimit : lowLimit;
+        Debug.Log($"Snow capped at {main.maxParticles}, alive now {effect.particleCount}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.particleCount`](/wasm/api/types/unityengine/particlesystem#particlecount), [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### playOnAwake
+
+`playOnAwake` tells you whether the system started by itself. If it was left off in the editor, this script starts the effect a couple of seconds after the world loads instead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LateStarter : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public float delay = 2f;
+
+    void Update()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        if (!main.playOnAwake && !effect.isPlaying && Time.timeSinceLevelLoad > delay)
+            effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#play), [`ParticleSystem.isPlaying`](/wasm/api/types/unityengine/particlesystem#isplaying). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### prewarm
+
+`prewarm` only works on looping systems and makes the effect start as if it had already run for one full cycle, so mist is already spread out the moment it restarts instead of growing from the emitter. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PrewarmedMist : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Restart()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        main.loop = true;
+        main.prewarm = true;
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.loop`](/wasm/api/types/unityengine/particlesystem-mainmodule#loop), [`ParticleSystem.Stop`](/wasm/api/types/unityengine/particlesystem#stop). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ringBufferLoopRange
+
+`ringBufferLoopRange` is the part of the particle lifetime (0 to 1) that repeats while a particle waits to be replaced. Splats fade in, then hold in the middle of their lifetime until the 300 particle limit forces the oldest out. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PaintSplats : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Vector2 loopRange = new Vector2(0.1f, 0.9f);
+
+    [ExternallyVisible]
+    public void UseRingBuffer()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.ringBufferMode = ParticleSystemRingBufferMode.LoopUntilReplaced;
+        main.ringBufferLoopRange = loopRange;
+        main.maxParticles = 300;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.ringBufferMode`](/wasm/api/types/unityengine/particlesystem-mainmodule#ringbuffermode), [`ParticleSystem.MainModule.maxParticles`](/wasm/api/types/unityengine/particlesystem-mainmodule#maxparticles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### ringBufferMode
+
+`ringBufferMode` keeps particles alive past their lifetime until new ones need the slot. With `PauseUntilReplaced` the last 100 footprints stay on the ground, with `Disabled` they vanish normally. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PersistentFootprints : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetPersistent(bool keep)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.ringBufferMode = keep ? ParticleSystemRingBufferMode.PauseUntilReplaced : ParticleSystemRingBufferMode.Disabled;
+        main.maxParticles = 100;
+        Debug.Log("Footprints ring buffer " + main.ringBufferMode);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.ringBufferLoopRange`](/wasm/api/types/unityengine/particlesystem-mainmodule#ringbufferlooprange), [`ParticleSystem.MainModule.maxParticles`](/wasm/api/types/unityengine/particlesystem-mainmodule#maxparticles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### scalingMode
+
+With `scalingMode` set to `Hierarchy` the effect scales with every parent, so when the prop root grows the magic aura grows with it. `Local` only listens to the system's own transform and `Shape` only scales the emitter shape. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ScalableEffect : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Transform propRoot;
+
+    [ExternallyVisible]
+    public void Grow()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        propRoot.localScale *= 1.5f;
+        Debug.Log("Effect scales with " + main.scalingMode);
+    }
+}
+```
+
+Combine with [`Transform.localScale`](/wasm/api/types/unityengine/transform#localscale), [`ParticleSystem.MainModule.startSize`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### simulationSpace
+
+In `World` space emitted embers stay behind when a player swings the torch, leaving a trail. In `Local` space they move with the torch as if glued to it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TorchTrail : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetTrail(bool trail)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.simulationSpace = trail ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
+        effect.Clear();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.customSimulationSpace`](/wasm/api/types/unityengine/particlesystem-mainmodule#customsimulationspace), [`ParticleSystem.Clear`](/wasm/api/types/unityengine/particlesystem#clear). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### simulationSpeed
+
+`simulationSpeed` scales the whole simulation of one system. Calling `SetSpeed(0.2)` from a button slows every listed effect for a slow motion moment without touching `Time.timeScale`. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlowMotionEffects : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public ParticleSystem[] others;
+
+    [ExternallyVisible]
+    public void SetSpeed(float speed)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.simulationSpeed = speed;
+        foreach (ParticleSystem ps in others)
+        {
+            ParticleSystem.MainModule other = ps.main;
+            other.simulationSpeed = speed;
+        }
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.useUnscaledTime`](/wasm/api/types/unityengine/particlesystem-mainmodule#useunscaledtime), [`Time`](/wasm/api/types/unityengine/time). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startColor
+
+`startColor` takes a `MinMaxGradient`. Two colors make each particle pick a random color between them, so a team flare mixes the team color with a lighter tint. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TeamFlare : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Color red = Color.red;
+    public Color blue = Color.blue;
+
+    [ExternallyVisible]
+    public void SetTeam(bool isRed)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        Color baseColor = isRed ? red : blue;
+        main.startColor = new ParticleSystem.MinMaxGradient(baseColor, Color.Lerp(baseColor, Color.white, 0.5f));
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MinMaxGradient`](/wasm/api/types/unityengine/particlesystem-minmaxgradient). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startDelay
+
+`startDelay` with two constants waits a random time in that range before the system starts emitting, so several firework systems sharing this script go off out of sync. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StaggeredFireworks : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public AudioSource launch;
+
+    [ExternallyVisible]
+    public void Launch()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startDelay = new ParticleSystem.MinMaxCurve(0f, 1.5f);
+        effect.Play();
+        launch.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startDelayMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#startdelaymultiplier), [`AudioSource.Play`](/wasm/api/types/unityengine/audiosource#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startDelayMultiplier
+
+`startDelayMultiplier` scales the start delay curve; with a constant delay of 1 it equals the delay in seconds, which is easy to drive from a UnityEvent argument. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DelayedSpark : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetDelay(float seconds)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startDelayMultiplier = Mathf.Max(0f, seconds);
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startDelay`](/wasm/api/types/unityengine/particlesystem-mainmodule#startdelay), [`ParticleSystem.Play`](/wasm/api/types/unityengine/particlesystem#play). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startLifetime
+
+`startLifetime` is how long each particle lives. Longer, slightly randomised lifetimes turn a thin wisp into a thick smoke column. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmokeLength : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public float shortLife = 1f;
+    public float longLife = 6f;
+
+    [ExternallyVisible]
+    public void SetThick(bool thick)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startLifetime = thick
+            ? new ParticleSystem.MinMaxCurve(longLife * 0.8f, longLife)
+            : new ParticleSystem.MinMaxCurve(shortLife);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startLifetimeMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#startlifetimemultiplier), [`ParticleSystem.MainModule.maxParticles`](/wasm/api/types/unityengine/particlesystem-mainmodule#maxparticles). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startLifetimeMultiplier
+
+`startLifetimeMultiplier` scales the configured lifetime curve, so the flame gets taller as the fuel slider rises while keeping its randomness. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class FlameByFuel : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Slider fuel;
+
+    void Update()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startLifetimeMultiplier = Mathf.Lerp(0.2f, 1.5f, fuel.value);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startLifetime`](/wasm/api/types/unityengine/particlesystem-mainmodule#startlifetime), [`Slider.value`](/wasm/api/types/unityengine-ui/slider#value). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startRotation
+
+`startRotation` is in radians, so a range from 0 to two pi gives every debris particle a random facing before 30 of them are emitted. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RandomDebris : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Explode()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        effect.Emit(30);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotation3d), [`ParticleSystem.Emit`](/wasm/api/types/unityengine/particlesystem#emit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startRotation3D
+
+`startRotation3D` switches from a single rotation to separate X, Y and Z rotations, which mesh particles such as coins need to land at random angles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TumblingCoins : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Spill()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startRotation3D = true;
+        main.startRotationX = new ParticleSystem.MinMaxCurve(0f, Mathf.PI);
+        main.startRotationY = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI);
+        effect.Emit(20);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startRotationX`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotationx), [`ParticleSystem.MainModule.startRotationY`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotationy), [`ParticleSystem.MainModule.startRotationZ`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotationz). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startRotationMultiplier
+
+`startRotationMultiplier` scales the 2D start rotation; with a constant curve it is the rotation in radians, so the script converts the degrees passed in from a UI control. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinScale : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetSpin(float degrees)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startRotation3D = false;
+        main.startRotationMultiplier = degrees * Mathf.Deg2Rad;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startRotation`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startRotationX
+
+`startRotationX` sets the start pitch of mesh particles in radians and only applies while `startRotation3D` is on. This gives each falling card a random pitch between the two inspector angles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RotationXSetter : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public float minDegrees = 0f;
+    public float maxDegrees = 90f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startRotation3D = true;
+        main.startRotationX = new ParticleSystem.MinMaxCurve(minDegrees * Mathf.Deg2Rad, maxDegrees * Mathf.Deg2Rad);
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotation3d), [`ParticleSystem.MainModule.startRotationXMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotationxmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startRotationXMultiplier
+
+`startRotationXMultiplier` scales the X start rotation curve without replacing it, handy for a slider that tilts every new particle around the X axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RotationXScale : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetDegrees(float degrees)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startRotation3D = true;
+        main.startRotationXMultiplier = degrees * Mathf.Deg2Rad;
+        Debug.Log($"X start rotation now {main.startRotationXMultiplier} rad");
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startRotationX`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotationx), [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotation3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startRotationY
+
+`startRotationY` sets the start yaw of mesh particles in radians and only applies while `startRotation3D` is on. This gives each falling card a random yaw between the two inspector angles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RotationYSetter : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public float minDegrees = 0f;
+    public float maxDegrees = 90f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startRotation3D = true;
+        main.startRotationY = new ParticleSystem.MinMaxCurve(minDegrees * Mathf.Deg2Rad, maxDegrees * Mathf.Deg2Rad);
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotation3d), [`ParticleSystem.MainModule.startRotationYMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotationymultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startRotationYMultiplier
+
+`startRotationYMultiplier` scales the Y start rotation curve without replacing it, handy for a slider that tilts every new particle around the Y axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RotationYScale : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetDegrees(float degrees)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startRotation3D = true;
+        main.startRotationYMultiplier = degrees * Mathf.Deg2Rad;
+        Debug.Log($"Y start rotation now {main.startRotationYMultiplier} rad");
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startRotationY`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotationy), [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotation3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startRotationZ
+
+`startRotationZ` sets the start roll of mesh particles in radians and only applies while `startRotation3D` is on. This gives each falling card a random roll between the two inspector angles. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RotationZSetter : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public float minDegrees = 0f;
+    public float maxDegrees = 90f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startRotation3D = true;
+        main.startRotationZ = new ParticleSystem.MinMaxCurve(minDegrees * Mathf.Deg2Rad, maxDegrees * Mathf.Deg2Rad);
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotation3d), [`ParticleSystem.MainModule.startRotationZMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotationzmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startRotationZMultiplier
+
+`startRotationZMultiplier` scales the Z start rotation curve without replacing it, handy for a slider that tilts every new particle around the Z axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RotationZScale : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetDegrees(float degrees)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startRotation3D = true;
+        main.startRotationZMultiplier = degrees * Mathf.Deg2Rad;
+        Debug.Log($"Z start rotation now {main.startRotationZMultiplier} rad");
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startRotationZ`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotationz), [`ParticleSystem.MainModule.startRotation3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startrotation3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSize
+
+`startSize` is a `MinMaxCurve` in metres. Switching between two ranges gives a bubble machine a small and a big setting, each with random variation. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BubbleSizes : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetBig(bool big)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startSize3D = false;
+        main.startSize = big ? new ParticleSystem.MinMaxCurve(0.2f, 0.4f) : new ParticleSystem.MinMaxCurve(0.02f, 0.06f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSizeMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsizemultiplier), [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSize3D
+
+With `startSize3D` on, the X, Y and Z sizes are set separately, here making thin, tall raindrops out of a mesh or billboard particle. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StretchedRain : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startSize3D = true;
+        main.startSizeX = new ParticleSystem.MinMaxCurve(0.01f);
+        main.startSizeY = new ParticleSystem.MinMaxCurve(0.3f, 0.5f);
+        main.startSizeZ = new ParticleSystem.MinMaxCurve(0.01f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSizeX`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsizex), [`ParticleSystem.MainModule.startSizeY`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsizey), [`ParticleSystem.MainModule.startSizeZ`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsizez). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSizeMultiplier
+
+`startSizeMultiplier` scales the start size curve. Making new particles bigger as the reference object moves away keeps a distant beacon readable without changing its shape. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeByDistance : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Transform player;
+
+    void Update()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        float distance = Vector3.Distance(player.position, effect.transform.position);
+        main.startSizeMultiplier = Mathf.Clamp(distance * 0.05f, 0.1f, 1f);
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSize`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSizeX
+
+`startSizeX` is the start size along X and only takes effect while `startSize3D` is on; here each new particle gets a random X size between the inspector values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeXRange : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public float min = 0.05f;
+    public float max = 0.2f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startSize3D = true;
+        main.startSizeX = new ParticleSystem.MinMaxCurve(min, max);
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize3d), [`ParticleSystem.MainModule.startSizeXMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsizexmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSizeXMultiplier
+
+`startSizeXMultiplier` scales only the X size curve, so a slider can stretch new particles along one axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeXScale : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetScale(float scale)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startSize3D = true;
+        main.startSizeXMultiplier = Mathf.Max(0.01f, scale);
+        Debug.Log($"X size multiplier {main.startSizeXMultiplier}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSizeX`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsizex), [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSizeY
+
+`startSizeY` is the start size along Y and only takes effect while `startSize3D` is on; here each new particle gets a random Y size between the inspector values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeYRange : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public float min = 0.05f;
+    public float max = 0.2f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startSize3D = true;
+        main.startSizeY = new ParticleSystem.MinMaxCurve(min, max);
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize3d), [`ParticleSystem.MainModule.startSizeYMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsizeymultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSizeYMultiplier
+
+`startSizeYMultiplier` scales only the Y size curve, so a slider can stretch new particles along one axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeYScale : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetScale(float scale)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startSize3D = true;
+        main.startSizeYMultiplier = Mathf.Max(0.01f, scale);
+        Debug.Log($"Y size multiplier {main.startSizeYMultiplier}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSizeY`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsizey), [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSizeZ
+
+`startSizeZ` is the start size along Z and only takes effect while `startSize3D` is on; here each new particle gets a random Z size between the inspector values. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeZRange : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public float min = 0.05f;
+    public float max = 0.2f;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startSize3D = true;
+        main.startSizeZ = new ParticleSystem.MinMaxCurve(min, max);
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize3d), [`ParticleSystem.MainModule.startSizeZMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsizezmultiplier). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSizeZMultiplier
+
+`startSizeZMultiplier` scales only the Z size curve, so a slider can stretch new particles along one axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizeZScale : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void SetScale(float scale)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startSize3D = true;
+        main.startSizeZMultiplier = Mathf.Max(0.01f, scale);
+        Debug.Log($"Z size multiplier {main.startSizeZMultiplier}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSizeZ`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsizez), [`ParticleSystem.MainModule.startSize3D`](/wasm/api/types/unityengine/particlesystem-mainmodule#startsize3d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSpeed
+
+`startSpeed` is the speed in metres per second along the emission direction. The nozzle switches between a gentle shower and a jet and changes the spray sound pitch to match. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HoseNozzle : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public AudioSource spray;
+
+    [ExternallyVisible]
+    public void SetJet(bool jet)
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startSpeed = jet ? new ParticleSystem.MinMaxCurve(12f, 14f) : new ParticleSystem.MinMaxCurve(2f, 4f);
+        spray.pitch = jet ? 1.3f : 0.9f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSpeedMultiplier`](/wasm/api/types/unityengine/particlesystem-mainmodule#startspeedmultiplier), [`AudioSource.pitch`](/wasm/api/types/unityengine/audiosource#pitch). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### startSpeedMultiplier
+
+`startSpeedMultiplier` scales the speed curve. The faster the fan Rigidbody spins, the faster new air particles leave it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlowerFan : WasmBehaviour
+{
+    public ParticleSystem effect;
+    public Rigidbody fan;
+
+    void Update()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.startSpeedMultiplier = 2f + fan.angularVelocity.magnitude * 0.5f;
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.startSpeed`](/wasm/api/types/unityengine/particlesystem-mainmodule#startspeed), [`Rigidbody.angularVelocity`](/wasm/api/types/unityengine/rigidbody#angularvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### stopAction
+
+`stopAction` runs when a non looping system finishes. `Disable` turns the GameObject off again, so the puff object is reusable: the button reactivates it and plays it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OneShotPuff : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Puff()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        effect.gameObject.SetActive(true);
+        main.loop = false;
+        main.stopAction = ParticleSystemStopAction.Disable;
+        effect.Play();
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.loop`](/wasm/api/types/unityengine/particlesystem-mainmodule#loop), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+### useUnscaledTime
+
+`useUnscaledTime` makes the system run on real time, so menu sparkles keep moving even if the world sets `Time.timeScale` to zero for a pause. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MenuSparkles : WasmBehaviour
+{
+    public ParticleSystem effect;
+
+    [ExternallyVisible]
+    public void Apply()
+    {
+        ParticleSystem.MainModule main = effect.main;
+        main.useUnscaledTime = true;
+        Debug.Log($"Sparkles ignore timeScale: {main.useUnscaledTime}");
+    }
+}
+```
+
+Combine with [`ParticleSystem.MainModule.simulationSpeed`](/wasm/api/types/unityengine/particlesystem-mainmodule#simulationspeed), [`Time.timeScale`](/wasm/api/types/unityengine/time#timescale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+
+## Combine with
+
+These are often used together with this type: [`ParticleSystem.MinMaxCurve`](/wasm/api/types/unityengine/particlesystem-minmaxcurve), [`ParticleSystem.MinMaxGradient`](/wasm/api/types/unityengine/particlesystem-minmaxgradient), [`ParticleSystem.EmissionModule`](/wasm/api/types/unityengine/particlesystem-emissionmodule).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

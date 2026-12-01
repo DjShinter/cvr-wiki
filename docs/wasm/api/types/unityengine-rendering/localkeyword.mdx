@@ -1,0 +1,277 @@
+---
+title: "LocalKeyword"
+description: "UnityEngine.Rendering.LocalKeyword for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.Rendering"]
+---
+
+TL;DR: A keyword that belongs to one shader, created with `new LocalKeyword(shader, name)` and toggled on a material with `SetKeyword`. Faster and safer than string keywords. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.Rendering.LocalKeyword](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Switch a material variant** (prop script). The keyword is looked up once against the material shader. `isValid` is false when the shader has no such keyword, so the toggle safely does nothing.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class GlowVariant : WasmBehaviour
+{
+    public Renderer target;
+    private LocalKeyword glow;
+    private Material material;
+
+    void Start()
+    {
+        material = target.material;
+        glow = new LocalKeyword(material.shader, "_EMISSION");
+        Debug.Log($"{glow.name}: valid {glow.isValid}, type {glow.type}");
+    }
+
+    [ExternallyVisible]
+    public void SetGlow(bool on)
+    {
+        if (glow.isValid) material.SetKeyword(in glow, on);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`Equals`](#equals) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetHashCode`](#gethashcode) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`isDynamic`](#isdynamic) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`isOverridable`](#isoverridable) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`isValid`](#isvalid) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`name`](#name) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`ToString`](#tostring) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`type`](#type) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### Equals
+
+Two LocalKeywords are equal only when they have the same name in the same shader. Keywords from different shaders are never equal even with matching names. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SameKeyword : WasmBehaviour
+{
+    public Renderer a;
+    public Renderer b;
+
+    void Start()
+    {
+        LocalKeyword ka = new LocalKeyword(a.sharedMaterial.shader, "_EMISSION");
+        LocalKeyword kb = new LocalKeyword(b.sharedMaterial.shader, "_EMISSION");
+        Debug.Log(ka.Equals(kb) ? "Both use the same shader keyword" : "Different shaders, different keywords");
+    }
+}
+```
+
+Combine with [`LocalKeyword.name`](/wasm/api/types/unityengine-rendering/localkeyword#name), [`Material.SetKeyword`](/wasm/api/types/unityengine/material#setkeyword). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword/equals).
+
+### GetHashCode
+
+`GetHashCode` together with `Equals` lets keywords be stored in a HashSet or used as dictionary keys. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordSet : WasmBehaviour
+{
+    public Renderer target;
+    private readonly System.Collections.Generic.HashSet<LocalKeyword> seen = new System.Collections.Generic.HashSet<LocalKeyword>();
+
+    void Start()
+    {
+        foreach (LocalKeyword k in target.sharedMaterial.enabledKeywords)
+            if (seen.Add(k)) Debug.Log($"{k.name} hash {k.GetHashCode()}");
+    }
+}
+```
+
+Combine with [`LocalKeyword.Equals`](/wasm/api/types/unityengine-rendering/localkeyword#equals), [`Material.enabledKeywords`](/wasm/api/types/unityengine/material#enabledkeywords). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword/gethashcode).
+
+### isDynamic
+
+`isDynamic` is true for keywords declared as dynamic branches. Non dynamic keywords switch to another compiled variant, which can be missing if it was stripped. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class DynamicCheck : WasmBehaviour
+{
+    public Renderer target;
+    public string keyword = "_EMISSION";
+
+    void Start()
+    {
+        LocalKeyword k = new LocalKeyword(target.sharedMaterial.shader, keyword);
+        if (!k.isDynamic) Debug.Log($"{k.name} is compiled as variants; switching it changes the shader variant");
+    }
+}
+```
+
+Combine with [`LocalKeyword.type`](/wasm/api/types/unityengine-rendering/localkeyword#type), [`Material.SetKeyword`](/wasm/api/types/unityengine/material#setkeyword). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword/isdynamic).
+
+### isOverridable
+
+`isOverridable` is true when a global keyword with the same name can override this one, as with Unity's built in fog keywords. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class GlobalOverride : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        LocalKeyword fog = new LocalKeyword(target.sharedMaterial.shader, "FOG_LINEAR");
+        Debug.Log($"{fog.name} overridable by global keyword: {fog.isOverridable}");
+    }
+}
+```
+
+Combine with [`GlobalKeyword`](/wasm/api/types/unityengine-rendering/globalkeyword), [`LocalKeyword.type`](/wasm/api/types/unityengine-rendering/localkeyword#type). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword/isoverridable).
+
+### isValid
+
+`isValid` is false when the shader does not declare the keyword. Checking it first avoids silently doing nothing with a typo. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class SafeToggle : WasmBehaviour
+{
+    public Renderer target;
+    public string keyword = "_ALPHATEST_ON";
+
+    [ExternallyVisible]
+    public void Toggle()
+    {
+        Material m = target.material;
+        LocalKeyword k = new LocalKeyword(m.shader, keyword);
+        if (!k.isValid) { Debug.LogWarning(keyword + " does not exist in " + m.shader.name); return; }
+        m.SetKeyword(in k, !m.IsKeywordEnabled(in k));
+    }
+}
+```
+
+Combine with [`Material.SetKeyword`](/wasm/api/types/unityengine/material#setkeyword), [`Material.IsKeywordEnabled`](/wasm/api/types/unityengine/material#iskeywordenabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword/isvalid).
+
+### name
+
+`name` is the keyword string. Walking the shader's keyword space lists every keyword the shader declares. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordSpaceDump : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        foreach (LocalKeyword k in target.sharedMaterial.shader.keywordSpace.keywords)
+            Debug.Log($"{k.name} ({k.type})");
+    }
+}
+```
+
+Combine with [`LocalKeywordSpace`](/wasm/api/types/unityengine-rendering/localkeywordspace), [`LocalKeyword.type`](/wasm/api/types/unityengine-rendering/localkeyword#type). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword/name).
+
+### ToString
+
+`ToString` returns the keyword name, so it can be printed directly. The label lists every keyword enabled on the material. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class KeywordList : WasmBehaviour
+{
+    public Renderer target;
+    public TMPro.TMP_Text info;
+
+    void Start()
+    {
+        string text = "";
+        foreach (LocalKeyword k in target.sharedMaterial.enabledKeywords) text += k.ToString() + "\n";
+        info.text = text;
+    }
+}
+```
+
+Combine with [`Material.enabledKeywords`](/wasm/api/types/unityengine/material#enabledkeywords), [`LocalKeyword.name`](/wasm/api/types/unityengine-rendering/localkeyword#name). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword/tostring).
+
+### type
+
+`type` tells user defined keywords from ones Unity sets itself, such as lighting or fog keywords, which scripts should usually leave alone. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using WasmScripting;
+
+public partial class BuiltinKeywords : WasmBehaviour
+{
+    public Renderer target;
+
+    void Start()
+    {
+        foreach (LocalKeyword k in target.sharedMaterial.enabledKeywords)
+            if (k.type != ShaderKeywordType.UserDefined) Debug.Log($"{k.name} comes from Unity: {k.type}");
+    }
+}
+```
+
+Combine with [`LocalKeyword.isOverridable`](/wasm/api/types/unityengine-rendering/localkeyword#isoverridable). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendering/localkeyword/type).
+
+## Combine with
+
+These are often used together with this type: [`Material.SetKeyword`](/wasm/api/types/unityengine/material#setkeyword), [`LocalKeywordSpace`](/wasm/api/types/unityengine-rendering/localkeywordspace), [`Shader`](/wasm/api/types/unityengine/shader).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

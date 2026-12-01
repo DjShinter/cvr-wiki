@@ -1,0 +1,77 @@
+{
+  "type": "UnityEngine.Rendering.SphericalHarmonicsL2",
+  "summary": "Low frequency lighting stored as spherical harmonics, the format of light probes and the ambient probe. Read `RenderSettings.ambientProbe`, edit it and assign it back in a world.",
+  "example": {
+    "title": "Tint ambient lighting from a script",
+    "target": "world",
+    "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class AmbientMood : WasmBehaviour\n{\n    public Color sky = new Color(0.4f, 0.5f, 0.8f);\n    public Light sun;\n\n    [ExternallyVisible]\n    public void ApplyMood()\n    {\n        SphericalHarmonicsL2 sh = new SphericalHarmonicsL2();\n        sh.Clear();\n        sh.AddAmbientLight(sky * 0.6f);\n        sh.AddDirectionalLight(-sun.transform.forward, sun.color, 0.4f);\n        RenderSettings.ambientMode = AmbientMode.Custom;\n        RenderSettings.ambientProbe = sh;\n        Debug.Log($\"Red DC term {sh[0, 0]:F2}\");\n    }\n}\n",
+    "explanation": "A world lighting preset builds ambient light from a flat sky color plus a soft contribution from the sun direction and assigns it as the ambient probe."
+  },
+  "combine": [
+    "UnityEngine.RenderSettings.ambientProbe",
+    "UnityEngine.LightProbes"
+  ],
+  "members": {
+    "AddAmbientLight": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class FlatAmbient : WasmBehaviour\n{\n    public Color ambient = new Color(0.3f, 0.3f, 0.35f);\n\n    [ExternallyVisible]\n    public void Apply()\n    {\n        SphericalHarmonicsL2 sh = new SphericalHarmonicsL2();\n        sh.Clear();\n        sh.AddAmbientLight(ambient);\n        RenderSettings.ambientMode = AmbientMode.Custom;\n        RenderSettings.ambientProbe = sh;\n    }\n}\n",
+      "explanation": "`AddAmbientLight` adds the same light from every direction. On its own it gives flat ambient lighting, applied through the world's ambient probe.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientProbe",
+        "UnityEngine.Rendering.SphericalHarmonicsL2.AddDirectionalLight"
+      ]
+    },
+    "AddDirectionalLight": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class SunsetAmbient : WasmBehaviour\n{\n    public Light sun;\n\n    void Update()\n    {\n        SphericalHarmonicsL2 sh = new SphericalHarmonicsL2();\n        sh.AddAmbientLight(new Color(0.05f, 0.05f, 0.08f));\n        sh.AddDirectionalLight(-sun.transform.forward, sun.color, sun.intensity * 0.3f);\n        RenderSettings.ambientMode = AmbientMode.Custom;\n        RenderSettings.ambientProbe = sh;\n    }\n}\n",
+      "explanation": "`AddDirectionalLight` adds light from one direction. Following the sun keeps ambient light warm on the sunny side as the day cycle turns.",
+      "combine": [
+        "UnityEngine.Rendering.SphericalHarmonicsL2.AddAmbientLight",
+        "UnityEngine.Light"
+      ]
+    },
+    "Clear": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class BlackoutAmbient : WasmBehaviour\n{\n    [ExternallyVisible]\n    public void Blackout()\n    {\n        SphericalHarmonicsL2 sh = RenderSettings.ambientProbe;\n        sh.Clear();\n        RenderSettings.ambientMode = AmbientMode.Custom;\n        RenderSettings.ambientProbe = sh;\n    }\n}\n",
+      "explanation": "`Clear` sets every coefficient to zero, which means no ambient light at all. A power cut event uses it to make the world go dark apart from real lights.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientProbe"
+      ]
+    },
+    "Equals": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class AmbientChanged : WasmBehaviour\n{\n    private SphericalHarmonicsL2 last;\n\n    void Start()\n    {\n        last = RenderSettings.ambientProbe;\n    }\n\n    void Update()\n    {\n        SphericalHarmonicsL2 now = RenderSettings.ambientProbe;\n        if (!now.Equals(last)) Debug.Log(\"Ambient lighting changed\");\n        last = now;\n    }\n}\n",
+      "explanation": "`Equals` compares all 27 coefficients, so it notices when another script changes the ambient probe.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientProbe",
+        "UnityEngine.Rendering.SphericalHarmonicsL2.GetHashCode"
+      ]
+    },
+    "Evaluate": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class AmbientAtDirection : WasmBehaviour\n{\n    public Light bounceLight;\n\n    void Start()\n    {\n        Vector3[] dirs = { Vector3.up, Vector3.down };\n        Color[] results = new Color[2];\n        RenderSettings.ambientProbe.Evaluate(dirs, results);\n        bounceLight.color = results[1];\n        Debug.Log($\"Sky {results[0]}, ground {results[1]}\");\n    }\n}\n",
+      "explanation": "`Evaluate` returns the ambient color seen in each direction. The ground color is used to tint a bounce light under a stage.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientProbe",
+        "UnityEngine.Light.color"
+      ]
+    },
+    "GetHashCode": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class AmbientFingerprint : WasmBehaviour\n{\n    void Start()\n    {\n        SphericalHarmonicsL2 sh = RenderSettings.ambientProbe;\n        Debug.Log($\"Ambient probe hash {sh.GetHashCode()}\");\n    }\n}\n",
+      "explanation": "`GetHashCode` gives a quick fingerprint of the ambient lighting, handy for logging which lighting preset is active.",
+      "combine": [
+        "UnityEngine.Rendering.SphericalHarmonicsL2.Equals"
+      ]
+    },
+    "Item": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class BoostRedAmbient : WasmBehaviour\n{\n    public float boost = 1.5f;\n\n    [ExternallyVisible]\n    public void RedAlert()\n    {\n        SphericalHarmonicsL2 sh = RenderSettings.ambientProbe;\n        // The Item indexer reads and writes one coefficient: sh[rgb, coefficient]\n        for (int c = 0; c < 9; c++) sh[0, c] *= boost;\n        RenderSettings.ambientMode = AmbientMode.Custom;\n        RenderSettings.ambientProbe = sh;\n    }\n}\n",
+      "explanation": "The indexer `sh[rgb, coefficient]` reads and writes single coefficients; channel 0 is red. Scaling the red channel tints all ambient light red for an alarm.",
+      "combine": [
+        "UnityEngine.RenderSettings.ambientProbe",
+        "UnityEngine.Rendering.SphericalHarmonicsL2.Evaluate"
+      ]
+    }
+  }
+}

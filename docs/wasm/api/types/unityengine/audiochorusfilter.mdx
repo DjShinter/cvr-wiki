@@ -1,0 +1,234 @@
+---
+title: "AudioChorusFilter"
+description: "UnityEngine.AudioChorusFilter for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: An audio filter that thickens a sound by mixing in delayed, modulated copies of it. Put it on an object with an `AudioSource`. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.AudioChorusFilter](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiochorusfilter) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Underwater warble on a radio** (prop script). Fades in a heavy, fast chorus when the radio prop sinks below a water level so the music warbles underwater, and back out when it surfaces.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WarbleRadio : WasmBehaviour
+{
+    public AudioChorusFilter chorus;
+    public Transform waterLevel;
+
+    void Update()
+    {
+        bool underwater = transform.position.y < waterLevel.position.y;
+        float target = underwater ? 1f : 0f;
+        chorus.wetMix1 = Mathf.MoveTowards(chorus.wetMix1, 0.5f * target, Time.deltaTime);
+        chorus.wetMix2 = chorus.wetMix1;
+        chorus.dryMix = 1f - chorus.wetMix1;
+        chorus.rate = underwater ? 1.5f : 0.8f;
+        chorus.depth = underwater ? 0.6f : 0.03f;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`delay`](#delay) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`depth`](#depth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`dryMix`](#drymix) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rate`](#rate) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wetMix1`](#wetmix1) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wetMix2`](#wetmix2) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`wetMix3`](#wetmix3) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### delay
+
+`delay` is the chorus delay in milliseconds (0.1 to 100). Short delays thicken a voice, longer ones sound like doubled tracks. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoubleTracker : WasmBehaviour
+{
+    public AudioChorusFilter chorus;
+
+    [ExternallyVisible]
+    public void SetThickness(float t)
+    {
+        chorus.delay = Mathf.Lerp(5f, 40f, t);
+    }
+}
+```
+
+Combine with [`AudioChorusFilter.rate`](/wasm/api/types/unityengine/audiochorusfilter#rate), [`AudioChorusFilter.depth`](/wasm/api/types/unityengine/audiochorusfilter#depth). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiochorusfilter/delay).
+
+### depth
+
+`depth` (0 to 1) is how far the delay is modulated. Slowly swinging it makes a radio prop sound seasick. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SeasickRadio : WasmBehaviour
+{
+    public AudioChorusFilter chorus;
+
+    void Update()
+    {
+        chorus.depth = Mathf.Lerp(0f, 0.8f, Mathf.Abs(Mathf.Sin(Time.time * 0.2f)));
+    }
+}
+```
+
+Combine with [`AudioChorusFilter.rate`](/wasm/api/types/unityengine/audiochorusfilter#rate), [`AudioChorusFilter.delay`](/wasm/api/types/unityengine/audiochorusfilter#delay). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiochorusfilter/depth).
+
+### dryMix
+
+`dryMix` is the level of the unprocessed signal. A single knob trades dry for wet. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WetDryKnob : WasmBehaviour
+{
+    public AudioChorusFilter chorus;
+
+    [ExternallyVisible]
+    public void SetMix(float wet)
+    {
+        chorus.dryMix = 1f - wet;
+        chorus.wetMix1 = wet;
+    }
+}
+```
+
+Combine with [`AudioChorusFilter.wetMix1`](/wasm/api/types/unityengine/audiochorusfilter#wetmix1), [`AudioSource`](/wasm/api/types/unityengine/audiosource). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiochorusfilter/drymix).
+
+### rate
+
+`rate` is the modulation speed in hertz. Fast rates turn chorus into vibrato. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VibratoSpeed : WasmBehaviour
+{
+    public AudioChorusFilter chorus;
+
+    [ExternallyVisible]
+    public void SetRate(float r)
+    {
+        chorus.rate = Mathf.Lerp(0.1f, 5f, r);
+    }
+}
+```
+
+Combine with [`AudioChorusFilter.depth`](/wasm/api/types/unityengine/audiochorusfilter#depth), [`AudioChorusFilter.delay`](/wasm/api/types/unityengine/audiochorusfilter#delay). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiochorusfilter/rate).
+
+### wetMix1
+
+`wetMix1` is the level of the first chorus tap. Mixing in more taps makes a fuller ensemble sound. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChorusTap1 : WasmBehaviour
+{
+    public AudioChorusFilter chorus;
+
+    [ExternallyVisible]
+    public void SetTap(float level)
+    {
+        chorus.wetMix1 = Mathf.Clamp01(level);
+        chorus.dryMix = 1f - level * 0.5f;
+    }
+}
+```
+
+Combine with [`AudioChorusFilter.dryMix`](/wasm/api/types/unityengine/audiochorusfilter#drymix), [`AudioChorusFilter.wetMix2`](/wasm/api/types/unityengine/audiochorusfilter#wetmix2). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiochorusfilter/wetmix1).
+
+### wetMix2
+
+`wetMix2` is the level of the second, 90 degree phase shifted chorus tap. Mixing in more taps makes a fuller ensemble sound. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChorusTap2 : WasmBehaviour
+{
+    public AudioChorusFilter chorus;
+
+    [ExternallyVisible]
+    public void SetTap(float level)
+    {
+        chorus.wetMix2 = Mathf.Clamp01(level);
+        chorus.dryMix = 1f - level * 0.5f;
+    }
+}
+```
+
+Combine with [`AudioChorusFilter.dryMix`](/wasm/api/types/unityengine/audiochorusfilter#drymix), [`AudioChorusFilter.wetMix1`](/wasm/api/types/unityengine/audiochorusfilter#wetmix1). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiochorusfilter/wetmix2).
+
+### wetMix3
+
+`wetMix3` is the level of the third, 180 degree phase shifted chorus tap. Mixing in more taps makes a fuller ensemble sound. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChorusTap3 : WasmBehaviour
+{
+    public AudioChorusFilter chorus;
+
+    [ExternallyVisible]
+    public void SetTap(float level)
+    {
+        chorus.wetMix3 = Mathf.Clamp01(level);
+        chorus.dryMix = 1f - level * 0.5f;
+    }
+}
+```
+
+Combine with [`AudioChorusFilter.dryMix`](/wasm/api/types/unityengine/audiochorusfilter#drymix), [`AudioChorusFilter.wetMix1`](/wasm/api/types/unityengine/audiochorusfilter#wetmix1). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiochorusfilter/wetmix3).
+
+## Combine with
+
+These are often used together with this type: [`AudioSource`](/wasm/api/types/unityengine/audiosource), [`AudioLowPassFilter`](/wasm/api/types/unityengine/audiolowpassfilter), [`AudioEchoFilter`](/wasm/api/types/unityengine/audioechofilter).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

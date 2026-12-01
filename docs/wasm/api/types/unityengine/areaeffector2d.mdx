@@ -1,0 +1,240 @@
+---
+title: "AreaEffector2D"
+description: "UnityEngine.AreaEffector2D for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A 2D effector that pushes 2D bodies inside its trigger collider in one direction, with drag. Use it for wind zones and conveyor style areas in 2D minigames; 2D physics components are only kept in worlds. It has 7 bound members and works in worlds and props. Of these, 2 members are world-only, so props and avatars get a stub that does nothing. In avatars, 5 members throw in the current game build and none run.
+
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.AreaEffector2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Gusting wind in a 2D arcade game** (world script). Blows everything in the trigger area to the right with a strength that swells and fades over a few seconds. The effector's collider needs Used By Effector and Is Trigger turned on. Set the effector's Linear Drag in the inspector, because `drag` is not bound in the current game build.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WindGusts : WasmBehaviour
+{
+    public AreaEffector2D wind;
+    public float baseForce = 3f;
+    public float gustForce = 8f;
+    public float gustPeriod = 4f;
+
+    void Start()
+    {
+        wind.useGlobalAngle = true;
+        wind.forceAngle = 0f;
+        wind.forceTarget = EffectorSelection2D.Rigidbody;
+    }
+
+    void Update()
+    {
+        float gust = Mathf.PingPong(Time.time / gustPeriod, 1f);
+        wind.forceMagnitude = Mathf.Lerp(baseForce, gustForce, gust * gust);
+        wind.forceVariation = gust;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`angularDrag`](#angulardrag) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`drag`](#drag) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`forceAngle`](#forceangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`forceMagnitude`](#forcemagnitude) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`forceTarget`](#forcetarget) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`forceVariation`](#forcevariation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useGlobalAngle`](#useglobalangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### angularDrag
+
+`angularDrag` is not bound in the current game build, so the call does nothing and returns a default value. Set Angular Drag on the effector in the inspector, or damp rotation from a script on the trigger object by scaling each body's `angularVelocity` down while it stays inside, so floating crates in a water zone stop spinning quickly. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WaterSpin : WasmBehaviour
+{
+    public float spinDamping = 3f;
+
+    void OnTriggerStay2D(Collider2D other)
+    {
+        Rigidbody2D body = other.attachedRigidbody;
+        if (body == null) return;
+        body.angularVelocity *= Mathf.Clamp01(1f - spinDamping * Time.fixedDeltaTime);
+    }
+}
+```
+
+Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbody2d#angularvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/angulardrag).
+
+### drag
+
+`drag` is not bound in the current game build, so the call does nothing and returns a default value. Set Linear Drag in the inspector instead: here two effectors on the same patch of ground have a force of zero and different drag values, and the script enables one of them to turn the ground into slow mud. (world script)
+
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MudZone : WasmBehaviour
+{
+    public AreaEffector2D wetMud;
+    public AreaEffector2D dryMud;
+
+    [ExternallyVisible]
+    public void SetWet(bool wet)
+    {
+        wetMud.enabled = wet;
+        dryMud.enabled = !wet;
+    }
+}
+```
+
+Combine with [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled), [`AreaEffector2D.forceMagnitude`](/wasm/api/types/unityengine/areaeffector2d#forcemagnitude). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/drag).
+
+### forceAngle
+
+`forceAngle` is the direction of the force in degrees. Turning it slowly makes the wind sweep around the arena. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RotatingWind : WasmBehaviour
+{
+    public AreaEffector2D wind;
+    public float degreesPerSecond = 20f;
+
+    void Update()
+    {
+        wind.useGlobalAngle = true;
+        wind.forceAngle = (wind.forceAngle + degreesPerSecond * Time.deltaTime) % 360f;
+    }
+}
+```
+
+Combine with [`AreaEffector2D.useGlobalAngle`](/wasm/api/types/unityengine/areaeffector2d#useglobalangle), [`AreaEffector2D.forceMagnitude`](/wasm/api/types/unityengine/areaeffector2d#forcemagnitude). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/forceangle).
+
+### forceMagnitude
+
+`forceMagnitude` is the force applied along `forceAngle`. A slider wired to `SetSpeed` controls a conveyor belt; negative values run it backwards. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Conveyor : WasmBehaviour
+{
+    public AreaEffector2D belt;
+
+    [ExternallyVisible]
+    public void SetSpeed(float speed)
+    {
+        belt.forceMagnitude = speed;
+    }
+}
+```
+
+Combine with [`AreaEffector2D.forceAngle`](/wasm/api/types/unityengine/areaeffector2d#forceangle), [`Slider`](/wasm/api/types/unityengine-ui/slider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/forcemagnitude).
+
+### forceTarget
+
+`forceTarget` applies force at the collider position instead of the centre of mass, so the wind also spins boxes it pushes. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TumbleWind : WasmBehaviour
+{
+    public AreaEffector2D wind;
+
+    void Start()
+    {
+        wind.forceTarget = EffectorSelection2D.Collider;
+    }
+}
+```
+
+Combine with [`AreaEffector2D.forceMagnitude`](/wasm/api/types/unityengine/areaeffector2d#forcemagnitude). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/forcetarget).
+
+### forceVariation
+
+`forceVariation` randomises the force by up to the given amount each step, making an updraft gusty. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GustyUpdraft : WasmBehaviour
+{
+    public AreaEffector2D updraft;
+
+    void Start()
+    {
+        updraft.forceAngle = 90f;
+        updraft.forceMagnitude = 12f;
+        updraft.forceVariation = 4f;
+    }
+}
+```
+
+Combine with [`AreaEffector2D.forceMagnitude`](/wasm/api/types/unityengine/areaeffector2d#forcemagnitude), [`AreaEffector2D.forceAngle`](/wasm/api/types/unityengine/areaeffector2d#forceangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/forcevariation).
+
+### useGlobalAngle
+
+With `useGlobalAngle` off, `forceAngle` is relative to the effector's rotation, so rotating the fan object turns its airflow with it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LocalFan : WasmBehaviour
+{
+    public AreaEffector2D fan;
+
+    void Start()
+    {
+        fan.useGlobalAngle = false;
+        fan.forceAngle = 0f;
+    }
+}
+```
+
+Combine with [`AreaEffector2D.forceAngle`](/wasm/api/types/unityengine/areaeffector2d#forceangle), [`Transform.rotation`](/wasm/api/types/unityengine/transform#rotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/useglobalangle).
+
+## Combine with
+
+These are often used together with this type: [`Effector2D`](/wasm/api/types/unityengine/effector2d), [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

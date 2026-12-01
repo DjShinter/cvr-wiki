@@ -1,0 +1,347 @@
+---
+title: "SliderJoint2D"
+description: "UnityEngine.SliderJoint2D for ChilloutVR WASM scripts: 11 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Constrains a 2D body to slide along a line, with optional limits and a motor. Good for 2D pistons, drawers and elevators. It has 11 bound members and works in worlds and props. In avatars, 11 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.SliderJoint2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**A motorised 2D elevator** (world script). Buttons drive the joint motor up or down, and the limits stop the car at the ends of the shaft. `motor` is a struct, so it is copied, changed and assigned back.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Elevator2D : WasmBehaviour
+{
+    public SliderJoint2D slider;
+    public float speed = 2f;
+
+    [ExternallyVisible]
+    public void GoUp() { Drive(speed); }
+
+    [ExternallyVisible]
+    public void GoDown() { Drive(-speed); }
+
+    private void Drive(float s)
+    {
+        JointMotor2D motor = slider.motor;
+        motor.motorSpeed = s;
+        motor.maxMotorTorque = 500f;
+        slider.motor = motor;
+        slider.useMotor = true;
+        Debug.Log($"At {slider.jointTranslation:F2} of {slider.limits.max}, state {slider.limitState}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`angle`](#angle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`autoConfigureAngle`](#autoconfigureangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetMotorForce`](#getmotorforce) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`jointSpeed`](#jointspeed) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`jointTranslation`](#jointtranslation) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`limits`](#limits) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`limitState`](#limitstate) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`motor`](#motor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`referenceAngle`](#referenceangle) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`useLimits`](#uselimits) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`useMotor`](#usemotor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### angle
+
+angle is the direction of the slide axis in degrees. A 45 degree rail makes the cart slide diagonally. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DiagonalRail : WasmBehaviour
+{
+    public SliderJoint2D slider;
+
+    void Start()
+    {
+        slider.autoConfigureAngle = false;
+        slider.angle = 45f;
+    }
+}
+```
+
+Combine with [`SliderJoint2D.autoConfigureAngle`](/wasm/api/types/unityengine/sliderjoint2d#autoconfigureangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/angle).
+
+### autoConfigureAngle
+
+autoConfigureAngle points the slide axis from this body to the connected body automatically when the joint is set up. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AutoRail : WasmBehaviour
+{
+    public SliderJoint2D slider;
+
+    void Start()
+    {
+        slider.autoConfigureAngle = true;
+        Debug.Log("Rail angle set to " + slider.angle);
+    }
+}
+```
+
+Combine with [`SliderJoint2D.angle`](/wasm/api/types/unityengine/sliderjoint2d#angle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/autoconfigureangle).
+
+### GetMotorForce
+
+GetMotorForce returns the force the motor applied over the given time step. The lift shows how hard it works as boxes are stacked on it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LiftStrain : WasmBehaviour
+{
+    public SliderJoint2D slider;
+    public TMPro.TMP_Text label;
+
+    void FixedUpdate()
+    {
+        float f = slider.GetMotorForce(Time.fixedDeltaTime);
+        label.text = $"Motor force {f:F0}";
+    }
+}
+```
+
+Combine with [`SliderJoint2D.motor`](/wasm/api/types/unityengine/sliderjoint2d#motor), [`SliderJoint2D.useMotor`](/wasm/api/types/unityengine/sliderjoint2d#usemotor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/getmotorforce).
+
+### jointSpeed
+
+jointSpeed is how fast the joint slides, read only. A sliding door rumbles louder the faster it moves. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorSpeedSound : WasmBehaviour
+{
+    public SliderJoint2D slider;
+    public AudioSource rumble;
+
+    void Update()
+    {
+        rumble.volume = Mathf.Clamp01(Mathf.Abs(slider.jointSpeed) / 3f);
+    }
+}
+```
+
+Combine with [`SliderJoint2D.jointTranslation`](/wasm/api/types/unityengine/sliderjoint2d#jointtranslation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/jointspeed).
+
+### jointTranslation
+
+jointTranslation is the current position along the slide axis. Mapping it between the limits gives an open percentage for the door. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DoorOpenAmount : WasmBehaviour
+{
+    public SliderJoint2D slider;
+    public TMPro.TMP_Text label;
+
+    void Update()
+    {
+        float open = Mathf.InverseLerp(slider.limits.min, slider.limits.max, slider.jointTranslation);
+        label.text = $"{open * 100f:F0}% open";
+    }
+}
+```
+
+Combine with [`SliderJoint2D.limits`](/wasm/api/types/unityengine/sliderjoint2d#limits), [`SliderJoint2D.jointSpeed`](/wasm/api/types/unityengine/sliderjoint2d#jointspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/jointtranslation).
+
+### limits
+
+limits sets the minimum and maximum travel. It is a struct: copy, change and assign it back. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PistonRange : WasmBehaviour
+{
+    public SliderJoint2D slider;
+
+    [ExternallyVisible]
+    public void SetStroke(float length)
+    {
+        JointTranslationLimits2D l = slider.limits;
+        l.min = 0f;
+        l.max = Mathf.Max(0.1f, length);
+        slider.limits = l;
+        slider.useLimits = true;
+    }
+}
+```
+
+Combine with [`SliderJoint2D.useLimits`](/wasm/api/types/unityengine/sliderjoint2d#uselimits), [`JointTranslationLimits2D`](/wasm/api/types/unityengine/jointtranslationlimits2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/limits).
+
+### limitState
+
+limitState tells whether the joint rests against its lower or upper limit. A lamp turns red at either end stop. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class EndStopLamp : WasmBehaviour
+{
+    public SliderJoint2D slider;
+    public Renderer lamp;
+
+    void Update()
+    {
+        bool atEnd = slider.limitState == JointLimitState2D.LowerLimit || slider.limitState == JointLimitState2D.UpperLimit;
+        lamp.material.color = atEnd ? Color.red : Color.green;
+    }
+}
+```
+
+Combine with [`SliderJoint2D.limits`](/wasm/api/types/unityengine/sliderjoint2d#limits). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/limitstate).
+
+### motor
+
+motor holds the speed and maximum force of the slide motor. Copy it, set the values, and assign it back. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ConveyorSled : WasmBehaviour
+{
+    public SliderJoint2D slider;
+    public float speed = 1.5f;
+
+    [ExternallyVisible]
+    public void Run(bool forward)
+    {
+        JointMotor2D m = slider.motor;
+        m.motorSpeed = forward ? speed : -speed;
+        m.maxMotorTorque = 300f;
+        slider.motor = m;
+        slider.useMotor = true;
+    }
+}
+```
+
+Combine with [`SliderJoint2D.useMotor`](/wasm/api/types/unityengine/sliderjoint2d#usemotor), [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/motor).
+
+### referenceAngle
+
+referenceAngle is the angle between the two bodies that the joint keeps, read only. It is set from the bodies' rotation when the joint starts. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RailAngleLog : WasmBehaviour
+{
+    public SliderJoint2D slider;
+
+    void Start()
+    {
+        Debug.Log($"Rail at {slider.angle} degrees, reference angle {slider.referenceAngle}");
+    }
+}
+```
+
+Combine with [`SliderJoint2D.angle`](/wasm/api/types/unityengine/sliderjoint2d#angle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/referenceangle).
+
+### useLimits
+
+useLimits turns the translation limits on or off. Without limits the body can slide off the rail entirely. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FreeSlide : WasmBehaviour
+{
+    public SliderJoint2D slider;
+
+    [ExternallyVisible]
+    public void SetLimited(bool limited)
+    {
+        slider.useLimits = limited;
+    }
+}
+```
+
+Combine with [`SliderJoint2D.limits`](/wasm/api/types/unityengine/sliderjoint2d#limits). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/uselimits).
+
+### useMotor
+
+useMotor engages or releases the motor; when released, the body slides freely under gravity. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MotorClutch : WasmBehaviour
+{
+    public SliderJoint2D slider;
+
+    [ExternallyVisible]
+    public void SetEngaged(bool engaged)
+    {
+        slider.useMotor = engaged;
+    }
+}
+```
+
+Combine with [`SliderJoint2D.motor`](/wasm/api/types/unityengine/sliderjoint2d#motor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sliderjoint2d/usemotor).
+
+## Combine with
+
+These are often used together with this type: [`JointTranslationLimits2D`](/wasm/api/types/unityengine/jointtranslationlimits2d), [`JointMotor2D`](/wasm/api/types/unityengine/jointmotor2d), [`WheelJoint2D`](/wasm/api/types/unityengine/wheeljoint2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

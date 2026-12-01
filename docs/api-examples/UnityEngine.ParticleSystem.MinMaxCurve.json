@@ -1,0 +1,90 @@
+{
+  "type": "UnityEngine.ParticleSystem.MinMaxCurve",
+  "summary": "A particle value that can be a constant, a random range, a curve or a pair of curves. Most module fields such as start size and emission rate take one.",
+  "example": {
+    "title": "Random sizes and an evaluated curve",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SizeCurveDemo : WasmBehaviour\n{\n    public ParticleSystem bubbles;\n\n    void Start()\n    {\n        ParticleSystem.MainModule main = bubbles.main;\n        main.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.1f);\n\n        ParticleSystem.MinMaxCurve grow = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.2f, 1f, 1f));\n        ParticleSystem.SizeOverLifetimeModule size = bubbles.sizeOverLifetime;\n        size.enabled = true;\n        size.size = grow;\n        Debug.Log($\"Mode {grow.mode}, half way size {grow.Evaluate(0.5f):F2}\");\n    }\n}\n",
+    "explanation": "The two float constructor gives random start sizes, and the curve constructor makes bubbles grow with an ease. `Evaluate` samples the curve, which is useful to sync other effects to the particles."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.MainModule",
+    "UnityEngine.ParticleSystem.SizeOverLifetimeModule",
+    "UnityEngine.AnimationCurve"
+  ],
+  "members": {
+    "Evaluate": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedPreview : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.MainModule main = ps.main;\n        ParticleSystem.MinMaxCurve speed = new ParticleSystem.MinMaxCurve(2f, 6f);\n        main.startSpeed = speed;\n        Debug.Log(\"Slowest \" + speed.Evaluate(0f, 0f) + \", fastest \" + speed.Evaluate(0f, 1f));\n    }\n}\n",
+      "explanation": "Evaluate samples the curve at a time, and the lerpFactor picks between min and max for two value modes.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxCurve.mode"
+      ]
+    },
+    "constant": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FireSize : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void SetFire(float amount)\n    {\n        ParticleSystem.MainModule main = ps.main;\n        ParticleSystem.MinMaxCurve size = main.startSize;\n        size.constant = Mathf.Lerp(0.1f, 1f, amount);\n        main.startSize = size;\n    }\n}\n",
+      "explanation": "constant is the single value used in Constant mode. A slider grows a campfire's flames.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MainModule.startSize"
+      ]
+    },
+    "constantMax": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedRange : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    [ExternallyVisible]\n    public void SetPower(float power)\n    {\n        ParticleSystem.MainModule main = ps.main;\n        ParticleSystem.MinMaxCurve speed = main.startSpeed;\n        speed.mode = ParticleSystemCurveMode.TwoConstants;\n        speed.constantMin = 1f;\n        speed.constantMax = Mathf.Lerp(2f, 10f, power);\n        main.startSpeed = speed;\n    }\n}\n",
+      "explanation": "constantMax is the upper bound in TwoConstants mode. A fountain's power knob raises the top speed while keeping slow droplets.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxCurve.constantMin"
+      ]
+    },
+    "constantMin": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LifeRange : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.MainModule main = ps.main;\n        ParticleSystem.MinMaxCurve life = main.startLifetime;\n        life.mode = ParticleSystemCurveMode.TwoConstants;\n        life.constantMin = 0.5f;\n        life.constantMax = 2f;\n        main.startLifetime = life;\n    }\n}\n",
+      "explanation": "constantMin is the lower bound in TwoConstants mode. Particles get a random lifetime between the two.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxCurve.constantMax"
+      ]
+    },
+    "curve": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FadeSize : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.MainModule main = ps.main;\n        ParticleSystem.SizeOverLifetimeModule sol = ps.sizeOverLifetime;\n        ParticleSystem.MinMaxCurve s = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 1f));\n        s.curve = AnimationCurve.EaseInOut(0f, 1f, 1f, 0f);\n        sol.enabled = true;\n        sol.size = s;\n    }\n}\n",
+      "explanation": "curve is the AnimationCurve used in Curve mode. Replacing it makes bubbles shrink smoothly before they pop.",
+      "combine": [
+        "UnityEngine.AnimationCurve.EaseInOut",
+        "UnityEngine.ParticleSystem.SizeOverLifetimeModule"
+      ]
+    },
+    "curveMax": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WobbleMax : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.MainModule main = ps.main;\n        ParticleSystem.MinMaxCurve rot = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0f), AnimationCurve.Linear(0f, 0f, 1f, 1f));\n        rot.curveMax = AnimationCurve.EaseInOut(0f, 0f, 1f, 2f);\n        main.startRotation = rot;\n    }\n}\n",
+      "explanation": "curveMax is the upper curve in TwoCurves mode; each particle picks a random value between the two curves.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxCurve.curveMin"
+      ]
+    },
+    "curveMin": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WobbleMin : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.MainModule main = ps.main;\n        ParticleSystem.MinMaxCurve delay = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0f), AnimationCurve.Linear(0f, 1f, 1f, 1f));\n        delay.curveMin = AnimationCurve.Linear(0f, 0.2f, 1f, 0.2f);\n        main.startDelay = delay;\n    }\n}\n",
+      "explanation": "curveMin is the lower curve in TwoCurves mode. Raising it narrows the random range.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxCurve.curveMax"
+      ]
+    },
+    "curveMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CurveScale : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.MainModule main = ps.main;\n        ParticleSystem.MinMaxCurve size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0f, 1f, 1f));\n        size.curveMultiplier = 0.3f;\n        main.startSize = size;\n    }\n}\n",
+      "explanation": "curveMultiplier scales the curve values, so one curve shape can be reused at different strengths.",
+      "combine": [
+        "UnityEngine.ParticleSystem.MinMaxCurve.curve"
+      ]
+    },
+    "mode": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ModeReport : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n\n    void Start()\n    {\n        ParticleSystem.MainModule main = ps.main;\n        ParticleSystem.MinMaxCurve speed = main.startSpeed;\n        if (speed.mode == ParticleSystemCurveMode.Constant) Debug.Log(\"Speed is fixed at \" + speed.constant);\n        else Debug.Log(\"Speed uses mode \" + speed.mode);\n    }\n}\n",
+      "explanation": "mode tells you which fields of the curve are used: constant, two constants, a curve or two curves. Check it before reading values.",
+      "combine": [
+        "UnityEngine.ParticleSystemCurveMode"
+      ]
+    }
+  }
+}

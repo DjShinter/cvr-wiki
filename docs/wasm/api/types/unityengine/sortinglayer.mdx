@@ -1,0 +1,282 @@
+---
+title: "SortingLayer"
+description: "UnityEngine.SortingLayer for ChilloutVR WASM scripts: 9 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The 2D sorting layers defined in the project. Static helpers turn names into ids and values, and `layers` lists them all. It has 9 bound members and works in worlds and props. In avatars, 9 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.SortingLayer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Move a sprite to a named layer** (world script). The script lists the sorting layers and moves the sprite onto the named one if it exists. SpriteRenderer is not allowed in props, so this is a world script. Layers come from the content project, so check with `IsValid` before using an id.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerPicker : WasmBehaviour
+{
+    public SpriteRenderer sprite;
+    public string layerName = "Foreground";
+
+    void Start()
+    {
+        foreach (SortingLayer layer in SortingLayer.layers)
+            Debug.Log($"Layer {layer.name} id {layer.id} value {layer.value}");
+
+        int id = SortingLayer.NameToID(layerName);
+        if (SortingLayer.IsValid(id)) sprite.sortingLayerID = id;
+        else Debug.Log($"No sorting layer called {layerName}");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`GetLayerValueFromID`](#getlayervaluefromid) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`GetLayerValueFromName`](#getlayervaluefromname) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`id`](#id) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IDToName`](#idtoname) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`IsValid`](#isvalid) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`layers`](#layers) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`name`](#name) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`NameToID`](#nametoid) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`value`](#value) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### GetLayerValueFromID
+
+`GetLayerValueFromID` returns the layer's position in the sorting order; higher values draw on top. Comparing values tells you which sprite's layer wins. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerOrderCompare : WasmBehaviour
+{
+    public SpriteRenderer a;
+    public SpriteRenderer b;
+
+    void Start()
+    {
+        int va = SortingLayer.GetLayerValueFromID(a.sortingLayerID);
+        int vb = SortingLayer.GetLayerValueFromID(b.sortingLayerID);
+        Debug.Log(va > vb ? a.name + " draws above" : b.name + " draws above or on the same layer");
+    }
+}
+```
+
+Combine with [`SortingLayer.GetLayerValueFromName`](/wasm/api/types/unityengine/sortinglayer#getlayervaluefromname), [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#sortinglayerid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer/getlayervaluefromid).
+
+### GetLayerValueFromName
+
+`GetLayerValueFromName` gives the sort position of a layer by name, without first looking up its id. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AboveUiCheck : WasmBehaviour
+{
+    public string layerName = "Effects";
+
+    void Start()
+    {
+        int value = SortingLayer.GetLayerValueFromName(layerName);
+        int ui = SortingLayer.GetLayerValueFromName("Default");
+        Debug.Log($"{layerName} is {(value > ui ? "above" : "below")} Default");
+    }
+}
+```
+
+Combine with [`SortingLayer.GetLayerValueFromID`](/wasm/api/types/unityengine/sortinglayer#getlayervaluefromid), [`SortingLayer.NameToID`](/wasm/api/types/unityengine/sortinglayer#nametoid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer/getlayervaluefromname).
+
+### id
+
+`id` is the unique id of a layer from `SortingLayer.layers`. Assigning the last layer's id puts the sprite on the topmost sorting layer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FirstLayer : WasmBehaviour
+{
+    public SpriteRenderer sprite;
+
+    void Start()
+    {
+        SortingLayer[] layers = SortingLayer.layers;
+        if (layers.Length > 0) sprite.sortingLayerID = layers[layers.Length - 1].id;
+    }
+}
+```
+
+Combine with [`SortingLayer.layers`](/wasm/api/types/unityengine/sortinglayer#layers), [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#sortinglayerid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer/id).
+
+### IDToName
+
+`IDToName` turns a sorting layer id from a renderer into its readable name for a debug label. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerNameLabel : WasmBehaviour
+{
+    public SpriteRenderer sprite;
+    public TMPro.TMP_Text label;
+
+    void Start()
+    {
+        label.text = "Layer: " + SortingLayer.IDToName(sprite.sortingLayerID);
+    }
+}
+```
+
+Combine with [`SortingLayer.NameToID`](/wasm/api/types/unityengine/sortinglayer#nametoid), [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#sortinglayerid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer/idtoname).
+
+### IsValid
+
+`IsValid` checks that a sorting layer id exists before assigning it, since worlds are built in different projects with different layer lists. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeLayerAssign : WasmBehaviour
+{
+    public SpriteRenderer sprite;
+    public int layerId;
+
+    void Start()
+    {
+        if (SortingLayer.IsValid(layerId)) sprite.sortingLayerID = layerId;
+        else Debug.Log($"Sorting layer id {layerId} does not exist in this world");
+    }
+}
+```
+
+Combine with [`SortingLayer.NameToID`](/wasm/api/types/unityengine/sortinglayer#nametoid), [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#sortinglayerid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer/isvalid).
+
+### layers
+
+`layers` returns every sorting layer in order from back to front, here written to a debug panel. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerList : WasmBehaviour
+{
+    public TMPro.TMP_Text list;
+
+    void Start()
+    {
+        string text = "";
+        foreach (SortingLayer layer in SortingLayer.layers) text += layer.name + "\n";
+        list.text = text;
+    }
+}
+```
+
+Combine with [`SortingLayer.name`](/wasm/api/types/unityengine/sortinglayer#name), [`SortingLayer.value`](/wasm/api/types/unityengine/sortinglayer#value). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer/layers).
+
+### name
+
+`name` is the layer's name as set in the Tags and Layers settings. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerByName : WasmBehaviour
+{
+    public string wanted = "Background";
+
+    void Start()
+    {
+        foreach (SortingLayer layer in SortingLayer.layers)
+            if (layer.name == wanted) Debug.Log($"{wanted} has id {layer.id}");
+    }
+}
+```
+
+Combine with [`SortingLayer.layers`](/wasm/api/types/unityengine/sortinglayer#layers), [`SortingLayer.id`](/wasm/api/types/unityengine/sortinglayer#id). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer/name).
+
+### NameToID
+
+`NameToID` looks up a sorting layer id by name, which renderers take through `sortingLayerID`. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MoveToForeground : WasmBehaviour
+{
+    public Renderer[] sprites;
+
+    [ExternallyVisible]
+    public void BringForward()
+    {
+        int id = SortingLayer.NameToID("Foreground");
+        foreach (Renderer r in sprites) r.sortingLayerID = id;
+    }
+}
+```
+
+Combine with [`SortingLayer.IsValid`](/wasm/api/types/unityengine/sortinglayer#isvalid), [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#sortinglayerid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer/nametoid).
+
+### value
+
+`value` is the layer's rank in the sorting order, the same number `GetLayerValueFromID` returns. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LayerRanks : WasmBehaviour
+{
+    void Start()
+    {
+        foreach (SortingLayer layer in SortingLayer.layers)
+            Debug.Log($"{layer.name} draws at rank {layer.value}");
+    }
+}
+```
+
+Combine with [`SortingLayer.GetLayerValueFromID`](/wasm/api/types/unityengine/sortinglayer#getlayervaluefromid), [`SortingLayer.layers`](/wasm/api/types/unityengine/sortinglayer#layers). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sortinglayer/value).
+
+## Combine with
+
+These are often used together with this type: [`Renderer.sortingLayerID`](/wasm/api/types/unityengine/renderer#sortinglayerid), [`SortingGroup`](/wasm/api/types/unityengine-rendering/sortinggroup).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

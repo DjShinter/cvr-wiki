@@ -1,0 +1,129 @@
+---
+title: "HumanPose"
+description: "UnityEngine.HumanPose for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: A humanoid pose as body position, body rotation and one value per muscle. Unity fills it through `HumanPoseHandler`, which is not bound in the WASM surface, so scripts can only pass these values around. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.HumanPose](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humanpose) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Blend two poses** (prop script). A helper that blends two poses muscle by muscle. To pose a humanoid from a script today, drive Animator parameters or set bone rotations from `Animator.GetBoneTransform` instead.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PoseMath : WasmBehaviour
+{
+    // HumanPoseHandler is not bound, so nothing hands a script a filled
+    // HumanPose. This helper shows the data it carries.
+    public static void Blend(HumanPose target, HumanPose a, HumanPose b, float t)
+    {
+        target.bodyPosition = Vector3.Lerp(a.bodyPosition, b.bodyPosition, t);
+        target.bodyRotation = Quaternion.Slerp(a.bodyRotation, b.bodyRotation, t);
+
+        float[] ma = a.muscles, mb = b.muscles;
+        float[] result = new float[ma.Length];
+        for (int i = 0; i < ma.Length; i++)
+            result[i] = Mathf.Lerp(ma[i], mb[i], t);
+        target.muscles = result;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`bodyPosition`](#bodyposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`bodyRotation`](#bodyrotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`muscles`](#muscles) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### bodyPosition
+
+bodyPosition is the body center relative to the avatar root, normalized by the avatar's scale. Nothing in the current game build hands a script a filled HumanPose, so this only shows reading the field. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PoseHeight : WasmBehaviour
+{
+    // HumanPoseHandler is not bound, so a script cannot read or apply a pose
+    // to an animator; these helpers only work on the data.
+    public static float HipHeight(HumanPose pose)
+    {
+        return pose.bodyPosition.y;
+    }
+}
+```
+
+Combine with [`HumanPose.bodyRotation`](/wasm/api/types/unityengine/humanpose#bodyrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humanpose/bodyposition).
+
+### bodyRotation
+
+bodyRotation is the body orientation relative to the avatar root. No bound API fills a HumanPose in the current game build, so the helper is data only. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PoseFacing : WasmBehaviour
+{
+    // HumanPoseHandler is not bound, so a script cannot read or apply a pose
+    // to an animator; these helpers only work on the data.
+    public static float Yaw(HumanPose pose)
+    {
+        return pose.bodyRotation.eulerAngles.y;
+    }
+}
+```
+
+Combine with [`HumanPose.bodyPosition`](/wasm/api/types/unityengine/humanpose#bodyposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humanpose/bodyrotation).
+
+### muscles
+
+muscles holds normalized muscle values from -1 to 1 for every humanoid muscle. The helper scales a pose, but nothing bound applies a HumanPose in the current game build. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PoseMirror : WasmBehaviour
+{
+    // HumanPoseHandler is not bound, so a script cannot read or apply a pose
+    // to an animator; these helpers only work on the data.
+    public static float[] Scaled(HumanPose pose, float amount)
+    {
+        float[] m = pose.muscles;
+        float[] result = new float[m.Length];
+        for (int i = 0; i < m.Length; i++) result[i] = Mathf.Clamp(m[i] * amount, -1f, 1f);
+        return result;
+    }
+}
+```
+
+Combine with [`HumanPose.bodyPosition`](/wasm/api/types/unityengine/humanpose#bodyposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/humanpose/muscles).
+
+## Combine with
+
+These are often used together with this type: [`HumanTrait`](/wasm/api/types/unityengine/humantrait), [`Animator.GetBoneTransform`](/wasm/api/types/unityengine/animator#getbonetransform).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

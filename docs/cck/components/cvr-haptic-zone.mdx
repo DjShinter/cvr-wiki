@@ -1,0 +1,57 @@
+---
+title: "CVR Haptic Zone"
+description: "Trigger volume with on-enter, on-stay, and on-exit events that drive a CVR Haptic Area Chest."
+tags: [cck, components, haptics, worlds]
+source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
+---
+
+TL;DR: A box or sphere trigger in your world that makes a player's [CVR Haptic Area Chest](cvr-haptic-area-chest) vibrate when they enter, stay in, or leave it.
+
+<Badge text="Whitelisted: Worlds" variant="success" />
+
+## Fields
+
+### Shape
+
+| Name          | Type          | Default     | Description |
+|---------------|---------------|-------------|-------------|
+| `triggerForm` | `TriggerForm` | `Box`       | `Box` (1) or `Sphere` (2). |
+| `center`      | `Vector3`     | `(0, 0, 0)` | Local centre of the trigger. |
+| `bounds`      | `Vector3`     | `(1, 1, 1)` | Box size. For a sphere, `bounds.x` is the radius. |
+
+### Events
+
+| Name               | Type            | Default      | Description |
+|--------------------|-----------------|--------------|-------------|
+| `enableOnEnter`    | `bool`          | `false`      | Fire when the chest enters the zone. |
+| `onEnterIntensity` | `float`         | `0.2`        | Value applied to all 40 chest points on enter. |
+| `enableOnStay`     | `bool`          | `false`      | Fire while the chest stays in the zone. |
+| `onStayIntensity`  | `float`         | `0.2`        | Value applied to the chest points inside the zone. |
+| `onStayTiming`     | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) or `random` (3). |
+| `onStayChance`     | `float`         | `0.1`        | For `random`: chance per physics tick (0 to 1) that the stay event applies. |
+| `enableOnExit`     | `bool`          | `false`      | Fire when the chest leaves the zone. |
+| `onExitIntensity`  | `float`         | `0.2`        | Value applied to all 40 chest points on exit. |
+
+### TriggerTiming
+
+| Value        | Behaviour |
+|--------------|-----------|
+| `once`       | Applies the stay intensity to all points one time, when the chest enters. |
+| `continuous` | Applies the stay intensity every physics tick while inside. |
+| `random`     | Applies it on a tick only when a random roll is below `onStayChance`. |
+
+Physics runs at 50 ticks per second by default. Point values decay by `0.05` per tick on the chest, so continuous zones hold a steady vibration and one-shot events fade out.
+
+## Behaviour
+
+On `Start` the game adds a trigger `BoxCollider` or `SphereCollider` from `center` and `bounds` and stores it in the runtime-only `collider` field. This only happens when the GameObject has no collider yet. The chest's on-stay check uses that stored collider, so let the zone create its own instead of adding one yourself.
+
+The zone draws a yellow wire box or sphere gizmo in the editor.
+
+## Related
+
+See [CVR Haptic Area Chest](cvr-haptic-area-chest) and [CVR Pointer](cvr-pointer).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRHapticZone` in `Assembly-CSharp.dll`.

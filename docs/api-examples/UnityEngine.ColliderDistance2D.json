@@ -1,0 +1,69 @@
+{
+  "type": "UnityEngine.ColliderDistance2D",
+  "summary": "The result of `Collider2D.Distance`: the closest points on two colliders, the distance between them (negative when overlapping) and the separation normal.",
+  "example": {
+    "title": "Proximity warning between two 2D ships",
+    "target": "world",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ProximityAlarm : WasmBehaviour\n{\n    public Collider2D player;\n    public Collider2D asteroid;\n    public SpriteRenderer warning;\n    public float warnDistance = 1.5f;\n\n    void Update()\n    {\n        ColliderDistance2D d = player.Distance(asteroid);\n        if (!d.isValid) return;\n\n        float danger = d.isOverlapped ? 1f : Mathf.Clamp01(1f - d.distance / warnDistance);\n        warning.color = new Color(1f, 0f, 0f, danger);\n        warning.transform.position = d.pointA;\n        warning.transform.up = -d.normal;\n    }\n}\n",
+    "explanation": "Shows a red marker on the point of the player's ship closest to an asteroid, getting more opaque as the gap shrinks and fully red once they overlap."
+  },
+  "combine": [
+    "UnityEngine.Collider2D.Distance",
+    "UnityEngine.Collider2D",
+    "UnityEngine.Physics2D"
+  ],
+  "members": {
+    "distance": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ProximityBeep : WasmBehaviour\n{\n    public Collider2D player;\n    public Collider2D hazard;\n    public AudioSource beep;\n    void Update()\n    {\n        ColliderDistance2D d = player.Distance(hazard);\n        beep.volume = d.isValid ? Mathf.Clamp01(1f - d.distance / 3f) : 0f;\n    }\n}\n",
+      "explanation": "`distance` is the gap between the two colliders, negative when they overlap. The beep gets louder as the player gets closer.",
+      "combine": [
+        "UnityEngine.ColliderDistance2D.isOverlapped",
+        "UnityEngine.Collider2D.Distance"
+      ]
+    },
+    "isOverlapped": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DamageZone : WasmBehaviour\n{\n    public Collider2D player;\n    public Collider2D hazard;\n    public TMP_Text status;\n    void Update()\n    {\n        ColliderDistance2D d = player.Distance(hazard);\n        status.text = d.isOverlapped ? \"Taking damage\" : \"Safe\";\n    }\n}\n",
+      "explanation": "`isOverlapped` is true when the colliders intersect, a simple overlap test without trigger callbacks.",
+      "combine": [
+        "UnityEngine.ColliderDistance2D.distance"
+      ]
+    },
+    "isValid": {
+      "target": "world",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SafeDistance : WasmBehaviour\n{\n    public Collider2D player;\n    public Collider2D hazard;\n    public TMP_Text label;\n    void Update()\n    {\n        ColliderDistance2D d = player.Distance(hazard);\n        if (!d.isValid) { label.text = \"No distance\"; return; }\n        label.text = $\"{d.distance:F2} m\";\n    }\n}\n",
+      "explanation": "`isValid` is false when the distance could not be computed, for example if a collider is disabled. Always check it before using the other values.",
+      "combine": [
+        "UnityEngine.ColliderDistance2D.distance",
+        "UnityEngine.Physics2D.Distance"
+      ]
+    },
+    "normal": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PushApart : WasmBehaviour\n{\n    public Collider2D player;\n    public Collider2D hazard;\n    public Rigidbody2D playerBody;\n    void Update()\n    {\n        ColliderDistance2D d = player.Distance(hazard);\n        if (d.isValid && d.isOverlapped)\n            playerBody.position += d.normal * d.distance;\n    }\n}\n",
+      "explanation": "`normal` points from A to B. While the colliders overlap `distance` is negative, so adding normal times distance moves A back out of B.",
+      "combine": [
+        "UnityEngine.ColliderDistance2D.distance",
+        "UnityEngine.Rigidbody2D.position"
+      ]
+    },
+    "pointA": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LaserLine : WasmBehaviour\n{\n    public Collider2D player;\n    public Collider2D hazard;\n    public LineRenderer line;\n    void Update()\n    {\n        ColliderDistance2D d = player.Distance(hazard);\n        if (!d.isValid) return;\n        line.SetPosition(0, d.pointA);\n        line.SetPosition(1, d.pointB);\n    }\n}\n",
+      "explanation": "`pointA` and `pointB` are the closest points on each collider. A line between them visualises the gap like a tether.",
+      "combine": [
+        "UnityEngine.ColliderDistance2D.pointB",
+        "UnityEngine.LineRenderer.SetPosition"
+      ]
+    },
+    "pointB": {
+      "target": "world",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClosestMarker : WasmBehaviour\n{\n    public Collider2D player;\n    public Collider2D hazard;\n    public Transform marker;\n    void Update()\n    {\n        ColliderDistance2D d = player.Distance(hazard);\n        if (d.isValid) marker.position = d.pointB;\n    }\n}\n",
+      "explanation": "`pointB` is the closest point on the second collider, here the spot of the hazard nearest to the player.",
+      "combine": [
+        "UnityEngine.ColliderDistance2D.pointA"
+      ]
+    }
+  }
+}

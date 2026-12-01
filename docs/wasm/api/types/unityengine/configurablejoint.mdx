@@ -1,0 +1,1086 @@
+---
+title: "ConfigurableJoint"
+description: "UnityEngine.ConfigurableJoint for ChilloutVR WASM scripts: 31 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The general purpose joint where every linear and angular axis can be locked, limited or free and driven by springs. Scripts use it for drawers, pistons, elevators, joysticks and objects that should rotate or slide toward a target. It has 31 bound members and works in worlds and props. In avatars, 31 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.ConfigurableJoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Drawer that slides on one axis and reports when open** (prop script). The drawer can only move along the joint x axis within a 0.4 meter limit, and the script logs when it is pulled most of the way out. Put a ConfigurableJoint on the drawer body connected to the cabinet.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Drawer : WasmBehaviour
+{
+    public ConfigurableJoint slide;
+    public Transform cabinet;
+
+    void Start()
+    {
+        slide.xMotion = ConfigurableJointMotion.Limited;
+        slide.yMotion = ConfigurableJointMotion.Locked;
+        slide.zMotion = ConfigurableJointMotion.Locked;
+        SoftJointLimit l = slide.linearLimit;
+        l.limit = 0.2f;
+        slide.linearLimit = l;
+    }
+
+    void Update()
+    {
+        float pulled = cabinet.InverseTransformPoint(slide.transform.position).x;
+        if (pulled > 0.35f) Debug.Log("Drawer is open");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`angularXDrive`](#angularxdrive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`angularXLimitSpring`](#angularxlimitspring) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`angularXMotion`](#angularxmotion) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`angularYLimit`](#angularylimit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`angularYMotion`](#angularymotion) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`angularYZDrive`](#angularyzdrive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`angularYZLimitSpring`](#angularyzlimitspring) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`angularZLimit`](#angularzlimit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`angularZMotion`](#angularzmotion) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`configuredInWorldSpace`](#configuredinworldspace) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`highAngularXLimit`](#highangularxlimit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`linearLimit`](#linearlimit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`linearLimitSpring`](#linearlimitspring) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`lowAngularXLimit`](#lowangularxlimit) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`projectionAngle`](#projectionangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`projectionDistance`](#projectiondistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`projectionMode`](#projectionmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rotationDriveMode`](#rotationdrivemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`secondaryAxis`](#secondaryaxis) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`slerpDrive`](#slerpdrive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`swapBodies`](#swapbodies) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`targetAngularVelocity`](#targetangularvelocity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`targetPosition`](#targetposition) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`targetRotation`](#targetrotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`targetVelocity`](#targetvelocity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`xDrive`](#xdrive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`xMotion`](#xmotion) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`yDrive`](#ydrive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`yMotion`](#ymotion) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`zDrive`](#zdrive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`zMotion`](#zmotion) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### angularXDrive
+
+angularXDrive springs rotation around the joint x axis toward targetRotation and is used when rotationDriveMode is XYAndZ. A steering wheel prop springs back to center once the player lets go. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SteeringReturn : WasmBehaviour
+{
+    public ConfigurableJoint wheel;
+    public float returnStrength = 30f;
+
+    void Start()
+    {
+        wheel.rotationDriveMode = RotationDriveMode.XYAndZ;
+        wheel.targetRotation = Quaternion.identity;
+        JointDrive d = wheel.angularXDrive;
+        d.positionSpring = returnStrength;
+        d.positionDamper = 2f;
+        d.maximumForce = 1000f;
+        wheel.angularXDrive = d;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.targetRotation`](/wasm/api/types/unityengine/configurablejoint#targetrotation), [`ConfigurableJoint.rotationDriveMode`](/wasm/api/types/unityengine/configurablejoint#rotationdrivemode), [`JointDrive`](/wasm/api/types/unityengine/jointdrive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/angularxdrive).
+
+### angularXLimitSpring
+
+angularXLimitSpring makes the x rotation limits soft, so the body pushes past them a little and springs back. A trapdoor prop gets a cushioned stop instead of a hard bang. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SoftTrapdoor : WasmBehaviour
+{
+    public ConfigurableJoint hatch;
+    public float stiffness = 200f;
+
+    void Start()
+    {
+        hatch.angularXMotion = ConfigurableJointMotion.Limited;
+        SoftJointLimitSpring s = hatch.angularXLimitSpring;
+        s.spring = stiffness;
+        s.damper = 10f;
+        hatch.angularXLimitSpring = s;
+        Debug.Log($"Trapdoor limit spring {hatch.angularXLimitSpring.spring}");
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.lowAngularXLimit`](/wasm/api/types/unityengine/configurablejoint#lowangularxlimit), [`ConfigurableJoint.highAngularXLimit`](/wasm/api/types/unityengine/configurablejoint#highangularxlimit), [`SoftJointLimitSpring`](/wasm/api/types/unityengine/softjointlimitspring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/angularxlimitspring).
+
+### angularXMotion
+
+angularXMotion locks, limits or frees rotation around the joint x axis. A world crank stays locked until a puzzle is solved, then turns freely. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PuzzleCrank : WasmBehaviour
+{
+    public ConfigurableJoint crank;
+    public Rigidbody crankBody;
+
+    void Start()
+    {
+        crank.angularXMotion = ConfigurableJointMotion.Locked;
+    }
+
+    [ExternallyVisible]
+    public void Unlock()
+    {
+        crank.angularXMotion = ConfigurableJointMotion.Free;
+        crankBody.WakeUp();
+        Debug.Log("Crank unlocked");
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.angularXDrive`](/wasm/api/types/unityengine/configurablejoint#angularxdrive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/angularxmotion).
+
+### angularYLimit
+
+angularYLimit is the symmetric swing limit around the joint y axis in degrees. A hanging lamp prop lets players swing it, and a slider sets how far it may swing. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HangingLamp : WasmBehaviour
+{
+    public ConfigurableJoint cord;
+
+    [ExternallyVisible]
+    public void SetMaxSwing(float degrees)
+    {
+        cord.angularYMotion = ConfigurableJointMotion.Limited;
+        SoftJointLimit l = cord.angularYLimit;
+        l.limit = Mathf.Clamp(degrees, 0f, 177f);
+        l.bounciness = 0.1f;
+        cord.angularYLimit = l;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.angularZLimit`](/wasm/api/types/unityengine/configurablejoint#angularzlimit), [`ConfigurableJoint.angularYMotion`](/wasm/api/types/unityengine/configurablejoint#angularymotion), [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/angularylimit).
+
+### angularYMotion
+
+angularYMotion controls rotation around the joint y axis. A turret prop can be switched between free aiming and a fixed heading by locking this axis. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TurretYawLock : WasmBehaviour
+{
+    public ConfigurableJoint mount;
+
+    [ExternallyVisible]
+    public void ToggleYawLock()
+    {
+        mount.angularYMotion = mount.angularYMotion == ConfigurableJointMotion.Locked
+            ? ConfigurableJointMotion.Free
+            : ConfigurableJointMotion.Locked;
+        Debug.Log($"Turret yaw is {mount.angularYMotion}");
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.angularZMotion`](/wasm/api/types/unityengine/configurablejoint#angularzmotion), [`ConfigurableJoint.angularXMotion`](/wasm/api/types/unityengine/configurablejoint#angularxmotion). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/angularymotion).
+
+### angularYZDrive
+
+angularYZDrive springs the y and z rotations toward targetRotation in XYAndZ mode. A joystick prop uses it to return to upright and reads its tilt each frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpringJoystick : WasmBehaviour
+{
+    public ConfigurableJoint stick;
+    public Transform stickTop;
+
+    void Start()
+    {
+        JointDrive d = stick.angularYZDrive;
+        d.positionSpring = 50f;
+        d.positionDamper = 3f;
+        d.maximumForce = 500f;
+        stick.angularYZDrive = d;
+        stick.targetRotation = Quaternion.identity;
+    }
+
+    void Update()
+    {
+        Vector3 tilt = stick.transform.InverseTransformPoint(stickTop.position);
+        Debug.Log($"Joystick x {tilt.x:F2} z {tilt.z:F2}");
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.angularXDrive`](/wasm/api/types/unityengine/configurablejoint#angularxdrive), [`ConfigurableJoint.targetRotation`](/wasm/api/types/unityengine/configurablejoint#targetrotation), [`JointDrive`](/wasm/api/types/unityengine/jointdrive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/angularyzdrive).
+
+### angularYZLimitSpring
+
+angularYZLimitSpring softens the y and z swing limits. A world shop sign swings in the wind and eases into its limits instead of stopping dead. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SwingingSign : WasmBehaviour
+{
+    public ConfigurableJoint hinge;
+    public Rigidbody sign;
+
+    void Start()
+    {
+        SoftJointLimitSpring s = hinge.angularYZLimitSpring;
+        s.spring = 80f;
+        s.damper = 5f;
+        hinge.angularYZLimitSpring = s;
+    }
+
+    void FixedUpdate()
+    {
+        float gust = Mathf.PerlinNoise(Time.time * 0.3f, 0f) * 2f;
+        sign.AddForce(Vector3.right * gust, ForceMode.Force);
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.angularYLimit`](/wasm/api/types/unityengine/configurablejoint#angularylimit), [`ConfigurableJoint.angularZLimit`](/wasm/api/types/unityengine/configurablejoint#angularzlimit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/angularyzlimitspring).
+
+### angularZLimit
+
+angularZLimit is the symmetric limit around the joint z axis. A tail prop made of joint segments gets stiffer toward the tip by giving each segment a smaller z limit. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TailStiffness : WasmBehaviour
+{
+    public ConfigurableJoint[] segments;
+    public float rootLimit = 40f;
+
+    void Start()
+    {
+        for (int i = 0; i < segments.Length; i++)
+        {
+            segments[i].angularZMotion = ConfigurableJointMotion.Limited;
+            SoftJointLimit l = segments[i].angularZLimit;
+            l.limit = rootLimit * (1f - (float)i / segments.Length);
+            segments[i].angularZLimit = l;
+        }
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.angularZMotion`](/wasm/api/types/unityengine/configurablejoint#angularzmotion), [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/angularzlimit).
+
+### angularZMotion
+
+angularZMotion controls rotation around the joint z axis. A world seesaw only rocks around z, with the other axes locked. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Seesaw : WasmBehaviour
+{
+    public ConfigurableJoint pivot;
+
+    void Start()
+    {
+        pivot.xMotion = ConfigurableJointMotion.Locked;
+        pivot.yMotion = ConfigurableJointMotion.Locked;
+        pivot.zMotion = ConfigurableJointMotion.Locked;
+        pivot.angularXMotion = ConfigurableJointMotion.Locked;
+        pivot.angularYMotion = ConfigurableJointMotion.Locked;
+        pivot.angularZMotion = ConfigurableJointMotion.Limited;
+        SoftJointLimit l = pivot.angularZLimit;
+        l.limit = 20f;
+        pivot.angularZLimit = l;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.angularZLimit`](/wasm/api/types/unityengine/configurablejoint#angularzlimit), [`Rigidbody.AddTorque`](/wasm/api/types/unityengine/rigidbody#addtorque). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/angularzmotion).
+
+### configuredInWorldSpace
+
+configuredInWorldSpace makes the joint axes and targets world aligned instead of local. A world elevator uses it so targetPosition always means straight up, however the platform model is rotated. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WorldElevator : WasmBehaviour
+{
+    public ConfigurableJoint lift;
+    public float floorHeight = 4f;
+
+    void Start()
+    {
+        lift.configuredInWorldSpace = true;
+        JointDrive d = lift.yDrive;
+        d.positionSpring = 2000f;
+        d.positionDamper = 300f;
+        d.maximumForce = 50000f;
+        lift.yDrive = d;
+    }
+
+    [ExternallyVisible]
+    public void GoToFloor(int floor)
+    {
+        lift.targetPosition = new Vector3(0f, floor * floorHeight, 0f);
+        lift.GetComponent<Rigidbody>().WakeUp();
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.targetPosition`](/wasm/api/types/unityengine/configurablejoint#targetposition), [`ConfigurableJoint.yDrive`](/wasm/api/types/unityengine/configurablejoint#ydrive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/configuredinworldspace).
+
+### highAngularXLimit
+
+highAngularXLimit is the upper rotation limit around the joint x axis, paired with lowAngularXLimit. A laptop prop lid opens to at most 120 degrees. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LaptopLid : WasmBehaviour
+{
+    public ConfigurableJoint lid;
+    public float maxOpen = 120f;
+
+    void Start()
+    {
+        lid.angularXMotion = ConfigurableJointMotion.Limited;
+        SoftJointLimit high = lid.highAngularXLimit;
+        high.limit = maxOpen;
+        lid.highAngularXLimit = high;
+        SoftJointLimit low = lid.lowAngularXLimit;
+        low.limit = 0f;
+        lid.lowAngularXLimit = low;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.lowAngularXLimit`](/wasm/api/types/unityengine/configurablejoint#lowangularxlimit), [`ConfigurableJoint.angularXMotion`](/wasm/api/types/unityengine/configurablejoint#angularxmotion). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/highangularxlimit).
+
+### linearLimit
+
+linearLimit is the distance any limited linear axis may travel from the anchor. A world punching ball on a rope can be lengthened or shortened by changing the limit. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class AdjustableRope : WasmBehaviour
+{
+    public ConfigurableJoint rope;
+
+    void Start()
+    {
+        rope.xMotion = ConfigurableJointMotion.Limited;
+        rope.yMotion = ConfigurableJointMotion.Limited;
+        rope.zMotion = ConfigurableJointMotion.Limited;
+    }
+
+    [ExternallyVisible]
+    public void SetLength(float meters)
+    {
+        SoftJointLimit l = rope.linearLimit;
+        l.limit = Mathf.Clamp(meters, 0.2f, 3f);
+        rope.linearLimit = l;
+        Debug.Log($"Rope length {rope.linearLimit.limit:F2} m");
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.xMotion`](/wasm/api/types/unityengine/configurablejoint#xmotion), [`ConfigurableJoint.linearLimitSpring`](/wasm/api/types/unityengine/configurablejoint#linearlimitspring), [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/linearlimit).
+
+### linearLimitSpring
+
+linearLimitSpring turns the linear limit into an elastic stop. A bungee toy prop stretches past its limit and bounces back. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BungeeToy : WasmBehaviour
+{
+    public ConfigurableJoint cord;
+    public float stretch = 60f;
+
+    void Start()
+    {
+        SoftJointLimit l = cord.linearLimit;
+        l.limit = 0.5f;
+        cord.linearLimit = l;
+        SoftJointLimitSpring s = cord.linearLimitSpring;
+        s.spring = stretch;
+        s.damper = 1f;
+        cord.linearLimitSpring = s;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.linearLimit`](/wasm/api/types/unityengine/configurablejoint#linearlimit), [`SoftJointLimitSpring`](/wasm/api/types/unityengine/softjointlimitspring). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/linearlimitspring).
+
+### lowAngularXLimit
+
+lowAngularXLimit is the lower x rotation limit in degrees, usually negative. A toy robot knee prop bends one way only, with a slight bounce at full extension. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RobotKnee : WasmBehaviour
+{
+    public ConfigurableJoint knee;
+
+    void Start()
+    {
+        knee.angularXMotion = ConfigurableJointMotion.Limited;
+        SoftJointLimit low = knee.lowAngularXLimit;
+        low.limit = -130f;
+        knee.lowAngularXLimit = low;
+        SoftJointLimit high = knee.highAngularXLimit;
+        high.limit = 0f;
+        high.bounciness = 0.3f;
+        knee.highAngularXLimit = high;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.highAngularXLimit`](/wasm/api/types/unityengine/configurablejoint#highangularxlimit), [`SoftJointLimit.bounciness`](/wasm/api/types/unityengine/softjointlimit#bounciness). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/lowangularxlimit).
+
+### projectionAngle
+
+projectionAngle is how far in degrees the joint may twist past its constraint before Unity snaps it back, when projection is on. A chain prop uses a small angle so links do not twist apart when thrown. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChainProjection : WasmBehaviour
+{
+    public ConfigurableJoint[] links;
+    public float maxErrorDegrees = 5f;
+
+    void Start()
+    {
+        foreach (ConfigurableJoint link in links)
+        {
+            link.projectionMode = JointProjectionMode.PositionAndRotation;
+            link.projectionAngle = maxErrorDegrees;
+        }
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.projectionMode`](/wasm/api/types/unityengine/configurablejoint#projectionmode), [`ConfigurableJoint.projectionDistance`](/wasm/api/types/unityengine/configurablejoint#projectiondistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/projectionangle).
+
+### projectionDistance
+
+projectionDistance is how far in meters the joint may drift before it is snapped back. A rope bridge prop keeps its planks from stretching apart when many players stand on it. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RopeBridgeProjection : WasmBehaviour
+{
+    public ConfigurableJoint[] planks;
+    public float maxDrift = 0.05f;
+
+    void Start()
+    {
+        foreach (ConfigurableJoint plank in planks)
+        {
+            plank.projectionMode = JointProjectionMode.PositionOnly;
+            plank.projectionDistance = maxDrift;
+        }
+        Debug.Log($"Projection on {planks.Length} planks");
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.projectionMode`](/wasm/api/types/unityengine/configurablejoint#projectionmode), [`ConfigurableJoint.projectionAngle`](/wasm/api/types/unityengine/configurablejoint#projectionangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/projectiondistance).
+
+### projectionMode
+
+projectionMode turns projection off, on for position only, or on for position and rotation. A world settings button switches a heavy chain between stable and fully physical behaviour. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ChainStabilityToggle : WasmBehaviour
+{
+    public ConfigurableJoint[] links;
+
+    [ExternallyVisible]
+    public void ToggleProjection()
+    {
+        foreach (ConfigurableJoint link in links)
+        {
+            link.projectionMode = link.projectionMode == JointProjectionMode.None
+                ? JointProjectionMode.PositionAndRotation
+                : JointProjectionMode.None;
+            link.projectionDistance = 0.02f;
+        }
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.projectionDistance`](/wasm/api/types/unityengine/configurablejoint#projectiondistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/projectionmode).
+
+### rotationDriveMode
+
+rotationDriveMode chooses between separate x and yz drives and a single slerp drive. A camera gimbal prop switches to Slerp for smooth rotation toward any target. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class GimbalMode : WasmBehaviour
+{
+    public ConfigurableJoint gimbal;
+
+    [ExternallyVisible]
+    public void UseSlerp(bool slerp)
+    {
+        gimbal.rotationDriveMode = slerp ? RotationDriveMode.Slerp : RotationDriveMode.XYAndZ;
+        JointDrive d = slerp ? gimbal.slerpDrive : gimbal.angularXDrive;
+        d.positionSpring = 100f;
+        d.positionDamper = 10f;
+        d.maximumForce = 1000f;
+        if (slerp) gimbal.slerpDrive = d; else gimbal.angularXDrive = d;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.slerpDrive`](/wasm/api/types/unityengine/configurablejoint#slerpdrive), [`ConfigurableJoint.angularXDrive`](/wasm/api/types/unityengine/configurablejoint#angularxdrive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/rotationdrivemode).
+
+### secondaryAxis
+
+secondaryAxis together with axis defines the joint frame, the secondary axis being the joint's y. A world rotating platform sets both from script so the platform's y axis lines up with world up. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TurntableAxes : WasmBehaviour
+{
+    public ConfigurableJoint table;
+
+    void Start()
+    {
+        table.axis = Vector3.right;
+        table.secondaryAxis = Vector3.up;
+        table.angularXMotion = ConfigurableJointMotion.Locked;
+        table.angularZMotion = ConfigurableJointMotion.Locked;
+        table.angularYMotion = ConfigurableJointMotion.Free;
+        Debug.Log($"Turntable spins around {table.secondaryAxis}");
+    }
+}
+```
+
+Combine with [`Joint.axis`](/wasm/api/types/unityengine/joint#axis), [`ConfigurableJoint.angularYMotion`](/wasm/api/types/unityengine/configurablejoint#angularymotion). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/secondaryaxis).
+
+### slerpDrive
+
+slerpDrive rotates the body toward targetRotation along the shortest path and only works with RotationDriveMode.Slerp. A compass needle prop swings smoothly toward north. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PhysicsCompass : WasmBehaviour
+{
+    public ConfigurableJoint needle;
+
+    void Start()
+    {
+        needle.rotationDriveMode = RotationDriveMode.Slerp;
+        JointDrive d = needle.slerpDrive;
+        d.positionSpring = 20f;
+        d.positionDamper = 1f;
+        d.maximumForce = 100f;
+        needle.slerpDrive = d;
+    }
+
+    void FixedUpdate()
+    {
+        Quaternion northInParent = Quaternion.Inverse(needle.transform.parent.rotation);
+        needle.targetRotation = northInParent;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.rotationDriveMode`](/wasm/api/types/unityengine/configurablejoint#rotationdrivemode), [`ConfigurableJoint.targetRotation`](/wasm/api/types/unityengine/configurablejoint#targetrotation). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/slerpdrive).
+
+### swapBodies
+
+swapBodies makes the joint treat the connected body as the first body, which flips the direction of drives and targets. A trailer hitch prop flips it when the trailer is attached from the other side. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TrailerHitch : WasmBehaviour
+{
+    public ConfigurableJoint hitch;
+    public Rigidbody frontTrailer;
+    public Rigidbody rearTrailer;
+
+    [ExternallyVisible]
+    public void AttachTo(bool rear)
+    {
+        hitch.connectedBody = rear ? rearTrailer : frontTrailer;
+        hitch.swapBodies = rear;
+        Debug.Log($"Hitched, swapBodies {hitch.swapBodies}");
+    }
+}
+```
+
+Combine with [`Joint.connectedBody`](/wasm/api/types/unityengine/joint#connectedbody), [`ConfigurableJoint.targetPosition`](/wasm/api/types/unityengine/configurablejoint#targetposition). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/swapbodies).
+
+### targetAngularVelocity
+
+targetAngularVelocity is the spin rate the angular drives try to reach, and the drive damper sets how hard they push toward it. A drill prop spins up while its trigger is held. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PowerDrill : WasmBehaviour
+{
+    public ConfigurableJoint bit;
+    public float spinRadians = 40f;
+
+    void Start()
+    {
+        JointDrive d = bit.angularXDrive;
+        d.positionSpring = 0f;
+        d.positionDamper = 5f;
+        d.maximumForce = 200f;
+        bit.angularXDrive = d;
+    }
+
+    [ExternallyVisible]
+    public void SetTrigger(bool held)
+    {
+        bit.targetAngularVelocity = held ? new Vector3(spinRadians, 0f, 0f) : Vector3.zero;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.angularXDrive`](/wasm/api/types/unityengine/configurablejoint#angularxdrive), [`JointDrive.positionDamper`](/wasm/api/types/unityengine/jointdrive#positiondamper). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/targetangularvelocity).
+
+### targetPosition
+
+targetPosition is the goal offset the linear drives pull toward, measured along the joint axes. Unity applies it in joint space, so check the sign on your rig. A world piston pushes out and pulls back on a timer. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class TimedPiston : WasmBehaviour
+{
+    public ConfigurableJoint piston;
+    public float stroke = 0.8f;
+    public float period = 3f;
+
+    void Start()
+    {
+        JointDrive d = piston.xDrive;
+        d.positionSpring = 5000f;
+        d.positionDamper = 200f;
+        d.maximumForce = 20000f;
+        piston.xDrive = d;
+    }
+
+    void FixedUpdate()
+    {
+        bool extended = Mathf.Repeat(Time.time, period) < period * 0.5f;
+        piston.targetPosition = new Vector3(extended ? stroke : 0f, 0f, 0f);
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.xDrive`](/wasm/api/types/unityengine/configurablejoint#xdrive), [`ConfigurableJoint.configuredInWorldSpace`](/wasm/api/types/unityengine/configurablejoint#configuredinworldspace). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/targetposition).
+
+### targetRotation
+
+targetRotation is the rotation the angular drives try to reach, relative to the joint's starting pose. A puppet head prop nods by moving the target back and forth. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class NoddingPuppet : WasmBehaviour
+{
+    public ConfigurableJoint neck;
+    public float nodAngle = 25f;
+    public float nodSpeed = 2f;
+
+    void Start()
+    {
+        neck.rotationDriveMode = RotationDriveMode.Slerp;
+        JointDrive d = neck.slerpDrive;
+        d.positionSpring = 60f;
+        d.positionDamper = 4f;
+        d.maximumForce = 500f;
+        neck.slerpDrive = d;
+    }
+
+    void FixedUpdate()
+    {
+        neck.targetRotation = Quaternion.Euler(Mathf.Sin(Time.time * nodSpeed) * nodAngle, 0f, 0f);
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.slerpDrive`](/wasm/api/types/unityengine/configurablejoint#slerpdrive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/targetrotation).
+
+### targetVelocity
+
+targetVelocity is the linear speed the drives try to reach, using the damper as strength. A world cable car slides along its track and the operator buttons change direction. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CableCar : WasmBehaviour
+{
+    public ConfigurableJoint track;
+    public float speed = 2f;
+
+    void Start()
+    {
+        JointDrive d = track.zDrive;
+        d.positionSpring = 0f;
+        d.positionDamper = 1000f;
+        d.maximumForce = 10000f;
+        track.zDrive = d;
+    }
+
+    [ExternallyVisible]
+    public void Forward() { track.targetVelocity = new Vector3(0f, 0f, speed); }
+
+    [ExternallyVisible]
+    public void Back() { track.targetVelocity = new Vector3(0f, 0f, -speed); }
+
+    [ExternallyVisible]
+    public void Halt() { track.targetVelocity = Vector3.zero; }
+}
+```
+
+Combine with [`ConfigurableJoint.zDrive`](/wasm/api/types/unityengine/configurablejoint#zdrive), [`JointDrive.positionDamper`](/wasm/api/types/unityengine/jointdrive#positiondamper). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/targetvelocity).
+
+### xDrive
+
+xDrive is the spring and damper that moves the body along the joint x axis. A pinball plunger prop pulls back while held and fires forward with a stiff spring when released. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Plunger : WasmBehaviour
+{
+    public ConfigurableJoint plunger;
+    public float pullBack = 0.1f;
+
+    [ExternallyVisible]
+    public void Hold()
+    {
+        SetDrive(200f);
+        plunger.targetPosition = new Vector3(pullBack, 0f, 0f);
+    }
+
+    [ExternallyVisible]
+    public void Release()
+    {
+        SetDrive(8000f);
+        plunger.targetPosition = Vector3.zero;
+    }
+
+    private void SetDrive(float spring)
+    {
+        JointDrive d = plunger.xDrive;
+        d.positionSpring = spring;
+        d.positionDamper = 20f;
+        d.maximumForce = 100000f;
+        plunger.xDrive = d;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.targetPosition`](/wasm/api/types/unityengine/configurablejoint#targetposition), [`JointDrive`](/wasm/api/types/unityengine/jointdrive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/xdrive).
+
+### xMotion
+
+xMotion locks, limits or frees movement along the joint x axis. A bead on a wire prop only slides along x, and a button frees it entirely so it falls off. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BeadOnWire : WasmBehaviour
+{
+    public ConfigurableJoint bead;
+
+    void Start()
+    {
+        bead.xMotion = ConfigurableJointMotion.Limited;
+        bead.yMotion = ConfigurableJointMotion.Locked;
+        bead.zMotion = ConfigurableJointMotion.Locked;
+    }
+
+    [ExternallyVisible]
+    public void Detach()
+    {
+        bead.xMotion = ConfigurableJointMotion.Free;
+        bead.yMotion = ConfigurableJointMotion.Free;
+        bead.zMotion = ConfigurableJointMotion.Free;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.linearLimit`](/wasm/api/types/unityengine/configurablejoint#linearlimit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/xmotion).
+
+### yDrive
+
+yDrive moves the body along the joint y axis toward targetPosition. A world spring trampoline pad pushes up harder each time a player lands on it. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+using CVR;
+
+public partial class TrampolinePad : WasmBehaviour
+{
+    public ConfigurableJoint pad;
+    public float baseSpring = 500f;
+
+    [WasmSerialized] private int bounces;
+
+    void OnPlayerCollisionEnter(Player player)
+    {
+        bounces++;
+        JointDrive d = pad.yDrive;
+        d.positionSpring = baseSpring * Mathf.Min(bounces, 5);
+        d.positionDamper = 10f;
+        d.maximumForce = 50000f;
+        pad.yDrive = d;
+        Debug.Log($"{player.GetUsername()} bounce {bounces}");
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.targetPosition`](/wasm/api/types/unityengine/configurablejoint#targetposition), [`ConfigurableJoint.yMotion`](/wasm/api/types/unityengine/configurablejoint#ymotion). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/ydrive).
+
+### yMotion
+
+yMotion controls movement along the joint y axis. A world crate rides a vertical rail by locking x and z and limiting y, and a button lets it drop freely. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class VerticalRail : WasmBehaviour
+{
+    public ConfigurableJoint rail;
+
+    void Start()
+    {
+        rail.xMotion = ConfigurableJointMotion.Locked;
+        rail.zMotion = ConfigurableJointMotion.Locked;
+        rail.yMotion = ConfigurableJointMotion.Limited;
+        SoftJointLimit l = rail.linearLimit;
+        l.limit = 2f;
+        rail.linearLimit = l;
+    }
+
+    [ExternallyVisible]
+    public void CutRope()
+    {
+        rail.yMotion = ConfigurableJointMotion.Free;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.yDrive`](/wasm/api/types/unityengine/configurablejoint#ydrive), [`ConfigurableJoint.linearLimit`](/wasm/api/types/unityengine/configurablejoint#linearlimit). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/ymotion).
+
+### zDrive
+
+zDrive moves the body along the joint z axis. A toy crane prop extends its arm in steps from two buttons. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CraneArm : WasmBehaviour
+{
+    public ConfigurableJoint arm;
+    public float step = 0.25f;
+    public float maxReach = 1.5f;
+
+    void Start()
+    {
+        JointDrive d = arm.zDrive;
+        d.positionSpring = 1500f;
+        d.positionDamper = 100f;
+        d.maximumForce = 10000f;
+        arm.zDrive = d;
+    }
+
+    [ExternallyVisible]
+    public void Extend() { Move(step); }
+
+    [ExternallyVisible]
+    public void Retract() { Move(-step); }
+
+    private void Move(float delta)
+    {
+        float z = Mathf.Clamp(arm.targetPosition.z + delta, 0f, maxReach);
+        arm.targetPosition = new Vector3(0f, 0f, z);
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.targetPosition`](/wasm/api/types/unityengine/configurablejoint#targetposition), [`ConfigurableJoint.zMotion`](/wasm/api/types/unityengine/configurablejoint#zmotion). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/zdrive).
+
+### zMotion
+
+zMotion controls movement along the joint z axis. A sliding puzzle tile prop moves only along z or only along x, depending on which row it sits in. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SlidingTile : WasmBehaviour
+{
+    public ConfigurableJoint tile;
+    public bool slidesAlongZ = true;
+
+    void Start()
+    {
+        tile.yMotion = ConfigurableJointMotion.Locked;
+        tile.zMotion = slidesAlongZ ? ConfigurableJointMotion.Limited : ConfigurableJointMotion.Locked;
+        tile.xMotion = slidesAlongZ ? ConfigurableJointMotion.Locked : ConfigurableJointMotion.Limited;
+        SoftJointLimit l = tile.linearLimit;
+        l.limit = 0.1f;
+        tile.linearLimit = l;
+    }
+}
+```
+
+Combine with [`ConfigurableJoint.xMotion`](/wasm/api/types/unityengine/configurablejoint#xmotion), [`ConfigurableJoint.zDrive`](/wasm/api/types/unityengine/configurablejoint#zdrive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/configurablejoint/zmotion).
+
+## Combine with
+
+These are often used together with this type: [`Joint`](/wasm/api/types/unityengine/joint), [`JointDrive`](/wasm/api/types/unityengine/jointdrive), [`SoftJointLimit`](/wasm/api/types/unityengine/softjointlimit), [`SoftJointLimitSpring`](/wasm/api/types/unityengine/softjointlimitspring), [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

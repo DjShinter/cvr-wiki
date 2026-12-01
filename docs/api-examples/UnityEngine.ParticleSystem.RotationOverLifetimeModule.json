@@ -1,0 +1,83 @@
+{
+  "type": "UnityEngine.ParticleSystem.RotationOverLifetimeModule",
+  "summary": "Spins particles over their lifetime. Get it from `particleSystem.rotationOverLifetime`; angular speeds are in radians per second.",
+  "example": {
+    "title": "Snowflakes that spin both ways",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinningSnow : WasmBehaviour\n{\n    public ParticleSystem snow;\n    public float degreesPerSecond = 90f;\n\n    void Start()\n    {\n        float rad = degreesPerSecond * Mathf.Deg2Rad;\n        ParticleSystem.RotationOverLifetimeModule rot = snow.rotationOverLifetime;\n        rot.enabled = true;\n        rot.separateAxes = false;\n        rot.z = new ParticleSystem.MinMaxCurve(-rad, rad);\n    }\n}\n",
+    "explanation": "Each flake gets a random spin between minus and plus 90 degrees per second, converted to radians because the module expects radians."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.RotationBySpeedModule",
+    "UnityEngine.Mathf"
+  ],
+  "members": {
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinToggle : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void Toggle()\n    {\n        ParticleSystem.RotationOverLifetimeModule m = ps.rotationOverLifetime;\n        m.enabled = !m.enabled;\n    }\n}\n",
+      "explanation": "Turns rotation over lifetime on or off, here from a button that starts or stops leaves spinning.",
+      "combine": [
+        "UnityEngine.ParticleSystem.RotationOverLifetimeModule.z"
+      ]
+    },
+    "separateAxes": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TumblingDebris : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.RotationOverLifetimeModule m = ps.rotationOverLifetime;\n        m.enabled = true;\n        m.separateAxes = true;\n        m.x = new ParticleSystem.MinMaxCurve(-2f, 2f);\n        m.y = new ParticleSystem.MinMaxCurve(-2f, 2f);\n        m.z = new ParticleSystem.MinMaxCurve(-2f, 2f);\n    }\n}\n",
+      "explanation": "Lets each axis rotate independently, which mesh particles need to tumble. With it off only `z` is used.",
+      "combine": [
+        "UnityEngine.ParticleSystem.RotationOverLifetimeModule.x",
+        "UnityEngine.ParticleSystem.RotationOverLifetimeModule.y"
+      ]
+    },
+    "x": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlippingCoins : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.RotationOverLifetimeModule m = ps.rotationOverLifetime;\n        m.enabled = true;\n        m.separateAxes = true;\n        m.x = new ParticleSystem.MinMaxCurve(Mathf.PI * 4f);\n    }\n}\n",
+      "explanation": "The angular velocity around the X axis in radians per second, here flipping coin meshes end over end. It needs `separateAxes`.",
+      "combine": [
+        "UnityEngine.ParticleSystem.RotationOverLifetimeModule.xMultiplier",
+        "UnityEngine.ParticleSystem.RotationOverLifetimeModule.separateAxes"
+      ]
+    },
+    "xMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FlipSpeed : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float speed = 1f;\n\n    void Update()\n    {\n        ParticleSystem.RotationOverLifetimeModule m = ps.rotationOverLifetime;\n        m.xMultiplier = speed * Mathf.PI;\n    }\n}\n",
+      "explanation": "Scales the X curve without replacing it, a cheap way to speed up an existing tumble.",
+      "combine": [
+        "UnityEngine.ParticleSystem.RotationOverLifetimeModule.x"
+      ]
+    },
+    "y": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinningRings : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.RotationOverLifetimeModule m = ps.rotationOverLifetime;\n        m.enabled = true;\n        m.separateAxes = true;\n        m.y = new ParticleSystem.MinMaxCurve(Mathf.PI);\n    }\n}\n",
+      "explanation": "The angular velocity around the Y axis, which spins ring or star meshes like a turntable.",
+      "combine": [
+        "UnityEngine.ParticleSystem.RotationOverLifetimeModule.yMultiplier"
+      ]
+    },
+    "yMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MusicSpin : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public AudioSource music;\n\n    void Update()\n    {\n        ParticleSystem.RotationOverLifetimeModule m = ps.rotationOverLifetime;\n        m.yMultiplier = music.isPlaying ? 3f : 0.5f;\n    }\n}\n",
+      "explanation": "Scales the Y curve, here spinning faster while music plays.",
+      "combine": [
+        "UnityEngine.ParticleSystem.RotationOverLifetimeModule.y",
+        "UnityEngine.AudioSource.isPlaying"
+      ]
+    },
+    "z": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PinwheelPetals : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.RotationOverLifetimeModule m = ps.rotationOverLifetime;\n        m.enabled = true;\n        m.z = new ParticleSystem.MinMaxCurve(-1f, 1f);\n    }\n}\n",
+      "explanation": "The angular velocity around Z in radians per second, the axis billboards spin on. A random range makes petals turn both ways.",
+      "combine": [
+        "UnityEngine.ParticleSystem.RotationOverLifetimeModule.zMultiplier"
+      ]
+    },
+    "zMultiplier": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindSpin : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public float wind = 1f;\n\n    void Update()\n    {\n        ParticleSystem.RotationOverLifetimeModule m = ps.rotationOverLifetime;\n        m.zMultiplier = wind;\n    }\n}\n",
+      "explanation": "Scales the Z curve, so a wind strength value can drive how fast leaves spin.",
+      "combine": [
+        "UnityEngine.ParticleSystem.RotationOverLifetimeModule.z"
+      ]
+    }
+  }
+}

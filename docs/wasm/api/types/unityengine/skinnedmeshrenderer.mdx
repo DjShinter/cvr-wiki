@@ -1,0 +1,376 @@
+---
+title: "SkinnedMeshRenderer"
+description: "UnityEngine.SkinnedMeshRenderer for ChilloutVR WASM scripts: 10 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Renders a mesh deformed by bones and blendshapes. Scripts use it to drive blendshape weights, swap skinned meshes and bake the current pose. It has 10 bound members and works in worlds and props. In avatars, 10 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on avatars, props and worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.SkinnedMeshRenderer](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Make a plush prop blink** (prop script). A plush prop with a blink blendshape on its face. The script looks up the blendshape index by name once and drives its weight from 0 to 100 in a short sine pulse every few seconds.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BlinkingPlush : WasmBehaviour
+{
+    public SkinnedMeshRenderer face;
+    public string blinkShape = "Blink";
+    public float interval = 4f;
+
+    private int blinkIndex;
+    private float nextBlink;
+
+    void Start()
+    {
+        blinkIndex = face.sharedMesh.GetBlendShapeIndex(blinkShape);
+        nextBlink = Time.time + interval;
+    }
+
+    void Update()
+    {
+        if (blinkIndex < 0) return;
+        float t = Time.time - nextBlink;
+        if (t > 0.2f) nextBlink = Time.time + interval + UnityEngine.Random.Range(0f, 2f);
+        float weight = t >= 0f ? Mathf.Sin(t / 0.2f * Mathf.PI) * 100f : 0f;
+        face.SetBlendShapeWeight(blinkIndex, weight);
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`BakeMesh`](#bakemesh) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`bones`](#bones) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`forceMatrixRecalculationPerRender`](#forcematrixrecalculationperrender) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetBlendShapeWeight`](#getblendshapeweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`quality`](#quality) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`rootBone`](#rootbone) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`SetBlendShapeWeight`](#setblendshapeweight) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`sharedMesh`](#sharedmesh) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`skinnedMotionVectors`](#skinnedmotionvectors) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`updateWhenOffscreen`](#updatewhenoffscreen) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### BakeMesh
+
+`BakeMesh` writes the current skinned pose into a regular `Mesh`. A world button freezes an animated dancer into a statue next to it. Creating the `Mesh` is world only, and the mesh is reused on every press. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class StatueSnapshot : WasmBehaviour
+{
+    public SkinnedMeshRenderer dancer;
+    public MeshFilter statue;
+
+    private Mesh snapshot;
+
+    [ExternallyVisible]
+    public void Freeze()
+    {
+        if (snapshot == null) snapshot = new Mesh();
+        // useScale: keep the dancer's scale in the baked vertices.
+        dancer.BakeMesh(snapshot, true);
+        statue.sharedMesh = snapshot;
+        statue.transform.SetPositionAndRotation(dancer.transform.position, dancer.transform.rotation);
+    }
+}
+```
+
+Combine with [`Mesh`](/wasm/api/types/unityengine/mesh), [`MeshFilter.sharedMesh`](/wasm/api/types/unityengine/meshfilter#sharedmesh), [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollider#sharedmesh). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer/bakemesh).
+
+### bones
+
+`bones` is the array of Transforms that skin the mesh, in the order the mesh's bind poses expect. The script finds one bone by name and attaches an effect to it after animation runs. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FindTailBone : WasmBehaviour
+{
+    public SkinnedMeshRenderer body;
+    public string boneName = "Tail_End";
+    public Transform sparkle;
+
+    private Transform tailEnd;
+
+    void Start()
+    {
+        foreach (Transform bone in body.bones)
+        {
+            if (bone != null && bone.name == boneName) tailEnd = bone;
+        }
+        Debug.Log($"{body.bones.Length} bones, tail found: {tailEnd != null}");
+    }
+
+    void LateUpdate()
+    {
+        if (tailEnd != null) sparkle.position = tailEnd.position;
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.rootBone`](/wasm/api/types/unityengine/skinnedmeshrenderer#rootbone), [`Transform`](/wasm/api/types/unityengine/transform). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer/bones).
+
+### forceMatrixRecalculationPerRender
+
+`forceMatrixRecalculationPerRender` makes Unity recompute skinning for every render, which can fix wrong poses in extra cameras that render after a script moves bones. It costs performance, so only enable it where you see the problem. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MirrorSafeSkin : WasmBehaviour
+{
+    public SkinnedMeshRenderer[] skins;
+
+    void Start()
+    {
+        // Recompute skinning for each camera instead of reusing the first result.
+        foreach (SkinnedMeshRenderer s in skins)
+            s.forceMatrixRecalculationPerRender = true;
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.updateWhenOffscreen`](/wasm/api/types/unityengine/skinnedmeshrenderer#updatewhenoffscreen), [`Camera`](/wasm/api/types/unityengine/camera). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer/forcematrixrecalculationperrender).
+
+### GetBlendShapeWeight
+
+`GetBlendShapeWeight` returns the current weight, usually 0 to 100. Reading it back each frame lets the script ease toward a target and stop writing once it gets there. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SmoothSmile : WasmBehaviour
+{
+    public SkinnedMeshRenderer face;
+    public int smileIndex;
+    public float speed = 200f;
+
+    private float target;
+
+    [ExternallyVisible]
+    public void Smile() => target = 100f;
+
+    [ExternallyVisible]
+    public void Neutral() => target = 0f;
+
+    void Update()
+    {
+        float current = face.GetBlendShapeWeight(smileIndex);
+        if (Mathf.Approximately(current, target)) return;
+        face.SetBlendShapeWeight(smileIndex, Mathf.MoveTowards(current, target, speed * Time.deltaTime));
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.SetBlendShapeWeight`](/wasm/api/types/unityengine/skinnedmeshrenderer#setblendshapeweight). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer/getblendshapeweight).
+
+### quality
+
+`quality` limits how many bones influence each vertex. Dropping to one bone for distant copies saves skinning cost, and the check avoids setting the value every frame. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DistanceSkinQuality : WasmBehaviour
+{
+    public SkinnedMeshRenderer body;
+    public float nearDistance = 5f;
+    public Transform viewer;
+
+    void Update()
+    {
+        float d = Vector3.Distance(viewer.position, body.transform.position);
+        SkinQuality wanted = d < nearDistance ? SkinQuality.Bone4 : SkinQuality.Bone1;
+        if (body.quality != wanted) body.quality = wanted;
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.updateWhenOffscreen`](/wasm/api/types/unityengine/skinnedmeshrenderer#updatewhenoffscreen). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer/quality).
+
+### rootBone
+
+`rootBone` is the bone the skinned bounds are calculated from, usually the hips. Following it keeps a name tag above an animated pet even when the GameObject itself stays put. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PetNameTag : WasmBehaviour
+{
+    public SkinnedMeshRenderer pet;
+    public Transform nameTag;
+    public float height = 0.6f;
+
+    void LateUpdate()
+    {
+        Transform root = pet.rootBone;
+        if (root == null) return;
+        nameTag.position = root.position + Vector3.up * height;
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones), [`Renderer.bounds`](/wasm/api/types/unityengine/renderer#bounds). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer/rootbone).
+
+### SetBlendShapeWeight
+
+`SetBlendShapeWeight` sets one blendshape by index; look the index up once with `Mesh.GetBlendShapeIndex`. A slider on the puppet calls `SetMouth`, which applies the weight locally and sends it to everyone else. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SyncedMouth : WasmBehaviour
+{
+    public SkinnedMeshRenderer puppet;
+    public string shapeName = "MouthOpen";
+
+    private int shape;
+
+    void Start()
+    {
+        shape = puppet.sharedMesh.GetBlendShapeIndex(shapeName);
+        Networking.OnReceiveMessage += (sender, message) =>
+        {
+            var reader = new BufferReader(message);
+            reader.Read(out float weight);
+            puppet.SetBlendShapeWeight(shape, weight);
+        };
+    }
+
+    [ExternallyVisible]
+    public void SetMouth(float weight)
+    {
+        puppet.SetBlendShapeWeight(shape, weight);
+        using var writer = new BufferWriter();
+        writer.Write(weight);
+        Networking.SendMessage(writer);
+    }
+}
+```
+
+Combine with [`Mesh.GetBlendShapeIndex`](/wasm/api/types/unityengine/mesh#getblendshapeindex), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer/setblendshapeweight).
+
+### sharedMesh
+
+`sharedMesh` is the mesh the renderer skins. Swapping it changes a hairstyle or outfit, as long as every mesh was exported against the same skeleton and bone order. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class HairStyleSwap : WasmBehaviour
+{
+    public SkinnedMeshRenderer hair;
+    public Mesh[] styles;
+
+    [WasmSerialized] private int current;
+
+    [ExternallyVisible]
+    public void NextStyle()
+    {
+        current = (current + 1) % styles.Length;
+        // All styles must be skinned to the same bone list.
+        hair.sharedMesh = styles[current];
+    }
+}
+```
+
+Combine with [`SkinnedMeshRenderer.bones`](/wasm/api/types/unityengine/skinnedmeshrenderer#bones), [`Mesh.blendShapeCount`](/wasm/api/types/unityengine/mesh#blendshapecount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer/sharedmesh).
+
+### skinnedMotionVectors
+
+`skinnedMotionVectors` keeps the previous frame's skinned vertices so motion blur and temporal effects can use them. Turning it off on background characters saves memory and GPU time. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CheapCrowd : WasmBehaviour
+{
+    public SkinnedMeshRenderer[] crowd;
+
+    void Start()
+    {
+        // Background dancers do not need motion vectors for motion blur.
+        foreach (SkinnedMeshRenderer s in crowd)
+            s.skinnedMotionVectors = false;
+    }
+}
+```
+
+Combine with [`Renderer.motionVectorGenerationMode`](/wasm/api/types/unityengine/renderer#motionvectorgenerationmode), [`SkinnedMeshRenderer.quality`](/wasm/api/types/unityengine/skinnedmeshrenderer#quality). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer/skinnedmotionvectors).
+
+### updateWhenOffscreen
+
+`updateWhenOffscreen` makes Unity compute the skinned bounds every frame, even while the renderer is outside the view. It prevents culling when bones swing far outside the original bounds, at a CPU cost. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LongTailFix : WasmBehaviour
+{
+    public SkinnedMeshRenderer dragon;
+
+    [ExternallyVisible]
+    public void SetBigMoves(bool enabled)
+    {
+        // Recompute bounds every frame so the swinging tail never culls the body.
+        dragon.updateWhenOffscreen = enabled;
+    }
+}
+```
+
+Combine with [`Renderer.localBounds`](/wasm/api/types/unityengine/renderer#localbounds), [`SkinnedMeshRenderer.rootBone`](/wasm/api/types/unityengine/skinnedmeshrenderer#rootbone). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/skinnedmeshrenderer/updatewhenoffscreen).
+
+## Combine with
+
+These are often used together with this type: [`Renderer`](/wasm/api/types/unityengine/renderer), [`Mesh`](/wasm/api/types/unityengine/mesh), [`Animator`](/wasm/api/types/unityengine/animator).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

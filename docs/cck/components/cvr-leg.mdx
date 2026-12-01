@@ -1,0 +1,79 @@
+---
+title: "CVR Leg"
+description: "Procedural walking leg driven by Final IK, with raycast stepping, ground alignment, and support force for a linked Rigidbody."
+tags: [cck, components, ik, locomotion]
+source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
+---
+
+TL;DR: A procedural leg for creatures and walkers. It solves a bone chain with Final IK, places the foot by raycast, takes steps when the body moves away, and can hold up a Rigidbody through a [CVR Movement Driver](cvr-movement-driver).
+
+<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+
+## Setup fields
+
+| Name              | Type              | Default | Description |
+|-------------------|-------------------|---------|-------------|
+| `Segments`        | `List<Transform>` | empty   | IK chain from hip to foot, in order. Added to a `CCDIK` solver on `Awake`. |
+| `HasFoot`         | `bool`            | `false` | Treat the last segment as a foot and align it to the ground after IK. |
+| `FootThickness`   | `float`           | `0`     | Lifts the IK target off the hit point along the foot's up axis. |
+| `layerMask`       | `LayerMask`       | none    | Layers the step and support raycasts hit. Trigger colliders are ignored. |
+| `LinkedRigidBody` | `Rigidbody`       | none    | Body whose velocity is used to plant steps ahead. |
+
+## Stepping fields
+
+| Name                      | Type             | Default         | Description |
+|---------------------------|------------------|-----------------|-------------|
+| `LegForce`                | `float`          | `10000`         | Maximum upward force applied to the driven Rigidbody while the leg is grounded and not stepping. |
+| `StepAreaOffset`          | `Vector3`        | `Vector3.down`  | Local offset from the leg root to the resting foot spot. Also the raycast direction; its length sets the ride height. |
+| `StepAreaRadius`          | `float`          | `0.5`           | How far the foot may drift from the resting spot before a new step starts. |
+| `StepSpeed`               | `float`          | `5`             | Step progress per second (higher is faster). |
+| `StepHeight`              | `float`          | `0.25`          | Peak height of a step in metres. |
+| `YOffset`                 | `AnimationCurve` | see below       | Step arc. Replaced on `Awake` with `(0,0) (0.5,1) (1,0)`, so the serialized curve has no effect. |
+| `minDelay`                | `float`          | `0.2`           | Minimum seconds between two steps of this leg. |
+| `footRotationSpeed`       | `float`          | `10`            | How fast the foot turns toward the ground normal. |
+| `SpeedCompensationFactor` | `float`          | `0.1`           | Multiplier on `LinkedRigidBody` velocity when aiming the next step. |
+| `BipedalMode`             | `bool`           | `false`         | Also step once the foot is more than 25% of `StepAreaRadius` from the new ground point, for a tighter two-legged gait. |
+
+## Coordination fields
+
+| Name          | Type     | Description |
+|---------------|----------|-------------|
+| `OppositSide` | `CVRLeg` | This leg won't start a step while that leg is stepping. |
+| `NeighbourA`  | `CVRLeg` | Same, for a neighbouring leg. |
+| `NeighbourB`  | `CVRLeg` | Same, for a second neighbour. |
+
+## External target fields
+
+| Name                   | Type        | Description |
+|------------------------|-------------|-------------|
+| `useTargetLocation`    | `bool`      | Turn off automatic stepping and follow `inputTargetLocation` instead. |
+| `inputTargetLocation`  | `Transform` | IK target while `useTargetLocation` is on, for example an animated transform. |
+| `outputTargetLocation` | `Transform` | Moved to the current IK target every physics tick in automatic mode, so you can attach effects to the foot. |
+
+## Behaviour
+
+Each `FixedUpdate` the leg casts a ray from its root along `StepAreaOffset` (plus the scaled velocity), up to four times the offset length. If the current foot target is farther than `StepAreaRadius` from where it should be, it starts a step toward the hit point. Steps don't start while the leg is already stepping, within `minDelay` of the last step, or while a linked leg is stepping.
+
+A step lerps the target from the old to the new spot and adds `YOffset` times `StepHeight` as the arc. With `HasFoot`, the foot is rotated toward a smoothed ground normal after IK.
+
+A [CVR Movement Driver](cvr-movement-driver) calls `ApplyForce` on each of its legs. A grounded, non-stepping leg pushes the body up with up to `LegForce`, using a PID controller that aims for a hit distance equal to the length of `StepAreaOffset`.
+
+[CVR Parameter Stream](cvr-parameter-stream) can read `LegIsOnGround` from a leg in its parents.
+
+## Methods
+
+| Member                     | Description |
+|----------------------------|-------------|
+| `isStepping`               | True while a step is running. |
+| `IsFootOnGround()`         | True once a step has finished and the foot is planted. |
+| `SetUseTargetLocation(bool)` | Toggle `useTargetLocation`, for example from a UnityEvent. |
+| `ApplyForce(Rigidbody)`    | Support force, called by the movement driver. |
+| `UpdateIK(Vector3)`        | Step logic, called each `FixedUpdate`. |
+
+## Related
+
+See [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) and [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+
+## Source
+
+The component is `ABI.CCK.Components.CVRLeg` in `Assembly-CSharp.dll`.

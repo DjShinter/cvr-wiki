@@ -1,0 +1,43 @@
+{
+  "type": "UnityEngine.ParticleSystem.ColorBySpeedModule",
+  "summary": "Colors particles by their current speed. Get it from `particleSystem.colorBySpeed`.",
+  "example": {
+    "title": "Hot fast embers, cool slow ones",
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class EmberColor : WasmBehaviour\n{\n    public ParticleSystem embers;\n\n    void Start()\n    {\n        ParticleSystem.ColorBySpeedModule bySpeed = embers.colorBySpeed;\n        bySpeed.enabled = true;\n        bySpeed.range = new Vector2(0f, 5f);\n        bySpeed.color = new ParticleSystem.MinMaxGradient(new Color(0.6f, 0.1f, 0f), new Color(1f, 0.9f, 0.4f));\n    }\n}\n",
+    "explanation": "Particles moving at 5 m/s or faster use the bright yellow end of the gradient and slow ones fade to dark red. `range` sets the speeds mapped to the two ends."
+  },
+  "combine": [
+    "UnityEngine.ParticleSystem.MinMaxGradient",
+    "UnityEngine.ParticleSystem.ColorOverLifetimeModule"
+  ],
+  "members": {
+    "color": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedHeatColor : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    void Start()\n    {\n        ParticleSystem.ColorBySpeedModule bySpeed = ps.colorBySpeed;\n\n        Gradient heat = new Gradient();\n        heat.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.blue, 0f), new GradientColorKey(Color.white, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });\n        bySpeed.enabled = true;\n        bySpeed.color = new ParticleSystem.MinMaxGradient(heat);\n    }\n}\n",
+      "explanation": "`color` is the gradient sampled by particle speed. Slow sparks are blue and fast ones glow white. Gradients are not serialized on a script, so build it in code.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ColorBySpeedModule.range",
+        "UnityEngine.ParticleSystem.MinMaxGradient"
+      ]
+    },
+    "enabled": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedColorToggle : WasmBehaviour\n{\n    public ParticleSystem ps;\n\n    [ExternallyVisible]\n    public void SetSpeedColors(bool on)\n    {\n        ParticleSystem.ColorBySpeedModule bySpeed = ps.colorBySpeed;\n\n        bySpeed.enabled = on;\n        bySpeed.color = new ParticleSystem.MinMaxGradient(Color.gray, Color.yellow);\n    }\n}\n",
+      "explanation": "`enabled` turns color by speed on or off. A toggle on the prop switches between the flat start color and speed based tinting.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ColorBySpeedModule.color",
+        "UnityEngine.ParticleSystem.ColorBySpeedModule.range"
+      ]
+    },
+    "range": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedRangeFromRigidbody : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Rigidbody ball;\n\n    void Update()\n    {\n        ParticleSystem.ColorBySpeedModule bySpeed = ps.colorBySpeed;\n\n        float top = Mathf.Max(1f, ball.GetPointVelocity(ball.worldCenterOfMass).magnitude);\n        bySpeed.range = new Vector2(0f, top);\n    }\n}\n",
+      "explanation": "`range` is the speed range, in metres per second, mapped onto the gradient. Matching it to the ball's current speed, read with `GetPointVelocity` at its `worldCenterOfMass`, keeps the full gradient in use as the ball speeds up.",
+      "combine": [
+        "UnityEngine.ParticleSystem.ColorBySpeedModule.color",
+        "UnityEngine.Rigidbody.GetPointVelocity"
+      ]
+    }
+  }
+}

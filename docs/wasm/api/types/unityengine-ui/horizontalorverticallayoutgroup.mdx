@@ -1,0 +1,271 @@
+---
+title: "HorizontalOrVerticalLayoutGroup"
+description: "UnityEngine.UI.HorizontalOrVerticalLayoutGroup for ChilloutVR WASM scripts: 8 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Shared base of HorizontalLayoutGroup and VerticalLayoutGroup, with spacing and child sizing options. Reference either component through this type. It has 8 bound members and works in worlds and props. In avatars, 8 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.UI.HorizontalOrVerticalLayoutGroup](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Compact or roomy menu layout** (world script). The same script works on a horizontal or vertical layout group and changes the menu spacing. Children control their own height through LayoutElement.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class MenuSpacing : WasmBehaviour
+{
+    public HorizontalOrVerticalLayoutGroup layout;
+
+    [ExternallyVisible]
+    public void SetCompact(bool compact)
+    {
+        layout.spacing = compact ? 2f : 12f;
+        layout.childControlHeight = true;
+        layout.childForceExpandHeight = false;
+        layout.reverseArrangement = false;
+        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`childControlHeight`](#childcontrolheight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`childControlWidth`](#childcontrolwidth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`childForceExpandHeight`](#childforceexpandheight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`childForceExpandWidth`](#childforceexpandwidth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`childScaleHeight`](#childscaleheight) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`childScaleWidth`](#childscalewidth) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`reverseArrangement`](#reversearrangement) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`spacing`](#spacing) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### childControlHeight
+
+childControlHeight lets the layout group set each child's height from its layout properties. Marking the layout for rebuild applies the change right away. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class RowHeights : WasmBehaviour
+{
+    public HorizontalOrVerticalLayoutGroup layout;
+
+    [ExternallyVisible]
+    public void Apply(bool on)
+    {
+        layout.childControlHeight = on;
+        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());
+    }
+}
+```
+
+Combine with [`HorizontalOrVerticalLayoutGroup.childForceExpandHeight`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup#childforceexpandheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html).
+
+### childControlWidth
+
+childControlWidth lets the group set each child's width. Off, children keep the width you gave them. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ColumnWidths : WasmBehaviour
+{
+    public HorizontalOrVerticalLayoutGroup layout;
+
+    [ExternallyVisible]
+    public void Apply(bool on)
+    {
+        layout.childControlWidth = on;
+        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());
+    }
+}
+```
+
+Combine with [`HorizontalOrVerticalLayoutGroup.childForceExpandWidth`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup#childforceexpandwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html).
+
+### childForceExpandHeight
+
+childForceExpandHeight makes children share any extra height. Together with childControlHeight the rows fill the whole panel. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class StretchRows : WasmBehaviour
+{
+    public HorizontalOrVerticalLayoutGroup layout;
+
+    [ExternallyVisible]
+    public void Apply(bool on)
+    {
+        layout.childControlHeight = true;
+        layout.childForceExpandHeight = on;
+        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());
+    }
+}
+```
+
+Combine with [`HorizontalOrVerticalLayoutGroup.childControlHeight`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup#childcontrolheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html).
+
+### childForceExpandWidth
+
+childForceExpandWidth makes children share extra width, so a row of buttons fills the toolbar. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class StretchButtons : WasmBehaviour
+{
+    public HorizontalOrVerticalLayoutGroup layout;
+
+    [ExternallyVisible]
+    public void Apply(bool on)
+    {
+        layout.childControlWidth = true;
+        layout.childForceExpandWidth = on;
+        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());
+    }
+}
+```
+
+Combine with [`HorizontalOrVerticalLayoutGroup.childControlWidth`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup#childcontrolwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html).
+
+### childScaleHeight
+
+childScaleHeight makes the group take each child's scale into account for its height, which helps when buttons scale up on hover. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ScaledRows : WasmBehaviour
+{
+    public HorizontalOrVerticalLayoutGroup layout;
+
+    [ExternallyVisible]
+    public void Apply(bool on)
+    {
+        layout.childScaleHeight = on;
+        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());
+    }
+}
+```
+
+Combine with [`HorizontalOrVerticalLayoutGroup.childScaleWidth`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup#childscalewidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html).
+
+### childScaleWidth
+
+childScaleWidth makes the group take each child's scale into account for its width. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ScaledColumns : WasmBehaviour
+{
+    public HorizontalOrVerticalLayoutGroup layout;
+
+    [ExternallyVisible]
+    public void Apply(bool on)
+    {
+        layout.childScaleWidth = on;
+        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());
+    }
+}
+```
+
+Combine with [`HorizontalOrVerticalLayoutGroup.childScaleHeight`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup#childscaleheight). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html).
+
+### reverseArrangement
+
+reverseArrangement lays the children out in reverse order, so a chat log can show the newest entry first without reordering the hierarchy. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class NewestFirst : WasmBehaviour
+{
+    public HorizontalOrVerticalLayoutGroup layout;
+
+    [ExternallyVisible]
+    public void Apply(bool on)
+    {
+        layout.reverseArrangement = on;
+        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());
+    }
+}
+```
+
+Combine with [`HorizontalOrVerticalLayoutGroup.spacing`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup#spacing). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html).
+
+### spacing
+
+spacing is the gap between children in UI units. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class SpacingSlider : WasmBehaviour
+{
+    public HorizontalOrVerticalLayoutGroup layout;
+
+    [ExternallyVisible]
+    public void Apply(float gap)
+    {
+        layout.spacing = Mathf.Clamp(gap, 0f, 40f);
+        LayoutRebuilder.MarkLayoutForRebuild(layout.GetComponent<RectTransform>());
+    }
+}
+```
+
+Combine with [`HorizontalOrVerticalLayoutGroup.childForceExpandWidth`](/wasm/api/types/unityengine-ui/horizontalorverticallayoutgroup#childforceexpandwidth). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.HorizontalOrVerticalLayoutGroup.html).
+
+## Combine with
+
+These are often used together with this type: [`LayoutGroup`](/wasm/api/types/unityengine-ui/layoutgroup), [`LayoutElement`](/wasm/api/types/unityengine-ui/layoutelement), [`LayoutRebuilder`](/wasm/api/types/unityengine-ui/layoutrebuilder).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

@@ -1,0 +1,25 @@
+{
+  "type": "TMPro.Mesh.Extents",
+  "summary": "A small min and max corner struct (`Mesh_Extents` in C#) from TextMeshPro. Nothing in the bound API returns one, so you build it yourself with its constructor when you want to pass a 2D box around.",
+  "example": {
+    "title": "Fit a backdrop behind visible text",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TextBackdrop : WasmBehaviour\n{\n    public TextMeshPro label;\n    public Transform backdrop;\n\n    [ExternallyVisible]\n    public void FitBackdrop()\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        TMP_CharacterInfo[] chars = info.characterInfo;\n        Vector2 min = new Vector2(float.MaxValue, float.MaxValue);\n        Vector2 max = new Vector2(float.MinValue, float.MinValue);\n        for (int i = 0; i < info.characterCount; i++)\n        {\n            if (!chars[i].isVisible) continue;\n            min = Vector2.Min(min, (Vector2)chars[i].bottomLeft);\n            max = Vector2.Max(max, (Vector2)chars[i].topRight);\n        }\n        // Mesh Extents: one box holding the corners of every visible glyph.\n        Mesh_Extents box = new Mesh_Extents(min, max);\n        Vector2 size = box.max - box.min;\n        Vector2 middle = (box.min + box.max) * 0.5f;\n        backdrop.localPosition = new Vector3(middle.x, middle.y, 0.01f);\n        backdrop.localScale = new Vector3(size.x + 0.05f, size.y + 0.05f, 1f);\n    }\n}\n",
+    "explanation": "Collects the corners of every visible character into a `Mesh_Extents` and scales a quad behind the text to match. Put the quad as a sibling under the text's parent with the same local space, and call `FitBackdrop` from a button after changing the text."
+  },
+  "combine": [
+    "TMPro.Extents",
+    "TMPro.TMP_CharacterInfo",
+    "UnityEngine.Transform.localScale"
+  ],
+  "members": {
+    "ToString": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class ExtentsLog : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    [ExternallyVisible]\n    public void LogBounds()\n    {\n        label.ForceMeshUpdate(false, false);\n        Bounds b = label.textBounds;\n        Mesh_Extents box = new Mesh_Extents(new Vector2(b.min.x, b.min.y), new Vector2(b.max.x, b.max.y));\n        Debug.Log(\"Text extents \" + box.ToString());\n    }\n}\n",
+      "explanation": "ToString formats the min and max corners of the extents. The box is built from the label's text bounds and logged.",
+      "combine": [
+        "TMPro.TMP_Text.textBounds"
+      ]
+    }
+  }
+}

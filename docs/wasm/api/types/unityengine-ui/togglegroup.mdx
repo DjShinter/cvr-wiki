@@ -1,0 +1,251 @@
+---
+title: "ToggleGroup"
+description: "UnityEngine.UI.ToggleGroup for ChilloutVR WASM scripts: 7 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine.UI"]
+---
+
+TL;DR: Makes a set of toggles behave like radio buttons, so only one is on at a time. It has 7 bound members and works in worlds and props. In avatars, 7 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.UI.ToggleGroup](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ToggleGroup.html) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Pick a game mode with radio toggles** (world script). Every mode toggle joins the group, so choosing one turns the others off. `EnsureValidState` turns one on if none is.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ModePicker : WasmBehaviour
+{
+    public ToggleGroup group;
+    public Toggle[] modes;
+
+    void Start()
+    {
+        group.allowSwitchOff = false;
+        foreach (Toggle t in modes) t.group = group;
+        group.EnsureValidState();
+    }
+
+    [ExternallyVisible]
+    public void ReportMode()
+    {
+        Toggle active = group.GetFirstActiveToggle();
+        Debug.Log(group.AnyTogglesOn() ? $"Selected mode: {active.name}" : "No mode selected");
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`allowSwitchOff`](#allowswitchoff) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`AnyTogglesOn`](#anytoggleson) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`EnsureValidState`](#ensurevalidstate) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`GetFirstActiveToggle`](#getfirstactivetoggle) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`RegisterToggle`](#registertoggle) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetAllTogglesOff`](#setalltogglesoff) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`UnregisterToggle`](#unregistertoggle) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+
+## Member examples
+
+### allowSwitchOff
+
+With `allowSwitchOff` on, players can untick the selected toggle so no filter is active, instead of the group forcing one on. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class OptionalFilter : WasmBehaviour
+{
+    public ToggleGroup filters;
+
+    void Start()
+    {
+        filters.allowSwitchOff = true;
+    }
+}
+```
+
+Combine with [`ToggleGroup.SetAllTogglesOff`](/wasm/api/types/unityengine-ui/togglegroup#setalltogglesoff), [`ToggleGroup.EnsureValidState`](/wasm/api/types/unityengine-ui/togglegroup#ensurevalidstate). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ToggleGroup.html).
+
+### AnyTogglesOn
+
+`AnyTogglesOn` is true when any toggle in the group is on. The start button stays disabled until a difficulty is picked. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class StartGate : WasmBehaviour
+{
+    public ToggleGroup difficulty;
+    public Selectable startButton;
+
+    void Update()
+    {
+        startButton.interactable = difficulty.AnyTogglesOn();
+    }
+}
+```
+
+Combine with [`ToggleGroup.GetFirstActiveToggle`](/wasm/api/types/unityengine-ui/togglegroup#getfirstactivetoggle), [`Selectable.interactable`](/wasm/api/types/unityengine-ui/selectable#interactable). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ToggleGroup.html).
+
+### EnsureValidState
+
+`EnsureValidState` fixes the group so exactly one toggle is on when switching off is not allowed, turning on the first toggle if none is. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class DefaultSelection : WasmBehaviour
+{
+    public ToggleGroup group;
+
+    void Start()
+    {
+        group.allowSwitchOff = false;
+        group.EnsureValidState();
+    }
+}
+```
+
+Combine with [`ToggleGroup.allowSwitchOff`](/wasm/api/types/unityengine-ui/togglegroup#allowswitchoff), [`ToggleGroup.AnyTogglesOn`](/wasm/api/types/unityengine-ui/togglegroup#anytoggleson). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ToggleGroup.html).
+
+### GetFirstActiveToggle
+
+`GetFirstActiveToggle` returns the toggle that is on. Its Image color becomes the paint color. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ColorPickerGroup : WasmBehaviour
+{
+    public ToggleGroup colors;
+    public Renderer paint;
+
+    [ExternallyVisible]
+    public void ApplyColor()
+    {
+        Toggle chosen = colors.GetFirstActiveToggle();
+        if (chosen == null) return;
+        paint.material.color = chosen.GetComponent<Image>().color;
+    }
+}
+```
+
+Combine with [`ToggleGroup.AnyTogglesOn`](/wasm/api/types/unityengine-ui/togglegroup#anytoggleson), [`Toggle`](/wasm/api/types/unityengine-ui/toggle). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ToggleGroup.html).
+
+### RegisterToggle
+
+`RegisterToggle` adds a toggle to the group's list. Setting `Toggle.group` registers it for you, so the explicit call mainly documents the unlock step. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LateToggle : WasmBehaviour
+{
+    public ToggleGroup group;
+    public Toggle extraOption;
+
+    [ExternallyVisible]
+    public void Unlock()
+    {
+        extraOption.gameObject.SetActive(true);
+        extraOption.group = group;
+        group.RegisterToggle(extraOption);
+    }
+}
+```
+
+Combine with [`ToggleGroup.UnregisterToggle`](/wasm/api/types/unityengine-ui/togglegroup#unregistertoggle), [`Toggle.group`](/wasm/api/types/unityengine-ui/toggle#group). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ToggleGroup.html).
+
+### SetAllTogglesOff
+
+`SetAllTogglesOff` turns every toggle off; pass false to skip their onValueChanged callbacks. It needs `allowSwitchOff` on to stay cleared. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class ClearAnswers : WasmBehaviour
+{
+    public ToggleGroup answers;
+
+    [ExternallyVisible]
+    public void NextQuestion()
+    {
+        answers.allowSwitchOff = true;
+        answers.SetAllTogglesOff(false);
+    }
+}
+```
+
+Combine with [`ToggleGroup.allowSwitchOff`](/wasm/api/types/unityengine-ui/togglegroup#allowswitchoff), [`Toggle.isOn`](/wasm/api/types/unityengine-ui/toggle#ison). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ToggleGroup.html).
+
+### UnregisterToggle
+
+`UnregisterToggle` removes a toggle from the group so it no longer affects which option is selected. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+using WasmScripting;
+
+public partial class LockOption : WasmBehaviour
+{
+    public ToggleGroup group;
+    public Toggle lockedOption;
+
+    [ExternallyVisible]
+    public void Lock()
+    {
+        lockedOption.isOn = false;
+        group.UnregisterToggle(lockedOption);
+        lockedOption.interactable = false;
+    }
+}
+```
+
+Combine with [`ToggleGroup.RegisterToggle`](/wasm/api/types/unityengine-ui/togglegroup#registertoggle), [`Toggle.isOn`](/wasm/api/types/unityengine-ui/toggle#ison). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.ToggleGroup.html).
+
+## Combine with
+
+These are often used together with this type: [`Toggle`](/wasm/api/types/unityengine-ui/toggle), [`Toggle.isOn`](/wasm/api/types/unityengine-ui/toggle#ison).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

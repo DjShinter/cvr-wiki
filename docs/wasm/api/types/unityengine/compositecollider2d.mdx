@@ -1,0 +1,352 @@
+---
+title: "CompositeCollider2D"
+description: "UnityEngine.CompositeCollider2D for ChilloutVR WASM scripts: 11 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: Merges the 2D colliders under a `Rigidbody2D` into one outline or polygon shape, which removes seams between tiles. Only kept on world content. It has 11 bound members and works in worlds and props. In avatars, 11 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+The game keeps this component on worlds; on other content it is stripped when the content loads.
+
+Unity reference: [UnityEngine.CompositeCollider2D](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Rebuild a destructible 2D level outline** (world script). After tiles are removed, regenerates the merged collider and draws its first outline path with a `LineRenderer`. Set the composite's generation type to Manual so it only rebuilds when you ask.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class LevelOutline : WasmBehaviour
+{
+    public CompositeCollider2D level;
+    public LineRenderer outline;
+    private Vector2[] buffer = new Vector2[256];
+
+    [ExternallyVisible]
+    public void Rebuild()
+    {
+        level.geometryType = CompositeCollider2D.GeometryType.Outlines;
+        level.GenerateGeometry();
+        if (level.pathCount == 0) return;
+
+        int count = level.GetPath(0, buffer);
+        outline.positionCount = count;
+        for (int i = 0; i < count; i++)
+            outline.SetPosition(i, level.transform.TransformPoint(buffer[i]));
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`edgeRadius`](#edgeradius) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GenerateGeometry`](#generategeometry) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`generationType`](#generationtype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`geometryType`](#geometrytype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`GetPath`](#getpath) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPathPointCount`](#getpathpointcount) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`offsetDistance`](#offsetdistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`pathCount`](#pathcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`pointCount`](#pointcount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`useDelaunayMesh`](#usedelaunaymesh) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`vertexDistance`](#vertexdistance) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+
+## Member examples
+
+### edgeRadius
+
+`edgeRadius` rounds outline geometry, so a 2D character slides over the seams between tiles instead of catching on corners. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RoundedCorners : WasmBehaviour
+{
+    public CompositeCollider2D platform;
+
+    void Start()
+    {
+        platform.geometryType = CompositeCollider2D.GeometryType.Outlines;
+        platform.edgeRadius = 0.05f;
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.geometryType`](/wasm/api/types/unityengine/compositecollider2d#geometrytype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/edgeradius).
+
+### GenerateGeometry
+
+`GenerateGeometry` rebuilds the merged shape from its child colliders. Call it after a block is removed so the hole becomes part of the collision outline right away. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class RegenerateLevel : WasmBehaviour
+{
+    public CompositeCollider2D level;
+    public GameObject[] blocks;
+
+    [ExternallyVisible]
+    public void BreakBlock(int index)
+    {
+        blocks[index].SetActive(false);
+        level.GenerateGeometry();
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.generationType`](/wasm/api/types/unityengine/compositecollider2d#generationtype), [`CompositeCollider2D.pathCount`](/wasm/api/types/unityengine/compositecollider2d#pathcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/generategeometry).
+
+### generationType
+
+Manual generation stops the composite rebuilding on every child change. While many tiles are placed it waits, then one `GenerateGeometry` call builds the result. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ManualGeneration : WasmBehaviour
+{
+    public CompositeCollider2D level;
+
+    void Start()
+    {
+        level.generationType = CompositeCollider2D.GenerationType.Manual;
+    }
+
+    [ExternallyVisible]
+    public void FinishBuilding()
+    {
+        level.GenerateGeometry();
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.GenerateGeometry`](/wasm/api/types/unityengine/compositecollider2d#generategeometry). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/generationtype).
+
+### geometryType
+
+Polygons make a filled shape that detects objects inside it; Outlines only collide at the edges, which suits a cave a character moves inside. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SolidOrHollow : WasmBehaviour
+{
+    public CompositeCollider2D cave;
+
+    [ExternallyVisible]
+    public void SetSolid(bool solid)
+    {
+        cave.geometryType = solid ? CompositeCollider2D.GeometryType.Polygons : CompositeCollider2D.GeometryType.Outlines;
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.edgeRadius`](/wasm/api/types/unityengine/compositecollider2d#edgeradius), [`CompositeCollider2D.GenerateGeometry`](/wasm/api/types/unityengine/compositecollider2d#generategeometry). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/geometrytype).
+
+### GetPath
+
+`GetPath` copies one path's points (in local space) into an array and returns how many it wrote. Make the array at least `GetPathPointCount` long. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class OutlineDots : WasmBehaviour
+{
+    public CompositeCollider2D shape;
+    public Transform dotPrefab;
+    private readonly Vector2[] points = new Vector2[128];
+
+    void Start()
+    {
+        int count = shape.GetPath(0, points);
+        for (int i = 0; i < count; i++)
+            Instantiate(dotPrefab, shape.transform.TransformPoint(points[i]), Quaternion.identity);
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.GetPathPointCount`](/wasm/api/types/unityengine/compositecollider2d#getpathpointcount), [`CompositeCollider2D.pathCount`](/wasm/api/types/unityengine/compositecollider2d#pathcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/getpath).
+
+### GetPathPointCount
+
+`GetPathPointCount` tells how many points a path has, so the buffer passed to `GetPath` is sized exactly. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SizedPathBuffer : WasmBehaviour
+{
+    public CompositeCollider2D shape;
+    public LineRenderer line;
+
+    void Start()
+    {
+        int n = shape.GetPathPointCount(0);
+        Vector2[] points = new Vector2[n];
+        shape.GetPath(0, points);
+        line.positionCount = n;
+        for (int i = 0; i < n; i++) line.SetPosition(i, shape.transform.TransformPoint(points[i]));
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.GetPath`](/wasm/api/types/unityengine/compositecollider2d#getpath), [`LineRenderer`](/wasm/api/types/unityengine/linerenderer). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/getpathpointcount).
+
+### offsetDistance
+
+`offsetDistance` merges vertices closer than this distance, closing hairline gaps between tiles that are not quite touching. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class MergeGaps : WasmBehaviour
+{
+    public CompositeCollider2D tiles;
+
+    void Start()
+    {
+        tiles.offsetDistance = 0.01f;
+        tiles.GenerateGeometry();
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.vertexDistance`](/wasm/api/types/unityengine/compositecollider2d#vertexdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/offsetdistance).
+
+### pathCount
+
+`pathCount` is the number of separate closed paths, one per island of connected tiles. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+public partial class IslandCounter : WasmBehaviour
+{
+    public CompositeCollider2D map;
+    public TMP_Text label;
+
+    void Start()
+    {
+        label.text = $"{map.pathCount} separate islands, {map.pointCount} points";
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.GetPath`](/wasm/api/types/unityengine/compositecollider2d#getpath), [`CompositeCollider2D.pointCount`](/wasm/api/types/unityengine/compositecollider2d#pointcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/pathcount).
+
+### pointCount
+
+`pointCount` is the total number of points over all paths, a quick measure of how expensive the shape is. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class ComplexityWarning : WasmBehaviour
+{
+    public CompositeCollider2D map;
+    public int limit = 2000;
+
+    void Start()
+    {
+        if (map.pointCount > limit)
+            Debug.LogWarning($"{map.name} has {map.pointCount} points; raise vertexDistance");
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.vertexDistance`](/wasm/api/types/unityengine/compositecollider2d#vertexdistance), [`CompositeCollider2D.pathCount`](/wasm/api/types/unityengine/compositecollider2d#pathcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/pointcount).
+
+### useDelaunayMesh
+
+`useDelaunayMesh` triangulates polygon geometry with fewer thin slivers, which can make collisions with complex shapes more stable. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class DelaunayShape : WasmBehaviour
+{
+    public CompositeCollider2D shape;
+
+    void Start()
+    {
+        shape.geometryType = CompositeCollider2D.GeometryType.Polygons;
+        shape.useDelaunayMesh = true;
+        shape.GenerateGeometry();
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.geometryType`](/wasm/api/types/unityengine/compositecollider2d#geometrytype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/usedelaunaymesh).
+
+### vertexDistance
+
+`vertexDistance` is the minimum spacing between points. A larger value simplifies the outline and makes physics cheaper. (world script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SimplifyShape : WasmBehaviour
+{
+    public CompositeCollider2D terrain;
+
+    void Start()
+    {
+        terrain.vertexDistance = 0.1f;
+        terrain.GenerateGeometry();
+        Debug.Log("Points after simplifying: " + terrain.pointCount);
+    }
+}
+```
+
+Combine with [`CompositeCollider2D.pointCount`](/wasm/api/types/unityengine/compositecollider2d#pointcount), [`CompositeCollider2D.offsetDistance`](/wasm/api/types/unityengine/compositecollider2d#offsetdistance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/compositecollider2d/vertexdistance).
+
+## Combine with
+
+These are often used together with this type: [`Collider2D`](/wasm/api/types/unityengine/collider2d), [`LineRenderer`](/wasm/api/types/unityengine/linerenderer), [`Rigidbody2D`](/wasm/api/types/unityengine/rigidbody2d).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

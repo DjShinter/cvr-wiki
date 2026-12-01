@@ -1,0 +1,148 @@
+---
+title: "JointMotor"
+description: "UnityEngine.JointMotor for ChilloutVR WASM scripts: 3 bound members, usable in worlds and props."
+tags: [wasm, api, "UnityEngine"]
+---
+
+TL;DR: The target speed and force of a `HingeJoint` motor. It is a struct: copy `motor`, change it and assign it back, then turn on `useMotor`. It has 3 bound members and works in worlds and props. In avatars, 3 members throw in the current game build and none run.
+
+<ApiAvailability world="works" prop="works" avatar="fails" />
+
+Unity reference: [UnityEngine.JointMotor](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointmotor) (the game runs Unity 6000.3.26f1).
+
+## Example
+
+**Ferris wheel with a speed control** (prop script). Drives a ferris wheel's hinge at a speed picked with a slider (degrees per second) and lets it coast freely when the slider is at zero.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FerrisWheel : WasmBehaviour
+{
+    public HingeJoint axle;
+    public float maxSpeed = 20f;
+    public float force = 500f;
+
+    void Start()
+    {
+        axle.useMotor = true;
+        SetSpeed(0.25f);
+    }
+
+    [ExternallyVisible]
+    public void SetSpeed(float normalized)
+    {
+        JointMotor motor = axle.motor;
+        motor.targetVelocity = normalized * maxSpeed;
+        motor.force = force;
+        motor.freeSpin = Mathf.Approximately(normalized, 0f);
+        axle.motor = motor;
+    }
+}
+```
+
+## Members
+
+Each badge says what happens when a world, prop or avatar script calls the member; hover or focus it for details. Works means the call runs, as long as its target passes the Access rule. Does nothing means the member is world-only: in props and avatars it still compiles and loads, but the game stubs it, so it returns zero, false, an empty value or an object that is not real, and raises no error. Throws means the call raises an exception. In avatars that is every member with an access check, because the current game build gives avatar scripts no owner context. Access names the targets that pass the check in worlds and props (own content only, own or other content, any target, or spawner's copy only for a prop); any other target throws `WasmAccessDeniedException`. None means the member runs no check, which is also what lets it run in avatars.
+
+| Member | Kind | Availability | Access |
+| --- | --- | --- | --- |
+| [`force`](#force) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`freeSpin`](#freespin) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`targetVelocity`](#targetvelocity) | static property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+
+## Member examples
+
+### force
+
+`force` is the maximum torque the motor may use. A weak motor closes a door slowly but players can still push it open. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class WeakMotor : WasmBehaviour
+{
+    public HingeJoint door;
+    public float strength = 50f;
+
+    void Start()
+    {
+        JointMotor m = door.motor;
+        m.targetVelocity = 30f;
+        m.force = strength;
+        door.motor = m;
+        door.useMotor = true;
+    }
+}
+```
+
+Combine with [`JointMotor.targetVelocity`](/wasm/api/types/unityengine/jointmotor#targetvelocity), [`HingeJoint.useMotor`](/wasm/api/types/unityengine/hingejoint#usemotor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointmotor/force).
+
+### freeSpin
+
+With `freeSpin` the motor only drives and never brakes, so a prize wheel coasts down naturally instead of stopping dead. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class CoastingWheel : WasmBehaviour
+{
+    public HingeJoint wheel;
+
+    [ExternallyVisible]
+    public void SetCoasting(bool coast)
+    {
+        JointMotor m = wheel.motor;
+        m.freeSpin = coast;
+        wheel.motor = m;
+    }
+}
+```
+
+Combine with [`JointMotor.targetVelocity`](/wasm/api/types/unityengine/jointmotor#targetvelocity), [`HingeJoint.motor`](/wasm/api/types/unityengine/hingejoint#motor). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointmotor/freespin).
+
+### targetVelocity
+
+`targetVelocity` is the speed the motor tries to reach in degrees per second. A button cycles a fan through four speeds. (prop script)
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class FanSpeed : WasmBehaviour
+{
+    public HingeJoint fan;
+    public float[] speeds = { 0f, 180f, 360f, 720f };
+    private int level;
+
+    [ExternallyVisible]
+    public void NextSpeed()
+    {
+        level = (level + 1) % speeds.Length;
+        JointMotor m = fan.motor;
+        m.targetVelocity = speeds[level];
+        m.force = 100f;
+        fan.motor = m;
+        fan.useMotor = true;
+    }
+}
+```
+
+Combine with [`JointMotor.force`](/wasm/api/types/unityengine/jointmotor#force), [`HingeJoint.velocity`](/wasm/api/types/unityengine/hingejoint#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jointmotor/targetvelocity).
+
+## Combine with
+
+These are often used together with this type: [`HingeJoint`](/wasm/api/types/unityengine/hingejoint), [`JointLimits`](/wasm/api/types/unityengine/jointlimits), [`JointDrive`](/wasm/api/types/unityengine/jointdrive).
+
+## Related
+
+The [Bindings Surface](/wasm/api/bindings-surface) explorer searches every bound member, and the [Script Validator](/wasm/validator) checks your own script for worlds, props and avatars.

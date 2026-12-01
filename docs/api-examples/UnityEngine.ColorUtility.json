@@ -1,0 +1,40 @@
+{
+  "type": "UnityEngine.ColorUtility",
+  "summary": "Converts colors to and from HTML hex strings such as `#FF8800`. Use it to take colors from text input, store them as strings or show them in UI.",
+  "example": {
+    "title": "Paint a prop from a typed hex code",
+    "target": "prop",
+    "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HexPainter : WasmBehaviour\n{\n    public Renderer target;\n    public TextMeshPro readout;\n\n    [ExternallyVisible]\n    public void ApplyHex(string input)\n    {\n        string hex = input.StartsWith(\"#\") ? input : \"#\" + input;\n        Color color;\n        if (!ColorUtility.TryParseHtmlString(hex, out color))\n        {\n            readout.text = \"Not a color: \" + input;\n            return;\n        }\n        target.material.color = color;\n        readout.text = \"#\" + ColorUtility.ToHtmlStringRGB(color);\n    }\n}\n",
+    "explanation": "Parses whatever the player typed (with or without the leading `#`), paints the prop's material and echoes the normalized hex code back. Wire a `TMP_InputField` On End Edit (string) to `ApplyHex`."
+  },
+  "combine": [
+    "UnityEngine.Material.color",
+    "TMPro.TMP_InputField"
+  ],
+  "members": {
+    "ToHtmlStringRGB": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class PaintCode : WasmBehaviour\n{\n    public Renderer paint;\n    public TMP_Text code;\n\n\n    [ExternallyVisible]\n    public void Show()\n    {\n        code.text = \"#\" + ColorUtility.ToHtmlStringRGB(paint.material.color);\n    }\n}\n",
+      "explanation": "ToHtmlStringRGB turns a color into six hex digits without the hash. A paint mixer shows the code of the mixed color.",
+      "combine": [
+        "UnityEngine.ColorUtility.TryParseHtmlString"
+      ]
+    },
+    "ToHtmlStringRGBA": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TagColor : WasmBehaviour\n{\n    public Color nameColor = Color.cyan;\n    public TMP_Text label;\n    public string playerName = \"Guest\";\n\n\n    void Start()\n    {\n        label.text = \"<color=#\" + ColorUtility.ToHtmlStringRGBA(nameColor) + \">\" + playerName + \"</color>\";\n    }\n}\n",
+      "explanation": "ToHtmlStringRGBA includes alpha as eight hex digits, ready for a TMP color rich text tag.",
+      "combine": [
+        "UnityEngine.ColorUtility.ToHtmlStringRGB"
+      ]
+    },
+    "TryParseHtmlString": {
+      "target": "prop",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class NamedColor : WasmBehaviour\n{\n    public Light lamp;\n\n\n    [ExternallyVisible]\n    public void SetColor(string name)\n    {\n        if (ColorUtility.TryParseHtmlString(name, out Color c)) lamp.color = c;\n    }\n}\n",
+      "explanation": "TryParseHtmlString parses #RRGGBB, #RRGGBBAA and names like red. A lamp accepts color names from a keyboard input.",
+      "combine": [
+        "UnityEngine.Light.color"
+      ]
+    }
+  }
+}
